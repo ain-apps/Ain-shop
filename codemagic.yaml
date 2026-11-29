@@ -34,10 +34,12 @@ workflows:
     max_build_duration: 60
     environment:
       # The App Store Connect API values live in the Codemagic
-      # environment-variable group "ain-shop" — without this line the
+      # environment-variable group "Ain-shop" — without this line the
       # build machine never sees them (build #2 failed: missing ISSUER_ID).
+      # The name is case-sensitive: the group is "Ain-shop" with a capital A
+      # (build #3 failed: "unknown variable group(s): ain-shop").
       groups:
-        - ain-shop
+        - Ain-shop
       vars:
         XCODE_PROJECT: "AINShop/AINShop.xcodeproj"
         XCODE_SCHEME: "AINShop"
