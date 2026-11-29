@@ -41,6 +41,26 @@ workflows:
       xcode: latest
       cocoapods: default
     scripts:
+      - name: Generate app icons from bundled files
+        script: |
+          # The 8 AppIcon PNGs cannot be stored in the repo as binaries
+          # (the GitHub connector only pushes text), so they are stored
+          # as base64 text in AINShop/icons-b64/ and decoded here.
+          cd ain-shop-ios-wrapper
+          for f in AINShop/icons-b64/*.b64; do
+            base64 --decode -i "$f" -o "AINShop/Assets.xcassets/AppIcon.appiconset/$(basename "$f" .b64)"
+          done
+          ls -l AINShop/Assets.xcassets/AppIcon.appiconset/
+      - name: Fetch or create signing files
+        script: |
+          # First build: no provisioning profile exists yet for this app.
+          # This creates the distribution certificate and App Store
+          # provisioning profile using the App Store Connect API key
+          # (APP_STORE_CONNECT_* environment variables), then the next
+          # step picks them up. Without --create it only fetches
+          # profiles that already exist, and the build fails.
+          cd ain-shop-ios-wrapper
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --platform IOS --type IOS_APP_STORE --create
       - name: Set up code signing settings on Xcode project
         script: |
           cd ain-shop-ios-wrapper
