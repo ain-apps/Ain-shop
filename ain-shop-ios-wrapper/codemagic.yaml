@@ -1,9 +1,16 @@
-# AIN Shop — iOS wrapper build (Codemagic)
+# AIN Shop — iOS wrapper build (Codemagic) — WRAPPER-FOLDER COPY
+#
+# What this is: a reference copy kept inside the iPhone wrapper project
+# (ain-shop-ios-wrapper/). Codemagic IGNORES this file — it only reads
+# codemagic.yaml in the repository root. Keep this copy in sync with the
+# root copy: same steps, same environment groups, same fixes. Paths in
+# this copy are relative to this folder; the root copy runs from the
+# repository root and uses ain-shop-ios-wrapper/ paths.
 #
 # What this does: builds the AIN Shop iPhone wrapper on Codemagic's Macs
 # and sends the finished app to TestFlight. No Mac is needed on your side.
 #
-# BEFORE THE FIRST BUILD — three things the user sets up in Codemagic
+# BEFORE THE FIRST BUILD — things the user sets up in Codemagic
 # (https://codemagic.io), all in his OWN Codemagic account (free tier).
 # Nothing here belongs to Tab, and no secret is written in this file:
 #
@@ -31,6 +38,13 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
+      # The App Store Connect API values live in the Codemagic
+      # environment-variable group "Ain-shop" — without this line the
+      # build machine never sees them (build #2 failed: missing ISSUER_ID).
+      # The name is case-sensitive: the group is "Ain-shop" with a capital A
+      # (build #3 failed: "unknown variable group(s): ain-shop").
+      groups:
+        - Ain-shop
       vars:
         XCODE_PROJECT: "AINShop/AINShop.xcodeproj"
         XCODE_SCHEME: "AINShop"
@@ -39,6 +53,48 @@ workflows:
       xcode: latest
       cocoapods: default
     scripts:
+      - name: Generate app icons from bundled files
+        script: |
+          # The 8 AppIcon PNGs cannot be stored in the repo as binaries
+          # (the GitHub connector only pushes text), so they are stored
+          # as base64 text in AINShop/icons-b64/ and decoded here.
+          for f in AINShop/icons-b64/*.b64; do
+            base64 --decode -i "$f" -o "AINShop/Assets.xcassets/AppIcon.appiconset/$(basename "$f" .b64)"
+          done
+          ls -l AINShop/Assets.xcassets/AppIcon.appiconset/
+      - name: Set up keychain
+        script: |
+          # The signing step creates a new distribution certificate and must
+          # store its private key in a keychain. Set one up first, or the
+          # save fails with "Cannot save Signing Certificates without
+          # certificate private key" (build #6).
+          keychain initialize
+      - name: Fetch or create signing files
+        script: |
+          set -x
+          # First build: no provisioning profile exists yet for this app.
+          # This creates the distribution certificate and App Store
+          # provisioning profile using the App Store Connect API key
+          # (APP_STORE_CONNECT_* environment variables), then the next
+          # step picks them up. Without --create it only fetches
+          # profiles that already exist, and the build fails.
+          # The CLI reads the key ID from env var APP_STORE_CONNECT_KEY_IDENTIFIER,
+          # but our variable is named APP_STORE_CONNECT_KEY_ID — so pass it explicitly
+          # (build #4 failed: missing KEY_IDENTIFIER).
+          # The CLI also needs a certificate private key to CREATE the distribution
+          # certificate: a 2048-bit RSA key, separate from the App Store Connect
+          # API key's .p8 (which is only for API login). It lives in Codemagic
+          # as CERTIFICATE_PRIVATE_KEY in the Ain-shop group. Without it the
+          # save fails with "Cannot save Signing Certificates without
+          # certificate private key" (builds #5, #6 and #7).
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --platform IOS --type IOS_APP_STORE --create --key-id "$APP_STORE_CONNECT_KEY_ID" --certificate-key "$CERTIFICATE_PRIVATE_KEY"
+      - name: Set up signing certificate
+        script: |
+          # Codemagic's own docs put this step between fetch-signing-files
+          # and use-profiles: the fetched/created certificate must be put
+          # into the keychain, or Xcode fails the archive with "No signing
+          # certificate 'iOS Distribution' found" (build #8).
+          keychain add-certificates
       - name: Set up code signing settings on Xcode project
         script: |
           xcode-project use-profiles
