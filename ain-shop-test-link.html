@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>AIN Shop Test Link</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+
+      :root {
+        --bg: #f7f5f0;
+        --surface: #ffffff;
+        --surface-2: #efeadf;
+        --ink: #1c1a15;
+        --ink-soft: #4c463c;
+        --line: #d8d0bf;
+        --accent: #0b5a3c;
+        --accent-ink: #ffffff;
+        --accent-soft: #dcefe4;
+        --warn: #8a3b12;
+        --warn-soft: #fbe9d9;
+        --gold: #b07d10;
+        --focus: #0b5a3c;
+        --shadow: 0 1px 3px rgba(28, 26, 21, 0.12);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #14120e;
+          --surface: #1f1c16;
+          --surface-2: #2a261e;
+          --ink: #f3efe4;
+          --ink-soft: #c9c2b0;
+          --line: #453f31;
+          --accent: #3fae7d;
+          --accent-ink: #0d1512;
+          --accent-soft: #173528;
+          --warn: #f0a56b;
+          --warn-soft: #3a2413;
+          --gold: #e0aa3e;
+          --focus: #7fd6ab;
+          --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-size: 1.125rem;
+        line-height: 1.5;
+      }
+      :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+
+      .wrap { max-width: 46rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+
+      h1 { font-size: 2rem; line-height: 1.15; margin: 0.5rem 0 0.5rem; letter-spacing: -0.01em; }
+      h2 { font-size: 1.375rem; line-height: 1.25; margin: 0 0 0.5rem; }
+      p { margin: 0 0 0.75rem; }
+      .soft { color: var(--ink-soft); }
+
+      .test-banner {
+        background: var(--warn-soft);
+        border: 2px solid var(--warn);
+        border-radius: 14px;
+        padding: 1rem 1.125rem;
+        margin: 1rem 0 1.5rem;
+      }
+      .test-banner strong { color: var(--warn); }
+      .test-banner p { margin: 0; }
+
+      /* ---------- Search ---------- */
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        padding: 1.25rem;
+        margin-bottom: 1.25rem;
+      }
+
+      .speak-btn {
+        display: flex; align-items: center; justify-content: center; gap: 0.75rem;
+        width: 100%;
+        min-height: 4.5rem;
+        font-size: 1.375rem; font-weight: 700;
+        background: var(--accent); color: var(--accent-ink);
+        border: none; border-radius: 14px;
+        cursor: pointer;
+        padding: 1rem;
+      }
+      .speak-btn:active { transform: scale(0.99); }
+      .speak-btn.listening { background: var(--warn); color: #fff; }
+      .speak-btn svg { flex: none; }
+
+      .or-line { text-align: center; color: var(--ink-soft); margin: 1rem 0; font-size: 1rem; }
+
+      .search-row { display: flex; gap: 0.625rem; flex-wrap: wrap; }
+      .search-row input {
+        flex: 1 1 12rem;
+        min-height: 3.5rem;
+        font-size: 1.25rem;
+        padding: 0.75rem 1rem;
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      .search-row button {
+        min-height: 3.5rem;
+        font-size: 1.125rem; font-weight: 700;
+        padding: 0.75rem 1.375rem;
+        border-radius: 12px;
+        border: 2px solid var(--accent);
+        background: var(--surface);
+        color: var(--accent);
+        cursor: pointer;
+      }
+      @media (prefers-color-scheme: dark) { .search-row button { color: var(--focus); border-color: var(--focus); } }
+
+      .status {
+        margin-top: 1rem;
+        font-size: 1.125rem;
+        min-height: 1.5em;
+      }
+      .status:empty { display: none; }
+
+      .try-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+      .try-row span { width: 100%; font-size: 1rem; color: var(--ink-soft); }
+      .chip {
+        min-height: 2.75rem;
+        padding: 0.5rem 1rem;
+        font-size: 1.0625rem;
+        border-radius: 999px;
+        border: 1.5px solid var(--line);
+        background: var(--surface-2);
+        color: var(--ink);
+        cursor: pointer;
+      }
+
+      /* ---------- Results ---------- */
+      .result {
+        border-top: 1px solid var(--line);
+        padding: 1rem 0;
+      }
+      .result:first-of-type { border-top: none; }
+      .result h3 { font-size: 1.25rem; margin: 0 0 0.25rem; line-height: 1.3; }
+      .result .meta { color: var(--ink-soft); margin: 0 0 0.25rem; }
+      .result .price { font-size: 1.375rem; font-weight: 800; margin: 0.25rem 0; }
+      .result .price .per { font-size: 1rem; font-weight: 400; color: var(--ink-soft); }
+      .fav-tag {
+        display: inline-block;
+        background: var(--accent-soft); color: var(--accent);
+        font-size: 0.9375rem; font-weight: 700;
+        border-radius: 999px; padding: 0.125rem 0.625rem; margin-left: 0.375rem;
+        vertical-align: middle;
+      }
+      @media (prefers-color-scheme: dark) { .fav-tag { color: var(--focus); } }
+      .result-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.625rem; }
+      .small-btn {
+        min-height: 2.75rem;
+        padding: 0.5rem 1rem;
+        font-size: 1rem; font-weight: 600;
+        border-radius: 10px;
+        border: 1.5px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        cursor: pointer;
+      }
+      .small-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .selected-note { font-weight: 700; color: var(--accent); margin-top: 0.5rem; }
+      @media (prefers-color-scheme: dark) { .selected-note { color: var(--focus); } }
+
+      /* ---------- Stores ---------- */
+      .store-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      .store-btn {
+        min-height: 3rem;
+        padding: 0.625rem 1.125rem;
+        font-size: 1.0625rem; font-weight: 600;
+        border-radius: 999px;
+        border: 2px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        cursor: pointer;
+      }
+      .store-btn[aria-pressed="true"] {
+        background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
+      }
+
+      /* ---------- Lists ---------- */
+      .list-item {
+        display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+        border-top: 1px solid var(--line);
+        padding: 0.875rem 0;
+      }
+      .list-item:first-of-type { border-top: none; }
+      .list-item .name { font-weight: 600; }
+      .list-item .detail { color: var(--ink-soft); font-size: 1rem; }
+      .empty-note { color: var(--ink-soft); }
+
+      .big-action {
+        display: block; width: 100%;
+        min-height: 3.5rem;
+        font-size: 1.125rem; font-weight: 700;
+        border-radius: 12px;
+        border: 2px solid var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent);
+        cursor: pointer;
+        padding: 0.875rem 1rem;
+        margin-top: 0.75rem;
+      }
+      @media (prefers-color-scheme: dark) { .big-action { color: var(--focus); border-color: var(--focus); } }
+
+      /* ---------- Verdict ---------- */
+      .verdict-panel { border: 2px solid var(--accent); }
+      .verdict-row { display: grid; gap: 0.75rem; }
+      @media (min-width: 34rem) { .verdict-row { grid-template-columns: 1fr 1fr; } }
+      .verdict-btn {
+        min-height: 4.5rem;
+        font-size: 1.375rem; font-weight: 800;
+        border-radius: 14px;
+        cursor: pointer;
+        padding: 1rem;
+      }
+      .verdict-yes { background: var(--accent); color: var(--accent-ink); border: none; }
+      .verdict-no { background: var(--surface); color: var(--warn); border: 2.5px solid var(--warn); }
+      .verdict-result {
+        margin-top: 1rem;
+        font-size: 1.375rem; font-weight: 800;
+        text-align: center;
+        padding: 1rem;
+        border-radius: 12px;
+        background: var(--surface-2);
+      }
+      .verdict-result:empty { display: none; }
+
+      .sr-only {
+        position: absolute; width: 1px; height: 1px;
+        padding: 0; margin: -1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>AIN Shop — test the new updates</h1>
+      <p class="soft">Shop by voice, for the blind. This is your test copy with the fixed search and the new updates built in. It runs right here on this page — no cloud, no sign-in.</p>
+
+      <div class="test-banner" role="note">
+        <p><strong>Test copy only — not the live app.</strong> Nothing you try here changes the real AIN Shop. Test everything, then tell Muse whether it works. Only after you say so does anything go live.</p>
+      </div>
+
+      <!-- Search -->
+      <section class="panel" aria-labelledby="search-h">
+        <h2 id="search-h">1. Search — with the fix in</h2>
+        <p>Tap the big button and say what you want, or type it. The fixed search is on: ask for a bicycle and you get bicycles, not bells and covers — unless you ask for the bell itself.</p>
+
+        <button class="speak-btn" id="speakBtn" type="button">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 18v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <span id="speakLabel">Tap and speak</span>
+        </button>
+
+        <p class="or-line">— or type it —</p>
+
+        <form class="search-row" id="searchForm">
+          <label class="sr-only" for="queryInput">What are you looking for?</label>
+          <input id="queryInput" type="search" autocomplete="off" placeholder="Try: bicycle" />
+          <button type="submit">Search</button>
+        </form>
+
+        <div class="try-row" aria-label="Ideas to try">
+          <span>Good tests — tap one:</span>
+          <button class="chip" type="button" data-q="bicycle">bicycle</button>
+          <button class="chip" type="button" data-q="bicycle bell">bicycle bell</button>
+          <button class="chip" type="button" data-q="running shoes">running shoes</button>
+          <button class="chip" type="button" data-q="headphones">headphones</button>
+          <button class="chip" type="button" data-q="coffee maker">coffee maker</button>
+          <button class="chip" type="button" data-q="the cheaper one">the cheaper one</button>
+          <button class="chip" type="button" data-q="the second one">the second one</button>
+        </div>
+
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <div id="results" aria-label="Search results"></div>
+
+        <div id="feedbackBox" hidden>
+          <p style="margin-top:1rem;">Was that search right?</p>
+          <div class="result-actions">
+            <button class="small-btn" type="button" id="helpfulBtn">Helpful</button>
+            <button class="small-btn" type="button" id="notHelpfulBtn">Not helpful</button>
+          </div>
+          <p class="soft" id="feedbackNote" style="margin-top:0.5rem;"></p>
+        </div>
+      </section>
+
+      <!-- Favorite stores -->
+      <section class="panel" aria-labelledby="stores-h">
+        <h2 id="stores-h">2. Favorite stores — checked first</h2>
+        <p>Tap the stores you like. When you search, your favorites come first.</p>
+        <div class="store-row" id="storeRow">
+          <button class="store-btn" type="button" data-store="Walmart" aria-pressed="false">Walmart</button>
+          <button class="store-btn" type="button" data-store="Amazon" aria-pressed="false">Amazon</button>
+          <button class="store-btn" type="button" data-store="Target" aria-pressed="false">Target</button>
+          <button class="store-btn" type="button" data-store="Best Buy" aria-pressed="false">Best Buy</button>
+        </div>
+      </section>
+
+      <!-- Shopping list -->
+      <section class="panel" aria-labelledby="list-h">
+        <h2 id="list-h">3. Your shopping list</h2>
+        <p>Add anything from the search results with its “Add to list” button. The list watches the prices for you.</p>
+        <div id="listBox"><p class="empty-note">Your list is empty right now.</p></div>
+        <button class="big-action" type="button" id="dealsBtn">Hear today’s deals summary</button>
+        <p class="status" id="dealsStatus" role="status" aria-live="polite"></p>
+      </section>
+
+      <!-- Buy again -->
+      <section class="panel" aria-labelledby="again-h">
+        <h2 id="again-h">4. Buy again</h2>
+        <p>Things you’ve picked before, ready to reorder in one tap.</p>
+        <div id="againBox"><p class="empty-note">Nothing here yet — pick something from the search results first.</p></div>
+      </section>
+
+      <!-- Verdict -->
+      <section class="panel verdict-panel" aria-labelledby="verdict-h">
+        <h2 id="verdict-h">5. Your say</h2>
+        <p>Tested it? Tap your answer, then tell Muse the same thing in the chat. Nothing goes live until you say it works.</p>
+        <div class="verdict-row">
+          <button class="verdict-btn verdict-yes" type="button" id="yesBtn">✓ It works</button>
+          <button class="verdict-btn verdict-no" type="button" id="noBtn">✗ Something’s wrong</button>
+        </div>
+        <p class="verdict-result" id="verdictResult" role="status" aria-live="polite"></p>
+      </section>
+
+      <p class="soft" style="margin-top:1.5rem;">Prices and products on this page are a small test set built into the page, so the search fix can be tried without the cloud. They are not live store prices.</p>
+    </main>
+
+    <script>
+      // ---------- Test catalogue (built into the page; not live prices) ----------
+      var CATALOG = [
+        { name: "Huffy Rock Creek Mountain Bike, 26 inch", store: "Walmart", price: 148.00, unit: "", stock: "In stock" },
+        { name: "Schwinn Discover Hybrid Bicycle, 700c", store: "Amazon", price: 389.99, unit: "", stock: "In stock" },
+        { name: "Sixthreezero Around the Block Cruiser Bicycle", store: "Target", price: 299.99, unit: "", stock: "Only 3 left" },
+        { name: "Electric Bicycle, 500W Commuter E-Bike", store: "Best Buy", price: 899.99, unit: "", stock: "In stock" },
+        { name: "Bicycle Bell, Loud Brass Bike Bell", store: "Amazon", price: 9.99, unit: "", stock: "In stock", accessory: "bell" },
+        { name: "Bicycle Cover, Waterproof Outdoor Bike Cover", store: "Walmart", price: 16.97, unit: "", stock: "In stock", accessory: "cover" },
+        { name: "Bicycle Phone Holder Mount for Handlebar", store: "Target", price: 14.99, unit: "", stock: "In stock", accessory: "holder" },
+        { name: "Avia Women's Athletic Light Runner Shoes", store: "Walmart", price: 24.98, unit: "", stock: "In stock" },
+        { name: "Nike Revolution Running Shoes, Men's", store: "Amazon", price: 65.00, unit: "", stock: "In stock" },
+        { name: "Running Shoes, Lightweight Mesh Sneakers", store: "Target", price: 39.99, unit: "", stock: "In stock" },
+        { name: "Shoe Laces, No-Tie Elastic Laces (Accessory)", store: "Amazon", price: 7.99, unit: "", stock: "In stock", accessory: "laces" },
+        { name: "Wireless Noise-Cancelling Headphones", store: "Best Buy", price: 129.99, unit: "", stock: "In stock" },
+        { name: "Bluetooth Headphones, Over-Ear, 40 Hour Battery", store: "Walmart", price: 29.88, unit: "", stock: "In stock" },
+        { name: "Headphone Case, Hard Carrying Case (Accessory)", store: "Amazon", price: 12.99, unit: "", stock: "In stock", accessory: "case" },
+        { name: "Keurig K-Mini Single Serve Coffee Maker", store: "Walmart", price: 59.00, unit: "", stock: "In stock" },
+        { name: "Mr. Coffee 12-Cup Coffee Maker", store: "Target", price: 34.99, unit: "", stock: "In stock" },
+        { name: "Coffee Filters, Basket Style, 200 Count (Accessory)", store: "Amazon", price: 6.49, unit: "", stock: "In stock", accessory: "filters" },
+        { name: "USB-C Fast Charging Cable, 6 Foot", store: "Amazon", price: 11.99, unit: "", stock: "In stock", accessory: "cable" },
+        { name: "Phone Charger Block, 20W USB-C Adapter (Accessory)", store: "Best Buy", price: 19.99, unit: "", stock: "In stock", accessory: "charger" },
+        { name: "Stainless Steel Water Bottle, 32 oz", store: "Target", price: 18.99, unit: "", stock: "In stock" },
+        { name: "Bottle Holder Cage for Bicycle (Accessory)", store: "Walmart", price: 8.47, unit: "", stock: "In stock", accessory: "holder" },
+        { name: "Air Fryer, 5 Quart Digital", store: "Walmart", price: 69.00, unit: "", stock: "In stock" },
+        { name: "Rice Cooker, 6 Cup with Steamer Basket", store: "Amazon", price: 29.95, unit: "", stock: "Only 2 left" },
+        { name: "Winter Gloves, Touchscreen, Warm Lined", store: "Target", price: 16.99, unit: "", stock: "In stock" }
+      ];
+
+      var ACCESSORY_WORDS = ["bell", "cover", "case", "holder", "mount", "laces", "filters", "cable", "charger", "cage"];
+      var STOP = ["the", "a", "an", "for", "me", "i", "want", "need", "buy", "get", "find", "show", "please"];
+
+      var favorites = {};       // store name -> true
+      var lastResults = [];     // last search results (for "the second one")
+      var lastQuery = "";
+      var picked = [];          // buy-again history (this session)
+      var myList = [];          // shopping list (this session)
+      var feedback = { helpful: 0, notHelpful: 0 };
+
+      var statusEl = document.getElementById("status");
+      var resultsEl = document.getElementById("results");
+      var queryInput = document.getElementById("queryInput");
+
+      function speak(text) {
+        try {
+          if (!("speechSynthesis" in window)) return;
+          window.speechSynthesis.cancel();
+          var u = new SpeechSynthesisUtterance(text);
+          u.rate = 1.0;
+          window.speechSynthesis.speak(u);
+        } catch (e) { /* speech is a bonus; the text is always on screen */ }
+      }
+
+      function money(n) { return "$" + n.toFixed(2); }
+
+      function spokenPrice(item) {
+        var dollars = Math.floor(item.price);
+        var cents = Math.round((item.price - dollars) * 100);
+        if (cents === 0) return dollars + " dollars";
+        return dollars + " dollars and " + cents + " cents";
+      }
+
+      function tokens(text) {
+        return text.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(function (w) {
+          return w && STOP.indexOf(w) === -1;
+        });
+      }
+
+      // The fixed matching: score real matches; accessories only appear
+      // when the search itself asks for that accessory.
+      function runSearch(rawQuery) {
+        var q = rawQuery.trim().toLowerCase();
+
+        // Conversation follow-ups: "the second one", "the cheaper one"
+        var followUp = matchFollowUp(q);
+        if (followUp) return followUp;
+
+        var qTokens = tokens(q);
+        if (!qTokens.length) {
+          return { message: "I didn't catch what to search for. Try saying a product, like bicycle or headphones.", items: [] };
+        }
+        var asksAccessory = qTokens.filter(function (w) { return ACCESSORY_WORDS.indexOf(w) !== -1; });
+
+        var scored = [];
+        CATALOG.forEach(function (item) {
+          var nameTokens = tokens(item.name);
+          var hits = 0;
+          qTokens.forEach(function (w) {
+            nameTokens.forEach(function (n) {
+              if (n === w || (w.length > 3 && n.indexOf(w) === 0) || (n.length > 3 && w.indexOf(n) === 0)) hits++;
+            });
+          });
+          if (hits === 0) return;
+          // Accessory rule: an accessory-only item is kept out unless asked for.
+          if (item.accessory && asksAccessory.indexOf(item.accessory) === -1 && qTokens.indexOf(item.accessory) === -1) return;
+          scored.push({ item: item, hits: hits });
+        });
+
+        scored.sort(function (a, b) {
+          var fa = favorites[a.item.store] ? 1 : 0;
+          var fb = favorites[b.item.store] ? 1 : 0;
+          if (fb !== fa) return fb - fa;               // favorite stores first
+          if (b.hits !== a.hits) return b.hits - a.hits;
+          return a.item.price - b.item.price;
+        });
+
+        var items = scored.map(function (s) { return s.item; });
+        lastResults = items;
+        lastQuery = rawQuery;
+
+        if (!items.length) {
+          return { message: "No matches in the test set for “" + rawQuery + "”. Try bicycle, running shoes, headphones, or coffee maker.", items: [] };
+        }
+        var first = items[0];
+        var msg = "Found " + items.length + (items.length === 1 ? " result" : " results") + " for " + rawQuery + ". " +
+          "First is " + first.name + ", " + spokenPrice(first) + ", at " + first.store + ", " + first.stock.toLowerCase() + ".";
+        return { message: msg, items: items };
+      }
+
+      function matchFollowUp(q) {
+        if (!lastResults.length) return null;
+        var pick = null, label = "";
+        if (/\bcheaper|cheapest|lowest\b/.test(q)) {
+          pick = lastResults.slice().sort(function (a, b) { return a.price - b.price; })[0];
+          label = "the cheaper one";
+        } else if (/\bsecond\b/.test(q) && lastResults[1]) { pick = lastResults[1]; label = "the second one"; }
+        else if (/\bfirst\b/.test(q)) { pick = lastResults[0]; label = "the first one"; }
+        else if (/\bthird\b/.test(q) && lastResults[2]) { pick = lastResults[2]; label = "the third one"; }
+        if (!pick) return null;
+        rememberPick(pick);
+        return {
+          message: "You picked " + label + ": " + pick.name + ", " + spokenPrice(pick) + ", at " + pick.store + ". It's saved under Buy again.",
+          items: [pick],
+          pickedItem: pick
+        };
+      }
+
+      function rememberPick(item) {
+        var exists = picked.some(function (p) { return p.name === item.name; });
+        if (!exists) picked.push(item);
+        renderAgain();
+      }
+
+      function doSearch(raw) {
+        var res = runSearch(raw);
+        statusEl.textContent = res.message;
+        speak(res.message);
+        renderResults(res.items, res.pickedItem || null);
+        document.getElementById("feedbackBox").hidden = res.items.length === 0;
+      }
+
+      function renderResults(items, pickedItem) {
+        resultsEl.innerHTML = "";
+        items.forEach(function (item, i) {
+          var div = document.createElement("div");
+          div.className = "result";
+
+          var h = document.createElement("h3");
+          h.textContent = (i + 1) + ". " + item.name;
+          if (favorites[item.store]) {
+            var tag = document.createElement("span");
+            tag.className = "fav-tag";
+            tag.textContent = "Your favorite store";
+            h.appendChild(tag);
+          }
+          div.appendChild(h);
+
+          var meta = document.createElement("p");
+          meta.className = "meta";
+          meta.textContent = item.store + " · " + item.stock;
+          div.appendChild(meta);
+
+          var price = document.createElement("p");
+          price.className = "price";
+          price.textContent = money(item.price);
+          div.appendChild(price);
+
+          var actions = document.createElement("div");
+          actions.className = "result-actions";
+
+          var hearBtn = document.createElement("button");
+          hearBtn.className = "small-btn";
+          hearBtn.type = "button";
+          hearBtn.textContent = "Hear it";
+          hearBtn.addEventListener("click", function () {
+            speak(item.name + ", " + spokenPrice(item) + ", at " + item.store + ", " + item.stock.toLowerCase() + ".");
+          });
+          actions.appendChild(hearBtn);
+
+          var pickBtn = document.createElement("button");
+          pickBtn.className = "small-btn primary";
+          pickBtn.type = "button";
+          pickBtn.textContent = "Pick this one";
+          pickBtn.addEventListener("click", function () {
+            rememberPick(item);
+            var note = document.createElement("p");
+            note.className = "selected-note";
+            note.textContent = "Picked: " + item.name + " — saved under Buy again.";
+            div.appendChild(note);
+            speak("You picked " + item.name + ", " + spokenPrice(item) + ", at " + item.store + ".");
+          });
+          actions.appendChild(pickBtn);
+
+          var addBtn = document.createElement("button");
+          addBtn.className = "small-btn";
+          addBtn.type = "button";
+          addBtn.textContent = "Add to list";
+          addBtn.addEventListener("click", function () {
+            addToList(item);
+            speak(item.name + " added to your shopping list.");
+          });
+          actions.appendChild(addBtn);
+
+          div.appendChild(actions);
+
+          if (pickedItem && pickedItem.name === item.name) {
+            var note2 = document.createElement("p");
+            note2.className = "selected-note";
+            note2.textContent = "Your pick — saved under Buy again.";
+            div.appendChild(note2);
+          }
+
+          resultsEl.appendChild(div);
+        });
+      }
+
+      // ---------- Shopping list ----------
+      function addToList(item) {
+        var exists = myList.some(function (p) { return p.name === item.name; });
+        if (!exists) myList.push(item);
+        renderList();
+      }
+
+      function renderList() {
+        var box = document.getElementById("listBox");
+        box.innerHTML = "";
+        if (!myList.length) {
+          box.innerHTML = '<p class="empty-note">Your list is empty right now.</p>';
+          return;
+        }
+        myList.forEach(function (item) {
+          var row = document.createElement("div");
+          row.className = "list-item";
+          var left = document.createElement("div");
+          var name = document.createElement("div");
+          name.className = "name";
+          name.textContent = item.name;
+          var detail = document.createElement("div");
+          detail.className = "detail";
+          detail.textContent = money(item.price) + " at " + item.store + " · watching this price";
+          left.appendChild(name);
+          left.appendChild(detail);
+          row.appendChild(left);
+
+          var remove = document.createElement("button");
+          remove.className = "small-btn";
+          remove.type = "button";
+          remove.textContent = "Remove";
+          remove.setAttribute("aria-label", "Remove " + item.name + " from your list");
+          remove.addEventListener("click", function () {
+            myList = myList.filter(function (p) { return p.name !== item.name; });
+            renderList();
+            speak(item.name + " removed from your list.");
+          });
+          row.appendChild(remove);
+          box.appendChild(row);
+        });
+      }
+
+      // ---------- Buy again ----------
+      function renderAgain() {
+        var box = document.getElementById("againBox");
+        box.innerHTML = "";
+        if (!picked.length) {
+          box.innerHTML = '<p class="empty-note">Nothing here yet — pick something from the search results first.</p>';
+          return;
+        }
+        picked.forEach(function (item) {
+          var row = document.createElement("div");
+          row.className = "list-item";
+          var left = document.createElement("div");
+          var name = document.createElement("div");
+          name.className = "name";
+          name.textContent = item.name;
+          var detail = document.createElement("div");
+          detail.className = "detail";
+          detail.textContent = money(item.price) + " at " + item.store;
+          left.appendChild(name);
+          left.appendChild(detail);
+          row.appendChild(left);
+
+          var again = document.createElement("button");
+          again.className = "small-btn primary";
+          again.type = "button";
+          again.textContent = "Reorder";
+          again.addEventListener("click", function () {
+            addToList(item);
+            speak(item.name + " added to your shopping list to reorder, " + spokenPrice(item) + " at " + item.store + ".");
+          });
+          row.appendChild(again);
+          box.appendChild(row);
+        });
+      }
+
+      // ---------- Deals summary ----------
+      document.getElementById("dealsBtn").addEventListener("click", function () {
+        var el = document.getElementById("dealsStatus");
+        if (!myList.length) {
+          var msg1 = "Your list is empty, so there are no deals to watch yet. Add something from the search results first.";
+          el.textContent = msg1;
+          speak(msg1);
+          return;
+        }
+        var parts = myList.map(function (item) {
+          return item.name + " is " + spokenPrice(item) + " at " + item.store;
+        });
+        var msg = "Today's summary for your list. " + parts.join(". ") + ". No price drops in the test set right now — the live app checks real store prices.";
+        el.textContent = msg;
+        speak(msg);
+      });
+
+      // ---------- Favorite stores ----------
+      document.getElementById("storeRow").addEventListener("click", function (e) {
+        var btn = e.target.closest(".store-btn");
+        if (!btn) return;
+        var store = btn.getAttribute("data-store");
+        var on = btn.getAttribute("aria-pressed") === "true";
+        btn.setAttribute("aria-pressed", String(!on));
+        if (on) { delete favorites[store]; } else { favorites[store] = true; }
+        var msg = on ? store + " is no longer a favorite." : store + " is now a favorite. It will come first in your searches.";
+        statusEl.textContent = msg;
+        speak(msg);
+        if (lastQuery) {
+          var res = runSearch(lastQuery);
+          renderResults(res.items, null);
+        }
+      });
+
+      // ---------- Search form & chips ----------
+      document.getElementById("searchForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var q = queryInput.value.trim();
+        if (q) doSearch(q);
+      });
+      document.querySelectorAll(".chip").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          var q = chip.getAttribute("data-q");
+          queryInput.value = q;
+          doSearch(q);
+        });
+      });
+
+      // ---------- Feedback ----------
+      function noteFeedback(helpful) {
+        if (helpful) feedback.helpful++; else feedback.notHelpful++;
+        var note = document.getElementById("feedbackNote");
+        note.textContent = "Thanks — noted for this test. Helpful: " + feedback.helpful + " · Not helpful: " + feedback.notHelpful + ". Tell Muse about any search that came out wrong.";
+        speak(helpful ? "Marked helpful. Thank you." : "Marked not helpful. Tell Muse what went wrong with that search.");
+      }
+      document.getElementById("helpfulBtn").addEventListener("click", function () { noteFeedback(true); });
+      document.getElementById("notHelpfulBtn").addEventListener("click", function () { noteFeedback(false); });
+
+      // ---------- Voice input ----------
+      var speakBtn = document.getElementById("speakBtn");
+      var speakLabel = document.getElementById("speakLabel");
+      var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Recognition) {
+        speakLabel.textContent = "Tap and speak";
+        speakBtn.addEventListener("click", function () {
+          var msg = "Voice listening isn't available in this browser. Type your search in the box below instead — the fixed search works the same.";
+          statusEl.textContent = msg;
+          speak(msg);
+          queryInput.focus();
+        });
+      } else {
+        var recog = new Recognition();
+        recog.lang = "en-US";
+        recog.interimResults = false;
+        var listening = false;
+        recog.addEventListener("start", function () {
+          listening = true;
+          speakBtn.classList.add("listening");
+          speakLabel.textContent = "Listening… speak now";
+        });
+        recog.addEventListener("end", function () {
+          listening = false;
+          speakBtn.classList.remove("listening");
+          speakLabel.textContent = "Tap and speak";
+        });
+        recog.addEventListener("result", function (e) {
+          var text = e.results[0][0].transcript;
+          queryInput.value = text;
+          doSearch(text);
+        });
+        recog.addEventListener("error", function () {
+          var msg = "I couldn't hear that. Try again, or type your search in the box.";
+          statusEl.textContent = msg;
+          speak(msg);
+        });
+        speakBtn.addEventListener("click", function () {
+          if (listening) { recog.stop(); return; }
+          try { recog.start(); } catch (err) { /* already running */ }
+        });
+      }
+
+      // ---------- Verdict ----------
+      document.getElementById("yesBtn").addEventListener("click", function () {
+        var el = document.getElementById("verdictResult");
+        el.textContent = "You marked: IT WORKS. Now tell Muse “it works” in the chat.";
+        speak("You marked it works. Tell Muse it works in the chat.");
+      });
+      document.getElementById("noBtn").addEventListener("click", function () {
+        var el = document.getElementById("verdictResult");
+        el.textContent = "You marked: SOMETHING'S WRONG. Tell Muse what went wrong in the chat, and it stays in test — nothing goes live.";
+        speak("You marked something is wrong. Tell Muse what went wrong in the chat. Nothing goes live.");
+      });
+    </script>
+  </body>
+</html>
