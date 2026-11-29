@@ -66,8 +66,11 @@ workflows:
           # (APP_STORE_CONNECT_* environment variables), then the next
           # step picks them up. Without --create it only fetches
           # profiles that already exist, and the build fails.
+          # The CLI reads the key ID from env var APP_STORE_CONNECT_KEY_IDENTIFIER,
+          # but our variable is named APP_STORE_CONNECT_KEY_ID — so pass it explicitly
+          # (build #4 failed: missing KEY_IDENTIFIER).
           cd ain-shop-ios-wrapper
-          app-store-connect fetch-signing-files "$BUNDLE_ID" --platform IOS --type IOS_APP_STORE --create
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --platform IOS --type IOS_APP_STORE --create --key-id "$APP_STORE_CONNECT_KEY_ID"
       - name: Set up code signing settings on Xcode project
         script: |
           cd ain-shop-ios-wrapper
