@@ -77,8 +77,14 @@ workflows:
           # The CLI reads the key ID from env var APP_STORE_CONNECT_KEY_IDENTIFIER,
           # but our variable is named APP_STORE_CONNECT_KEY_ID — so pass it explicitly
           # (build #4 failed: missing KEY_IDENTIFIER).
+          # The CLI also needs a certificate private key to CREATE the distribution
+          # certificate: a 2048-bit RSA key, separate from the App Store Connect
+          # API key's .p8 (which is only for API login). It lives in Codemagic
+          # as CERTIFICATE_PRIVATE_KEY in the Ain-shop group. Without it the
+          # save fails with "Cannot save Signing Certificates without
+          # certificate private key" (builds #5, #6 and #7).
           cd ain-shop-ios-wrapper
-          app-store-connect fetch-signing-files "$BUNDLE_ID" --platform IOS --type IOS_APP_STORE --create --key-id "$APP_STORE_CONNECT_KEY_ID"
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --platform IOS --type IOS_APP_STORE --create --key-id "$APP_STORE_CONNECT_KEY_ID" --certificate-key "$CERTIFICATE_PRIVATE_KEY"
       - name: Set up code signing settings on Xcode project
         script: |
           cd ain-shop-ios-wrapper
