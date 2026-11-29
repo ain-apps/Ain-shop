@@ -58,8 +58,16 @@ workflows:
             base64 --decode -i "$f" -o "AINShop/Assets.xcassets/AppIcon.appiconset/$(basename "$f" .b64)"
           done
           ls -l AINShop/Assets.xcassets/AppIcon.appiconset/
+      - name: Set up keychain
+        script: |
+          # The signing step creates a new distribution certificate and must
+          # store its private key in a keychain. Set one up first, or the
+          # save fails with "Cannot save Signing Certificates without
+          # certificate private key" (build #6).
+          keychain initialize
       - name: Fetch or create signing files
         script: |
+          set -x
           # First build: no provisioning profile exists yet for this app.
           # This creates the distribution certificate and App Store
           # provisioning profile using the App Store Connect API key
