@@ -64,7 +64,6 @@
 				A1B2C3D4E5F60035 /* Info.plist */,
 				A1B2C3D4E5F60036 /* PrivacyInfo.xcprivacy */,
 			);
-			path = AINShop;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -271,7 +270,7 @@
 				CURRENT_PROJECT_VERSION = 102;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = "AINShop/Info.plist";
+				INFOPLIST_FILE = "Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -295,7 +294,7 @@
 				CURRENT_PROJECT_VERSION = 102;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = "AINShop/Info.plist";
+				INFOPLIST_FILE = "Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
