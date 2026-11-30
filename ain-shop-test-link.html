@@ -3,49 +3,32 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark" />
     <link rel="icon" href="data:," />
     <title>AIN Shop Test Link</title>
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
 
       :root {
-        --bg: #f7f5f0;
-        --surface: #ffffff;
-        --surface-2: #efeadf;
-        --ink: #1c1a15;
-        --ink-soft: #4c463c;
-        --line: #d8d0bf;
-        --accent: #0b5a3c;
-        --accent-ink: #ffffff;
-        --accent-soft: #dcefe4;
-        --warn: #8a3b12;
-        --warn-soft: #fbe9d9;
-        --gold: #b07d10;
-        --focus: #0b5a3c;
-        --shadow: 0 1px 3px rgba(28, 26, 21, 0.12);
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #14120e;
-          --surface: #1f1c16;
-          --surface-2: #2a261e;
-          --ink: #f3efe4;
-          --ink-soft: #c9c2b0;
-          --line: #453f31;
-          --accent: #3fae7d;
-          --accent-ink: #0d1512;
-          --accent-soft: #173528;
-          --warn: #f0a56b;
-          --warn-soft: #3a2413;
-          --gold: #e0aa3e;
-          --focus: #7fd6ab;
-          --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-        }
+        color-scheme: dark;
+        --bg: #000000;
+        --surface: #141414;
+        --surface-2: #1f1f1f;
+        --ink: #ffffff;
+        --ink-soft: #cfcfcf;
+        --line: #3d3d3d;
+        --yellow: #ffd21f;
+        --yellow-ink: #000000;
+        --yellow-soft: #2a2303;
+        --warn: #ffab7a;
+        --warn-soft: #2e1a0c;
+        --warn-line: #b45a28;
+        --focus: #ffd21f;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
       }
 
       * { box-sizing: border-box; }
-      html { -webkit-text-size-adjust: 100%; }
+      html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
       body {
         margin: 0;
         background: var(--bg);
@@ -65,7 +48,7 @@
 
       .test-banner {
         background: var(--warn-soft);
-        border: 2px solid var(--warn);
+        border: 2px solid var(--warn-line);
         border-radius: 14px;
         padding: 1rem 1.125rem;
         margin: 1rem 0 1.5rem;
@@ -73,7 +56,7 @@
       .test-banner strong { color: var(--warn); }
       .test-banner p { margin: 0; }
 
-      /* ---------- Search ---------- */
+      /* ---------- Panels ---------- */
       .panel {
         background: var(--surface);
         border: 1px solid var(--line);
@@ -83,18 +66,19 @@
         margin-bottom: 1.25rem;
       }
 
+      /* ---------- Big talk button ---------- */
       .speak-btn {
         display: flex; align-items: center; justify-content: center; gap: 0.75rem;
         width: 100%;
-        min-height: 4.5rem;
-        font-size: 1.375rem; font-weight: 700;
-        background: var(--accent); color: var(--accent-ink);
-        border: none; border-radius: 14px;
+        min-height: 5.5rem;
+        font-size: 1.5rem; font-weight: 800;
+        background: var(--yellow); color: var(--yellow-ink);
+        border: none; border-radius: 16px;
         cursor: pointer;
         padding: 1rem;
       }
       .speak-btn:active { transform: scale(0.99); }
-      .speak-btn.listening { background: var(--warn); color: #fff; }
+      .speak-btn.listening { background: var(--warn); color: #1c0e04; }
       .speak-btn svg { flex: none; }
 
       .or-line { text-align: center; color: var(--ink-soft); margin: 1rem 0; font-size: 1rem; }
@@ -107,7 +91,7 @@
         padding: 0.75rem 1rem;
         border: 2px solid var(--line);
         border-radius: 12px;
-        background: var(--bg);
+        background: #000;
         color: var(--ink);
       }
       .search-row button {
@@ -115,12 +99,11 @@
         font-size: 1.125rem; font-weight: 700;
         padding: 0.75rem 1.375rem;
         border-radius: 12px;
-        border: 2px solid var(--accent);
+        border: 2px solid var(--yellow);
         background: var(--surface);
-        color: var(--accent);
+        color: var(--yellow);
         cursor: pointer;
       }
-      @media (prefers-color-scheme: dark) { .search-row button { color: var(--focus); border-color: var(--focus); } }
 
       .status {
         margin-top: 1rem;
@@ -142,7 +125,31 @@
         cursor: pointer;
       }
 
-      /* ---------- Results ---------- */
+      /* ---------- Shelves (side-to-side rows) ---------- */
+      .shelf-label { font-size: 1rem; color: var(--ink-soft); margin: 1.25rem 0 0.25rem; }
+      .shelf {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 0.625rem;
+        overflow-x: auto;
+        padding: 0.375rem 0.125rem 0.75rem;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+      }
+      .shelf > * { flex: 0 0 auto; }
+      .cat-btn {
+        min-height: 3.25rem;
+        padding: 0.625rem 1.25rem;
+        font-size: 1.0625rem; font-weight: 700;
+        border-radius: 12px;
+        border: 2px solid var(--line);
+        background: var(--surface-2);
+        color: var(--ink);
+        cursor: pointer;
+      }
+      .cat-btn:active { border-color: var(--yellow); color: var(--yellow); }
+
+      /* ---------- Results (the aisle: up and down, numbered) ---------- */
       .result {
         border-top: 1px solid var(--line);
         padding: 1rem 0;
@@ -151,15 +158,13 @@
       .result h3 { font-size: 1.25rem; margin: 0 0 0.25rem; line-height: 1.3; }
       .result .meta { color: var(--ink-soft); margin: 0 0 0.25rem; }
       .result .price { font-size: 1.375rem; font-weight: 800; margin: 0.25rem 0; }
-      .result .price .per { font-size: 1rem; font-weight: 400; color: var(--ink-soft); }
       .fav-tag {
         display: inline-block;
-        background: var(--accent-soft); color: var(--accent);
+        background: var(--yellow-soft); color: var(--yellow);
         font-size: 0.9375rem; font-weight: 700;
         border-radius: 999px; padding: 0.125rem 0.625rem; margin-left: 0.375rem;
         vertical-align: middle;
       }
-      @media (prefers-color-scheme: dark) { .fav-tag { color: var(--focus); } }
       .result-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.625rem; }
       .small-btn {
         min-height: 2.75rem;
@@ -171,12 +176,28 @@
         color: var(--ink);
         cursor: pointer;
       }
-      .small-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-      .selected-note { font-weight: 700; color: var(--accent); margin-top: 0.5rem; }
-      @media (prefers-color-scheme: dark) { .selected-note { color: var(--focus); } }
+      .small-btn.primary { background: var(--yellow); border-color: var(--yellow); color: var(--yellow-ink); }
+      .selected-note { font-weight: 700; color: var(--yellow); margin-top: 0.5rem; }
 
-      /* ---------- Stores ---------- */
-      .store-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      /* ---------- Ask-back & return boxes ---------- */
+      .ask-box {
+        border: 2px solid var(--yellow);
+        border-radius: 14px;
+        padding: 1rem;
+        margin-top: 1rem;
+        background: var(--yellow-soft);
+      }
+      .ask-box p { font-size: 1.1875rem; font-weight: 600; margin: 0 0 0.25rem; }
+      .return-box {
+        border: 2px solid var(--yellow);
+        border-radius: 14px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        background: var(--yellow-soft);
+      }
+      .return-box p { font-size: 1.25rem; font-weight: 700; margin: 0 0 0.25rem; }
+
+      /* ---------- Stores shelf ---------- */
       .store-btn {
         min-height: 3rem;
         padding: 0.625rem 1.125rem;
@@ -188,8 +209,22 @@
         cursor: pointer;
       }
       .store-btn[aria-pressed="true"] {
-        background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
+        background: var(--yellow); border-color: var(--yellow); color: var(--yellow-ink);
       }
+
+      /* ---------- Deals shelf ---------- */
+      .deal-card {
+        width: 15.5rem;
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        padding: 0.875rem 1rem;
+        background: var(--surface-2);
+      }
+      .deal-card .d-name { font-weight: 700; line-height: 1.3; margin: 0 0 0.25rem; }
+      .deal-card .d-store { color: var(--ink-soft); font-size: 1rem; margin: 0 0 0.375rem; }
+      .deal-card .d-price { font-size: 1.25rem; font-weight: 800; margin: 0; }
+      .deal-card .d-was { color: var(--ink-soft); text-decoration: line-through; font-weight: 400; font-size: 1rem; margin-left: 0.375rem; }
+      .deal-card .d-save { color: var(--yellow); font-weight: 700; font-size: 1rem; margin: 0.125rem 0 0.5rem; }
 
       /* ---------- Lists ---------- */
       .list-item {
@@ -207,17 +242,58 @@
         min-height: 3.5rem;
         font-size: 1.125rem; font-weight: 700;
         border-radius: 12px;
-        border: 2px solid var(--accent);
-        background: var(--accent-soft);
-        color: var(--accent);
+        border: 2px solid var(--yellow);
+        background: var(--yellow-soft);
+        color: var(--yellow);
         cursor: pointer;
         padding: 0.875rem 1rem;
         margin-top: 0.75rem;
       }
-      @media (prefers-color-scheme: dark) { .big-action { color: var(--focus); border-color: var(--focus); } }
+
+      /* ---------- Settings ---------- */
+      .setting-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+        border-top: 1px solid var(--line);
+        padding: 0.875rem 0;
+      }
+      .setting-row:first-of-type { border-top: none; }
+      .setting-row .name { font-weight: 700; }
+      .setting-row .detail { color: var(--ink-soft); font-size: 1rem; }
+      .toggle-btn {
+        flex: none;
+        min-width: 5.5rem;
+        min-height: 3rem;
+        font-size: 1.0625rem; font-weight: 800;
+        border-radius: 999px;
+        border: 2px solid var(--line);
+        background: var(--surface-2);
+        color: var(--ink);
+        cursor: pointer;
+        padding: 0.5rem 1rem;
+      }
+      .toggle-btn[aria-pressed="true"] {
+        background: var(--yellow); border-color: var(--yellow); color: var(--yellow-ink);
+      }
+
+      /* ---------- Store page stand-in ---------- */
+      .store-sim {
+        position: fixed; inset: 0; z-index: 50;
+        background: rgba(0, 0, 0, 0.94);
+        display: flex; align-items: center; justify-content: center;
+        padding: 1rem;
+      }
+      .store-sim[hidden] { display: none; }
+      .store-sim-card {
+        background: var(--surface);
+        border: 1.5px solid var(--line);
+        border-radius: 16px;
+        padding: 1.5rem;
+        max-width: 28rem; width: 100%;
+      }
+      .store-sim-card .price { font-size: 1.375rem; font-weight: 800; }
 
       /* ---------- Verdict ---------- */
-      .verdict-panel { border: 2px solid var(--accent); }
+      .verdict-panel { border: 2px solid var(--yellow); }
       .verdict-row { display: grid; gap: 0.75rem; }
       @media (min-width: 34rem) { .verdict-row { grid-template-columns: 1fr 1fr; } }
       .verdict-btn {
@@ -227,8 +303,8 @@
         cursor: pointer;
         padding: 1rem;
       }
-      .verdict-yes { background: var(--accent); color: var(--accent-ink); border: none; }
-      .verdict-no { background: var(--surface); color: var(--warn); border: 2.5px solid var(--warn); }
+      .verdict-yes { background: var(--yellow); color: var(--yellow-ink); border: none; }
+      .verdict-no { background: var(--surface); color: var(--warn); border: 2.5px solid var(--warn-line); }
       .verdict-result {
         margin-top: 1rem;
         font-size: 1.375rem; font-weight: 800;
@@ -249,7 +325,7 @@
   <body>
     <main class="wrap">
       <h1>AIN Shop — test the new updates</h1>
-      <p class="soft">Shop by voice, for the blind. This is your test copy with the fixed search and the new updates built in. It runs right here on this page — no cloud, no sign-in.</p>
+      <p class="soft">Shop by voice, for the blind. This is your test copy with the fixed search and last night’s updates built in: the slippers rule, short answers, the ask-back when a search finds nothing, the listening beeps, and coming back to the top after a store page — plus the side-to-side shelves. It runs right here on this page — no cloud, no sign-in.</p>
 
       <div class="test-banner" role="note">
         <p><strong>Test copy only — not the live app.</strong> Nothing you try here changes the real AIN Shop. Test everything, then tell Muse whether it works. Only after you say so does anything go live.</p>
@@ -258,10 +334,18 @@
       <!-- Search -->
       <section class="panel" aria-labelledby="search-h">
         <h2 id="search-h">1. Search — with the fix in</h2>
-        <p>Tap the big button and say what you want, or type it. The fixed search is on: ask for a bicycle and you get bicycles, not bells and covers — unless you ask for the bell itself.</p>
+        <p>Tap the big yellow button and say what you want, or type it. Ask for a bicycle and you get bicycles, not bells and covers. Try “slippers” — a non-slip yoga mat no longer counts as slippers. Answers are short: the count and the top 3. Say “tell me more” to hear everything. Each result has a “Buy at store” button: pay on the store page, come back, and the page jumps to the top and asks if you want to keep shopping.</p>
+
+        <div class="return-box" id="returnBox" hidden>
+          <p id="returnText">Welcome back. Do you want to continue shopping?</p>
+          <div class="result-actions">
+            <button class="small-btn primary" type="button" id="returnYes">Yes, keep shopping</button>
+            <button class="small-btn" type="button" id="returnNo">No, stop here</button>
+          </div>
+        </div>
 
         <button class="speak-btn" id="speakBtn" type="button">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 18v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 18v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           <span id="speakLabel">Tap and speak</span>
         </button>
 
@@ -269,7 +353,7 @@
 
         <form class="search-row" id="searchForm">
           <label class="sr-only" for="queryInput">What are you looking for?</label>
-          <input id="queryInput" type="search" autocomplete="off" placeholder="Try: bicycle" />
+          <input id="queryInput" type="search" autocomplete="off" placeholder="Try: slippers" />
           <button type="submit">Search</button>
         </form>
 
@@ -277,14 +361,39 @@
           <span>Good tests — tap one:</span>
           <button class="chip" type="button" data-q="bicycle">bicycle</button>
           <button class="chip" type="button" data-q="bicycle bell">bicycle bell</button>
+          <button class="chip" type="button" data-q="slippers">slippers</button>
           <button class="chip" type="button" data-q="running shoes">running shoes</button>
           <button class="chip" type="button" data-q="headphones">headphones</button>
           <button class="chip" type="button" data-q="coffee maker">coffee maker</button>
+          <button class="chip" type="button" data-q="find me boots">find me boots</button>
+          <button class="chip" type="button" data-q="tell me more">tell me more</button>
           <button class="chip" type="button" data-q="the cheaper one">the cheaper one</button>
           <button class="chip" type="button" data-q="the second one">the second one</button>
         </div>
 
+        <p class="shelf-label" id="catLabel">Browse the shelves — slide side to side, then tap one:</p>
+        <div class="shelf" role="group" aria-labelledby="catLabel" id="catShelf">
+          <button class="cat-btn" type="button" data-q="bicycle">Bicycles</button>
+          <button class="cat-btn" type="button" data-q="running shoes">Running shoes</button>
+          <button class="cat-btn" type="button" data-q="slippers">Slippers</button>
+          <button class="cat-btn" type="button" data-q="headphones">Headphones</button>
+          <button class="cat-btn" type="button" data-q="coffee maker">Coffee makers</button>
+          <button class="cat-btn" type="button" data-q="air fryer">Air fryers</button>
+          <button class="cat-btn" type="button" data-q="rice cooker">Rice cookers</button>
+          <button class="cat-btn" type="button" data-q="water bottle">Water bottles</button>
+          <button class="cat-btn" type="button" data-q="winter gloves">Winter gloves</button>
+        </div>
+
         <p class="status" id="status" role="status" aria-live="polite"></p>
+
+        <div class="ask-box" id="askBackBox" hidden>
+          <p id="askBackText"></p>
+          <div class="result-actions">
+            <button class="small-btn primary" type="button" id="askYes">Yes</button>
+            <button class="small-btn" type="button" id="askNo">No</button>
+          </div>
+        </div>
+
         <div id="results" aria-label="Search results"></div>
 
         <div id="feedbackBox" hidden>
@@ -300,8 +409,8 @@
       <!-- Favorite stores -->
       <section class="panel" aria-labelledby="stores-h">
         <h2 id="stores-h">2. Favorite stores — checked first</h2>
-        <p>Tap the stores you like. When you search, your favorites come first.</p>
-        <div class="store-row" id="storeRow">
+        <p>Tap the stores you like — the row slides side to side. When you search, your favorites come first.</p>
+        <div class="shelf" id="storeRow" role="group" aria-label="Favorite stores">
           <button class="store-btn" type="button" data-store="Walmart" aria-pressed="false">Walmart</button>
           <button class="store-btn" type="button" data-store="Amazon" aria-pressed="false">Amazon</button>
           <button class="store-btn" type="button" data-store="Target" aria-pressed="false">Target</button>
@@ -309,11 +418,15 @@
         </div>
       </section>
 
-      <!-- Shopping list -->
+      <!-- Shopping list + deals shelf -->
       <section class="panel" aria-labelledby="list-h">
         <h2 id="list-h">3. Your shopping list</h2>
         <p>Add anything from the search results with its “Add to list” button. The list watches the prices for you.</p>
         <div id="listBox"><p class="empty-note">Your list is empty right now.</p></div>
+
+        <p class="shelf-label" id="dealsLabel">Today’s deals — a shelf that slides side to side:</p>
+        <div class="shelf" id="dealsShelf" role="group" aria-labelledby="dealsLabel"></div>
+
         <button class="big-action" type="button" id="dealsBtn">Hear today’s deals summary</button>
         <p class="status" id="dealsStatus" role="status" aria-live="polite"></p>
       </section>
@@ -325,9 +438,30 @@
         <div id="againBox"><p class="empty-note">Nothing here yet — pick something from the search results first.</p></div>
       </section>
 
+      <!-- Settings -->
+      <section class="panel" aria-labelledby="settings-h">
+        <h2 id="settings-h">5. Settings</h2>
+        <div class="setting-row">
+          <div>
+            <div class="name">Listening beeps</div>
+            <div class="detail">A high beep when listening starts, a low beep when it stops.</div>
+          </div>
+          <button class="toggle-btn" type="button" id="beepsToggle" aria-pressed="true">On</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="name">Short answers</div>
+            <div class="detail">She says only the count and the top 3. Say “tell me more” for the full list.</div>
+          </div>
+          <button class="toggle-btn" type="button" id="shortToggle" aria-pressed="true">On</button>
+        </div>
+        <button class="big-action" type="button" id="beepTestBtn">Hear the beeps</button>
+        <p class="status" id="settingsStatus" role="status" aria-live="polite"></p>
+      </section>
+
       <!-- Verdict -->
       <section class="panel verdict-panel" aria-labelledby="verdict-h">
-        <h2 id="verdict-h">5. Your say</h2>
+        <h2 id="verdict-h">6. Your say</h2>
         <p>Tested it? Tap your answer, then tell Muse the same thing in the chat. Nothing goes live until you say it works.</p>
         <div class="verdict-row">
           <button class="verdict-btn verdict-yes" type="button" id="yesBtn">✓ It works</button>
@@ -336,8 +470,19 @@
         <p class="verdict-result" id="verdictResult" role="status" aria-live="polite"></p>
       </section>
 
-      <p class="soft" style="margin-top:1.5rem;">Prices and products on this page are a small test set built into the page, so the search fix can be tried without the cloud. They are not live store prices.</p>
+      <p class="soft" style="margin-top:1.5rem;">Prices and products on this page are a small test set built into the page — the original items plus a non-slip yoga mat and real slippers, so the slippers rule can be tried — and the search fix can be tested without the cloud. They are not live store prices.</p>
     </main>
+
+    <!-- Store page stand-in: stands in for the store's own page so coming back can be tested -->
+    <div class="store-sim" id="storeSim" hidden role="dialog" aria-modal="true" aria-labelledby="storeSimH">
+      <div class="store-sim-card">
+        <h2 id="storeSimH">Store page</h2>
+        <p id="storeSimText"></p>
+        <p class="price" id="storeSimPrice"></p>
+        <p class="soft">This is a stand-in for the store’s own page, so you can test coming back. In the real app, this is the store page where you pay.</p>
+        <button class="big-action" type="button" id="payBackBtn">Pay and come back</button>
+      </div>
+    </div>
 
     <script>
       // ---------- Test catalogue (built into the page; not live prices) ----------
@@ -365,7 +510,20 @@
         { name: "Bottle Holder Cage for Bicycle (Accessory)", store: "Walmart", price: 8.47, unit: "", stock: "In stock", accessory: "holder" },
         { name: "Air Fryer, 5 Quart Digital", store: "Walmart", price: 69.00, unit: "", stock: "In stock" },
         { name: "Rice Cooker, 6 Cup with Steamer Basket", store: "Amazon", price: 29.95, unit: "", stock: "Only 2 left" },
-        { name: "Winter Gloves, Touchscreen, Warm Lined", store: "Target", price: 16.99, unit: "", stock: "In stock" }
+        { name: "Winter Gloves, Touchscreen, Warm Lined", store: "Target", price: 16.99, unit: "", stock: "In stock" },
+        { name: "Yoga Mat Non Slip, Extra Thick Exercise Mat", store: "Amazon", price: 21.99, unit: "", stock: "In stock" },
+        { name: "Cozy Fleece Slippers, Women's House Shoes", store: "Walmart", price: 12.98, unit: "", stock: "In stock" },
+        { name: "Men's Memory Foam Slippers, Indoor Outdoor", store: "Target", price: 16.99, unit: "", stock: "In stock" }
+      ];
+
+      // Today's deals shelf: test-set items with their test "was" prices.
+      var DEALS = [
+        { name: "Air Fryer, 5 Quart Digital", was: 89.00 },
+        { name: "Keurig K-Mini Single Serve Coffee Maker", was: 79.00 },
+        { name: "Bluetooth Headphones, Over-Ear, 40 Hour Battery", was: 49.99 },
+        { name: "Winter Gloves, Touchscreen, Warm Lined", was: 24.99 },
+        { name: "Stainless Steel Water Bottle, 32 oz", was: 24.99 },
+        { name: "Cozy Fleece Slippers, Women's House Shoes", was: 19.99 }
       ];
 
       var ACCESSORY_WORDS = ["bell", "cover", "case", "holder", "mount", "laces", "filters", "cable", "charger", "cage"];
@@ -374,13 +532,20 @@
       var favorites = {};       // store name -> true
       var lastResults = [];     // last search results (for "the second one")
       var lastQuery = "";
+      var lastFullMessage = ""; // full re-read text for "tell me more"
+      var fullGiven = true;     // whether the full re-read already happened for this search
       var picked = [];          // buy-again history (this session)
       var myList = [];          // shopping list (this session)
       var feedback = { helpful: 0, notHelpful: 0 };
+      var askBack = null;       // { cleaned: "..." } while an ask-back question is open
+      var beepsOn = true;       // Settings: listening beeps, on by default
+      var shortAnswers = true;  // Settings: short answers mode, on by default
+      var leftForStore = false; // true while the user is away on a store page
 
       var statusEl = document.getElementById("status");
       var resultsEl = document.getElementById("results");
       var queryInput = document.getElementById("queryInput");
+      var speakBtn = document.getElementById("speakBtn");
 
       function speak(text) {
         try {
@@ -401,10 +566,47 @@
         return dollars + " dollars and " + cents + " cents";
       }
 
+      // ---------- Beeps: high 880 Hz when listening starts, low 440 Hz when it stops ----------
+      var audioCtx = null;
+      function beep(freq) {
+        if (!beepsOn) return;
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var t = audioCtx.currentTime;
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.32);
+        } catch (e) { /* beeps are a bonus; the page works without them */ }
+      }
+
       function tokens(text) {
         return text.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(function (w) {
           return w && STOP.indexOf(w) === -1;
         });
+      }
+
+      // Word matching for the fixed search. A query word matches a title word
+      // when they are the same word, a simple plural of each other, or a close
+      // prefix — so "shoes" matches "shoe", but "slippers" does NOT match the
+      // much shorter word "slip" inside "Non Slip".
+      function wordMatch(w, n) {
+        if (n === w) return true;
+        if ((w === "bicycle" && n === "bike") || (w === "bike" && n === "bicycle")) return true;
+        if (n + "s" === w || w + "s" === n) return true;
+        if (w.length >= 4 && n.indexOf(w) === 0 && n.length - w.length <= 2) return true;
+        if (n.length >= 4 && w.indexOf(n) === 0 && w.length - n.length <= 1) return true;
+        return false;
       }
 
       // The fixed matching: score real matches; accessories only appear
@@ -421,14 +623,22 @@
           return { message: "I didn't catch what to search for. Try saying a product, like bicycle or headphones.", items: [] };
         }
         var asksAccessory = qTokens.filter(function (w) { return ACCESSORY_WORDS.indexOf(w) !== -1; });
+        // Slippers rule: a "slippers" search only matches titles that
+        // actually say slipper or slippers — never a title that only
+        // contains "slip", like "Yoga Mat Non Slip".
+        var wantsSlippers = qTokens.indexOf("slippers") !== -1 || qTokens.indexOf("slipper") !== -1;
 
         var scored = [];
         CATALOG.forEach(function (item) {
           var nameTokens = tokens(item.name);
+          if (wantsSlippers) {
+            var hasSlipper = nameTokens.some(function (n) { return n === "slipper" || n === "slippers"; });
+            if (!hasSlipper) return;
+          }
           var hits = 0;
           qTokens.forEach(function (w) {
             nameTokens.forEach(function (n) {
-              if (n === w || (w.length > 3 && n.indexOf(w) === 0) || (n.length > 3 && w.indexOf(n) === 0)) hits++;
+              if (wordMatch(w, n)) hits++;
             });
           });
           if (hits === 0) return;
@@ -450,12 +660,24 @@
         lastQuery = rawQuery;
 
         if (!items.length) {
-          return { message: "No matches in the test set for “" + rawQuery + "”. Try bicycle, running shoes, headphones, or coffee maker.", items: [] };
+          return { message: "No matches in the test set for “" + rawQuery + "”. Try bicycle, slippers, running shoes, headphones, or coffee maker.", items: [] };
         }
-        var first = items[0];
-        var msg = "Found " + items.length + (items.length === 1 ? " result" : " results") + " for " + rawQuery + ". " +
-          "First is " + first.name + ", " + spokenPrice(first) + ", at " + first.store + ", " + first.stock.toLowerCase() + ".";
+        // Full re-read text: every result, one full line each.
+        var lines = items.map(function (item, i) {
+          return (i + 1) + ". " + item.name + ", " + spokenPrice(item) + ", at " + item.store + ", " + item.stock.toLowerCase() + ".";
+        });
+        var msg = "Found " + items.length + (items.length === 1 ? " result" : " results") + " for " + rawQuery + ". " + lines.join(" ");
         return { message: msg, items: items };
+      }
+
+      // Short answers mode: only the count plus the top 3, one short line each.
+      function shortMessage(rawQuery, items) {
+        var lines = items.slice(0, 3).map(function (item, i) {
+          return (i + 1) + ". " + item.name + ", " + money(item.price) + ", " + item.store + ".";
+        });
+        var msg = "Found " + items.length + (items.length === 1 ? " result" : " results") + " for " + rawQuery + ". " + lines.join(" ");
+        if (items.length > 3) msg += " Say “tell me more” to hear all " + items.length + ".";
+        return msg;
       }
 
       function matchFollowUp(q) {
@@ -482,12 +704,109 @@
         renderAgain();
       }
 
-      function doSearch(raw) {
+      // ---------- Ask-back on empty search ----------
+      // Clean the spoken words down to the product word: "find me shoes" -> "shoes".
+      function cleanQuery(raw) {
+        var s = raw.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+        var phrases = ["find me", "show me", "get me", "look for", "looking for", "search for", "can you find", "i want", "i need"];
+        phrases.forEach(function (p) { s = s.split(p).join(" "); });
+        var fillers = ["find", "buy", "get", "me", "i", "want", "need", "a", "an", "the", "some", "for", "please", "search"];
+        return s.split(/\s+/).filter(function (w) { return w && fillers.indexOf(w) === -1; }).join(" ");
+      }
+
+      var askBackBox = document.getElementById("askBackBox");
+      var askBackText = document.getElementById("askBackText");
+
+      function showAskBack(raw, cleaned) {
+        askBack = { cleaned: cleaned };
+        var msg = "I couldn't find anything for “" + raw + "”. Do you mean you're looking for " + cleaned + "?";
+        askBackText.textContent = msg;
+        askBackBox.hidden = false;
+        statusEl.textContent = msg;
+        speak(msg);
+      }
+
+      function hideAskBack() {
+        askBack = null;
+        askBackBox.hidden = true;
+      }
+
+      function confirmAskBack() {
+        var cleaned = askBack ? askBack.cleaned : "";
+        hideAskBack();
+        if (cleaned) doSearch(cleaned, { fromAskBack: true });
+      }
+
+      function declineAskBack() {
+        hideAskBack();
+        var msg = "Okay — say it in different words, or type it in the box and tap Search.";
+        statusEl.textContent = msg;
+        speak(msg);
+        queryInput.focus();
+      }
+
+      document.getElementById("askYes").addEventListener("click", confirmAskBack);
+      document.getElementById("askNo").addEventListener("click", declineAskBack);
+
+      // ---------- Search ----------
+      function doSearch(raw, opts) {
+        opts = opts || {};
+        var q = raw.trim().toLowerCase();
+
+        // A yes or no while the ask-back question is open answers it.
+        if (askBack) {
+          if (/^(yes|yeah|yep|yes please)\b/.test(q)) { confirmAskBack(); return; }
+          if (/^(no|nope|no thanks)\b/.test(q)) { declineAskBack(); return; }
+        }
+
+        // "Tell me more": the full re-read, once per search.
+        if (q === "tell me more" || q === "more") { tellMore(); return; }
+
+        hideAskBack();
         var res = runSearch(raw);
-        statusEl.textContent = res.message;
-        speak(res.message);
+
+        if (!res.items.length) {
+          renderResults([], null);
+          document.getElementById("feedbackBox").hidden = true;
+          fullGiven = true;
+          lastFullMessage = "";
+          if (!opts.fromAskBack) {
+            var cleaned = cleanQuery(raw);
+            if (cleaned) { showAskBack(raw, cleaned); return; }
+          }
+          var msg0 = opts.fromAskBack
+            ? "Still nothing for “" + raw + "” in the test set. Try bicycle, slippers, running shoes, headphones, or coffee maker."
+            : res.message;
+          statusEl.textContent = msg0;
+          speak(msg0);
+          return;
+        }
+
+        lastFullMessage = res.message;
+        fullGiven = !shortAnswers || !!res.pickedItem;
+        var msg = (shortAnswers && !res.pickedItem) ? shortMessage(raw, res.items) : res.message;
+        statusEl.textContent = msg;
+        speak(msg);
         renderResults(res.items, res.pickedItem || null);
-        document.getElementById("feedbackBox").hidden = res.items.length === 0;
+        document.getElementById("feedbackBox").hidden = false;
+      }
+
+      function tellMore() {
+        if (!lastResults.length || !lastFullMessage) {
+          var m1 = "Search for something first, then say “tell me more”.";
+          statusEl.textContent = m1;
+          speak(m1);
+          return;
+        }
+        if (fullGiven) {
+          var m2 = "That's everything from that search — " + lastResults.length + (lastResults.length === 1 ? " result" : " results") + ". Search again for something else.";
+          statusEl.textContent = m2;
+          speak(m2);
+          return;
+        }
+        fullGiven = true;
+        statusEl.textContent = lastFullMessage;
+        speak(lastFullMessage);
       }
 
       function renderResults(items, pickedItem) {
@@ -552,6 +871,13 @@
           });
           actions.appendChild(addBtn);
 
+          var buyBtn = document.createElement("button");
+          buyBtn.className = "small-btn";
+          buyBtn.type = "button";
+          buyBtn.textContent = "Buy at store";
+          buyBtn.addEventListener("click", function () { openStore(item); });
+          actions.appendChild(buyBtn);
+
           div.appendChild(actions);
 
           if (pickedItem && pickedItem.name === item.name) {
@@ -564,6 +890,54 @@
           resultsEl.appendChild(div);
         });
       }
+
+      // ---------- Return-to-top after a store page ----------
+      var storeSim = document.getElementById("storeSim");
+      var returnBox = document.getElementById("returnBox");
+
+      function openStore(item) {
+        leftForStore = true;
+        document.getElementById("storeSimText").textContent = item.name + " at " + item.store + ".";
+        document.getElementById("storeSimPrice").textContent = money(item.price);
+        storeSim.hidden = false;
+        document.getElementById("payBackBtn").focus();
+        speak("Opening the store page for " + item.name + ". Pay there, then come back here.");
+      }
+
+      function handleReturn() {
+        if (!leftForStore) return;
+        leftForStore = false;
+        storeSim.hidden = true;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        returnBox.hidden = false;
+        var msg = "Welcome back. Do you want to continue shopping?";
+        document.getElementById("returnText").textContent = msg;
+        speak(msg);
+        setTimeout(function () { speakBtn.focus({ preventScroll: true }); }, 400);
+      }
+
+      document.getElementById("payBackBtn").addEventListener("click", handleReturn);
+      // Also catch a real trip away and back (another tab, the store's site).
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden && leftForStore && storeSim.hidden) handleReturn();
+      });
+      window.addEventListener("pageshow", function () {
+        if (leftForStore && storeSim.hidden) handleReturn();
+      });
+
+      document.getElementById("returnYes").addEventListener("click", function () {
+        returnBox.hidden = true;
+        var msg = "Great — tap the big yellow button and say what you want.";
+        statusEl.textContent = msg;
+        speak(msg);
+        speakBtn.focus();
+      });
+      document.getElementById("returnNo").addEventListener("click", function () {
+        returnBox.hidden = true;
+        var msg = "Okay, we'll stop here. Thanks for testing.";
+        statusEl.textContent = msg;
+        speak(msg);
+      });
 
       // ---------- Shopping list ----------
       function addToList(item) {
@@ -643,11 +1017,60 @@
         });
       }
 
-      // ---------- Deals summary ----------
+      // ---------- Deals shelf + summary ----------
+      function renderDeals() {
+        var shelf = document.getElementById("dealsShelf");
+        shelf.innerHTML = "";
+        DEALS.forEach(function (deal) {
+          var item = null;
+          CATALOG.forEach(function (c) { if (c.name === deal.name) item = c; });
+          if (!item) return;
+          var card = document.createElement("div");
+          card.className = "deal-card";
+
+          var name = document.createElement("p");
+          name.className = "d-name";
+          name.textContent = item.name;
+          card.appendChild(name);
+
+          var store = document.createElement("p");
+          store.className = "d-store";
+          store.textContent = item.store + " · " + item.stock;
+          card.appendChild(store);
+
+          var price = document.createElement("p");
+          price.className = "d-price";
+          price.textContent = money(item.price);
+          var was = document.createElement("span");
+          was.className = "d-was";
+          was.textContent = money(deal.was);
+          price.appendChild(was);
+          card.appendChild(price);
+
+          var save = document.createElement("p");
+          save.className = "d-save";
+          save.textContent = "Save " + money(deal.was - item.price);
+          card.appendChild(save);
+
+          var add = document.createElement("button");
+          add.className = "small-btn";
+          add.type = "button";
+          add.textContent = "Add to list";
+          add.addEventListener("click", function () {
+            addToList(item);
+            speak(item.name + " added to your shopping list.");
+          });
+          card.appendChild(add);
+
+          shelf.appendChild(card);
+        });
+      }
+      renderDeals();
+
       document.getElementById("dealsBtn").addEventListener("click", function () {
         var el = document.getElementById("dealsStatus");
         if (!myList.length) {
-          var msg1 = "Your list is empty, so there are no deals to watch yet. Add something from the search results first.";
+          var msg1 = "Your list is empty, so there are no deals to watch yet. Add something from the search results or the deals shelf first.";
           el.textContent = msg1;
           speak(msg1);
           return;
@@ -677,7 +1100,7 @@
         }
       });
 
-      // ---------- Search form & chips ----------
+      // ---------- Search form, chips & category shelf ----------
       document.getElementById("searchForm").addEventListener("submit", function (e) {
         e.preventDefault();
         var q = queryInput.value.trim();
@@ -686,6 +1109,13 @@
       document.querySelectorAll(".chip").forEach(function (chip) {
         chip.addEventListener("click", function () {
           var q = chip.getAttribute("data-q");
+          queryInput.value = q;
+          doSearch(q);
+        });
+      });
+      document.querySelectorAll(".cat-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var q = btn.getAttribute("data-q");
           queryInput.value = q;
           doSearch(q);
         });
@@ -701,12 +1131,41 @@
       document.getElementById("helpfulBtn").addEventListener("click", function () { noteFeedback(true); });
       document.getElementById("notHelpfulBtn").addEventListener("click", function () { noteFeedback(false); });
 
+      // ---------- Settings ----------
+      var settingsStatus = document.getElementById("settingsStatus");
+      document.getElementById("beepsToggle").addEventListener("click", function () {
+        beepsOn = !beepsOn;
+        this.setAttribute("aria-pressed", String(beepsOn));
+        this.textContent = beepsOn ? "On" : "Off";
+        var msg = beepsOn ? "Beeps are on. A high beep when listening starts, a low beep when it stops." : "Beeps are off.";
+        settingsStatus.textContent = msg;
+        speak(msg);
+        if (beepsOn) beep(880);
+      });
+      document.getElementById("shortToggle").addEventListener("click", function () {
+        shortAnswers = !shortAnswers;
+        this.setAttribute("aria-pressed", String(shortAnswers));
+        this.textContent = shortAnswers ? "On" : "Off";
+        var msg = shortAnswers ? "Short answers are on. You will hear the count and the top 3." : "Short answers are off. You will hear every result in full.";
+        settingsStatus.textContent = msg;
+        speak(msg);
+      });
+      document.getElementById("beepTestBtn").addEventListener("click", function () {
+        if (!beepsOn) {
+          var off = "Beeps are off. Turn them on above to hear them.";
+          settingsStatus.textContent = off;
+          speak(off);
+          return;
+        }
+        settingsStatus.textContent = "High beep — listening on. Then a low beep — listening off.";
+        beep(880);
+        setTimeout(function () { beep(440); }, 500);
+      });
+
       // ---------- Voice input ----------
-      var speakBtn = document.getElementById("speakBtn");
       var speakLabel = document.getElementById("speakLabel");
       var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!Recognition) {
-        speakLabel.textContent = "Tap and speak";
         speakBtn.addEventListener("click", function () {
           var msg = "Voice listening isn't available in this browser. Type your search in the box below instead — the fixed search works the same.";
           statusEl.textContent = msg;
@@ -722,11 +1181,13 @@
           listening = true;
           speakBtn.classList.add("listening");
           speakLabel.textContent = "Listening… speak now";
+          beep(880); // high beep: listening turned on
         });
         recog.addEventListener("end", function () {
           listening = false;
           speakBtn.classList.remove("listening");
           speakLabel.textContent = "Tap and speak";
+          beep(440); // low beep: listening stopped
         });
         recog.addEventListener("result", function (e) {
           var text = e.results[0][0].transcript;
