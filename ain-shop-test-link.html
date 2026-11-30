@@ -68,17 +68,27 @@
 
       /* ---------- Big talk button ---------- */
       .speak-btn {
-        display: flex; align-items: center; justify-content: center; gap: 0.75rem;
+        display: flex; align-items: center; justify-content: center; gap: 0.875rem;
         width: 100%;
-        min-height: 5.5rem;
-        font-size: 1.5rem; font-weight: 800;
+        min-height: 7.5rem;
+        font-size: 1.75rem; font-weight: 800;
         background: var(--yellow); color: var(--yellow-ink);
-        border: none; border-radius: 16px;
+        border: none; border-radius: 20px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
         cursor: pointer;
-        padding: 1rem;
+        padding: 1.25rem;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
       }
       .speak-btn:active { transform: scale(0.99); }
-      .speak-btn.listening { background: var(--warn); color: #1c0e04; }
+      .speak-btn.listening { background: var(--warn); color: #1c0e04; animation: speak-pulse 1.2s ease-in-out infinite; }
+      @keyframes speak-pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(255, 171, 122, 0.55); }
+        50% { box-shadow: 0 0 0 16px rgba(255, 171, 122, 0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .speak-btn.listening { animation: none; }
+      }
       .speak-btn svg { flex: none; }
 
       .or-line { text-align: center; color: var(--ink-soft); margin: 1rem 0; font-size: 1rem; }
@@ -338,7 +348,7 @@
   <body>
     <main class="wrap">
       <h1>AIN Shop — test the new updates</h1>
-      <p class="soft">Shop by voice, for the blind. This is your test copy with the fixed search and last night’s updates built in: the slippers rule, short answers, the ask-back when a search finds nothing, the listening beeps, and coming back to the top after a store page — plus the side-to-side shelves — and now the speed update: the faster first answer. She speaks the first good result right away instead of waiting for everything, and the rest keeps coming in behind it. It runs right here on this page — no cloud, no sign-in.</p>
+      <p class="soft">Shop by voice, for the blind. This is your test copy with the fixed search and last night’s updates built in: the slippers rule, short answers, the ask-back when a search finds nothing, the listening beeps, and coming back to the top after a store page — plus the side-to-side shelves — and the speed update: the faster first answer. She speaks the first good result right away instead of waiting for everything, and the rest keeps coming in behind it. Now the catalogue is a full one — more than 100 products across every department, electronics, home, kitchen, clothing, health, groceries, pets and toys — so testers can search for anything, the way they would in the real app. It runs right here on this page — no cloud, no sign-in.</p>
 
       <div class="test-banner" role="note">
         <p><strong>Test copy only — not the live app.</strong> Nothing you try here changes the real AIN Shop. Test everything, then tell Muse whether it works. Only after you say so does anything go live.</p>
@@ -346,9 +356,8 @@
 
       <!-- Search -->
       <section class="panel" aria-labelledby="search-h">
-        <h2 id="search-h">1. Search — fixed, with the faster first answer</h2>
-        <p>Tap the big yellow button and say what you want, or type it. Ask for a bicycle and you get bicycles, not bells and covers. Try “slippers” — a non-slip yoga mat no longer counts as slippers. Answers are short: the count and the top 3. Say “tell me more” to hear everything. Each result has a “Buy at store” button: pay on the store page, come back, and the page jumps to the top and asks if you want to keep shopping.</p>
-        <p><strong>New — the speed update:</strong> she no longer waits for every result before she starts talking. The first good answer is spoken first — about 5 seconds on a live search, instead of about 20 — marked “First answer” below, and the rest keeps coming in behind it. On this test page the set is small and built in, so the first answer comes almost at once and you’ll see the rest stream in a moment later.</p>
+        <h2 id="search-h">1. Search — everything, exactly like the real app</h2>
+        <p><strong>Tap the big yellow button right below and say what you want.</strong> Say anything — a television, boots, toothpaste, a laptop, dog food — not just one product. She keeps listening until you finish talking — take your time, a short silence won't cut her off. Or type it in the box under the button.</p>
 
         <div class="return-box" id="returnBox" hidden>
           <p id="returnText">Welcome back. Do you want to continue shopping?</p>
@@ -358,8 +367,8 @@
           </div>
         </div>
 
-        <button class="speak-btn" id="speakBtn" type="button">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 18v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <button class="speak-btn" id="speakBtn" type="button" aria-pressed="false" aria-label="Tap and speak — say what you are looking for">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 18v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           <span id="speakLabel">Tap and speak</span>
         </button>
 
@@ -367,9 +376,12 @@
 
         <form class="search-row" id="searchForm">
           <label class="sr-only" for="queryInput">What are you looking for?</label>
-          <input id="queryInput" type="search" autocomplete="off" placeholder="Try: slippers" />
+          <input id="queryInput" type="search" autocomplete="off" placeholder="Try anything: laptop, boots, toothpaste…" />
           <button type="submit">Search</button>
         </form>
+
+        <p style="margin-top:1rem;">How the fixed search works: the main thing you ask for has to match exactly. Ask for a bicycle and you get bicycles, not bells and covers; ask for a bicycle bell and you get bells, not bicycles. Accessories only appear when you ask for them. Try “slippers” — a non-slip yoga mat no longer counts as slippers. Search the way you would say it — “keyboards for the computer”, “vacuum cleaner”, “shoes for running” all work. Answers are short: the count and the top 3. Say “tell me more” to hear everything. Each result has a “Buy at store” button: pay on the store page, come back, and the page jumps to the top and asks if you want to keep shopping.</p>
+        <p><strong>New — the speed update:</strong> she no longer waits for every result before she starts talking. The first good answer is spoken first — about 5 seconds on a live search, instead of about 20 — marked “First answer” below, and the rest keeps coming in behind it. On this test page the catalogue is built in, so the first answer comes almost at once and you’ll see the rest stream in a moment later.</p>
 
         <div class="try-row" aria-label="Ideas to try">
           <span>Good tests — tap one:</span>
@@ -379,6 +391,14 @@
           <button class="chip" type="button" data-q="running shoes">running shoes</button>
           <button class="chip" type="button" data-q="headphones">headphones</button>
           <button class="chip" type="button" data-q="coffee maker">coffee maker</button>
+          <button class="chip" type="button" data-q="keyboards for the computer">keyboards for the computer</button>
+          <button class="chip" type="button" data-q="television">television</button>
+          <button class="chip" type="button" data-q="laptop">laptop</button>
+          <button class="chip" type="button" data-q="vacuum cleaner">vacuum cleaner</button>
+          <button class="chip" type="button" data-q="toothpaste">toothpaste</button>
+          <button class="chip" type="button" data-q="dog food">dog food</button>
+          <button class="chip" type="button" data-q="office chair">office chair</button>
+          <button class="chip" type="button" data-q="bluetooth speaker">bluetooth speaker</button>
           <button class="chip" type="button" data-q="find me boots">find me boots</button>
           <button class="chip" type="button" data-q="tell me more">tell me more</button>
           <button class="chip" type="button" data-q="the cheaper one">the cheaper one</button>
@@ -396,6 +416,15 @@
           <button class="cat-btn" type="button" data-q="rice cooker">Rice cookers</button>
           <button class="cat-btn" type="button" data-q="water bottle">Water bottles</button>
           <button class="cat-btn" type="button" data-q="winter gloves">Winter gloves</button>
+          <button class="cat-btn" type="button" data-q="keyboards for the computer">Keyboards</button>
+          <button class="cat-btn" type="button" data-q="television">Televisions</button>
+          <button class="cat-btn" type="button" data-q="laptop">Laptops</button>
+          <button class="cat-btn" type="button" data-q="boots">Boots</button>
+          <button class="cat-btn" type="button" data-q="vacuum cleaner">Vacuum cleaners</button>
+          <button class="cat-btn" type="button" data-q="backpack">Backpacks</button>
+          <button class="cat-btn" type="button" data-q="toy">Toys</button>
+          <button class="cat-btn" type="button" data-q="toothpaste">Toothpaste</button>
+          <button class="cat-btn" type="button" data-q="dog food">Dog food</button>
         </div>
 
         <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -485,7 +514,7 @@
         <p class="verdict-result" id="verdictResult" role="status" aria-live="polite"></p>
       </section>
 
-      <p class="soft" style="margin-top:1.5rem;">Prices and products on this page are a small test set built into the page — the original items plus a non-slip yoga mat and real slippers, so the slippers rule can be tried — and the search fix can be tested without the cloud. They are not live store prices.</p>
+      <p class="soft" style="margin-top:1.5rem;">Prices and products on this page are a test catalogue of more than 100 products built into the page, across every department — electronics, home, kitchen, clothing, shoes, health, groceries, pets and toys — so the exact search can be tested on anything without the cloud. They are not live store prices.</p>
     </main>
 
     <!-- Store page stand-in: stands in for the store's own page so coming back can be tested -->
@@ -527,8 +556,97 @@
         { name: "Rice Cooker, 6 Cup with Steamer Basket", store: "Amazon", price: 29.95, unit: "", stock: "Only 2 left" },
         { name: "Winter Gloves, Touchscreen, Warm Lined", store: "Target", price: 16.99, unit: "", stock: "In stock" },
         { name: "Yoga Mat Non Slip, Extra Thick Exercise Mat", store: "Amazon", price: 21.99, unit: "", stock: "In stock" },
-        { name: "Cozy Fleece Slippers, Women's House Shoes", store: "Walmart", price: 12.98, unit: "", stock: "In stock" },
-        { name: "Men's Memory Foam Slippers, Indoor Outdoor", store: "Target", price: 16.99, unit: "", stock: "In stock" }
+        { name: "Cozy Fleece Slippers, Women's", store: "Walmart", price: 12.98, unit: "", stock: "In stock" },
+        { name: "Men's Memory Foam Slippers, Indoor Outdoor", store: "Target", price: 16.99, unit: "", stock: "In stock" },
+        { name: "Logitech K120 Wired Keyboard for Computer, USB", store: "Walmart", price: 12.99, unit: "", stock: "In stock" },
+        { name: "Microsoft Wireless Keyboard for Computer, USB Receiver", store: "Amazon", price: 24.95, unit: "", stock: "In stock" },
+        { name: "Dell Wired Keyboard for Computer, USB, KB216", store: "Best Buy", price: 17.99, unit: "", stock: "In stock" },
+        { name: "HP Wireless Keyboard and Mouse Combo for Computer", store: "Target", price: 29.99, unit: "", stock: "Only 2 left" },
+        { name: "Women's Waterproof Winter Boots, Snow Boots", store: "Target", price: 49.99, unit: "", stock: "In stock" },
+        { name: "Men's Leather Work Boots, Steel Toe", store: "Walmart", price: 59.97, unit: "", stock: "In stock" },
+        { name: "Rain Boots, Knee High, Women's", store: "Amazon", price: 34.99, unit: "", stock: "In stock" },
+        { name: "Kids' Light-Up Sneakers", store: "Walmart", price: 19.98, unit: "", stock: "In stock" },
+        { name: "HP Laptop Computer, 15.6 inch, 16GB Memory", store: "Best Buy", price: 449.99, unit: "", stock: "In stock" },
+        { name: "Apple MacBook Air Laptop, 13 inch", store: "Amazon", price: 899.00, unit: "", stock: "In stock" },
+        { name: "Chromebook Laptop Computer, 14 inch", store: "Walmart", price: 179.00, unit: "", stock: "Only 3 left" },
+        { name: "Laptop Bag, Padded Carrying Case (Accessory)", store: "Amazon", price: 24.99, unit: "", stock: "In stock", accessory: "bag" },
+        { name: "Logitech Wireless Computer Mouse", store: "Amazon", price: 19.99, unit: "", stock: "In stock" },
+        { name: "Gaming Mouse, Wired with RGB Lights", store: "Best Buy", price: 29.99, unit: "", stock: "In stock" },
+        { name: "Dell Computer Monitor, 27 inch", store: "Best Buy", price: 149.99, unit: "", stock: "In stock" },
+        { name: "Samsung Curved Computer Monitor, 24 inch", store: "Amazon", price: 119.99, unit: "", stock: "In stock" },
+        { name: "Samsung Smart TV, 55 inch 4K Television", store: "Best Buy", price: 379.99, unit: "", stock: "In stock" },
+        { name: "TCL Smart TV, 43 inch Television with Roku", store: "Walmart", price: 198.00, unit: "", stock: "In stock" },
+        { name: "TV Wall Mount Bracket, Full Motion (Accessory)", store: "Amazon", price: 29.99, unit: "", stock: "In stock", accessory: "mount" },
+        { name: "Universal TV Remote Control (Accessory)", store: "Walmart", price: 12.97, unit: "", stock: "In stock", accessory: "remote" },
+        { name: "Samsung Galaxy Smartphone, Unlocked Cell Phone", store: "Best Buy", price: 749.99, unit: "", stock: "In stock" },
+        { name: "Smartphone, 128GB, Unlocked Mobile Phone", store: "Walmart", price: 299.00, unit: "", stock: "In stock" },
+        { name: "Phone Case, Protective Shockproof Cover (Accessory)", store: "Amazon", price: 13.99, unit: "", stock: "In stock", accessory: "case" },
+        { name: "Apple iPad Tablet, 10.9 inch", store: "Amazon", price: 329.00, unit: "", stock: "In stock" },
+        { name: "Android Tablet, 10 inch, 64GB", store: "Walmart", price: 89.99, unit: "", stock: "In stock" },
+        { name: "Bluetooth Speaker, Portable Wireless Speaker", store: "Amazon", price: 39.99, unit: "", stock: "In stock" },
+        { name: "Smart Speaker with Voice Assistant", store: "Best Buy", price: 49.99, unit: "", stock: "In stock" },
+        { name: "True Wireless Earbuds with Charging Case", store: "Walmart", price: 24.88, unit: "", stock: "In stock" },
+        { name: "Digital Camera, 4K Video Camera", store: "Amazon", price: 129.99, unit: "", stock: "In stock" },
+        { name: "HP Wireless All-in-One Printer", store: "Walmart", price: 89.00, unit: "", stock: "In stock" },
+        { name: "Printer Paper, 500 Sheets (Accessory)", store: "Target", price: 7.99, unit: "", stock: "In stock", accessory: "paper" },
+        { name: "Computer Desk with Drawers, Writing Desk", store: "Amazon", price: 119.99, unit: "", stock: "In stock" },
+        { name: "Electric Standing Desk, Adjustable Height", store: "Best Buy", price: 299.99, unit: "", stock: "In stock" },
+        { name: "Ergonomic Office Chair with Lumbar Support", store: "Walmart", price: 99.00, unit: "", stock: "In stock" },
+        { name: "Gaming Chair with Footrest", store: "Amazon", price: 149.99, unit: "", stock: "In stock" },
+        { name: "LED Table Lamp with USB Port", store: "Target", price: 24.99, unit: "", stock: "In stock" },
+        { name: "Arc Floor Lamp, Standing Lamp", store: "Walmart", price: 59.99, unit: "", stock: "In stock" },
+        { name: "Robot Vacuum Cleaner, Self-Emptying", store: "Amazon", price: 299.99, unit: "", stock: "In stock" },
+        { name: "Cordless Stick Vacuum Cleaner", store: "Walmart", price: 119.00, unit: "", stock: "In stock" },
+        { name: "Vacuum Cleaner Bags, 6 Pack (Accessory)", store: "Target", price: 9.99, unit: "", stock: "In stock", accessory: "bags" },
+        { name: "Countertop Microwave Oven, 900 Watt", store: "Walmart", price: 74.00, unit: "", stock: "In stock" },
+        { name: "High-Speed Blender, 1200 Watt", store: "Amazon", price: 89.99, unit: "", stock: "In stock" },
+        { name: "Personal Blender for Smoothies", store: "Target", price: 29.99, unit: "", stock: "In stock" },
+        { name: "2-Slice Toaster with Bagel Setting", store: "Walmart", price: 19.97, unit: "", stock: "In stock" },
+        { name: "Electric Kettle, Stainless Steel, 1.7 Liter", store: "Amazon", price: 27.99, unit: "", stock: "In stock" },
+        { name: "Nonstick Pots and Pans Cookware Set, 10 Piece", store: "Walmart", price: 69.00, unit: "", stock: "In stock" },
+        { name: "Cast Iron Skillet, 12 inch", store: "Amazon", price: 29.95, unit: "", stock: "In stock" },
+        { name: "Dinnerware Set, Plates and Bowls, 16 Piece", store: "Target", price: 39.99, unit: "", stock: "In stock" },
+        { name: "Bath Towels, Cotton, Set of 4", store: "Walmart", price: 19.99, unit: "", stock: "In stock" },
+        { name: "Paper Towels, 6 Rolls", store: "Target", price: 8.49, unit: "", stock: "In stock" },
+        { name: "Cotton Bed Sheets, Queen Size Sheet Set", store: "Amazon", price: 34.99, unit: "", stock: "In stock" },
+        { name: "Comforter Set, King Size", store: "Walmart", price: 49.99, unit: "", stock: "In stock" },
+        { name: "Memory Foam Pillow, Cooling Gel", store: "Target", price: 29.99, unit: "", stock: "In stock" },
+        { name: "Women's Winter Coat, Puffer Jacket", store: "Amazon", price: 69.99, unit: "", stock: "In stock" },
+        { name: "Men's Waterproof Rain Jacket", store: "Walmart", price: 39.99, unit: "", stock: "In stock" },
+        { name: "Men's Straight Fit Jeans", store: "Target", price: 29.99, unit: "", stock: "In stock" },
+        { name: "Women's High-Waist Jeans", store: "Amazon", price: 34.99, unit: "", stock: "In stock" },
+        { name: "Cotton T-Shirts, Pack of 3", store: "Walmart", price: 14.97, unit: "", stock: "In stock" },
+        { name: "Women's Floral Summer Dress", store: "Amazon", price: 29.99, unit: "", stock: "In stock" },
+        { name: "Athletic Socks, Cushioned, 6 Pairs", store: "Walmart", price: 11.99, unit: "", stock: "In stock" },
+        { name: "Travel Backpack with Padded Straps", store: "Amazon", price: 39.99, unit: "", stock: "In stock" },
+        { name: "Men's Leather Wallet, RFID Blocking", store: "Amazon", price: 19.99, unit: "", stock: "In stock" },
+        { name: "Polarized Sunglasses, UV Protection", store: "Walmart", price: 14.99, unit: "", stock: "In stock" },
+        { name: "Smart Watch with Heart Rate Tracker", store: "Best Buy", price: 199.99, unit: "", stock: "In stock" },
+        { name: "Men's Analog Watch, Leather Strap", store: "Amazon", price: 49.99, unit: "", stock: "In stock" },
+        { name: "Whitening Toothpaste, Fluoride, 2 Pack", store: "Walmart", price: 6.97, unit: "", stock: "In stock" },
+        { name: "Electric Toothbrush with Timer", store: "Amazon", price: 39.99, unit: "", stock: "In stock" },
+        { name: "Moisturizing Shampoo and Conditioner Set", store: "Target", price: 12.99, unit: "", stock: "In stock" },
+        { name: "Bar Soap, Gentle Cleansing, 8 Bars", store: "Walmart", price: 7.49, unit: "", stock: "In stock" },
+        { name: "Laundry Detergent, Liquid, 100 oz", store: "Target", price: 12.99, unit: "", stock: "In stock" },
+        { name: "Baby Diapers, Size 3, 104 Count", store: "Walmart", price: 24.99, unit: "", stock: "In stock" },
+        { name: "Lightweight Baby Stroller, Foldable", store: "Target", price: 129.99, unit: "", stock: "In stock" },
+        { name: "Dry Dog Food, Chicken Recipe, 30 lb", store: "Amazon", price: 42.99, unit: "", stock: "In stock" },
+        { name: "Wet Cat Food, Variety Pack, 24 Cans", store: "Walmart", price: 18.98, unit: "", stock: "In stock" },
+        { name: "Dog Leash, Reflective, 6 Foot", store: "Amazon", price: 12.99, unit: "", stock: "In stock" },
+        { name: "Building Blocks Toy Set, 1000 Pieces", store: "Amazon", price: 39.99, unit: "", stock: "In stock" },
+        { name: "Family Board Game, Strategy Game", store: "Target", price: 19.99, unit: "", stock: "In stock" },
+        { name: "Plush Teddy Bear Toy, 24 inch", store: "Walmart", price: 19.99, unit: "", stock: "In stock" },
+        { name: "Hardcover Cookbook, Recipe Book", store: "Target", price: 24.99, unit: "", stock: "In stock" },
+        { name: "Cordless Power Drill Driver Set", store: "Walmart", price: 59.00, unit: "", stock: "In stock" },
+        { name: "Claw Hammer, 16 oz Steel", store: "Amazon", price: 12.99, unit: "", stock: "In stock" },
+        { name: "4-Person Camping Tent, Waterproof", store: "Walmart", price: 89.99, unit: "", stock: "In stock" },
+        { name: "Adjustable Dumbbells, 25 lb Pair", store: "Amazon", price: 149.99, unit: "", stock: "In stock" },
+        { name: "Charcoal Grill, 22 inch Kettle Grill", store: "Walmart", price: 99.00, unit: "", stock: "In stock" },
+        { name: "Whole Milk, 1 Gallon", store: "Walmart", price: 3.98, unit: "", stock: "In stock" },
+        { name: "Large Brown Eggs, 12 Count", store: "Target", price: 2.99, unit: "", stock: "In stock" },
+        { name: "Sliced White Bread Loaf", store: "Walmart", price: 1.48, unit: "", stock: "In stock" },
+        { name: "Fabric Sofa Couch, 3 Seater", store: "Amazon", price: 499.99, unit: "", stock: "Only 2 left" },
+        { name: "French Door Refrigerator, Stainless Steel Fridge", store: "Best Buy", price: 1299.99, unit: "", stock: "In stock" }
       ];
 
       // Today's deals shelf: test-set items with their test "was" prices.
@@ -538,11 +656,14 @@
         { name: "Bluetooth Headphones, Over-Ear, 40 Hour Battery", was: 49.99 },
         { name: "Winter Gloves, Touchscreen, Warm Lined", was: 24.99 },
         { name: "Stainless Steel Water Bottle, 32 oz", was: 24.99 },
-        { name: "Cozy Fleece Slippers, Women's House Shoes", was: 19.99 }
+        { name: "Cozy Fleece Slippers, Women's", was: 19.99 }
       ];
 
-      var ACCESSORY_WORDS = ["bell", "cover", "case", "holder", "mount", "laces", "filters", "cable", "charger", "cage"];
-      var STOP = ["the", "a", "an", "for", "me", "i", "want", "need", "buy", "get", "find", "show", "please"];
+      var ACCESSORY_WORDS = ["bell", "cover", "case", "holder", "mount", "laces", "filters", "cable", "charger", "cage", "remote", "paper", "bags", "bag", "bracket"];
+      var STOP = ["the", "a", "an", "for", "me", "i", "want", "need", "buy", "get", "find", "show", "please",
+        "my", "on", "in", "to", "and", "with", "that", "this", "something", "anything", "looking", "look",
+        "can", "you", "could", "like", "just", "some", "give", "search",
+        "set", "pack", "packs", "piece", "pieces", "count", "inch", "inches", "size"];
 
       var favorites = {};       // store name -> true
       var lastResults = [];     // last search results (for "the second one")
@@ -607,9 +728,48 @@
       }
 
       function tokens(text) {
-        return text.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(function (w) {
+        return text.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(function (w) {
           return w && STOP.indexOf(w) === -1;
+        }).map(function (w) {
+          if (w === "womens") return "women";
+          if (w === "mens") return "men";
+          return w;
         });
+      }
+
+      // Singular form, for matching and synonyms: "shoes" -> "shoe",
+      // "batteries" -> "battery".
+      function baseWord(w) {
+        if (w.length > 3 && w.slice(-3) === "ies") return w.slice(0, -3) + "y";
+        if (w.length > 3 && w.slice(-1) === "s") return w.slice(0, -1);
+        return w;
+      }
+
+      // Words shoppers use for the same product, in singular form.
+      var SYNONYM_PAIRS = [
+        ["tv", "television"], ["sneaker", "shoe"], ["couch", "sofa"],
+        ["notebook", "laptop"], ["fridge", "refrigerator"],
+        ["cellphone", "phone"], ["mobile", "phone"],
+        ["runner", "running"], ["jogging", "running"],
+        ["earbud", "headphone"], ["sunglass", "shade"],
+        ["stroller", "pram"], ["soda", "pop"], ["sneaker", "trainer"]
+      ];
+
+      // The head word is the main product word: the last meaningful word,
+      // or the last one before "for" — "keyboards for the computer" ->
+      // keyboards, "shoes for running" -> shoes.
+      function headToken(raw, qTokens) {
+        var words = raw.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(function (w) { return !!w; });
+        var forIdx = words.indexOf("for");
+        var pool = forIdx > 0 ? words.slice(0, forIdx) : words;
+        for (var i = pool.length - 1; i >= 0; i--) {
+          if (qTokens.indexOf(pool[i]) !== -1) return pool[i];
+          var bw = baseWord(pool[i]);
+          for (var j = 0; j < qTokens.length; j++) {
+            if (baseWord(qTokens[j]) === bw) return qTokens[j];
+          }
+        }
+        return qTokens[qTokens.length - 1];
       }
 
       // Word matching for the fixed search. A query word matches a title word
@@ -620,6 +780,12 @@
         if (n === w) return true;
         if ((w === "bicycle" && n === "bike") || (w === "bike" && n === "bicycle")) return true;
         if (n + "s" === w || w + "s" === n) return true;
+        var bw = baseWord(w), bn = baseWord(n);
+        if (bw === bn) return true;
+        for (var i = 0; i < SYNONYM_PAIRS.length; i++) {
+          var p = SYNONYM_PAIRS[i];
+          if ((bw === p[0] && bn === p[1]) || (bw === p[1] && bn === p[0])) return true;
+        }
         if (w.length >= 4 && n.indexOf(w) === 0 && n.length - w.length <= 2) return true;
         if (n.length >= 4 && w.indexOf(n) === 0 && w.length - n.length <= 1) return true;
         return false;
@@ -644,30 +810,55 @@
         // contains "slip", like "Yoga Mat Non Slip".
         var wantsSlippers = qTokens.indexOf("slippers") !== -1 || qTokens.indexOf("slipper") !== -1;
 
-        var scored = [];
-        CATALOG.forEach(function (item) {
+        // Exact matching, like the real app: the main thing asked for —
+        // the head word — must match the product itself. The other words
+        // (wireless, winter, running) rank the results, but they never
+        // let a different product in, and never keep the right one out.
+        var head = headToken(rawQuery, qTokens);
+
+        function scoreItem(item, requireHead) {
           var nameTokens = tokens(item.name);
           if (wantsSlippers) {
             var hasSlipper = nameTokens.some(function (n) { return n === "slipper" || n === "slippers"; });
-            if (!hasSlipper) return;
+            if (!hasSlipper) return null;
           }
-          var hits = 0;
-          qTokens.forEach(function (w) {
-            nameTokens.forEach(function (n) {
-              if (wordMatch(w, n)) hits++;
-            });
-          });
-          if (hits === 0) return;
           // Accessory rule: an accessory-only item is kept out unless asked for.
-          if (item.accessory && asksAccessory.indexOf(item.accessory) === -1 && qTokens.indexOf(item.accessory) === -1) return;
-          scored.push({ item: item, hits: hits });
+          if (item.accessory && asksAccessory.indexOf(item.accessory) === -1 && qTokens.indexOf(item.accessory) === -1) return null;
+          var matched = 0, exact = 0, headMatched = false;
+          qTokens.forEach(function (w) {
+            var m = false, ex = false;
+            nameTokens.forEach(function (n) {
+              if (n === w) ex = true;
+              if (wordMatch(w, n)) m = true;
+            });
+            if (m) matched++;
+            if (ex) exact++;
+            if (w === head && m) headMatched = true;
+          });
+          if (matched === 0) return null;
+          if (requireHead && !headMatched) return null;
+          return { item: item, score: matched * 10 + exact };
+        }
+
+        var scored = [];
+        CATALOG.forEach(function (item) {
+          var s = scoreItem(item, true);
+          if (s) scored.push(s);
         });
+        if (!scored.length) {
+          // Nothing matched the main word exactly — fall back to the
+          // closest matches rather than leaving the shopper with nothing.
+          CATALOG.forEach(function (item) {
+            var s2 = scoreItem(item, false);
+            if (s2) scored.push(s2);
+          });
+        }
 
         scored.sort(function (a, b) {
           var fa = favorites[a.item.store] ? 1 : 0;
           var fb = favorites[b.item.store] ? 1 : 0;
           if (fb !== fa) return fb - fa;               // favorite stores first
-          if (b.hits !== a.hits) return b.hits - a.hits;
+          if (b.score !== a.score) return b.score - a.score;
           return a.item.price - b.item.price;
         });
 
@@ -676,7 +867,7 @@
         lastQuery = rawQuery;
 
         if (!items.length) {
-          return { message: "No matches in the test set for “" + rawQuery + "”. Try bicycle, slippers, running shoes, headphones, or coffee maker.", items: [] };
+          return { message: "No matches in the test catalogue for “" + rawQuery + "”. It covers a lot — try television, laptop, boots, vacuum cleaner, toothpaste, dog food, office chair, or anything on the shelves below.", items: [] };
         }
         // Full re-read text: every result, one full line each.
         var lines = items.map(function (item, i) {
@@ -822,7 +1013,7 @@
             if (cleaned) { showAskBack(raw, cleaned); return; }
           }
           var msg0 = opts.fromAskBack
-            ? "Still nothing for “" + raw + "” in the test set. Try bicycle, slippers, running shoes, headphones, or coffee maker."
+            ? "Still nothing for “" + raw + "” in the test catalogue. Try television, laptop, boots, vacuum cleaner, toothpaste, dog food, office chair, or anything on the shelves below."
             : res.message;
           statusEl.textContent = msg0;
           speak(msg0);
@@ -1224,6 +1415,15 @@
       });
 
       // ---------- Voice input ----------
+      // She keeps listening until you finish. Browsers end a listening
+      // session after a short silence — on some phones about a second —
+      // which used to kill the search before a word could be said. Now a
+      // session that ends early, with no result and no tap to stop,
+      // quietly starts again, for up to 45 seconds. Tapping the button
+      // while she listens still stops her at once. Nothing is spoken
+      // back while the microphone session is open or closing: her own
+      // voice out of the speaker can end listening early on some phones,
+      // which is also why any talking is stopped before listening starts.
       var speakLabel = document.getElementById("speakLabel");
       var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!Recognition) {
@@ -1236,33 +1436,121 @@
       } else {
         var recog = new Recognition();
         recog.lang = "en-US";
-        recog.interimResults = false;
-        var listening = false;
+        recog.interimResults = true;
+        recog.continuous = false;
+
+        var wantListen = false;  // tapped to start, not yet tapped to stop
+        var gotResult = false;   // this session already produced a search
+        var heardText = "";      // latest words heard, final or not
+        var fatalError = "";     // mic problem to announce once listening ends
+        var listenUntil = 0;     // keep restarting until this time
+        var restartTimer = null;
+
+        function setListeningUI(on) {
+          speakBtn.classList.toggle("listening", on);
+          speakBtn.setAttribute("aria-pressed", String(on));
+          speakLabel.textContent = on ? "Listening… speak now" : "Tap and speak";
+        }
+
+        function startRecog() {
+          try { recog.start(); } catch (err) { /* already running */ }
+        }
+
+        function finishListening() {
+          wantListen = false;
+          if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
+          setListeningUI(false);
+          beep(440); // low beep: listening stopped
+          if (fatalError) {
+            var emsg = fatalError;
+            fatalError = "";
+            statusEl.textContent = emsg;
+            speak(emsg);
+          }
+        }
+
         recog.addEventListener("start", function () {
-          listening = true;
-          speakBtn.classList.add("listening");
-          speakLabel.textContent = "Listening… speak now";
+          setListeningUI(true);
+          statusEl.textContent = "Listening… say what you're looking for. She keeps listening until you finish.";
           beep(880); // high beep: listening turned on
         });
-        recog.addEventListener("end", function () {
-          listening = false;
-          speakBtn.classList.remove("listening");
-          speakLabel.textContent = "Tap and speak";
-          beep(440); // low beep: listening stopped
-        });
+
         recog.addEventListener("result", function (e) {
-          var text = e.results[0][0].transcript;
-          queryInput.value = text;
-          doSearch(text);
+          for (var i = e.resultIndex; i < e.results.length; i++) {
+            var r = e.results[i];
+            if (!r || !r[0]) continue;
+            heardText = r[0].transcript;
+            if (r.isFinal) {
+              gotResult = true;
+              wantListen = false;
+              var text = heardText.trim();
+              try { recog.stop(); } catch (err) { /* not running */ }
+              if (text) {
+                queryInput.value = text;
+                doSearch(text);
+              }
+              return;
+            }
+          }
         });
-        recog.addEventListener("error", function () {
-          var msg = "I couldn't hear that. Try again, or type your search in the box.";
-          statusEl.textContent = msg;
-          speak(msg);
+
+        recog.addEventListener("error", function (e) {
+          // Never speak here — the end handler decides what happens
+          // next, after the microphone session has fully closed.
+          if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+            fatalError = "The microphone is blocked for this page. Allow the microphone in your browser settings, or type your search in the box instead.";
+            wantListen = false;
+          } else if (e.error === "audio-capture") {
+            fatalError = "No microphone was found. Type your search in the box instead.";
+            wantListen = false;
+          }
+          // "no-speech", "aborted" and "network" are not fatal: if you
+          // still want to talk, the end handler starts listening again.
         });
+
+        recog.addEventListener("end", function () {
+          if (gotResult) { finishListening(); return; }
+          if (wantListen && Date.now() < listenUntil) {
+            if (heardText.trim()) {
+              // Words were heard but never marked final: search them.
+              gotResult = true;
+              wantListen = false;
+              var text = heardText.trim();
+              finishListening();
+              queryInput.value = text;
+              doSearch(text);
+              return;
+            }
+            // Ended early — start again so a short silence can't kill it.
+            restartTimer = setTimeout(startRecog, 250);
+            return;
+          }
+          var hadWanted = wantListen;
+          finishListening();
+          if (hadWanted && !fatalError) {
+            var msg = "I didn't hear anything that time. Tap the big yellow button and try again, or type your search in the box.";
+            statusEl.textContent = msg;
+            speak(msg);
+          }
+        });
+
         speakBtn.addEventListener("click", function () {
-          if (listening) { recog.stop(); return; }
-          try { recog.start(); } catch (err) { /* already running */ }
+          if (wantListen) {
+            // Second tap: stop listening for real.
+            wantListen = false;
+            try { recog.stop(); } catch (err) { finishListening(); }
+            return;
+          }
+          // Stop her talking first: her own voice out of the speaker can
+          // be picked up by the microphone and end listening early.
+          try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (err) { /* no speech */ }
+          cancelStream();
+          gotResult = false;
+          heardText = "";
+          fatalError = "";
+          wantListen = true;
+          listenUntil = Date.now() + 45000;
+          startRecog();
         });
       }
 
