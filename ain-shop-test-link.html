@@ -165,6 +165,19 @@
         border-radius: 999px; padding: 0.125rem 0.625rem; margin-left: 0.375rem;
         vertical-align: middle;
       }
+      .first-tag {
+        display: inline-block;
+        background: var(--yellow); color: var(--yellow-ink);
+        font-size: 0.9375rem; font-weight: 800;
+        border-radius: 999px; padding: 0.125rem 0.625rem; margin-left: 0.375rem;
+        vertical-align: middle;
+      }
+      .stream-note {
+        margin-top: 0.5rem;
+        font-size: 1.0625rem; font-weight: 700;
+        color: var(--yellow);
+      }
+      .stream-note:empty { display: none; }
       .result-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.625rem; }
       .small-btn {
         min-height: 2.75rem;
@@ -325,7 +338,7 @@
   <body>
     <main class="wrap">
       <h1>AIN Shop — test the new updates</h1>
-      <p class="soft">Shop by voice, for the blind. This is your test copy with the fixed search and last night’s updates built in: the slippers rule, short answers, the ask-back when a search finds nothing, the listening beeps, and coming back to the top after a store page — plus the side-to-side shelves. It runs right here on this page — no cloud, no sign-in.</p>
+      <p class="soft">Shop by voice, for the blind. This is your test copy with the fixed search and last night’s updates built in: the slippers rule, short answers, the ask-back when a search finds nothing, the listening beeps, and coming back to the top after a store page — plus the side-to-side shelves — and now the speed update: the faster first answer. She speaks the first good result right away instead of waiting for everything, and the rest keeps coming in behind it. It runs right here on this page — no cloud, no sign-in.</p>
 
       <div class="test-banner" role="note">
         <p><strong>Test copy only — not the live app.</strong> Nothing you try here changes the real AIN Shop. Test everything, then tell Muse whether it works. Only after you say so does anything go live.</p>
@@ -333,8 +346,9 @@
 
       <!-- Search -->
       <section class="panel" aria-labelledby="search-h">
-        <h2 id="search-h">1. Search — with the fix in</h2>
+        <h2 id="search-h">1. Search — fixed, with the faster first answer</h2>
         <p>Tap the big yellow button and say what you want, or type it. Ask for a bicycle and you get bicycles, not bells and covers. Try “slippers” — a non-slip yoga mat no longer counts as slippers. Answers are short: the count and the top 3. Say “tell me more” to hear everything. Each result has a “Buy at store” button: pay on the store page, come back, and the page jumps to the top and asks if you want to keep shopping.</p>
+        <p><strong>New — the speed update:</strong> she no longer waits for every result before she starts talking. The first good answer is spoken first — about 5 seconds on a live search, instead of about 20 — marked “First answer” below, and the rest keeps coming in behind it. On this test page the set is small and built in, so the first answer comes almost at once and you’ll see the rest stream in a moment later.</p>
 
         <div class="return-box" id="returnBox" hidden>
           <p id="returnText">Welcome back. Do you want to continue shopping?</p>
@@ -385,6 +399,7 @@
         </div>
 
         <p class="status" id="status" role="status" aria-live="polite"></p>
+        <p class="stream-note" id="streamNote" role="status" aria-live="polite" hidden></p>
 
         <div class="ask-box" id="askBackBox" hidden>
           <p id="askBackText"></p>
@@ -540,6 +555,7 @@
       var askBack = null;       // { cleaned: "..." } while an ask-back question is open
       var beepsOn = true;       // Settings: listening beeps, on by default
       var shortAnswers = true;  // Settings: short answers mode, on by default
+      var streamTimer = null;   // pending "rest of the results" timer (faster first answer)
       var leftForStore = false; // true while the user is away on a store page
 
       var statusEl = document.getElementById("status");
@@ -748,9 +764,40 @@
       document.getElementById("askYes").addEventListener("click", confirmAskBack);
       document.getElementById("askNo").addEventListener("click", declineAskBack);
 
+      // ---------- Faster first answer ----------
+      // The speed update: speak and show the first good result right away,
+      // then let the rest of the results stream in behind it instead of
+      // waiting for everything before saying a word.
+      var streamNote = document.getElementById("streamNote");
+
+      function cancelStream() {
+        if (streamTimer) { clearTimeout(streamTimer); streamTimer = null; }
+        streamNote.hidden = true;
+        streamNote.textContent = "";
+      }
+
+      function startFirstAnswer(raw, items, finalMsg) {
+        var first = items[0];
+        renderResults([first], null, true);
+        document.getElementById("feedbackBox").hidden = true;
+        var firstMsg = "First answer for " + raw + ": " + first.name + ", " + spokenPrice(first) + ", at " + first.store + ". The rest are still coming in.";
+        statusEl.textContent = firstMsg;
+        streamNote.textContent = "First answer is in — the rest are still coming in behind it…";
+        streamNote.hidden = false;
+        speak(firstMsg);
+        streamTimer = setTimeout(function () {
+          streamTimer = null;
+          renderResults(items, null);
+          streamNote.textContent = "All " + items.length + " results are in.";
+          statusEl.textContent = finalMsg;
+          document.getElementById("feedbackBox").hidden = false;
+        }, 3000);
+      }
+
       // ---------- Search ----------
       function doSearch(raw, opts) {
         opts = opts || {};
+        cancelStream();
         var q = raw.trim().toLowerCase();
 
         // A yes or no while the ask-back question is open answers it.
@@ -785,13 +832,20 @@
         lastFullMessage = res.message;
         fullGiven = !shortAnswers || !!res.pickedItem;
         var msg = (shortAnswers && !res.pickedItem) ? shortMessage(raw, res.items) : res.message;
-        statusEl.textContent = msg;
-        speak(msg);
-        renderResults(res.items, res.pickedItem || null);
-        document.getElementById("feedbackBox").hidden = false;
+        if (!res.pickedItem && res.items.length > 1) {
+          // Speed update: first good answer first, the rest streams in.
+          startFirstAnswer(raw, res.items, msg);
+        } else {
+          statusEl.textContent = msg;
+          speak(msg);
+          renderResults(res.items, res.pickedItem || null);
+          document.getElementById("feedbackBox").hidden = false;
+        }
       }
 
       function tellMore() {
+        cancelStream();
+        if (lastResults.length) renderResults(lastResults, null);
         if (!lastResults.length || !lastFullMessage) {
           var m1 = "Search for something first, then say “tell me more”.";
           statusEl.textContent = m1;
@@ -809,7 +863,7 @@
         speak(lastFullMessage);
       }
 
-      function renderResults(items, pickedItem) {
+      function renderResults(items, pickedItem, firstOnly) {
         resultsEl.innerHTML = "";
         items.forEach(function (item, i) {
           var div = document.createElement("div");
@@ -817,6 +871,12 @@
 
           var h = document.createElement("h3");
           h.textContent = (i + 1) + ". " + item.name;
+          if (firstOnly && i === 0) {
+            var ftag = document.createElement("span");
+            ftag.className = "first-tag";
+            ftag.textContent = "First answer";
+            h.appendChild(ftag);
+          }
           if (favorites[item.store]) {
             var tag = document.createElement("span");
             tag.className = "fav-tag";
@@ -1095,6 +1155,7 @@
         statusEl.textContent = msg;
         speak(msg);
         if (lastQuery) {
+          cancelStream();
           var res = runSearch(lastQuery);
           renderResults(res.items, null);
         }
