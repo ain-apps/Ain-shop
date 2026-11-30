@@ -46,16 +46,6 @@
       p { margin: 0 0 0.75rem; }
       .soft { color: var(--ink-soft); }
 
-      .test-banner {
-        background: var(--warn-soft);
-        border: 2px solid var(--warn-line);
-        border-radius: 14px;
-        padding: 1rem 1.125rem;
-        margin: 1rem 0 1.5rem;
-      }
-      .test-banner strong { color: var(--warn); }
-      .test-banner p { margin: 0; }
-
       /* ---------- Panels ---------- */
       .panel {
         background: var(--surface);
@@ -315,27 +305,55 @@
       }
       .store-sim-card .price { font-size: 1.375rem; font-weight: 800; }
 
-      /* ---------- Verdict ---------- */
-      .verdict-panel { border: 2px solid var(--yellow); }
-      .verdict-row { display: grid; gap: 0.75rem; }
-      @media (min-width: 34rem) { .verdict-row { grid-template-columns: 1fr 1fr; } }
-      .verdict-btn {
-        min-height: 4.5rem;
+      /* ---------- Footer lines ---------- */
+      .tagline { font-size: 1.25rem; color: var(--ink-soft); margin: 0 0 1.5rem; }
+      .site-foot { margin-top: 2.5rem; }
+      .site-foot p { font-size: 0.9375rem; color: var(--ink-soft); margin: 0 0 0.375rem; }
+
+      /* ---------- Bottom controls: big, high-contrast, easy to find ---------- */
+      .bottom-controls { margin-top: 2rem; }
+      .settings-btn {
+        display: block; width: 100%;
+        min-height: 4rem;
         font-size: 1.375rem; font-weight: 800;
         border-radius: 14px;
-        cursor: pointer;
-        padding: 1rem;
-      }
-      .verdict-yes { background: var(--yellow); color: var(--yellow-ink); border: none; }
-      .verdict-no { background: var(--surface); color: var(--warn); border: 2.5px solid var(--warn-line); }
-      .verdict-result {
-        margin-top: 1rem;
-        font-size: 1.375rem; font-weight: 800;
-        text-align: center;
-        padding: 1rem;
-        border-radius: 12px;
+        border: 3px solid var(--yellow);
         background: var(--surface-2);
+        color: var(--yellow);
+        cursor: pointer;
+        padding: 0.875rem 1rem;
+        touch-action: manipulation;
       }
+      .settings-btn:active { background: var(--yellow); color: var(--yellow-ink); }
+      #settingsPanel { margin-top: 1rem; }
+      .settings-list { border-top: 2px solid var(--line); margin-top: 1.5rem; padding-top: 1.25rem; }
+      .settings-list h3 { font-size: 1.25rem; line-height: 1.25; margin: 0 0 0.5rem; }
+
+      .verdict-row {
+        display: flex; flex-wrap: wrap; gap: 0.75rem;
+        margin-top: 1.5rem;
+      }
+      .verdict-btn {
+        flex: 1 1 10rem;
+        min-height: 4rem;
+        padding: 0.875rem 1rem;
+        font-size: 1.25rem; font-weight: 800;
+        border-radius: 14px;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      .verdict-btn.works {
+        border: 3px solid var(--yellow);
+        background: var(--yellow);
+        color: var(--yellow-ink);
+      }
+      .verdict-btn.wrong {
+        border: 3px solid var(--warn);
+        background: var(--warn);
+        color: #1c0e04;
+      }
+      .verdict-btn:active { transform: scale(0.99); }
+      .verdict-result { margin-top: 0.75rem; font-size: 1.125rem; font-weight: 600; color: var(--ink); }
       .verdict-result:empty { display: none; }
 
       .sr-only {
@@ -347,18 +365,10 @@
   </head>
   <body>
     <main class="wrap">
-      <h1>AIN Shop — test the new updates</h1>
-      <p class="soft">Shop by voice, for the blind. This is your test copy with the fixed search and last night’s updates built in: the slippers rule, short answers, the ask-back when a search finds nothing, the listening beeps, and coming back to the top after a store page — plus the side-to-side shelves — and the speed update: the faster first answer. She speaks the first good result right away instead of waiting for everything, and the rest keeps coming in behind it. Now the catalogue is a full one — more than 100 products across every department, electronics, home, kitchen, clothing, health, groceries, pets and toys — so testers can search for anything, the way they would in the real app. It runs right here on this page — no cloud, no sign-in.</p>
+      <h1>AIN Shop</h1>
+      <p class="tagline">Shop by voice, for the blind.</p>
 
-      <div class="test-banner" role="note">
-        <p><strong>Test copy only — not the live app.</strong> Nothing you try here changes the real AIN Shop. Test everything, then tell Muse whether it works. Only after you say so does anything go live.</p>
-      </div>
-
-      <!-- Search -->
-      <section class="panel" aria-labelledby="search-h">
-        <h2 id="search-h">1. Search — everything, exactly like the real app</h2>
-        <p><strong>Tap the big yellow button right below and say what you want.</strong> Say anything — a television, boots, toothpaste, a laptop, dog food — not just one product. She keeps listening until you finish talking — take your time, a short silence won't cut her off. Or type it in the box under the button.</p>
-
+      <section aria-label="Search">
         <div class="return-box" id="returnBox" hidden>
           <p id="returnText">Welcome back. Do you want to continue shopping?</p>
           <div class="result-actions">
@@ -379,53 +389,6 @@
           <input id="queryInput" type="search" autocomplete="off" placeholder="Try anything: laptop, boots, toothpaste…" />
           <button type="submit">Search</button>
         </form>
-
-        <p style="margin-top:1rem;">How the fixed search works: the main thing you ask for has to match exactly. Ask for a bicycle and you get bicycles, not bells and covers; ask for a bicycle bell and you get bells, not bicycles. Accessories only appear when you ask for them. Try “slippers” — a non-slip yoga mat no longer counts as slippers. Search the way you would say it — “keyboards for the computer”, “vacuum cleaner”, “shoes for running” all work. Answers are short: the count and the top 3. Say “tell me more” to hear everything. Each result has a “Buy at store” button: pay on the store page, come back, and the page jumps to the top and asks if you want to keep shopping.</p>
-        <p><strong>New — the speed update:</strong> she no longer waits for every result before she starts talking. The first good answer is spoken first — about 5 seconds on a live search, instead of about 20 — marked “First answer” below, and the rest keeps coming in behind it. On this test page the catalogue is built in, so the first answer comes almost at once and you’ll see the rest stream in a moment later.</p>
-
-        <div class="try-row" aria-label="Ideas to try">
-          <span>Good tests — tap one:</span>
-          <button class="chip" type="button" data-q="bicycle">bicycle</button>
-          <button class="chip" type="button" data-q="bicycle bell">bicycle bell</button>
-          <button class="chip" type="button" data-q="slippers">slippers</button>
-          <button class="chip" type="button" data-q="running shoes">running shoes</button>
-          <button class="chip" type="button" data-q="headphones">headphones</button>
-          <button class="chip" type="button" data-q="coffee maker">coffee maker</button>
-          <button class="chip" type="button" data-q="keyboards for the computer">keyboards for the computer</button>
-          <button class="chip" type="button" data-q="television">television</button>
-          <button class="chip" type="button" data-q="laptop">laptop</button>
-          <button class="chip" type="button" data-q="vacuum cleaner">vacuum cleaner</button>
-          <button class="chip" type="button" data-q="toothpaste">toothpaste</button>
-          <button class="chip" type="button" data-q="dog food">dog food</button>
-          <button class="chip" type="button" data-q="office chair">office chair</button>
-          <button class="chip" type="button" data-q="bluetooth speaker">bluetooth speaker</button>
-          <button class="chip" type="button" data-q="find me boots">find me boots</button>
-          <button class="chip" type="button" data-q="tell me more">tell me more</button>
-          <button class="chip" type="button" data-q="the cheaper one">the cheaper one</button>
-          <button class="chip" type="button" data-q="the second one">the second one</button>
-        </div>
-
-        <p class="shelf-label" id="catLabel">Browse the shelves — slide side to side, then tap one:</p>
-        <div class="shelf" role="group" aria-labelledby="catLabel" id="catShelf">
-          <button class="cat-btn" type="button" data-q="bicycle">Bicycles</button>
-          <button class="cat-btn" type="button" data-q="running shoes">Running shoes</button>
-          <button class="cat-btn" type="button" data-q="slippers">Slippers</button>
-          <button class="cat-btn" type="button" data-q="headphones">Headphones</button>
-          <button class="cat-btn" type="button" data-q="coffee maker">Coffee makers</button>
-          <button class="cat-btn" type="button" data-q="air fryer">Air fryers</button>
-          <button class="cat-btn" type="button" data-q="rice cooker">Rice cookers</button>
-          <button class="cat-btn" type="button" data-q="water bottle">Water bottles</button>
-          <button class="cat-btn" type="button" data-q="winter gloves">Winter gloves</button>
-          <button class="cat-btn" type="button" data-q="keyboards for the computer">Keyboards</button>
-          <button class="cat-btn" type="button" data-q="television">Televisions</button>
-          <button class="cat-btn" type="button" data-q="laptop">Laptops</button>
-          <button class="cat-btn" type="button" data-q="boots">Boots</button>
-          <button class="cat-btn" type="button" data-q="vacuum cleaner">Vacuum cleaners</button>
-          <button class="cat-btn" type="button" data-q="backpack">Backpacks</button>
-          <button class="cat-btn" type="button" data-q="toy">Toys</button>
-          <button class="cat-btn" type="button" data-q="toothpaste">Toothpaste</button>
-          <button class="cat-btn" type="button" data-q="dog food">Dog food</button>
-        </div>
 
         <p class="status" id="status" role="status" aria-live="polite"></p>
         <p class="stream-note" id="streamNote" role="status" aria-live="polite" hidden></p>
@@ -450,41 +413,60 @@
         </div>
       </section>
 
-      <!-- Favorite stores -->
-      <section class="panel" aria-labelledby="stores-h">
-        <h2 id="stores-h">2. Favorite stores — checked first</h2>
-        <p>Tap the stores you like — the row slides side to side. When you search, your favorites come first.</p>
-        <div class="shelf" id="storeRow" role="group" aria-label="Favorite stores">
+      <!-- Shelves: these rows slide side to side. The numbered results
+           list above is the aisle — it runs up and down. -->
+      <section aria-label="Categories">
+        <p class="shelf-label" id="catLabel">Categories</p>
+        <div class="shelf" role="group" aria-labelledby="catLabel">
+          <button class="cat-btn" type="button" data-q="bicycle">Bicycles</button>
+          <button class="cat-btn" type="button" data-q="shoes">Shoes</button>
+          <button class="cat-btn" type="button" data-q="boots">Boots</button>
+          <button class="cat-btn" type="button" data-q="slippers">Slippers</button>
+          <button class="cat-btn" type="button" data-q="headphones">Headphones</button>
+          <button class="cat-btn" type="button" data-q="laptop">Laptops</button>
+          <button class="cat-btn" type="button" data-q="television">Televisions</button>
+          <button class="cat-btn" type="button" data-q="coffee maker">Coffee makers</button>
+          <button class="cat-btn" type="button" data-q="vacuum cleaner">Vacuum cleaners</button>
+          <button class="cat-btn" type="button" data-q="office chair">Office chairs</button>
+          <button class="cat-btn" type="button" data-q="toothpaste">Toothpaste</button>
+          <button class="cat-btn" type="button" data-q="dog food">Dog food</button>
+        </div>
+      </section>
+
+      <section aria-label="Favorite stores">
+        <p class="shelf-label" id="storeLabel">Favorite stores</p>
+        <div class="shelf" id="storeRow" role="group" aria-labelledby="storeLabel">
           <button class="store-btn" type="button" data-store="Walmart" aria-pressed="false">Walmart</button>
           <button class="store-btn" type="button" data-store="Amazon" aria-pressed="false">Amazon</button>
           <button class="store-btn" type="button" data-store="Target" aria-pressed="false">Target</button>
           <button class="store-btn" type="button" data-store="Best Buy" aria-pressed="false">Best Buy</button>
         </div>
+        <p class="soft">Tap a store to make it a favorite — favorites come first in your searches.</p>
       </section>
 
-      <!-- Shopping list + deals shelf -->
-      <section class="panel" aria-labelledby="list-h">
-        <h2 id="list-h">3. Your shopping list</h2>
-        <p>Add anything from the search results with its “Add to list” button. The list watches the prices for you.</p>
-        <div id="listBox"><p class="empty-note">Your list is empty right now.</p></div>
-
-        <p class="shelf-label" id="dealsLabel">Today’s deals — a shelf that slides side to side:</p>
+      <section aria-label="Today’s deals">
+        <p class="shelf-label" id="dealsLabel">Today’s deals</p>
         <div class="shelf" id="dealsShelf" role="group" aria-labelledby="dealsLabel"></div>
-
         <button class="big-action" type="button" id="dealsBtn">Hear today’s deals summary</button>
-        <p class="status" id="dealsStatus" role="status" aria-live="polite"></p>
+        <p id="dealsStatus" role="status" aria-live="polite"></p>
       </section>
 
-      <!-- Buy again -->
-      <section class="panel" aria-labelledby="again-h">
-        <h2 id="again-h">4. Buy again</h2>
-        <p>Things you’ve picked before, ready to reorder in one tap.</p>
-        <div id="againBox"><p class="empty-note">Nothing here yet — pick something from the search results first.</p></div>
-      </section>
+      <footer class="site-foot">
+        <p>AIN Shop never sees your payment details.</p>
+        <p>Prices can change.</p>
+        <p>AIN Shop may earn a commission from purchases.</p>
+        <p>AIN Shop is free to use, with a daily limit for each phone.</p>
+        <p>Found a mistake? Email corrections to ainshop.corrections@mail.tab.bot</p>
+      </footer>
 
-      <!-- Settings -->
-      <section class="panel" aria-labelledby="settings-h">
-        <h2 id="settings-h">5. Settings</h2>
+      <div class="bottom-controls">
+        <button class="settings-btn" type="button" id="settingsLink" aria-expanded="false" aria-controls="settingsPanel">Settings</button>
+      </div>
+
+      <section class="panel" id="settingsPanel" hidden aria-label="Settings">
+        <h2>Settings</h2>
+        <p class="soft">Prices here are a test set — 116 products kept on this page, not live store prices.</p>
+
         <div class="setting-row">
           <div>
             <div class="name">Listening beeps</div>
@@ -492,29 +474,34 @@
           </div>
           <button class="toggle-btn" type="button" id="beepsToggle" aria-pressed="true">On</button>
         </div>
+
         <div class="setting-row">
           <div>
             <div class="name">Short answers</div>
-            <div class="detail">She says only the count and the top 3. Say “tell me more” for the full list.</div>
+            <div class="detail">Hear the count and the top 3 results. Say “tell me more” to hear all of them.</div>
           </div>
           <button class="toggle-btn" type="button" id="shortToggle" aria-pressed="true">On</button>
         </div>
+
         <button class="big-action" type="button" id="beepTestBtn">Hear the beeps</button>
-        <p class="status" id="settingsStatus" role="status" aria-live="polite"></p>
+        <p id="settingsStatus" role="status" aria-live="polite"></p>
+
+        <section class="settings-list" aria-label="Your shopping list">
+          <h3>Your shopping list</h3>
+          <div id="listBox"><p class="empty-note">Your list is empty right now.</p></div>
+        </section>
+
+        <section class="settings-list" aria-label="Buy again">
+          <h3>Buy again</h3>
+          <div id="againBox"><p class="empty-note">Nothing here yet — pick something from the search results first.</p></div>
+        </section>
       </section>
 
-      <!-- Verdict -->
-      <section class="panel verdict-panel" aria-labelledby="verdict-h">
-        <h2 id="verdict-h">6. Your say</h2>
-        <p>Tested it? Tap your answer, then tell Muse the same thing in the chat. Nothing goes live until you say it works.</p>
-        <div class="verdict-row">
-          <button class="verdict-btn verdict-yes" type="button" id="yesBtn">✓ It works</button>
-          <button class="verdict-btn verdict-no" type="button" id="noBtn">✗ Something’s wrong</button>
-        </div>
-        <p class="verdict-result" id="verdictResult" role="status" aria-live="polite"></p>
-      </section>
-
-      <p class="soft" style="margin-top:1.5rem;">Prices and products on this page are a test catalogue of more than 100 products built into the page, across every department — electronics, home, kitchen, clothing, shoes, health, groceries, pets and toys — so the exact search can be tested on anything without the cloud. They are not live store prices.</p>
+      <div class="verdict-row" role="group" aria-label="Did the test work?">
+        <button class="verdict-btn works" type="button" id="yesBtn">It works</button>
+        <button class="verdict-btn wrong" type="button" id="noBtn">Something’s wrong</button>
+      </div>
+      <p class="verdict-result" id="verdictResult" role="status" aria-live="polite"></p>
     </main>
 
     <!-- Store page stand-in: stands in for the store's own page so coming back can be tested -->
@@ -523,7 +510,7 @@
         <h2 id="storeSimH">Store page</h2>
         <p id="storeSimText"></p>
         <p class="price" id="storeSimPrice"></p>
-        <p class="soft">This is a stand-in for the store’s own page, so you can test coming back. In the real app, this is the store page where you pay.</p>
+        <p class="soft">Pay here, then come back to keep shopping.</p>
         <button class="big-action" type="button" id="payBackBtn">Pay and come back</button>
       </div>
     </div>
@@ -867,7 +854,7 @@
         lastQuery = rawQuery;
 
         if (!items.length) {
-          return { message: "No matches in the test catalogue for “" + rawQuery + "”. It covers a lot — try television, laptop, boots, vacuum cleaner, toothpaste, dog food, office chair, or anything on the shelves below.", items: [] };
+          return { message: "No matches for “" + rawQuery + "”. It covers a lot — try television, laptop, boots, vacuum cleaner, toothpaste, dog food, office chair.", items: [] };
         }
         // Full re-read text: every result, one full line each.
         var lines = items.map(function (item, i) {
@@ -1013,7 +1000,7 @@
             if (cleaned) { showAskBack(raw, cleaned); return; }
           }
           var msg0 = opts.fromAskBack
-            ? "Still nothing for “" + raw + "” in the test catalogue. Try television, laptop, boots, vacuum cleaner, toothpaste, dog food, office chair, or anything on the shelves below."
+            ? "Still nothing for “" + raw + "”. Try television, laptop, boots, vacuum cleaner, toothpaste, dog food, office chair."
             : res.message;
           statusEl.textContent = msg0;
           speak(msg0);
@@ -1185,7 +1172,7 @@
       });
       document.getElementById("returnNo").addEventListener("click", function () {
         returnBox.hidden = true;
-        var msg = "Okay, we'll stop here. Thanks for testing.";
+        var msg = "Okay, we'll stop here. Thanks for shopping.";
         statusEl.textContent = msg;
         speak(msg);
       });
@@ -1329,7 +1316,7 @@
         var parts = myList.map(function (item) {
           return item.name + " is " + spokenPrice(item) + " at " + item.store;
         });
-        var msg = "Today's summary for your list. " + parts.join(". ") + ". No price drops in the test set right now — the live app checks real store prices.";
+        var msg = "Today's summary for your list. " + parts.join(". ") + ". No price drops right now.";
         el.textContent = msg;
         speak(msg);
       });
@@ -1377,7 +1364,7 @@
       function noteFeedback(helpful) {
         if (helpful) feedback.helpful++; else feedback.notHelpful++;
         var note = document.getElementById("feedbackNote");
-        note.textContent = "Thanks — noted for this test. Helpful: " + feedback.helpful + " · Not helpful: " + feedback.notHelpful + ". Tell Muse about any search that came out wrong.";
+        note.textContent = "Thanks — noted. Helpful: " + feedback.helpful + " · Not helpful: " + feedback.notHelpful + ". Tell Muse about any search that came out wrong.";
         speak(helpful ? "Marked helpful. Thank you." : "Marked not helpful. Tell Muse what went wrong with that search.");
       }
       document.getElementById("helpfulBtn").addEventListener("click", function () { noteFeedback(true); });
@@ -1553,6 +1540,16 @@
           startRecog();
         });
       }
+
+      // ---------- Settings panel (opened from the big Settings button) ----------
+      var settingsLink = document.getElementById("settingsLink");
+      var settingsPanel = document.getElementById("settingsPanel");
+      settingsLink.addEventListener("click", function () {
+        var open = settingsPanel.hidden;
+        settingsPanel.hidden = !open;
+        settingsLink.setAttribute("aria-expanded", String(open));
+        if (open) settingsPanel.scrollIntoView({ block: "nearest" });
+      });
 
       // ---------- Verdict ----------
       document.getElementById("yesBtn").addEventListener("click", function () {
