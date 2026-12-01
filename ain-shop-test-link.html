@@ -706,86 +706,210 @@
       var queryInput = document.getElementById("queryInput");
       var speakBtn = document.getElementById("speakBtn");
 
-      // Speak out loud. On iOS Safari, calling cancel() right before
-      // speak() can swallow the new words: the cancel runs late and eats
-      // the utterance that follows it. So this never cancels right before
-      // speaking. It only stops her when she is already mid-sentence, and
-      // then waits a beat before the new words. It also primes the voice
-      // on the first tap (see primeSpeech), and if an utterance never
-      // starts — the silent failure seen on iPhone — it says it once more.
-      var speechPrimed = false;
+      // Speak out loud. iOS Safari's speechSynthesis is fragile in four
+      // specific ways, and the old code tripped all of them:
+      //  1. Speaking needs a real utterance inside a user tap to unlock
+      //     the audio session. primeSpeech only called getVoices() and
+      //     resume(), which does not unlock it — so the first real words,
+      //     spoken seconds later from a recognition callback, were dropped.
+      //  2. cancel() on iOS can poison the engine: after one cancel, later
+      //     speak() calls are silently dropped until the page reloads.
+      //     The tour used to cancel a never-started utterance on load,
+      //     which poisoned speech before the shopper ever tapped. This
+      //     code never calls cancel() on the speak path at all; stopping
+      //     is done by clearing our own queue (see stopSpeaking).
+      //  3. Long utterances are cut off or dropped whole on iOS, so every
+      //     message is split into short sentence-sized chunks and spoken
+      //     one at a time.
+      //  4. Picking a voice by language can land on an undownloaded
+      //     enhanced voice that never sounds. No voice is picked now;
+      //     iOS uses its default voice, which always works.
+      // A watchdog watches each chunk: if it never starts, it is retried
+      // once with a fresh utterance. If speech still cannot start, the
+      // page says so once in the status line — the text answer is always
+      // on screen, and speaking never blocks listening or searching.
+      var speechPrimed = false;   // a priming utterance was spoken in a tap
+      var speechFailed = false;   // speech never started even after a retry
+      var speechNoteShown = false;
+      var speechQueue = [];       // chunks waiting to be spoken
+      var speechBusy = false;     // a chunk is speaking right now
+      var speechSeq = 0;          // id of the chunk currently sounding
+      var speechReprime = false;  // a guarded cancel ran; re-prime next time
+
+      // Stop her talking. Only cancels the engine when she is actually
+      // talking right now (synth.speaking): cancelling an utterance that
+      // never started is what poisons speechSynthesis on iOS, so a
+      // merely queued or blocked utterance is never cancelled — the
+      // queue below is cleared instead, so nothing more speaks after.
+      // Returns true when it cancelled something.
+      function stopSpeaking() {
+        var cancelled = false;
+        try {
+          var s = window.speechSynthesis;
+          if (s && s.speaking) {
+            s.cancel();
+            speechReprime = true;
+            cancelled = true;
+          }
+        } catch (e) {}
+        speechSeq++;
+        speechQueue = [];
+        speechBusy = false;
+        return cancelled;
+      }
+
       function primeSpeech() {
         try {
           if (!("speechSynthesis" in window)) return;
           var synth = window.speechSynthesis;
           synth.getVoices();
           synth.resume();
-          speechPrimed = true;
+          if (!speechPrimed) {
+            speechPrimed = true;
+            // Unlock the engine for real: a silent utterance spoken
+            // inside this tap. Volume 0, so the shopper hears nothing.
+            // getVoices()/resume() alone do not unlock speech on iOS.
+            var p = new SpeechSynthesisUtterance(".");
+            p.volume = 0;
+            p.rate = 1.0;
+            p.lang = "en-US";
+            try { synth.speak(p); } catch (e) { /* priming is best-effort */ }
+          }
         } catch (e) { /* speech is a bonus; the text is always on screen */ }
+      }
+
+      function splitSpeech(text) {
+        // Short sentence-sized chunks iOS can actually speak. Splitting
+        // is done by hand (no lookbehind regex) so it works everywhere.
+        var parts = [];
+        var sentences = [];
+        var start = 0;
+        for (var i = 0; i < text.length; i++) {
+          var c = text.charAt(i);
+          if ((c === "." || c === "!" || c === "?") && (i + 1 >= text.length || text.charAt(i + 1) === " " || text.charAt(i + 1) === "\n")) {
+            sentences.push(text.slice(start, i + 1));
+            start = i + 1;
+          }
+        }
+        if (start < text.length) sentences.push(text.slice(start));
+        for (var j = 0; j < sentences.length; j++) {
+          var s = sentences[j].trim();
+          if (!s) continue;
+          while (s.length > 160) {
+            var cut = s.lastIndexOf(" ", 160);
+            if (cut < 40) cut = 160;
+            parts.push(s.slice(0, cut).trim());
+            s = s.slice(cut).trim();
+          }
+          if (s) parts.push(s);
+        }
+        return parts.length ? parts : [String(text)];
+      }
+
+      function noteSpeechFailed() {
+        if (speechNoteShown) return;
+        speechNoteShown = true;
+        try {
+          // Keep the answer on screen; add the note after it.
+          statusEl.textContent = statusEl.textContent + " (I can't speak out loud on this browser right now — the answer is on the screen.)";
+        } catch (e) {}
+      }
+
+      function speakChunk(chunk, done) {
+        try {
+          var synth = window.speechSynthesis;
+          synth.resume();
+          var u = new SpeechSynthesisUtterance(chunk);
+          u.rate = 1.0;
+          u.lang = "en-US";
+          var started = false;
+          var finished = false;
+          var watchdog = null;
+          var finish = function (ok) {
+            if (finished) return;
+            finished = true;
+            if (watchdog) clearTimeout(watchdog);
+            done(ok);
+          };
+          u.onstart = function () { started = true; };
+          u.onend = function () { finish(true); };
+          u.onerror = function () { finish(false); };
+          synth.speak(u);
+          watchdog = setTimeout(function () {
+            // Never started: one retry with a fresh utterance, after
+            // waking the engine again. No voice is picked on purpose.
+            if (started || finished) return;
+            try {
+              synth.resume();
+              var u2 = new SpeechSynthesisUtterance(chunk);
+              u2.rate = 1.0;
+              u2.lang = "en-US";
+              u2.onstart = function () { started = true; };
+              u2.onend = function () { finish(true); };
+              u2.onerror = function () { finish(false); };
+              synth.speak(u2);
+              setTimeout(function () {
+                if (!started && !finished) finish(false);
+              }, 1500);
+            } catch (e2) { finish(false); }
+          }, 1200);
+          // Safety net: a chunk that never ends must not jam the queue.
+          setTimeout(function () { if (!finished) finish(false); }, 20000);
+        } catch (e) { done(false); }
+      }
+
+      function pumpSpeech() {
+        if (speechBusy) return;
+        if (!speechQueue.length) return;
+        if (!("speechSynthesis" in window)) { speechQueue = []; return; }
+        speechBusy = true;
+        var myId = ++speechSeq;
+        var chunk = speechQueue.shift();
+        speakChunk(chunk, function (ok) {
+          if (myId !== speechSeq) return; // superseded by a stop; ignore
+          speechBusy = false;
+          if (ok) {
+            // The engine works again: a later failure may note again.
+            speechFailed = false;
+            speechNoteShown = false;
+          } else {
+            // This chunk never sounded. Drop the rest of this message
+            // rather than queueing silence, and say so once.
+            speechQueue = [];
+            if (!speechFailed) {
+              speechFailed = true;
+              noteSpeechFailed();
+            }
+          }
+          pumpSpeech();
+        });
       }
 
       function speak(text) {
         try {
           if (!("speechSynthesis" in window)) return;
+          if (!text) return;
           // Never talk over the microphone: while she is listening, hold
           // the words and say them once the session has fully closed.
-          // Speaking (or cancelling) while recognition is open is what
-          // used to swallow the results on this phone.
           if (recogActive) { pendingSpeech = text; return; }
-          var synth = window.speechSynthesis;
-          synth.resume();
-          var sayNow = function () {
-            var u = new SpeechSynthesisUtterance(text);
-            u.rate = 1.0;
-            u.lang = "en-US";
+          // Latest answer wins: clear chunks still waiting (never the
+          // one already sounding) instead of cancelling the engine.
+          speechQueue = [];
+          var chunks = splitSpeech(text);
+          for (var i = 0; i < chunks.length; i++) speechQueue.push(chunks[i]);
+          if (speechReprime) {
+            speechReprime = false;
             try {
-              var vs = synth.getVoices();
-              for (var vi = 0; vi < vs.length; vi++) {
-                if (vs[vi].lang && vs[vi].lang.toLowerCase().indexOf("en") === 0) { u.voice = vs[vi]; break; }
-              }
-            } catch (e) { /* default voice is fine */ }
-            var started = false;
-            u.onstart = function () { started = true; };
-            synth.speak(u);
-            // If the words never start, say them once more. A short
-            // message that already played sets started, so it is never
-            // repeated.
-            setTimeout(function () {
-              try {
-                if (!started && !synth.speaking && !synth.pending) {
-                  var u2 = new SpeechSynthesisUtterance(text);
-                  u2.rate = 1.0;
-                  u2.lang = "en-US";
-                  synth.speak(u2);
-                }
-              } catch (e2) { /* one try is enough */ }
-            }, 500);
-          };
-          var go = function () {
-            if (synth.speaking || synth.pending) {
-              synth.cancel();
-              setTimeout(sayNow, 150);
-            } else {
-              sayNow();
-            }
-          };
-          // iOS loads the voice list a beat late; if it is empty, wait
-          // for it once instead of speaking into the void.
-          try {
-            if (!synth.getVoices().length) {
-              var voicesDone = false;
-              var onVoices = function () {
-                if (voicesDone) return;
-                voicesDone = true;
-                try { synth.removeEventListener("voiceschanged", onVoices); } catch (e) {}
-                go();
-              };
-              try { synth.addEventListener("voiceschanged", onVoices); } catch (e) {}
-              setTimeout(onVoices, 800);
-            } else {
-              go();
-            }
-          } catch (e) { go(); }
+              var synth = window.speechSynthesis;
+              synth.resume();
+              var rp = new SpeechSynthesisUtterance(".");
+              rp.volume = 0;
+              rp.rate = 1.0;
+              rp.lang = "en-US";
+              synth.speak(rp);
+            } catch (e) { /* re-prime is best-effort */ }
+          }
+          pumpSpeech();
         } catch (e) { /* speech is a bonus; the text is always on screen */ }
       }
 
@@ -1504,11 +1628,13 @@
       // ---------- Search form, chips & category shelf ----------
       document.getElementById("searchForm").addEventListener("submit", function (e) {
         e.preventDefault();
+        primeSpeech();
         var q = queryInput.value.trim();
         if (q) doSearch(q);
       });
       document.querySelectorAll(".chip").forEach(function (chip) {
         chip.addEventListener("click", function () {
+          primeSpeech();
           var q = chip.getAttribute("data-q");
           queryInput.value = q;
           doSearch(q);
@@ -1516,6 +1642,7 @@
       });
       document.querySelectorAll(".cat-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
+          primeSpeech();
           var q = btn.getAttribute("data-q");
           queryInput.value = q;
           doSearch(q);
@@ -1983,7 +2110,7 @@
         if (/^(stop|quiet|be quiet|shut up)\b/.test(q)) {
           cancelStream();
           if (tourPlaying) stopTour(true);
-          try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+          stopSpeaking();
           statusEl.textContent = "Stopped. Tap the big yellow button when you want to talk again.";
           return true;
         }
@@ -2111,7 +2238,7 @@
       function stopTour(quiet) {
         tourPlaying = false;
         if (tourTimer) { clearTimeout(tourTimer); tourTimer = null; }
-        try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+        stopSpeaking();
         if (!quiet) markTourSeen();
       }
 
@@ -2452,6 +2579,12 @@
             statusEl.textContent = "Tour stopped. Tap the big yellow button and say what you want.";
             return;
           }
+          // Stop her talking first — but only if she is actually
+          // talking. An unconditional cancel right before the mic opens
+          // disturbs the audio session on iOS and can end listening
+          // before it starts. This runs before primeSpeech so the
+          // silent priming utterance is never cancelled itself.
+          var wasSpeaking = stopSpeaking();
           primeSpeech();
           requestWakeLock();
           if (wantListen) {
@@ -2465,15 +2598,6 @@
             try { recog.stop(); } catch (err) { finishListening(); }
             return;
           }
-          // Stop her talking first — but only if she is actually
-          // talking. An unconditional cancel right before the mic opens
-          // disturbs the audio session on iOS and can end listening
-          // before it starts.
-          var wasSpeaking = false;
-          try {
-            var s2 = window.speechSynthesis;
-            if (s2 && (s2.speaking || s2.pending)) { s2.cancel(); wasSpeaking = true; }
-          } catch (err) { /* no speech */ }
           cancelStream();
           gotResult = false;
           heardText = "";
@@ -2505,11 +2629,13 @@
 
       // ---------- Verdict ----------
       document.getElementById("yesBtn").addEventListener("click", function () {
+        primeSpeech();
         var el = document.getElementById("verdictResult");
         el.textContent = "You marked: IT WORKS. Now tell Muse “it works” in the chat.";
         speak("You marked it works. Tell Muse it works in the chat.");
       });
       document.getElementById("noBtn").addEventListener("click", function () {
+        primeSpeech();
         var el = document.getElementById("verdictResult");
         el.textContent = "You marked: SOMETHING'S WRONG. Tell Muse what went wrong in the chat, and it stays in test — nothing goes live.";
         speak("You marked something is wrong. Tell Muse what went wrong in the chat. Nothing goes live.");
