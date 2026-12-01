@@ -698,6 +698,8 @@
       var lastBoughtItem = null; // item being bought, until the shopper comes back from the store page
       var streamTimer = null;   // pending "rest of the results" timer (faster first answer)
       var leftForStore = false; // true while the user is away on a store page
+      var recogActive = false;  // a recognition session is open right now (start fired, end not yet)
+      var pendingSpeech = "";   // words held back while the mic is open, spoken once it closes
 
       var statusEl = document.getElementById("status");
       var resultsEl = document.getElementById("results");
@@ -725,11 +727,23 @@
       function speak(text) {
         try {
           if (!("speechSynthesis" in window)) return;
+          // Never talk over the microphone: while she is listening, hold
+          // the words and say them once the session has fully closed.
+          // Speaking (or cancelling) while recognition is open is what
+          // used to swallow the results on this phone.
+          if (recogActive) { pendingSpeech = text; return; }
           var synth = window.speechSynthesis;
           synth.resume();
           var sayNow = function () {
             var u = new SpeechSynthesisUtterance(text);
             u.rate = 1.0;
+            u.lang = "en-US";
+            try {
+              var vs = synth.getVoices();
+              for (var vi = 0; vi < vs.length; vi++) {
+                if (vs[vi].lang && vs[vi].lang.toLowerCase().indexOf("en") === 0) { u.voice = vs[vi]; break; }
+              }
+            } catch (e) { /* default voice is fine */ }
             var started = false;
             u.onstart = function () { started = true; };
             synth.speak(u);
@@ -741,17 +755,37 @@
                 if (!started && !synth.speaking && !synth.pending) {
                   var u2 = new SpeechSynthesisUtterance(text);
                   u2.rate = 1.0;
+                  u2.lang = "en-US";
                   synth.speak(u2);
                 }
               } catch (e2) { /* one try is enough */ }
             }, 500);
           };
-          if (synth.speaking || synth.pending) {
-            synth.cancel();
-            setTimeout(sayNow, 150);
-          } else {
-            sayNow();
-          }
+          var go = function () {
+            if (synth.speaking || synth.pending) {
+              synth.cancel();
+              setTimeout(sayNow, 150);
+            } else {
+              sayNow();
+            }
+          };
+          // iOS loads the voice list a beat late; if it is empty, wait
+          // for it once instead of speaking into the void.
+          try {
+            if (!synth.getVoices().length) {
+              var voicesDone = false;
+              var onVoices = function () {
+                if (voicesDone) return;
+                voicesDone = true;
+                try { synth.removeEventListener("voiceschanged", onVoices); } catch (e) {}
+                go();
+              };
+              try { synth.addEventListener("voiceschanged", onVoices); } catch (e) {}
+              setTimeout(onVoices, 800);
+            } else {
+              go();
+            }
+          } catch (e) { go(); }
         } catch (e) { /* speech is a bonus; the text is always on screen */ }
       }
 
@@ -2159,11 +2193,16 @@
       // silent looping video, which keeps Safari awake the same way.
       var wakeLock = null;
       var keepAwakeStarted = false;
+      var keepAwakePending = false; // video asked for while listening; starts when it ends
 
       function startKeepAwakeVideo() {
         try {
           var v = document.getElementById("keepAwakeVideo");
           if (!v || keepAwakeStarted) return;
+          // A video starting up can steal the audio session on iOS, so
+          // never start it while the microphone is open — wait until
+          // listening ends instead.
+          if (recogActive) { keepAwakePending = true; return; }
           keepAwakeStarted = true;
           var playIt = function () {
             try {
@@ -2193,7 +2232,6 @@
         if (!document.hidden) requestWakeLock();
       });
       document.addEventListener("pointerdown", function () {
-        primeSpeech();
         if (!wakeLock) requestWakeLock();
       });
 
@@ -2235,8 +2273,12 @@
         var heardText = "";      // latest words heard, final or not
         var fatalError = "";     // mic problem to announce once listening ends
         var listenUntil = 0;     // keep restarting until this time
+        var listenStartedAt = 0; // when the current listen was tapped (double-tap guard)
         var restartTimer = null;
         var interimTimer = null;  // search stable interim words instead of waiting for "final"
+        var startSeen = false;    // the browser's start event fired for this try
+        var startTries = 0;       // start() attempts for this listen
+        var recogWatchdog = null; // fires if no recognition event arrives at all
 
         function setListeningUI(on) {
           speakBtn.classList.toggle("listening", on);
@@ -2244,14 +2286,50 @@
           speakLabel.textContent = on ? "Listening… speak now" : "Tap and speak";
         }
 
+        function failStart() {
+          var m = "I couldn't start listening. Tap the big yellow button and try again.";
+          wantListen = false;
+          finishListening();
+          statusEl.textContent = m;
+          speak(m);
+        }
+
+        function armWatchdog() {
+          if (recogWatchdog) clearTimeout(recogWatchdog);
+          recogWatchdog = setTimeout(function () {
+            recogWatchdog = null;
+            // A live session fires start within a second on this phone.
+            // If nothing at all arrived, the try is dead: try again
+            // instead of sitting silent with a stuck button.
+            if (!wantListen || gotResult || startSeen) return;
+            if (startTries < 3) { startRecog(); }
+            else { failStart(); }
+          }, 4000);
+        }
+
         function startRecog() {
-          try { recog.start(); } catch (err) { /* already running */ }
+          startSeen = false;
+          startTries++;
+          try {
+            recog.start();
+            armWatchdog();
+          } catch (err) {
+            // iOS needs a beat between sessions; a fast restart throws
+            // instead of starting. Try again instead of dying silent.
+            if (wantListen && startTries < 3) {
+              restartTimer = setTimeout(startRecog, 1000);
+            } else if (wantListen) {
+              failStart();
+            }
+          }
         }
 
         function finishListening() {
           wantListen = false;
+          recogActive = false;
           if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
           if (interimTimer) { clearTimeout(interimTimer); interimTimer = null; }
+          if (recogWatchdog) { clearTimeout(recogWatchdog); recogWatchdog = null; }
           setListeningUI(false);
           beep(440); // low beep: listening stopped
           if (fatalError) {
@@ -2259,13 +2337,33 @@
             fatalError = "";
             statusEl.textContent = emsg;
             speak(emsg);
+          } else if (!gotResult && statusEl.textContent.indexOf("Listening… say what") === 0) {
+            // Never leave the "Listening…" line stuck on screen after
+            // listening has ended with no result.
+            statusEl.textContent = "Tap the big yellow button and try again.";
+          }
+          // Words held back while the mic was open come out now that
+          // the session has fully closed.
+          if (pendingSpeech) {
+            var held = pendingSpeech;
+            pendingSpeech = "";
+            speak(held);
+          }
+          // A keep-awake video asked for while listening starts now.
+          if (keepAwakePending) {
+            keepAwakePending = false;
+            startKeepAwakeVideo();
           }
         }
 
         recog.addEventListener("start", function () {
+          startSeen = true;
+          recogActive = true;
+          if (recogWatchdog) { clearTimeout(recogWatchdog); recogWatchdog = null; }
           setListeningUI(true);
           statusEl.textContent = "Listening… say what you're looking for. She keeps listening until you finish.";
-          beep(880); // high beep: listening turned on
+          // No beep here: the tap already beeped. A beep in this handler
+          // used to fire right as the mic opened on iOS.
         });
 
         recog.addEventListener("result", function (e) {
@@ -2318,6 +2416,8 @@
         });
 
         recog.addEventListener("end", function () {
+          recogActive = false;
+          if (recogWatchdog) { clearTimeout(recogWatchdog); recogWatchdog = null; }
           if (gotResult) { finishListening(); return; }
           if (wantListen && Date.now() < listenUntil) {
             if (heardText.trim()) {
@@ -2331,7 +2431,9 @@
               return;
             }
             // Ended early — start again so a short silence can't kill it.
-            restartTimer = setTimeout(startRecog, 250);
+            // A full second between sessions: iOS throws if the next
+            // start comes too fast after the last one ended.
+            restartTimer = setTimeout(startRecog, 1000);
             return;
           }
           var hadWanted = wantListen;
@@ -2353,21 +2455,41 @@
           primeSpeech();
           requestWakeLock();
           if (wantListen) {
-            // Second tap: stop listening for real.
+            // Second tap: stop listening for real — but not in the first
+            // second and a half. A blind shopper taps, hears nothing
+            // yet, and taps again; that second tap used to kill the
+            // session that had only just started.
+            if (Date.now() - listenStartedAt < 1500) return;
             wantListen = false;
+            statusEl.textContent = "Stopped listening. Tap the big yellow button to try again.";
             try { recog.stop(); } catch (err) { finishListening(); }
             return;
           }
-          // Stop her talking first: her own voice out of the speaker can
-          // be picked up by the microphone and end listening early.
-          try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (err) { /* no speech */ }
+          // Stop her talking first — but only if she is actually
+          // talking. An unconditional cancel right before the mic opens
+          // disturbs the audio session on iOS and can end listening
+          // before it starts.
+          var wasSpeaking = false;
+          try {
+            var s2 = window.speechSynthesis;
+            if (s2 && (s2.speaking || s2.pending)) { s2.cancel(); wasSpeaking = true; }
+          } catch (err) { /* no speech */ }
           cancelStream();
           gotResult = false;
           heardText = "";
           fatalError = "";
+          startTries = 0;
           wantListen = true;
+          listenStartedAt = Date.now();
           listenUntil = Date.now() + 45000;
-          startRecog();
+          // Answer the tap at once: orange button, status, and the high
+          // beep now — never wait on the browser's start event, which
+          // iOS can delay or drop even while the mic is already open.
+          setListeningUI(true);
+          statusEl.textContent = "Listening… say what you're looking for. She keeps listening until you finish.";
+          beep(880); // high beep: listening turned on
+          if (wasSpeaking) { setTimeout(startRecog, 250); }
+          else { startRecog(); }
         });
       }
 
