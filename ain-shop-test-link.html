@@ -468,7 +468,7 @@
         <p>Prices can change.</p>
         <p>AIN Shop may earn a commission from purchases.</p>
         <p>AIN Shop is free to use, with a daily limit for each phone.</p>
-        <p>Found a mistake? Email corrections to ainshop.corrections@mail.tab.bot</p>
+        <p>Found a mistake? Email corrections to ainshop.accessible@gmail.com</p>
       </footer>
 
       <div class="bottom-controls">
@@ -1175,12 +1175,41 @@
 
       // ---------- Ask-back on empty search ----------
       // Clean the spoken words down to the product word: "find me shoes" -> "shoes".
+      // Strips leading filler as whole phrases, over and over, until the first
+      // real word is the product. "I'm" is expanded to "I am" first, so its
+      // "m" can never survive on its own ("I'm looking for pencils" -> "pencils",
+      // "I'm looking to buy a Israeli pickles" -> "israeli pickles").
       function cleanQuery(raw) {
-        var s = raw.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
-        var phrases = ["find me", "show me", "get me", "look for", "looking for", "search for", "can you find", "i want", "i need"];
-        phrases.forEach(function (p) { s = s.split(p).join(" "); });
-        var fillers = ["find", "buy", "get", "me", "i", "want", "need", "a", "an", "the", "some", "for", "please", "search"];
-        return s.split(/\s+/).filter(function (w) { return w && fillers.indexOf(w) === -1; }).join(" ");
+        var s = raw.toLowerCase().trim();
+        s = s.replace(/\bi['’]m\b/g, "i am").replace(/\bi['’]ve\b/g, "i have").replace(/\bi['’]d\b/g, "i would").replace(/\bi['’]ll\b/g, "i will");
+        s = s.replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+        // Longest phrases first, so "i am looking to buy" goes before "i am".
+        var leading = [
+          "i am looking to buy", "i am looking for", "i am looking to", "i am looking",
+          "i am going to buy", "i am going to",
+          "looking to buy", "looking for", "looking to", "looking",
+          "i want to buy", "i want to find", "i want to get", "i want",
+          "i would like to buy", "i would like",
+          "i need to buy", "i need to find", "i need to get", "i need",
+          "can you find", "could you find", "can you show", "could you show",
+          "find me", "show me", "get me", "look for", "search for",
+          "please find", "please show", "please get", "please",
+          "i am", "i", "find", "show", "get", "buy", "a", "an", "the", "some", "for", "to", "me", "my"
+        ];
+        var changed = true;
+        while (changed) {
+          changed = false;
+          for (var i = 0; i < leading.length; i++) {
+            var p = leading[i];
+            if (s === p) { s = ""; changed = true; break; }
+            // The space after p is the word boundary: "a" never eats "air",
+            // "the" never eats "thermos", "to" never eats "toaster".
+            if (s.indexOf(p + " ") === 0) { s = s.slice(p.length).trim(); changed = true; break; }
+          }
+        }
+        // A trailing "please" is filler too ("find me shoes please").
+        s = s.replace(/\s+please$/, "");
+        return s;
       }
 
       var askBackBox = document.getElementById("askBackBox");
