@@ -361,9 +361,21 @@
         padding: 0; margin: -1px; overflow: hidden;
         clip: rect(0 0 0 0); white-space: nowrap; border: 0;
       }
+
+      /* Keep-awake fallback video: a tiny silent loop that stays out of
+         sight. It only runs when the screen wake lock is not available. */
+      .keepawake {
+        position: fixed; left: 0; top: 0;
+        width: 1px; height: 1px; opacity: 0.01;
+        pointer-events: none;
+      }
     </style>
   </head>
   <body>
+    <!-- Keep-awake: a tiny silent looping video. Safari will not dim
+         or lock the screen while a video is playing, so this runs
+         only when the screen wake lock is not available. -->
+    <video class="keepawake" id="keepAwakeVideo" muted loop playsinline preload="auto" aria-hidden="true" src="data:video/mp4;base64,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"></video>
     <main class="wrap">
       <h1>AIN Shop</h1>
       <p class="tagline">Shop by voice, for the blind.</p>
@@ -483,7 +495,16 @@
           <button class="toggle-btn" type="button" id="shortToggle" aria-pressed="true">On</button>
         </div>
 
+        <div class="setting-row">
+          <div>
+            <div class="name">First-run tour</div>
+            <div class="detail">A short spoken tour the first time the app opens. Tap the big button or say “skip” to stop it.</div>
+          </div>
+          <button class="toggle-btn" type="button" id="tourToggle" aria-pressed="true">On</button>
+        </div>
+
         <button class="big-action" type="button" id="beepTestBtn">Hear the beeps</button>
+        <button class="big-action" type="button" id="tourReplayBtn">Replay the tour</button>
         <p id="settingsStatus" role="status" aria-live="polite"></p>
 
         <section class="settings-list" aria-label="Your shopping list">
@@ -647,7 +668,10 @@
       ];
 
       var ACCESSORY_WORDS = ["bell", "cover", "case", "holder", "mount", "laces", "filters", "cable", "charger", "cage", "remote", "paper", "bags", "bag", "bracket"];
-      var STOP = ["the", "a", "an", "for", "me", "i", "want", "need", "buy", "get", "find", "show", "please",
+      var STOP = ["the", "a", "an", "for", "me", "i", "am", "is", "are", "was", "were", "do", "does", "did", "im", "it", "its",
+        "of", "at", "by", "from", "or", "not", "dont", "hey", "hi", "hello", "up", "down", "out", "about", "into",
+        "than", "then", "so", "very", "really", "tell", "say",
+        "want", "need", "buy", "get", "find", "show", "please",
         "my", "on", "in", "to", "and", "with", "that", "this", "something", "anything", "looking", "look",
         "can", "you", "could", "like", "just", "some", "give", "search",
         "set", "pack", "packs", "piece", "pieces", "count", "inch", "inches", "size"];
@@ -663,6 +687,15 @@
       var askBack = null;       // { cleaned: "..." } while an ask-back question is open
       var beepsOn = true;       // Settings: listening beeps, on by default
       var shortAnswers = true;  // Settings: short answers mode, on by default
+      var priceLimit = null;    // max price allowed, set by voice ("don't show me anything over fifty dollars")
+      var reminders = [];       // voice reminders { text, when } — spoken when the page is open at that time
+      var orders = [];          // test orders made in this session (from "Buy at store" + pay)
+      var alerts = [];          // back-in-stock watch list (this session)
+      var sizes = {};           // remembered sizes: shoes, shirt, pants, dress, jacket
+      var tourOn = true;        // Settings: first-run tour, on by default
+      var tourSeen = false;     // set from storage at load
+      var tourPlaying = false;  // the tour is speaking right now
+      var lastBoughtItem = null; // item being bought, until the shopper comes back from the store page
       var streamTimer = null;   // pending "rest of the results" timer (faster first answer)
       var leftForStore = false; // true while the user is away on a store page
 
@@ -671,13 +704,54 @@
       var queryInput = document.getElementById("queryInput");
       var speakBtn = document.getElementById("speakBtn");
 
+      // Speak out loud. On iOS Safari, calling cancel() right before
+      // speak() can swallow the new words: the cancel runs late and eats
+      // the utterance that follows it. So this never cancels right before
+      // speaking. It only stops her when she is already mid-sentence, and
+      // then waits a beat before the new words. It also primes the voice
+      // on the first tap (see primeSpeech), and if an utterance never
+      // starts — the silent failure seen on iPhone — it says it once more.
+      var speechPrimed = false;
+      function primeSpeech() {
+        try {
+          if (!("speechSynthesis" in window)) return;
+          var synth = window.speechSynthesis;
+          synth.getVoices();
+          synth.resume();
+          speechPrimed = true;
+        } catch (e) { /* speech is a bonus; the text is always on screen */ }
+      }
+
       function speak(text) {
         try {
           if (!("speechSynthesis" in window)) return;
-          window.speechSynthesis.cancel();
-          var u = new SpeechSynthesisUtterance(text);
-          u.rate = 1.0;
-          window.speechSynthesis.speak(u);
+          var synth = window.speechSynthesis;
+          synth.resume();
+          var sayNow = function () {
+            var u = new SpeechSynthesisUtterance(text);
+            u.rate = 1.0;
+            var started = false;
+            u.onstart = function () { started = true; };
+            synth.speak(u);
+            // If the words never start, say them once more. A short
+            // message that already played sets started, so it is never
+            // repeated.
+            setTimeout(function () {
+              try {
+                if (!started && !synth.speaking && !synth.pending) {
+                  var u2 = new SpeechSynthesisUtterance(text);
+                  u2.rate = 1.0;
+                  synth.speak(u2);
+                }
+              } catch (e2) { /* one try is enough */ }
+            }, 500);
+          };
+          if (synth.speaking || synth.pending) {
+            synth.cancel();
+            setTimeout(sayNow, 150);
+          } else {
+            sayNow();
+          }
         } catch (e) { /* speech is a bonus; the text is always on screen */ }
       }
 
@@ -739,24 +813,48 @@
         ["cellphone", "phone"], ["mobile", "phone"],
         ["runner", "running"], ["jogging", "running"],
         ["earbud", "headphone"], ["sunglass", "shade"],
-        ["stroller", "pram"], ["soda", "pop"], ["sneaker", "trainer"]
+        ["stroller", "pram"], ["soda", "pop"], ["sneaker", "trainer"],
+        ["man", "men"], ["woman", "women"]
       ];
 
-      // The head word is the main product word: the last meaningful word,
-      // or the last one before "for" — "keyboards for the computer" ->
-      // keyboards, "shoes for running" -> shoes.
+      // Product words, in singular form: the nouns that name what a thing
+      // is, rather than a word that describes it. "wireless headphones" ->
+      // headphones, "sneakers size 10 man" -> sneakers, "keyboards for the
+      // computer" -> keyboards.
+      var PRODUCT_WORDS = [
+        "bicycle", "bike", "shoe", "sneaker", "slipper", "boot", "headphone",
+        "earbud", "laptop", "television", "tv", "keyboard", "mouse", "monitor",
+        "phone", "cellphone", "smartphone", "tablet", "speaker", "camera",
+        "printer", "desk", "chair", "lamp", "vacuum", "microwave", "blender",
+        "toaster", "kettle", "pot", "pan", "cookware", "skillet", "dinnerware",
+        "towel", "sheet", "comforter", "pillow", "coat", "jacket", "jean",
+        "shirt", "dress", "sock", "backpack", "wallet", "sunglass", "watch",
+        "toothpaste", "toothbrush", "shampoo", "soap", "detergent", "diaper",
+        "stroller", "pram", "dog", "cat", "leash", "toy", "game", "cookbook",
+        "drill", "hammer", "tent", "dumbbell", "grill", "milk", "egg", "bread",
+        "sofa", "couch", "refrigerator", "fridge", "coffee", "maker", "bottle",
+        "fryer", "cooker", "glove", "mat", "charger", "cable", "computer", "food"
+      ];
+
+      // The head word is the main product word: the first search word that
+      // names a product. The words before it only describe it.
       function headToken(raw, qTokens) {
-        var words = raw.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(function (w) { return !!w; });
-        var forIdx = words.indexOf("for");
-        var pool = forIdx > 0 ? words.slice(0, forIdx) : words;
-        for (var i = pool.length - 1; i >= 0; i--) {
-          if (qTokens.indexOf(pool[i]) !== -1) return pool[i];
-          var bw = baseWord(pool[i]);
-          for (var j = 0; j < qTokens.length; j++) {
-            if (baseWord(qTokens[j]) === bw) return qTokens[j];
-          }
+        for (var i = 0; i < qTokens.length; i++) {
+          if (PRODUCT_WORDS.indexOf(baseWord(qTokens[i])) !== -1) return qTokens[i];
         }
-        return qTokens[qTokens.length - 1];
+        return qTokens[0];
+      }
+
+      // Who the item is for: "men", "women", or "kids", from the words in
+      // a query or a title. Items with no such word fit everyone.
+      function genderOf(words) {
+        var has = function (list) {
+          return words.some(function (w) { return list.indexOf(w) !== -1; });
+        };
+        if (has(["men", "man", "mens"])) return "men";
+        if (has(["women", "woman", "womens", "ladies"])) return "women";
+        if (has(["kids", "kid", "boys", "girls", "baby", "babies", "children", "toddler"])) return "kids";
+        return "";
       }
 
       // Word matching for the fixed search. A query word matches a title word
@@ -791,6 +889,16 @@
         if (!qTokens.length) {
           return { message: "I didn't catch what to search for. Try saying a product, like bicycle or headphones.", items: [] };
         }
+        // Numbers are sizes, not product words: "size 10" must never
+        // match "10 Piece" in a title. Keep the number aside instead of
+        // letting it match anything.
+        var sizeNumber = null;
+        var sizeMatch = q.match(/\b(\d+(?:\.\d+)?)\b/);
+        if (sizeMatch) sizeNumber = sizeMatch[1];
+        qTokens = qTokens.filter(function (w) { return !/^\d+(\.\d+)?$/.test(w); });
+        // Gender words are a filter, not a search word: "sneakers for men"
+        // keeps men's and plain sneakers, and keeps women's and kids' out.
+        var queryGender = genderOf(qTokens);
         var asksAccessory = qTokens.filter(function (w) { return ACCESSORY_WORDS.indexOf(w) !== -1; });
         // Slippers rule: a "slippers" search only matches titles that
         // actually say slipper or slippers — never a title that only
@@ -809,6 +917,15 @@
             var hasSlipper = nameTokens.some(function (n) { return n === "slipper" || n === "slippers"; });
             if (!hasSlipper) return null;
           }
+          // Gender filter: a men's search never returns women's or kids'
+          // items, and the other way round. Items with no gender word fit
+          // everyone, so they stay.
+          if (queryGender) {
+            var itemGender = genderOf(nameTokens);
+            if (itemGender && itemGender !== queryGender) return null;
+          }
+          // Price limit, set by voice: never show anything over the limit.
+          if (priceLimit !== null && item.price > priceLimit) return null;
           // Accessory rule: an accessory-only item is kept out unless asked for.
           if (item.accessory && asksAccessory.indexOf(item.accessory) === -1 && qTokens.indexOf(item.accessory) === -1) return null;
           var matched = 0, exact = 0, headMatched = false;
@@ -969,7 +1086,7 @@
           streamNote.textContent = "All " + items.length + " results are in.";
           statusEl.textContent = finalMsg;
           document.getElementById("feedbackBox").hidden = false;
-        }, 3000);
+        }, 1200);
       }
 
       // ---------- Search ----------
@@ -988,6 +1105,11 @@
         if (q === "tell me more" || q === "more") { tellMore(); return; }
 
         hideAskBack();
+
+        // Voice commands first: help, orders, reminders, compare, and the
+        // rest are answered here, never treated as a product search.
+        if (matchCommand(q, raw)) return;
+
         var res = runSearch(raw);
 
         if (!res.items.length) {
@@ -1010,6 +1132,7 @@
         lastFullMessage = res.message;
         fullGiven = !shortAnswers || !!res.pickedItem;
         var msg = (shortAnswers && !res.pickedItem) ? shortMessage(raw, res.items) : res.message;
+        if (priceLimit !== null) msg = "Under your " + priceLimit + " dollar limit. " + msg;
         if (!res.pickedItem && res.items.length > 1) {
           // Speed update: first good answer first, the rest streams in.
           startFirstAnswer(raw, res.items, msg);
@@ -1135,16 +1258,21 @@
 
       function openStore(item) {
         leftForStore = true;
+        lastBoughtItem = item;
         document.getElementById("storeSimText").textContent = item.name + " at " + item.store + ".";
         document.getElementById("storeSimPrice").textContent = money(item.price);
         storeSim.hidden = false;
         document.getElementById("payBackBtn").focus();
-        speak("Opening the store page for " + item.name + ". Pay there, then come back here.");
+        speak("Opening the store page for " + item.name + ". To check out: one, sign in to your account on the store's site. Two, check your delivery address. Three, pay there — AIN Shop never sees your card. Four, come back here, and I'll ask if you want to keep shopping.");
       }
 
       function handleReturn() {
         if (!leftForStore) return;
         leftForStore = false;
+        if (lastBoughtItem) {
+          createOrder(lastBoughtItem);
+          lastBoughtItem = null;
+        }
         storeSim.hidden = true;
         window.scrollTo({ top: 0, behavior: "smooth" });
         returnBox.hidden = false;
@@ -1372,6 +1500,18 @@
 
       // ---------- Settings ----------
       var settingsStatus = document.getElementById("settingsStatus");
+      document.getElementById("tourToggle").addEventListener("click", function () {
+        tourOn = !tourOn;
+        this.setAttribute("aria-pressed", String(tourOn));
+        this.textContent = tourOn ? "On" : "Off";
+        try { localStorage.setItem("ainshop_tour_on", tourOn ? "1" : "0"); } catch (e) {}
+        var msg = tourOn ? "The tour is on. It will play the next time the app opens for the first time." : "The tour is off.";
+        settingsStatus.textContent = msg;
+        speak(msg);
+      });
+      document.getElementById("tourReplayBtn").addEventListener("click", function () {
+        playTour();
+      });
       document.getElementById("beepsToggle").addEventListener("click", function () {
         beepsOn = !beepsOn;
         this.setAttribute("aria-pressed", String(beepsOn));
@@ -1401,6 +1541,662 @@
         setTimeout(function () { beep(440); }, 500);
       });
 
+      // ---------- Voice commands: help, orders, reminders, compare, and more ----------
+      // Everything the app can do by voice is routed here first, so a spoken
+      // command is never treated as a product search.
+      var HELP_TEXT = "Here's what you can say. Say what you want to buy, like, find me running shoes. Say the second one, or the cheaper one, to pick one. Say tell me more to hear them all. Say add it to my list to save something. Say where is my order to check an order. Say remind me to buy milk tomorrow. Say don't show me anything over fifty dollars to set a price limit. Say stop or quiet to make me go quiet. And say what can I say any time to hear this again.";
+
+      // Test reviews, test coupons, and test price histories. These are
+      // made-up test data for this test page, not live store data.
+      var REVIEWS = {
+        "Nike Revolution Running Shoes, Men's": [
+          { stars: 5, text: "Very comfortable for long walks, and they look great." },
+          { stars: 4, text: "Good shoes. They run a little narrow, so go up half a size." }
+        ],
+        "Avia Women's Athletic Light Runner Shoes": [
+          { stars: 5, text: "Light as a feather. I wear them every day." },
+          { stars: 4, text: "Great value for the price." }
+        ],
+        "Running Shoes, Lightweight Mesh Sneakers": [
+          { stars: 5, text: "Breathable and light. Perfect for running." },
+          { stars: 3, text: "Comfortable, but the laces came undone a lot." }
+        ],
+        "Keurig K-Mini Single Serve Coffee Maker": [
+          { stars: 5, text: "Makes a cup fast, and it fits on a small counter." },
+          { stars: 4, text: "Loud when it brews, but the coffee is good." }
+        ],
+        "Logitech K120 Wired Keyboard for Computer, USB": [
+          { stars: 5, text: "Simple, sturdy, and the keys feel good." },
+          { stars: 4, text: "No complaints. It just works." }
+        ],
+        "Samsung Smart TV, 55 inch 4K Television": [
+          { stars: 5, text: "Beautiful picture, easy to set up." },
+          { stars: 4, text: "Great TV. The remote takes some getting used to." }
+        ],
+        "HP Laptop Computer, 15.6 inch, 16GB Memory": [
+          { stars: 4, text: "Fast enough for everyday work and video." },
+          { stars: 5, text: "Good screen and plenty of memory." }
+        ],
+        "Apple MacBook Air Laptop, 13 inch": [
+          { stars: 5, text: "Light, fast, and the battery lasts all day." },
+          { stars: 5, text: "Worth every penny." }
+        ],
+        "Wireless Noise-Cancelling Headphones": [
+          { stars: 5, text: "The noise cancelling is amazing on the bus." },
+          { stars: 4, text: "Great sound. A little tight after an hour." }
+        ],
+        "Cozy Fleece Slippers, Women's": [
+          { stars: 5, text: "So warm and soft. I live in these." },
+          { stars: 4, text: "Comfortable, but order a size up." }
+        ],
+        "Men's Leather Work Boots, Steel Toe": [
+          { stars: 5, text: "Tough boots. My feet stay dry all day." },
+          { stars: 4, text: "Heavy at first, but they break in well." }
+        ],
+        "Robot Vacuum Cleaner, Self-Emptying": [
+          { stars: 5, text: "It cleans while I'm out. The house has never been tidier." },
+          { stars: 3, text: "Good cleaner, but it gets stuck under the couch." }
+        ]
+      };
+
+      var COUPONS = {
+        Walmart: { code: "TEST10", text: "10 dollars off your first order" },
+        Target: { code: "TEST20", text: "20 percent off one item" },
+        Amazon: { code: "TEST5", text: "5 dollars off your order" },
+        "Best Buy": { code: "TEST15", text: "15 dollars off orders over 100 dollars" }
+      };
+
+      var STORE_PHONES = {
+        Walmart: { number: "1-800-925-6278", spoken: "1 800, 9 2 5, 6 2 7 8" },
+        Target: { number: "1-800-440-0680", spoken: "1 800, 4 4 0, 0 6 8 0" },
+        Amazon: { number: "1-888-280-4331", spoken: "1 888, 2 8 0, 4 3 3 1" },
+        "Best Buy": { number: "1-888-237-8289", spoken: "1 888, 2 3 7, 8 2 8 9" }
+      };
+
+      var RETURN_WINDOWS = { Walmart: "90 days", Target: "90 days", Amazon: "30 days", "Best Buy": "15 days" };
+
+      var PRICE_HISTORY = {
+        "Nike Revolution Running Shoes, Men's": [{ label: "last month", price: 70.00 }, { label: "two weeks ago", price: 65.00 }],
+        "Logitech K120 Wired Keyboard for Computer, USB": [{ label: "last month", price: 15.99 }, { label: "two weeks ago", price: 12.99 }],
+        "Keurig K-Mini Single Serve Coffee Maker": [{ label: "last month", price: 79.00 }, { label: "two weeks ago", price: 59.00 }],
+        "Samsung Smart TV, 55 inch 4K Television": [{ label: "last month", price: 429.99 }, { label: "two weeks ago", price: 379.99 }],
+        "HP Laptop Computer, 15.6 inch, 16GB Memory": [{ label: "last month", price: 499.99 }, { label: "two weeks ago", price: 449.99 }],
+        "Air Fryer, 5 Quart Digital": [{ label: "last month", price: 89.00 }, { label: "two weeks ago", price: 69.00 }]
+      };
+
+      var CARRIERS = { Walmart: "Walmart Delivery", Amazon: "Amazon Logistics", Target: "UPS", "Best Buy": "FedEx" };
+
+      function sayAndShow(msg) {
+        statusEl.textContent = msg;
+        speak(msg);
+      }
+
+      function ordinalItem(word) {
+        if (!lastResults.length) return null;
+        if (word === "first") return lastResults[0];
+        if (word === "second") return lastResults[1] || null;
+        if (word === "third") return lastResults[2] || null;
+        return null;
+      }
+
+      function findItemByWords(words) {
+        var res = runSearch(words);
+        return res.items.length ? res.items[0] : null;
+      }
+
+      function spokenDollars(n) {
+        if (n === Math.floor(n)) return n + " dollars";
+        return n.toFixed(2) + " dollars";
+      }
+
+      // Spoken numbers: "fifty", "one hundred twenty five", "500".
+      var NUMBER_WORDS = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, thousand: 1000 };
+      function parseSpokenNumber(text) {
+        var dm = text.match(/\$?\s?(\d+(?:\.\d+)?)/);
+        if (dm) return parseFloat(dm[1]);
+        var words = text.toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(function (w) { return !!w; });
+        var total = 0, current = 0, found = false;
+        words.forEach(function (w) {
+          if (w === "and") return;
+          var v = NUMBER_WORDS[w];
+          if (v === undefined) return;
+          found = true;
+          if (v === 100) { current = (current || 1) * 100; }
+          else if (v === 1000) { total += (current || 1) * 1000; current = 0; }
+          else { current += v; }
+        });
+        if (!found) return null;
+        return total + current;
+      }
+
+      function setPriceLimit(n) {
+        priceLimit = n;
+        if (lastQuery) { doSearch(lastQuery); return; }
+        sayAndShow("Got it — I won't show anything over " + spokenDollars(n) + ".");
+      }
+
+      function addReminder(rest) {
+        var text = rest, when = null, label = "tomorrow morning";
+        var now = new Date();
+        function at(h, min, dayOffset) {
+          var d = new Date(now);
+          d.setDate(d.getDate() + (dayOffset || 0));
+          d.setHours(h, min || 0, 0, 0);
+          return d;
+        }
+        var hm;
+        if (/tomorrow/.test(text)) { when = at(9, 0, 1); label = "tomorrow at 9 in the morning"; text = text.replace(/tomorrow/g, ""); }
+        else if (/tonight/.test(text)) { when = at(19, 0, 0); label = "tonight at 7"; text = text.replace(/tonight/g, ""); }
+        else if (/in the morning/.test(text)) { when = at(9, 0, 1); label = "tomorrow morning"; text = text.replace(/in the morning/g, ""); }
+        else if (/next week/.test(text)) { when = at(9, 0, 7); label = "next week"; text = text.replace(/next week/g, ""); }
+        else if ((hm = text.match(/in (\d+) (hour|hours|minute|minutes)/))) {
+          var n = parseInt(hm[1], 10);
+          when = new Date(now.getTime() + (hm[2].indexOf("hour") === 0 ? n * 3600000 : n * 60000));
+          label = "in " + n + " " + (hm[2].indexOf("hour") === 0 ? "hours" : "minutes");
+          text = text.replace(hm[0], "");
+        }
+        else if ((hm = text.match(/at (\d+)(?::(\d+))?\s*(am|pm)?/))) {
+          var h = parseInt(hm[1], 10);
+          var mi = hm[2] ? parseInt(hm[2], 10) : 0;
+          if (hm[3] === "pm" && h < 12) h += 12;
+          if (hm[3] === "am" && h === 12) h = 0;
+          when = at(h, mi, 0);
+          if (when <= now) when = at(h, mi, 1);
+          label = "at " + hm[1] + (hm[2] ? ":" + hm[2] : "") + (hm[3] ? " " + hm[3] : "");
+          text = text.replace(hm[0], "");
+        }
+        else if (/today/.test(text)) { when = at(18, 0, 0); label = "today at 6 in the evening"; text = text.replace(/today/g, ""); }
+        else { when = at(9, 0, 1); label = "tomorrow morning"; }
+        text = text.replace(/\s+/g, " ").trim();
+        reminders.push({ text: text, when: when });
+        sayAndShow("I'll remind you to " + text + " " + label + ".");
+      }
+
+      function listReminders() {
+        if (!reminders.length) { sayAndShow("You have no reminders."); return; }
+        var parts = reminders.map(function (r, i) {
+          return (i + 1) + ". " + r.text + ", " + r.when.toLocaleDateString() + " at " + r.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        });
+        sayAndShow("Your reminders. " + parts.join(". ") + ".");
+      }
+
+      // Reminders speak when the page is open at that time. No push, no timer
+      // outside the page — the app has to be open, like the real app's
+      // in-app reminders.
+      setInterval(function () {
+        if (!reminders.length || document.hidden) return;
+        var now = new Date();
+        var due = reminders.filter(function (r) { return r.when <= now; });
+        if (!due.length) return;
+        reminders = reminders.filter(function (r) { return r.when > now; });
+        due.forEach(function (r) { sayAndShow("Reminder: " + r.text + "."); });
+      }, 20000);
+
+      function speakCheckoutSteps() {
+        sayAndShow("To check out: one, open the store page. Two, sign in to your account on the store's site. Three, check your delivery address. Four, pay on the store's site — AIN Shop never sees your card. Five, come back here, and I'll ask if you want to keep shopping.");
+      }
+
+      function createOrder(item) {
+        var n = 10000000 + Math.floor(Math.random() * 89999999);
+        var order = {
+          item: item,
+          tracking: "TEST" + n,
+          carrier: CARRIERS[item.store] || "UPS",
+          placed: new Date(),
+          status: "Shipped"
+        };
+        orders.push(order);
+        return order;
+      }
+
+      function speakOrderStatus() {
+        if (!orders.length) {
+          sayAndShow("You haven't placed an order in this test yet. Pick something, tap Buy at store, and pay — then ask me where your order is.");
+          return;
+        }
+        var o = orders[orders.length - 1];
+        var msg = "Your order for " + o.item.name + " from " + o.item.store + " is " + o.status.toLowerCase() + " with " + o.carrier + ", tracking number " + o.tracking.split("").join(" ") + ". Steps: ordered today, shipped today, out for delivery tomorrow, delivered in 2 days.";
+        sayAndShow(msg);
+      }
+
+      function compareItems(a, b) {
+        if (!a || !b) {
+          sayAndShow("Search for something first, then say compare the first one and the second one.");
+          return;
+        }
+        if (a.name === b.name) { sayAndShow("Those are the same item: " + a.name + ", " + spokenPrice(a) + ", at " + a.store + "."); return; }
+        var cheaper = a.price <= b.price ? a : b;
+        var msg = "Comparing the two. One: " + a.name + ", " + spokenPrice(a) + ", at " + a.store + ", " + a.stock.toLowerCase() + ". Two: " + b.name + ", " + spokenPrice(b) + ", at " + b.store + ", " + b.stock.toLowerCase() + ". The cheaper one is " + cheaper.name + ", " + spokenPrice(cheaper) + ".";
+        sayAndShow(msg);
+      }
+
+      function speakReviews(q) {
+        var target = null, m;
+        if ((m = q.match(/the (first|second|third) one/))) target = ordinalItem(m[1]);
+        else {
+          var rest = q.replace(/^(read )?(the )?reviews( for)? ?/, "").replace(/^what do people say about /, "").trim();
+          if (rest) target = findItemByWords(rest);
+        }
+        if (!target && lastResults.length) target = lastResults[0];
+        if (!target) { sayAndShow("Search for something first, then ask for the reviews."); return; }
+        var revs = REVIEWS[target.name];
+        if (!revs) { sayAndShow("No reviews in this test set for " + target.name + " yet."); return; }
+        var parts = revs.map(function (r) { return r.stars + " stars: " + r.text; });
+        sayAndShow("Reviews for " + target.name + ", in this test. " + parts.join(" "));
+      }
+
+      function speakCoupons(q) {
+        var store = null;
+        ["Walmart", "Target", "Amazon", "Best Buy"].forEach(function (s) {
+          if (q.indexOf(s.toLowerCase()) !== -1) store = s;
+        });
+        if (store) {
+          var c = COUPONS[store];
+          sayAndShow("Test coupon at " + store + ": " + c.text + ", code " + c.code + ". This is a test code for this test page.");
+        } else {
+          var parts = Object.keys(COUPONS).map(function (s) { return s + ": " + COUPONS[s].text + ", code " + COUPONS[s].code; });
+          sayAndShow("Test coupons. " + parts.join(". ") + ". These are test codes for this test page.");
+        }
+      }
+
+      function callStore(which) {
+        var store = which;
+        if (which === "store") {
+          store = lastResults.length ? lastResults[0].store : (picked.length ? picked[0].store : "Walmart");
+        } else if (which === "best buy") {
+          store = "Best Buy";
+        } else {
+          store = which.charAt(0).toUpperCase() + which.slice(1);
+        }
+        var ph = STORE_PHONES[store];
+        if (!ph) { sayAndShow("I don't have a number for that store."); return; }
+        statusEl.innerHTML = "Call " + store + ": <a href=\"tel:" + ph.number.replace(/-/g, "") + "\">" + ph.number + "</a>";
+        speak("The number for " + store + " is " + ph.spoken + ". Tap the call link on the screen to dial.");
+      }
+
+      function speakPriceHistory(q) {
+        var target = null, m;
+        if ((m = q.match(/the (first|second|third) one/))) target = ordinalItem(m[1]);
+        else {
+          var rest = q.replace(/price history( for)? ?/, "").trim();
+          if (rest) target = findItemByWords(rest);
+        }
+        if (!target && lastResults.length) target = lastResults[0];
+        if (!target) { sayAndShow("Search for something first, then ask for the price history."); return; }
+        var hist = PRICE_HISTORY[target.name];
+        if (!hist) { sayAndShow("I haven't seen a price change for " + target.name + " in this test."); return; }
+        var parts = hist.map(function (h) { return h.label + ", " + spokenPrice({ price: h.price }); });
+        var first = hist[0].price, now = target.price;
+        var change = now < first ? "That's " + spokenPrice({ price: first - now }) + " cheaper than last month." : (now > first ? "That's " + spokenPrice({ price: now - first }) + " more than last month." : "The price hasn't changed.");
+        sayAndShow("Price history for " + target.name + ", in this test. " + parts.join(". ") + ". Now, " + spokenPrice(target) + ". " + change);
+      }
+
+      function rememberSize(kind, value) {
+        var v = value.trim().replace(/^(size )?/, "");
+        if (kind === "shoe") {
+          var n = parseSpokenNumber(v);
+          if (n !== null) v = String(n);
+        } else {
+          var low = v.toLowerCase();
+          if (low === "extra large") v = "XL";
+          else if (low === "large") v = "L";
+          else if (low === "medium") v = "M";
+          else if (low === "small") v = "S";
+        }
+        sizes[kind] = v;
+        try { localStorage.setItem("ainshop_sizes", JSON.stringify(sizes)); } catch (e) {}
+        sayAndShow("Got it — your " + kind + " size is " + v + ". I'll remember that.");
+      }
+
+      function recallSize(kind) {
+        if (sizes[kind]) sayAndShow("Your " + kind + " size is " + sizes[kind] + ".");
+        else sayAndShow("You haven't told me your " + kind + " size yet. Say, remember my " + kind + " size is, and then the size.");
+      }
+
+      function listSizes() {
+        var keys = Object.keys(sizes);
+        if (!keys.length) { sayAndShow("You haven't told me any sizes yet."); return; }
+        var parts = keys.map(function (k) { return k + " size " + sizes[k]; });
+        sayAndShow("Your sizes. " + parts.join(". ") + ".");
+      }
+
+      function speakReturnWindow(q) {
+        var store = null;
+        ["Walmart", "Target", "Amazon", "Best Buy"].forEach(function (s) {
+          if (q.indexOf(s.toLowerCase()) !== -1) store = s;
+        });
+        if (!store && lastResults.length) store = lastResults[0].store;
+        if (!store) { sayAndShow("Which store? Say Walmart, Target, Amazon, or Best Buy."); return; }
+        sayAndShow(store + " takes returns for " + RETURN_WINDOWS[store] + ".");
+      }
+
+      function watchBackInStock(words) {
+        var item = findItemByWords(words);
+        if (!item) { sayAndShow("I couldn't find that one to watch."); return; }
+        if (item.stock === "In stock") {
+          sayAndShow(item.name + " is in stock right now at " + item.store + ", so you can buy it today.");
+          return;
+        }
+        if (!alerts.some(function (a) { return a.name === item.name; })) alerts.push(item);
+        sayAndShow("I'll tell you when more of " + item.name + " come in. It's " + item.stock.toLowerCase() + " right now.");
+      }
+
+      function listAlerts() {
+        if (!alerts.length) { sayAndShow("You're not watching anything for back in stock."); return; }
+        var parts = alerts.map(function (a) { return a.name + ", " + a.stock.toLowerCase() + " at " + a.store; });
+        sayAndShow("You're watching these for back in stock. " + parts.join(". ") + ".");
+      }
+
+      function speakDealsShelf() {
+        var parts = DEALS.map(function (deal) {
+          var item = null;
+          CATALOG.forEach(function (c) { if (c.name === deal.name) item = c; });
+          if (!item) return null;
+          return item.name + ", " + spokenPrice(item) + ", was " + spokenPrice({ price: deal.was }) + ", save " + spokenPrice({ price: deal.was - item.price });
+        }).filter(function (p) { return !!p; });
+        sayAndShow("Today's deals, in this test. " + parts.join(". ") + ".");
+      }
+
+      function speakList() {
+        if (!myList.length) { sayAndShow("Your shopping list is empty."); return; }
+        var parts = myList.map(function (item, i) { return (i + 1) + ". " + item.name + ", " + spokenPrice(item) + ", at " + item.store; });
+        sayAndShow("Your shopping list. " + parts.join(". ") + ".");
+      }
+
+      function speakAgain() {
+        if (!picked.length) { sayAndShow("Nothing under Buy again yet — pick something from the search results first."); return; }
+        var parts = picked.map(function (item, i) { return (i + 1) + ". " + item.name + ", " + spokenPrice(item) + ", at " + item.store; });
+        sayAndShow("Buy again. " + parts.join(". ") + ". Say reorder and the name to buy one again.");
+      }
+
+      function reorderItem(words) {
+        var item = null;
+        var wTokens = tokens(words);
+        picked.forEach(function (p) {
+          if (!item && tokens(p.name).some(function (n) { return wTokens.indexOf(n) !== -1; })) item = p;
+        });
+        if (!item) { sayAndShow("I don't see that under Buy again."); return; }
+        addToList(item);
+        sayAndShow(item.name + " added to your shopping list to reorder, " + spokenPrice(item) + " at " + item.store + ".");
+      }
+
+      function pickOrdinal(word) {
+        var item = ordinalItem(word);
+        if (!item) { sayAndShow("Search for something first, then pick one."); return; }
+        rememberPick(item);
+        sayAndShow("You picked " + item.name + ", " + spokenPrice(item) + ", at " + item.store + ". It's saved under Buy again.");
+      }
+
+      function addOrdinalToList(word) {
+        var item = ordinalItem(word);
+        if (!item) { sayAndShow("Search for something first, then add one to your list."); return; }
+        addToList(item);
+        sayAndShow(item.name + " added to your shopping list.");
+      }
+
+      function buyOrdinal(word) {
+        var item = ordinalItem(word);
+        if (!item) { sayAndShow("Search for something first, then say buy it."); return; }
+        openStore(item);
+      }
+
+      // The voice command router. Returns true when the words were a
+      // command that has been answered, so doSearch never treats them as
+      // a product search.
+      function matchCommand(q, raw) {
+        var m;
+        // Stop / quiet: she goes silent but keeps listening.
+        if (/^(stop|quiet|be quiet|shut up)\b/.test(q)) {
+          cancelStream();
+          if (tourPlaying) stopTour(true);
+          try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+          statusEl.textContent = "Stopped. Tap the big yellow button when you want to talk again.";
+          return true;
+        }
+        // Greetings: answer, don't search.
+        if (/^(hi|hello|hey app|hey ain shop|good morning|good afternoon|good evening|how are you|how are you doing)([ ,]+(how are you( doing)?|how you doing|how'?s it going|what'?s up))?[ ?!.]*$/.test(q)) {
+          sayAndShow("Hi! I'm AIN Shop. Tap the big yellow button and say what you want to buy, or say what can I say to hear what I can do.");
+          return true;
+        }
+        // Skip (the tour).
+        if (/^skip( the tour)?[ ?!.]*$/.test(q)) {
+          if (tourPlaying) {
+            stopTour();
+            sayAndShow("Tour skipped. Tap the big yellow button and say what you want.");
+          } else {
+            sayAndShow("There's nothing to skip right now.");
+          }
+          return true;
+        }
+        // Help: what the app can do.
+        if (/what can (i|you) (say|ask|do)|teach me|what can this app do|how do i use|how does this work|^help( me)?[ ?!.]*$/.test(q)) {
+          sayAndShow(HELP_TEXT);
+          return true;
+        }
+        // Tour.
+        if (/replay the tour|take the tour|start the tour|play the tour/.test(q)) {
+          playTour();
+          return true;
+        }
+        // Price limit.
+        if (/clear (the )?price limit|no price limit|remove (the )?price limit|forget (the )?price limit/.test(q)) {
+          priceLimit = null;
+          sayAndShow("Price limit cleared. I'll show you everything again.");
+          if (lastQuery) doSearch(lastQuery);
+          return true;
+        }
+        if ((m = q.match(/^(?:don'?t show me anything over|anything over|nothing over|over)\s+(.+?)(?: dollars?)?$/))) {
+          var n1 = parseSpokenNumber(m[1]);
+          if (n1 !== null) { setPriceLimit(n1); return true; }
+        }
+        if ((m = q.match(/^(under|below|less than|at most|no more than)\s+(.+?)(?: dollars?)?$/))) {
+          var n2a = parseSpokenNumber(m[2]);
+          if (n2a !== null) { setPriceLimit(n2a); return true; }
+        }
+        if ((m = q.match(/^(.*?)\s+(under|below|less than|at most|no more than)\s+(.+?)(?: dollars?)?$/))) {
+          var n2 = parseSpokenNumber(m[3]);
+          if (n2 !== null) {
+            priceLimit = n2;
+            var product = cleanQuery(m[1]);
+            if (product) { doSearch(product); return true; }
+            setPriceLimit(n2);
+            return true;
+          }
+        }
+        // Reminders.
+        if ((m = q.match(/^remind me to (.+)$/))) { addReminder(m[1]); return true; }
+        if (/^(what are my reminders|my reminders|list (my )?reminders|show my reminders)/.test(q)) { listReminders(); return true; }
+        if (/^clear (my )?reminders/.test(q)) { reminders = []; sayAndShow("All reminders cleared."); return true; }
+        // Orders and checkout.
+        if (/where('| i)s my order|track my order|my order status|order status|where is my order/.test(q)) { speakOrderStatus(); return true; }
+        if (/checkout steps|how do i check out|how to check out|read the checkout steps/.test(q)) { speakCheckoutSteps(); return true; }
+        // Compare.
+        if ((m = q.match(/^compare the (first|second|third)( one)? (with|and) the (first|second|third)( one)?/))) {
+          compareItems(ordinalItem(m[1]), ordinalItem(m[4]));
+          return true;
+        }
+        if ((m = q.match(/^compare (.+) (with|and) (.+)$/))) {
+          compareItems(findItemByWords(m[1]), findItemByWords(m[3]));
+          return true;
+        }
+        if (/^compare (these|them|those)( two)?/.test(q)) {
+          compareItems(lastResults[0] || null, lastResults[1] || null);
+          return true;
+        }
+        // Reviews.
+        if (/review/.test(q)) { speakReviews(q); return true; }
+        // Coupons.
+        if (/coupon/.test(q)) { speakCoupons(q); return true; }
+        // Call the store.
+        if ((m = q.match(/^call (the )?(store|walmart|target|amazon|best buy)/))) { callStore(m[2]); return true; }
+        // Price history.
+        if (/price history/.test(q)) { speakPriceHistory(q); return true; }
+        // Clothing sizes.
+        if ((m = q.match(/^remember my (shoe|shirt|pants|dress|jacket) size (is )?(.+)$/))) { rememberSize(m[1], m[3]); return true; }
+        if ((m = q.match(/^(what is|what'?s) my (shoe|shirt|pants|dress|jacket) size/))) { recallSize(m[2]); return true; }
+        if (/^my sizes$/.test(q)) { listSizes(); return true; }
+        // Return windows.
+        if (/return/.test(q) && /window|policy|can i return|^returns?$/.test(q)) { speakReturnWindow(q); return true; }
+        // Back-in-stock alerts.
+        if ((m = q.match(/(let me know|tell me|alert me|notify me) when (.+?) (is|are)? ?back in stock/))) { watchBackInStock(m[2]); return true; }
+        if (/^(my alerts|what am i watching|my watch list)/.test(q)) { listAlerts(); return true; }
+        // Deals.
+        if (/^(today'?s )?deals?$/.test(q) || /any deals|deal summary|show (me )?(the )?deals/.test(q)) { speakDealsShelf(); return true; }
+        // Shopping list.
+        if (/what'?s on my (shopping )?list|read (my )?(shopping )?list|^my (shopping )?list$/.test(q)) { speakList(); return true; }
+        if (/^clear (my )?(shopping )?list/.test(q)) { myList = []; renderList(); sayAndShow("Your shopping list is empty now."); return true; }
+        // Buy again.
+        if (/^buy again$/.test(q)) { speakAgain(); return true; }
+        if ((m = q.match(/^reorder (.+)$/))) { reorderItem(m[1]); return true; }
+        // Pick / add / buy by voice.
+        if ((m = q.match(/^(pick|choose|select)( the)? (first|second|third)( one)?/))) { pickOrdinal(m[3]); return true; }
+        if (/^(pick|choose) (this|that|it)( one)?$/.test(q)) { pickOrdinal("first"); return true; }
+        if ((m = q.match(/^add( the)? (first|second|third)( one)? to (my )?list/))) { addOrdinalToList(m[2]); return true; }
+        if (/^add (it|this) to (my )?list/.test(q)) { addOrdinalToList("first"); return true; }
+        if ((m = q.match(/^buy( the)? (first|second|third)( one)?/))) { buyOrdinal(m[2]); return true; }
+        if (/^buy (it|this|that)$/.test(q)) { buyOrdinal("first"); return true; }
+        return false;
+      }
+
+      // ---------- First-run voice tour ----------
+      // Optional: plays the first time the app opens, skippable any time
+      // by tapping the big button or saying "skip". Settings can turn it
+      // off or replay it.
+      var TOUR_PARTS = [
+        "Hi, I'm AIN Shop. I help you shop by voice, so you never have to touch the screen.",
+        "Tap the big yellow button, then say what you want, like, find me running shoes. I'll read the results out loud.",
+        "Say the second one, or the cheaper one, to pick one. Say tell me more to hear them all. Say add it to my list to save something. Say where is my order to check an order. Say remind me to buy milk tomorrow. Say don't show me anything over fifty dollars to set a price limit. Say stop or quiet any time to make me go quiet. That's it — tap the big yellow button and say what you want."
+      ];
+      var tourTimer = null;
+
+      function markTourSeen() {
+        tourSeen = true;
+        try { localStorage.setItem("ainshop_tour_seen", "1"); } catch (e) {}
+      }
+
+      function stopTour(quiet) {
+        tourPlaying = false;
+        if (tourTimer) { clearTimeout(tourTimer); tourTimer = null; }
+        try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+        if (!quiet) markTourSeen();
+      }
+
+      function finishTour() {
+        tourPlaying = false;
+        markTourSeen();
+        var m = "That's the tour. Tap the big yellow button and say what you want.";
+        statusEl.textContent = m;
+        speak(m);
+      }
+
+      function playTour() {
+        if (!tourOn) {
+          sayAndShow("The tour is off. Turn it on in Settings to hear it.");
+          return;
+        }
+        if (!("speechSynthesis" in window)) {
+          statusEl.textContent = "The tour needs a browser that can speak. Yours can't, so here it is in writing: tap the big yellow button and say what you want.";
+          markTourSeen();
+          return;
+        }
+        var restarting = tourPlaying;
+        if (restarting) stopTour(true);
+        tourPlaying = true;
+        statusEl.textContent = "Quick tour — tap the big yellow button or say skip to stop it.";
+        var i = 0;
+        var nextPart = function () {
+          if (!tourPlaying) return;
+          if (i >= TOUR_PARTS.length) { finishTour(); return; }
+          try {
+            var synth = window.speechSynthesis;
+            synth.resume();
+            var u = new SpeechSynthesisUtterance(TOUR_PARTS[i]);
+            u.rate = 1.0;
+            i++;
+            var advanced = false;
+            var started = false;
+            var advance = function () { if (!advanced) { advanced = true; nextPart(); } };
+            u.onstart = function () { started = true; };
+            u.onend = advance;
+            u.onerror = advance;
+            synth.speak(u);
+            // If the words never start — a browser that blocks speech
+            // until the shopper taps something — stop the tour quietly
+            // instead of sitting silent. It stays available in Settings.
+            setTimeout(function () {
+              if (tourPlaying && !started) {
+                stopTour();
+                statusEl.textContent = "The tour couldn't speak on this browser yet. Tap the big yellow button and say what you want — or say replay the tour.";
+              }
+            }, 1500);
+            // Safety net: if a part never ends, move on anyway.
+            setTimeout(function () { if (tourPlaying) advance(); }, 25000);
+          } catch (e) { finishTour(); }
+        };
+        if (restarting) { tourTimer = setTimeout(nextPart, 250); }
+        else { nextPart(); }
+      }
+
+      // Remembered settings: tour on/off, tour seen, sizes.
+      try {
+        tourSeen = localStorage.getItem("ainshop_tour_seen") === "1";
+        if (localStorage.getItem("ainshop_tour_on") === "0") tourOn = false;
+        var savedSizes = localStorage.getItem("ainshop_sizes");
+        if (savedSizes) sizes = JSON.parse(savedSizes) || {};
+      } catch (e) { /* storage is a bonus */ }
+      (function syncTourToggle() {
+        var t = document.getElementById("tourToggle");
+        if (!t) return;
+        t.setAttribute("aria-pressed", String(tourOn));
+        t.textContent = tourOn ? "On" : "Off";
+      })();
+      // The tour plays once, the first time the app opens.
+      if (tourOn && !tourSeen) setTimeout(playTour, 1000);
+
+      // ---------- Keep the screen on ----------
+      // The screen must not dim or lock while the page is open. First try
+      // the screen wake lock; if the browser has none, fall back to a tiny
+      // silent looping video, which keeps Safari awake the same way.
+      var wakeLock = null;
+      var keepAwakeStarted = false;
+
+      function startKeepAwakeVideo() {
+        try {
+          var v = document.getElementById("keepAwakeVideo");
+          if (!v || keepAwakeStarted) return;
+          keepAwakeStarted = true;
+          var playIt = function () {
+            try {
+              var p = v.play();
+              if (p && p.catch) p.catch(function () {});
+            } catch (e) {}
+          };
+          playIt();
+          v.addEventListener("pause", playIt);
+        } catch (e) {}
+      }
+
+      function requestWakeLock() {
+        try {
+          if ("wakeLock" in navigator && navigator.wakeLock && navigator.wakeLock.request) {
+            navigator.wakeLock.request("screen").then(function (lock) {
+              wakeLock = lock;
+              lock.addEventListener("release", function () { wakeLock = null; });
+            }).catch(function () { startKeepAwakeVideo(); });
+          } else {
+            startKeepAwakeVideo();
+          }
+        } catch (e) { startKeepAwakeVideo(); }
+      }
+
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) requestWakeLock();
+      });
+      document.addEventListener("pointerdown", function () {
+        primeSpeech();
+        if (!wakeLock) requestWakeLock();
+      });
+
       // ---------- Voice input ----------
       // She keeps listening until you finish. Browsers end a listening
       // session after a short silence — on some phones about a second —
@@ -1415,6 +2211,14 @@
       var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!Recognition) {
         speakBtn.addEventListener("click", function () {
+          // A tap while the tour is playing stops the tour instead.
+          if (tourPlaying) {
+            stopTour();
+            statusEl.textContent = "Tour stopped. Tap the big yellow button and say what you want.";
+            return;
+          }
+          primeSpeech();
+          requestWakeLock();
           var msg = "Voice listening isn't available in this browser. Type your search in the box below instead — the fixed search works the same.";
           statusEl.textContent = msg;
           speak(msg);
@@ -1432,6 +2236,7 @@
         var fatalError = "";     // mic problem to announce once listening ends
         var listenUntil = 0;     // keep restarting until this time
         var restartTimer = null;
+        var interimTimer = null;  // search stable interim words instead of waiting for "final"
 
         function setListeningUI(on) {
           speakBtn.classList.toggle("listening", on);
@@ -1446,6 +2251,7 @@
         function finishListening() {
           wantListen = false;
           if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
+          if (interimTimer) { clearTimeout(interimTimer); interimTimer = null; }
           setListeningUI(false);
           beep(440); // low beep: listening stopped
           if (fatalError) {
@@ -1468,6 +2274,7 @@
             if (!r || !r[0]) continue;
             heardText = r[0].transcript;
             if (r.isFinal) {
+              if (interimTimer) { clearTimeout(interimTimer); interimTimer = null; }
               gotResult = true;
               wantListen = false;
               var text = heardText.trim();
@@ -1478,6 +2285,21 @@
               }
               return;
             }
+            // Interim words: if they stay the same for a short while, the
+            // shopper has finished talking — search them now instead of
+            // waiting for the browser to call them final.
+            if (interimTimer) clearTimeout(interimTimer);
+            interimTimer = setTimeout(function () {
+              interimTimer = null;
+              if (!wantListen || gotResult) return;
+              var stable = heardText.trim();
+              if (!stable) return;
+              gotResult = true;
+              wantListen = false;
+              try { recog.stop(); } catch (err) { /* not running */ }
+              queryInput.value = stable;
+              doSearch(stable);
+            }, 1400);
           }
         });
 
@@ -1522,6 +2344,14 @@
         });
 
         speakBtn.addEventListener("click", function () {
+          // A tap while the tour is playing stops the tour instead.
+          if (tourPlaying) {
+            stopTour();
+            statusEl.textContent = "Tour stopped. Tap the big yellow button and say what you want.";
+            return;
+          }
+          primeSpeech();
+          requestWakeLock();
           if (wantListen) {
             // Second tap: stop listening for real.
             wantListen = false;
