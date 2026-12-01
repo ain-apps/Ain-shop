@@ -93,6 +93,15 @@
   },
   {
    "method": "POST",
+   "path": "/api/ai/turn",
+   "purpose": "Turn-by-turn voice (v42): one turn of text from the phone's own speech-to-text, answered by a tiny fast text model (gpt-5.4-nano) and read back by the phone's own voice. No live Realtime session. A search answer runs the same shopSearch and speaks the top 3 from the products that came back. Auto-hangup after ~18s of silence.",
+   "status": "live",
+   "used_by": [
+    "website"
+   ]
+  },
+  {
+   "method": "POST",
    "path": "/api/shop/search",
    "purpose": "Whole-web product search. Fixed matching (496/509), top 3 + count, 5-minute cache, 15-second first-answer cap.",
    "status": "live",

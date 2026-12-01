@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name='impact-site-verification' value='9a7557fe-789f-434f-a59e-357041e567ef'>
 <meta name='impact-site-verification' value='faa27081-74c5-41f1-a8f2-83e34c7fa14c'>
+<meta name='impact-site-verification' value='b6e325ab-1d47-4ab9-b603-430f9c3759b2'>
 <meta name="fo-verify" content="2922ccde-b1b0-4853-9d28-395b7accf9b4" />
+<meta name="fo-verify" content="5c5f838c-d0db-400c-8d84-9d005e4b0e4c" />
 <script src="/boot.js"></script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -51,6 +53,40 @@
       </div>
       <p id="speedHint" class="hint">How long AIN Shop waits after you stop talking before it answers.</p>
     </div>
+    <div id="beepSec" class="speedSec" role="group" aria-labelledby="beepH">
+      <h3 id="beepH">Listening beeps</h3>
+      <div class="speedBtns">
+        <button type="button" class="big speedBtn" data-beeps="on" aria-pressed="true">On</button>
+        <button type="button" class="big speedBtn" data-beeps="off" aria-pressed="false">Off</button>
+      </div>
+      <p id="beepHint" class="hint">A high beep when AIN Shop starts listening, a low beep when it stops — so you always know without looking.</p>
+    </div>
+    <div id="turnSec" class="speedSec" role="group" aria-labelledby="turnH">
+      <h3 id="turnH">Cheaper voice (turn-by-turn)</h3>
+      <div class="speedBtns">
+        <button type="button" class="big speedBtn" data-turn="on" aria-pressed="true">On</button>
+        <button type="button" class="big speedBtn" data-turn="off" aria-pressed="false">Off</button>
+      </div>
+      <p id="turnHint" class="hint">Your phone listens, a small fast model answers, and your phone reads it back — no live call, so each turn costs almost nothing.</p>
+    </div>
+    <div id="priceSec" class="speedSec" role="group" aria-labelledby="priceH">
+      <h3 id="priceH">Price limit</h3>
+      <p id="priceCur" class="hint">No price limit</p>
+      <div class="speedBtns">
+        <button id="priceClear" type="button" class="big speedBtn">No price limit</button>
+      </div>
+      <p id="priceHint" class="hint">Never show anything over this price. Set it by voice: "don't show me anything over fifty dollars".</p>
+    </div>
+    <div id="tourSetSec" class="speedSec" role="group" aria-labelledby="tourH">
+      <h3 id="tourH">First-run tour</h3>
+      <p id="tourCur" class="hint">The tour plays the first time the app opens.</p>
+      <div class="speedBtns">
+        <button type="button" class="big speedBtn" data-tour="on" aria-pressed="true">Tour on</button>
+        <button type="button" class="big speedBtn" data-tour="off" aria-pressed="false">Tour off</button>
+        <button id="tourReplay" type="button" class="big speedBtn">Replay the tour</button>
+      </div>
+      <p id="tourHint" class="hint">A short spoken tour the first time the app opens. Say "skip" any time to stop it.</p>
+    </div>
   </section>
   <ul id="langList" class="langList"></ul>
   <p class="hint corrP"><a class="corrLink" href="mailto:ainshop.corrections@mail.tab.bot?subject=AIN%20Shop%20correction">Found a mistake? Email corrections to ainshop.corrections@mail.tab.bot</a></p>
@@ -89,6 +125,11 @@
     <p data-i18n="noticeVoice">When you tap “Tap to talk”, your voice goes live to our AI service (OpenAI) so it can understand you. AIN Shop does not record or keep it.</p>
     <p><a href="/terms" data-i18n="termsLink">Terms</a> · <a href="/privacy" data-i18n="privacyLink">Privacy</a> · <a href="/contact" data-i18n="contactLink">Contact</a></p>
     <button id="noticeOk" type="button" class="small" data-i18n="noticeOk">OK</button>
+  </section>
+  <section id="tourBanner" class="notice" aria-labelledby="tourBannerH" hidden>
+    <h2 id="tourBannerH">Welcome to AIN Shop</h2>
+    <p id="tourText"></p>
+    <button id="tourSkip" type="button" class="small">Skip the tour</button>
   </section>
   <button id="talk" type="button" aria-describedby="talkHint">
     <span class="mic" aria-hidden="true"></span>
@@ -209,7 +250,17 @@
 <script src="sizes.js"></script>
 <script src="memory.js"></script>
 <script src="usage.js"></script>
+<script src="answers.js"></script>
+<script src="emptysearch.js"></script>
+<script src="returntop.js"></script>
+<script src="beeps.js"></script>
+<script src="pricelimit.js"></script>
+<script src="tracking.js"></script>
+<script src="checkoutsteps.js"></script>
+<script src="tour.js"></script>
+<script src="reminders.js"></script>
 <script src="ai.js"></script>
+<script src="turntalk.js"></script>
 <script src="pay.js"></script>
 <script src="legal-common.js"></script>
 <script src="vcmd-i18n.js"></script>

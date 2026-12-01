@@ -3,6 +3,10 @@
 // setup token (checked by its SHA-256 below). It never reaches a browser: the AI voice call is opened here (the phone's WebRTC offer
 // goes through this Worker), and product search / product details / picture descriptions run here too.
 // RULE (learned on AIN hr-v28.1): never keep a PROMISE shared between requests in this file — only plain true/false flags.
+// Month-long search memory lives in its own module (monthmemory.js, v41) so
+// this file only wires it: lookup before the live search, remember after it.
+import { monthMemoryKey, monthMemoryRemember, monthMemoryLookup, monthMemoryRecheck, monthMemoryPrune } from './monthmemory.js';
+import { turnInput, parseTurnAnswer, composeSearchSpeech, popularKey, popularTtl, nanoCents } from './turnvoice.js';
 const MODEL = 'gpt-realtime-2.1-mini';
 const VOICE = 'marin';
 const SETUP_HASH = 'ded63fdf25efa2c8ec6483e4ad46bddf7719279746e4e55a4b46a4a5ddbb0fa3';
@@ -14,8 +18,19 @@ export const DEFAULTS = {
   globalSessionsDay: 300, globalConcurrent: 12, heartbeatDeadS: 100,
   // shopping calls
   ipSearchesDay: 60, globalSearchesDay: 1500, ipDetailsDay: 150, globalDetailsDay: 3000,
+  // v42 (turn-by-turn voice, cheaper): the phone's own free speech-to-text
+  // produces text, gpt-5.4-nano answers in text, the phone's own free voice
+  // reads it back — no live Realtime session, no per-second open-mic charge.
+  // gpt-5.4-nano is real ($0.20/1M input, $1.25/1M output, OpenAI docs,
+  // checked 2026-12-01) but OpenAI marks it Deprecated, shutdown April 1,
+  // 2027; the successor gpt-6-luna ($0.10/$0.50) is one config change away.
+  turnModel: 'gpt-5.4-nano', turnTimeoutMs: 10000, turnReserveCents: 0.5, turnIdleS: 18, ipTurnsDay: 120, globalTurnsDay: 3000,
+  // v42: popular searches — a search asked for again and again by anyone
+  // stays in the shared cache for up to 60 minutes instead of 5. Prices are
+  // always re-checked on the store page before being read out.
+  popularSearchCacheS: 3600, popularSearchHits: 3,
   searchModel: 'gpt-4.1', deepSearchModel: 'gpt-5-mini', quickSearchModel: 'gpt-4.1-mini', deepTimeoutMs: 22000, searchContext: 'low', visionModel: 'gpt-4.1-mini',
-  searchCacheS: 300, detailsCacheS: 21600, pageTimeoutMs: 3500, maxResults: 8, firstResultsCapMs: 12000,   // v34 (2026-11-19, owner's choice: "fresh with the caching"): a repeat search inside ~5 minutes answers at once from the saved copy; older than that, the web is searched live again. Was 3600 (1 hour). firstResultsCapMs: how long the first answer waits for the searches before speaking the top 3 — the page checks after it bring the first spoken words to about 15 seconds, while the rest keep checking in the background.
+  searchCacheS: 300, detailsCacheS: 21600, pageTimeoutMs: 3500, maxResults: 20, firstResultsCapMs: 20000,   // v34 (2026-11-19, owner's choice: "fresh with the caching"): a repeat search inside ~5 minutes answers at once from the saved copy; older than that, the web is searched live again. Was 3600 (1 hour). v37 (2026-11-29, broad search, user approved): maxResults was 8 (hold 12) so a broad search could never return more than 12 — now 20 (hold 24). firstResultsCapMs was 12000 but the deep searches typically take 15-25 s, so the first answer starved with 0-2 jobs settled — now 20000, still inside the phone's 50 s timeout; the cap only cuts short, collectTimed returns as soon as all jobs settle. v40: the cap is now only the backstop — collectFirst usually answers at the FIRST job with items (seconds), so the cap is rarely what the person waits for.
   // cost estimate (USD per 1M tokens; gpt-realtime-mini list prices + transcription), cents per web search call
   pAudioIn: 10, pAudioInCached: 0.3, pTextIn: 0.6, pTextInCached: 0.06, pAudioOut: 20, pTextOut: 2.4,
   searchCentsPerCall: 2.5, pSearchIn: 2, pSearchOut: 8, pVisionIn: 0.4, pVisionOut: 1.6,
@@ -130,6 +145,7 @@ async function prune(env) {
   await DBOF(env).prepare('DELETE FROM ai_log WHERE day < ?').bind(cutDay).run();
   await DBOF(env).prepare('DELETE FROM visits WHERE day < ?').bind(cutDay).run();
   await usageTable(env); await DBOF(env).prepare('DELETE FROM usage_day WHERE day < ?').bind(cutDay).run();   // v36: usage counts go with the same 365-day rule
+  await monthMemoryPrune(env);   // v41: month-long search memory rows older than 30 days go
   await failTable(env); await DBOF(env).prepare('DELETE FROM client_fail WHERE day < ?').bind(new Date(Date.now() - FAIL_RETAIN_DAYS * 86400000).toISOString().slice(0, 10)).run();
 }
 async function sweep(env, ctx, L, key) {
@@ -535,6 +551,9 @@ async function readPage_(env, u, L) {
 // Measured 2026-10-26: one general web search returns many category/search pages and, sometimes, made-up product links
 // (Target ids like A-1234567). So: a general search + store-focused searches in parallel, and every link is checked — it must
 // be a page we read successfully (Walmart/IKEA/… product pages) or a link that appeared in the search's own cited sources.
+// v37 (broad search, 2026-11-29): one exception — pages in NO_FETCH (Amazon,
+// Wayfair, Best Buy, ...) are never read at all, so their items survive on the
+// search's own price when the URL is a real product page (see enrich()).
 const PATTERNS = { 'walmart.com': 'walmart.com/ip/...', 'target.com': 'target.com/p/.../A-<number>', 'bestbuy.com': 'bestbuy.com/site/...<sku>.p', 'amazon.com': 'amazon.com/.../dp/<ASIN>', 'ikea.com': 'ikea.com/<country>/<lang>/p/...', 'wayfair.com': 'wayfair.com/.../pdp/...', 'homedepot.com': 'homedepot.com/p/...', 'lowes.com': 'lowes.com/pd/...' };
 const STORE_DOMAINS = { walmart: 'walmart.com', target: 'target.com', amazon: 'amazon.com', 'best buy': 'bestbuy.com', bestbuy: 'bestbuy.com', ikea: 'ikea.com', wayfair: 'wayfair.com', 'home depot': 'homedepot.com', homedepot: 'homedepot.com', lowes: 'lowes.com', "lowe's": 'lowes.com', costco: 'costco.com', macys: 'macys.com', "macy's": 'macys.com', kohls: 'kohls.com', "kohl's": 'kohls.com', ebay: 'ebay.com', etsy: 'etsy.com' };
 export function domainFor(store) { const s = String(store || '').toLowerCase().trim(); return STORE_DOMAINS[s] || (/\.[a-z]{2,}$/.test(s) ? s.replace(/^www\./, '') : null); }
@@ -628,6 +647,27 @@ export async function collectTimed(jobs, capMs) {
   jobs.forEach((p, i) => { if (settled[i]) { if (values[i] !== undefined) done.push(values[i]); } else pending.push(p); });
   return { done, pending };
 }
+// v40 (faster first answer, Nati Nov 30: "speak the best answer within a few
+// seconds"): collectTimed waits for the cap even when one search already has
+// good items — the quick open-web search usually finishes in seconds while
+// the deep per-store searches take 15-25 s. collectFirst returns as soon as
+// the FIRST job settles with items, so the first answer can be spoken at
+// once; the rest keep running and finish() collects them, exactly as with
+// collectTimed. When no job has items by the cap, it behaves exactly like
+// collectTimed (waits for the cap, then the caller falls back to finish()).
+// Same shape: { done: [settled values, in plan order], pending: [promises] }.
+export async function collectFirst(jobs, capMs) {
+  if (!jobs.length) return { done: [], pending: [] };
+  if (!capMs || capMs <= 0) { const rs = await Promise.allSettled(jobs); return { done: rs.filter(r => r.status === 'fulfilled').map(r => r.value), pending: [] }; }
+  const settled = new Array(jobs.length).fill(false), values = new Array(jobs.length);
+  let wake = null;
+  const woken = new Promise(res => { wake = res; });
+  jobs.forEach((p, i) => { Promise.resolve(p).then(v => { values[i] = v; settled[i] = true; if (v && Array.isArray(v.items) && v.items.length) wake(); }, () => { settled[i] = true; if (jobs.every((_, j) => settled[j])) wake(); }); });
+  await Promise.race([woken, Promise.allSettled(jobs), new Promise(res => setTimeout(res, capMs))]);
+  const done = [], pending = [];
+  jobs.forEach((p, i) => { if (settled[i]) { if (values[i] !== undefined) done.push(values[i]); } else pending.push(p); });
+  return { done, pending };
+}
 async function webSearch(env, key, q, L, o) {
   o = o || {};
   const plan = searchPlan(q);
@@ -636,7 +676,9 @@ async function webSearch(env, key, q, L, o) {
     : oneSearch(key, p.quick ? L.quickSearchModel : L.searchModel, searchPrompt(q, null), q.loc, L, {}));
   // v34: with a cap, the first searches to finish are enough to speak the top 3;
   // the rest keep running and finish() collects them for the full list.
-  const { done: rs, pending } = await collectTimed(jobs, o.capMs || 0);
+  // v40: with a cap, take the FIRST job with items (collectFirst) instead of
+  // waiting out the whole cap — the quick search usually lands in seconds.
+  const { done: rs, pending } = await (o.capMs ? collectFirst(jobs, o.capMs) : collectTimed(jobs, 0));
   const items = [], urls = []; let cents = 0, err = null;
   rs.forEach(r => { items.push(...(r.items || [])); urls.push(...(r.urls || [])); cents += r.cents || 0; if (r.error) err = err || r.error; });
   const text = rs.map(r => r.text || r.error || '').join('\n---\n').slice(0, 6000);
@@ -833,7 +875,7 @@ const MENTION_NOUNS = new Set(['scented', 'flavored', 'print', 'shaped', 'candle
 const ACCESSORY_FOR = [
   ['bicycle', ['bicycle', 'bike', 'cycle', 'mountain bike', 'road bike', 'e-bike', 'e bike', 'electric bike'],
     ['helmet', 'rack', 'lock', 'pump', 'tire', 'tyre', 'tube', 'light', 'repair kit', 'repair', 'bell', 'basket', 'gloves', 'mirror', 'chain', 'pedal', 'saddle', 'cover', 'stand', 'carrier', 'fender', 'mudguard', 'pannier', 'kickstand', 'bottle holder', 'computer', 'mount', 'bag', 'case']],
-  ['shoes', ['shoes', 'shoe', 'sneakers', 'sneaker', 'trainers', 'trainer', 'boots', 'boot', 'sandals', 'sandal', 'slippers', 'slipper', 'pumps', 'loafers', 'loafer', 'heels', 'heel'],
+  ['shoes', ['shoes', 'shoe', 'sneakers', 'sneaker', 'trainers', 'trainer', 'boots', 'boot', 'sandals', 'sandal', 'slippers', 'slipper', 'pumps', 'loafers', 'loafer', 'heels', 'heel', 'flats', 'flat'],   // v37: 'flats'/'flat' added — a "flats" search must reject "Flats Polish" the way "shoes" rejects "Shoe Polish"
     ['polish', 'spray', 'cleaner', 'protector', 'rack', 'organizer', 'storage', 'shoe tree', 'deodorizer', 'case', 'cream']],
   ['swimwear', ['swimsuit', 'bathing suit', 'swim suit', 'swim trunks', 'bikini', 'swimwear'],
     ['case', 'cream', 'cover']],
@@ -947,11 +989,29 @@ function _phraseIn(phrase, text) {
   const jm = _joinedMatch(phrase, text);
   return jm ? jm.pos : -1;
 }
+// v37 (broad search, user approved 2026-11-29): kinds of shoe. A search for
+// "shoes" must also match flats, sandals, loafers, heels, boots and pumps —
+// they ARE shoes. This is one-way on purpose: the kinds are NOT added to
+// SYNONYM_GROUPS, because _equivalents() reads that table both ways and
+// "sandals" would then match sneakers (verified: relevant("Nike Running
+// Shoes", "sandals") would become true). Only the exact word "shoes"/"shoe"
+// gains the kinds; a search for one kind still matches only that kind.
+// 'slippers' is left out on purpose: the fuzzy match lets "slip" count as
+// "slippers", so "Yoga Mat Non Slip" would pass for "shoes". The slippers
+// rule ("a title matching only through 'slip' must not count as
+// 'slippers'") was approved by the owner 2026-11-29 and is applied in
+// relevant() below, so it is not needed here. 'clogs'/'mules' are left out
+// too: "clog" also means a blocked drain and "mule" also means the animal,
+// so they would match non-shoes.
 // all phrases that mean the same as `phrase` (itself + its synonym group)
+const SHOE_KINDS = ['flats', 'flat', 'sandals', 'sandal', 'loafers', 'loafer', 'heels', 'heel', 'boots', 'boot', 'pumps', 'pump shoes', 'espadrilles', 'espadrille'];
 function _equivalents(phrase) {
   const p = _norm(phrase).trim();
   for (const [canon, eqs] of SYNONYM_GROUPS) {
-    if (p === canon || eqs.includes(p)) return [canon, ...eqs];
+    if (p === canon || eqs.includes(p)) {
+      if (canon === 'shoes' && (p === 'shoes' || p === 'shoe')) return [canon, ...eqs, ...SHOE_KINDS];
+      return [canon, ...eqs];
+    }
   }
   return [p];
 }
@@ -1029,6 +1089,15 @@ export function relevant(title, query) {
     head = bestTrig ? bestTrig.phrase : ws[0];
   }
   const headEqs = _equivalents(head);
+  // Slippers rule (user approved 2026-11-29): a title matching only through
+  // the word "slip" must not count as slippers — "Yoga Mat Non Slip" is a
+  // yoga mat, not slippers. The fuzzy head match below lets "slip"
+  // prefix-match "slippers", so a slippers query needs the actual word
+  // "slipper" or "slippers" in the title (strict stem match, so the
+  // singular/plural pair still works: "Sony Slipper for Kids" and "Dove
+  // Slippers for Kids" both match). Applies to the head only — a "shoes"
+  // query is untouched, since 'slippers' was never in the shoes group.
+  if ((head === 'slippers' || head === 'slipper') && _phraseInStrict('slipper', t) < 0) return false;
   // the head (or one of its synonyms) must appear in the title as whole words
   // v31e Gap 3 fix (user approved): the head matches with strict whole-word
   // stems only (plus the joined form "smartwatch" = "smart watch"), so a
@@ -1229,6 +1298,16 @@ export async function enrich(env, list, L, cited, why) {
     if (!pg.ok) {
       why.push([p.url.slice(0, 100), pg.why, pg.status || '', isCited]);
       if (pg.why === 'gone') return null;                    // a dead link (or a made-up one)
+      // v37 (broad search, user approved 2026-11-29): pages in NO_FETCH
+      // (Amazon, Wayfair, Best Buy, ...) are never read by design, so an
+      // unreadable page there is not evidence the link is bad — the old code
+      // dropped every uncited item from those stores, which is why a "shoes"
+      // search kept almost only Walmart. Keep it with the search's own
+      // price, marked price_source 'search' (never presented as checked on
+      // the store page), when the URL is a real product page. A page we
+      // tried to read and could not ('timeout'/'refused') still needs the
+      // citation to survive, as before.
+      if (pg.why === 'not_read' && looksLikeProductUrl(p.url)) return Object.assign({}, p, { price_source: 'search' });
       if (!isCited) return null;                             // a link we could neither open nor find in the search's sources
       return Object.assign({}, p, { price_source: 'search' });
     }
@@ -1261,16 +1340,37 @@ export function extraWalmart(cited, have, max) {
 // drop non-products and duplicates, check the store pages, drop dead links,
 // price limits, the relevance filter (v31: wrong items are removed, never
 // just demoted), ranking, and the total count. Returns { list, total, stats, why }.
-export async function processSearchResults(env, web, wm, q, L) {
+export async function processSearchResults(env, web, wm, q, L, fast) {
   let list = [].concat((wm && wm.items) || [], web.items || []).map(p => Object.assign({}, p, { url: p.source === 'walmart_affiliate' ? p.url : canonUrl(String(p.url || '')), store: storeName(p.url, p.store) }));
   const stats = { found: list.length };
   const seen = new Set();
   list = list.filter(p => { if (!looksLikeProductUrl(p.url) || !p.title) { stats.not_product = (stats.not_product || 0) + 1; return false; } const k = normUrl(p.url); if (seen.has(k)) { stats.dup = (stats.dup || 0) + 1; return false; } seen.add(k); return true; });
   if (q.stores.length) { const n0 = list.length; list = list.filter(p => wantsStore(q, p.store)); stats.other_store = n0 - list.length; }
-  list = list.slice(0, L.maxResults + 4);   // enough to fill the list after dead links drop out
-  const n1 = list.length;
+  // v40 (faster first answer): the FIRST partial skips the page-check
+  // (enrich) — reading store pages costs seconds per wave, and the first
+  // answer only needs the search's own items, still relevance-filtered and
+  // sorted below. Items keep price_source 'search' (never presented as
+  // checked on the store page). The full list (finish()) always runs the
+  // normal enrich, so nothing is ever verified less — the first answer is
+  // just spoken sooner, then replaced by the checked list.
+  const hold = L.maxResults + 4;
   const why = [];
-  const [enriched, listed] = await Promise.all([enrich(env, list, L, web.urls, why), Promise.resolve([])]);   // harvestWalmart(): Walmart answers listing pages with a robot check from servers (measured 2026-10-26), so it is off
+  let enriched = [], checked = 0;
+  // v37 (broad search, user approved 2026-11-29): the old code sliced to the
+  // first maxResults+4 BEFORE checking any page, so items 13-40 were discarded
+  // unseen and dead items inside the first 12 were never replaced. Enrich in
+  // waves instead and backfill: each wave is checked, and survivors are topped
+  // up from the raw list until the hold (maxResults+4) is full or the list
+  // runs out. (harvestWalmart() stays off: Walmart answers listing pages with
+  // a robot check from servers, measured 2026-10-26.)
+  if (fast) { enriched = list.slice(); checked = list.length; }
+  else while (enriched.length < hold && checked < list.length) {
+    const wave = list.slice(checked, checked + (hold - enriched.length));
+    checked += wave.length;
+    enriched = enriched.concat(await enrich(env, wave, L, web.urls, why));
+  }
+  const n1 = checked;
+  const listed = [];
   const have = new Set(enriched.map(p => normUrl(p.url)));
   stats.walmart_listing = listed.length;
   list = enriched.concat(listed.filter(p => !have.has(normUrl(p.url)))).filter(p => p.title && !/not found|page not found|^404|unavailable/i.test(p.title)).map(normProduct);
@@ -1339,10 +1439,68 @@ async function shopSearch(req, env, ctx, url) {
   // v31k: bumped again ('sc:v31k:') for the v34 whole-web fix (Amazon cited-URL
   // match + total count + 5-minute search cache) so no answer saved under the
   // old rules is ever served again.
-  const ck = 'sc:v31k:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);
+  // v38: bumped again ('sc:v38:') for the faster first answer (first job
+  // wins, first partial unenriched) so no answer saved under the old
+  // timing is ever served again.
+  const ck = 'sc:v38:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
+  // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
+  // anyone is "popular" — its answer stays in the shared cache for up to 60
+  // minutes instead of 5, so popular searches cost no AI at all. The counter
+  // is a fixed 24-hour window; fresh checks and debug never count.
+  const pop = (debug || fresh) ? 0 : await incr(env, popularKey(ck), 86400);
+  const popular = pop >= L.popularSearchHits;
+  const cacheTtl = popularTtl(popular, L);
   const hit = (debug || fresh) ? null : await kvJSON(env, ck, null);
-  if (hit) return J(Object.assign(hit, { cached: true, cents: 0 }));
+  if (hit) {
+    const ageMs = Date.now() - (hit.searched_at || 0);
+    const longServe = popular && !hit.partial && ageMs > L.searchCacheS * 1000;
+    if (longServe && Array.isArray(hit.products) && hit.products.length) {
+      // Popular AND older than the fresh 5-minute window: re-check every
+      // price on the store page before serving it, exactly like the 30-day
+      // search memory — a cached price is never read out.
+      const rc = await monthMemoryRecheck(env, hit.products, L, readPage);
+      let list = filterSearchResults(rc.items, hit.query ? hit.query.query : q.query);
+      list = list.filter(p => p.price == null || ((q.max_price == null || p.price <= q.max_price * 1.0001) && (q.min_price == null || p.price >= q.min_price)));
+      list = sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
+      if (list.length) {
+        const res = { query: hit.query || q, products: list, total: hit.total, searched_at: hit.searched_at, source: hit.source || 'web_search', from_memory: false, cached: true, popular: true, price_rechecked: rc.rechecked, price_rechecked_of: hit.products.length, cents: 0, fresh: false };
+        ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0 })), { expirationTtl: cacheTtl }).catch(() => {}));
+        return J(res);
+      }
+      // everything died in the fresh check — drop the stale entry and search live below
+      ctx.waitUntil(store(env).del(ck).catch(() => {}));
+    } else if (popular && !hit.partial) {
+      // still inside the fresh window, but popular: stretch the entry to the long TTL
+      ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, hit, { popular: true, cents: 0 })), { expirationTtl: cacheTtl }).catch(() => {}));
+      return J(Object.assign(hit, { cached: true, popular: true, cents: 0 }));
+    }
+    return J(Object.assign(hit, { cached: true, cents: 0 }));
+  }
+  // v41 (month-long search memory, user approved 2026-11-30): a repeat of a
+  // search from the last 30 days answers from the remembered results. The
+  // product facts come from memory; every price is re-checked fresh on the
+  // store page before it is read out, and a price that cannot be re-checked
+  // is marked price_source 'memory' with its seen date — never presented as
+  // checked. No AI calls, no budget, no rate-limit count. Fresh checks
+  // (price drops) and debug never use it. The re-checked answer is also
+  // written into the 5-minute cache, so the next repeat is instant.
+  if (!fresh && !debug) {
+    const mmKey = await monthMemoryKey(q);
+    const mm = mmKey ? await monthMemoryLookup(env, mmKey) : null;
+    if (mm) {
+      const rc = await monthMemoryRecheck(env, mm.products, L, readPage);
+      let list = filterSearchResults(rc.items, q.query);
+      list = list.filter(p => p.price == null || ((q.max_price == null || p.price <= q.max_price * 1.0001) && (q.min_price == null || p.price >= q.min_price)));
+      list = sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
+      if (list.length) {
+        const res = { query: q, products: list, total: mm.total, searched_at: Date.now(), memory_searched_at: mm.searched_at, source: 'month_memory', from_memory: true, memory_seen_at: mm.searched_at, memory_source: 'search memory', price_rechecked: rc.rechecked, price_rechecked_of: mm.products.length, cents: 0, fresh: false };
+        ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: cacheTtl }).catch(() => {}));
+        return J(res);
+      }
+      // remembered, but nothing survived the fresh check — fall through to a live search
+    }
+  }
   // v36 (shared pure memory): an item remembered by name answers instantly — no live search, no cost. Exact name only
   // (the query words must match the remembered name); anything else falls through to the live search below. A fresh
   // check (price drops) never uses memory. The answer always says when the price was seen and offers a live check.
@@ -1373,12 +1531,17 @@ async function shopSearch(req, env, ctx, url) {
     if (!(web.items || []).length && !(wm && wm.items && wm.items.length) && /"off_topic"\s*:\s*true/.test(web.text || '')) return J(Object.assign({ query: q, products: [] }, OFF_TOPIC_ANSWER), 422);
     if (web.error && !(wm && wm.items && wm.items.length)) return J({ error: web.error }, web.error === 'no_credit' ? 402 : 502);
   }
-  let out = await processSearchResults(env, web, wm, q, L);
+  // v40 (faster first answer): searches are still running — the first
+  // partial is processed FAST (no page-check) so it can be spoken at once;
+  // the full list below runs the normal checked pipeline.
+  let out = await processSearchResults(env, web, wm, q, L, web.incomplete > 0);
   // v34 (speed): the first results are ready but some searches are still
   // running — answer now with what is good (partial:true), and let the rest
   // catch up in the background. The phone speaks the top 3 at once; the rest
   // fill in after. The partial is saved under the same key, so the phone's
   // next ask for this search is a free cache hit until the full list lands.
+  // v40: with collectFirst this is usually the FIRST job's items (seconds),
+  // not the 20 s cap.
   if (!fresh && web.incomplete > 0 && web.finish && out.list.length >= 1) {
     const res = { query: q, products: out.list, total: out.total, partial: true, searched_at: Date.now(), source: (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '') + 'web_search', cents: (web.cents || 0), fresh: fresh };
     if (debug) { res.stats = out.stats; res.raw = web.items; res.error = web.error; res.raw_text = web.text; res.plan = web.plan; res.cited = (web.urls || []).length; res.cited_urls = (web.urls || []).slice(0, 60); res.why = out.why; res.oa_status = web.status; res.incomplete = web.incomplete; }
@@ -1389,8 +1552,9 @@ async function shopSearch(req, env, ctx, url) {
         const out2 = await processSearchResults(env, full, wm, q, L);
         const fullRes = { query: q, products: out2.list, total: out2.total, searched_at: Date.now(), source: (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '') + 'web_search', cents: (full.cents || 0), fresh: fresh };
         if (debug) { fullRes.stats = out2.stats; fullRes.raw = full.items; fullRes.error = full.error; fullRes.raw_text = full.text; fullRes.plan = full.plan; fullRes.cited = (full.urls || []).length; fullRes.cited_urls = (full.urls || []).slice(0, 60); fullRes.why = out2.why; fullRes.oa_status = full.status; fullRes.incomplete = 0; }
-        await store(env).put(ck, JSON.stringify(Object.assign({}, fullRes, { cents: 0 })), { expirationTtl: L.searchCacheS });
+        await store(env).put(ck, JSON.stringify(Object.assign({}, fullRes, { cents: 0, popular: popular })), { expirationTtl: cacheTtl });
         if (!debug) await memoryRememberSearch(env, out2.list);   // v36 (shared pure memory): remember the top results
+        if (!debug) { const mk2 = await monthMemoryKey(q); if (mk2) await monthMemoryRemember(env, mk2, out2.list, out2.total); }   // v41 (month-long search memory): remember this search for 30 days
         await settle(env, d, L.searchReserveCents, full.cents || 0);
       } catch (e) {}
     })());
@@ -1407,8 +1571,9 @@ async function shopSearch(req, env, ctx, url) {
   settleOnce(web.cents);
   const res = { query: q, products: out.list, total: out.total, searched_at: Date.now(), source: (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '') + 'web_search', cents: (web.cents || 0), fresh: fresh };
   if (debug) { res.stats = out.stats; res.raw = web.items; res.error = web.error; res.raw_text = web.text; res.plan = web.plan; res.cited = (web.urls || []).length; res.cited_urls = (web.urls || []).slice(0, 60); res.why = out.why; res.oa_status = web.status; res.incomplete = web.incomplete; }
-  if (!fresh) ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0 })), { expirationTtl: L.searchCacheS }).catch(() => {}));
+  if (!fresh) ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: cacheTtl }).catch(() => {}));
   if (!fresh && !debug) ctx.waitUntil(memoryRememberSearch(env, out.list).catch(() => {}));   // v36 (shared pure memory): remember the top results
+  if (!fresh && !debug) ctx.waitUntil((async () => { const mk3 = await monthMemoryKey(q); if (mk3) await monthMemoryRemember(env, mk3, out.list, out.total); })().catch(() => {}));   // v41 (month-long search memory): remember this search for 30 days
   return J(res);
 }
 
@@ -1803,6 +1968,62 @@ export function photoFromBody(b) {
   if (bytes > MAX_PHOTO_BYTES) return { error: 'too_large' };
   if (bytes < 1000) return { error: 'bad_image' };
   return { dataUrl: 'data:image/' + m[1] + ';base64,' + m[2], bytes };
+}
+// ---- v40 (Nati, Nov 30: "Where is my order?"): read a carrier's public tracking page, best effort.
+// A tracking number says the carrier: 1Z… = UPS, 94… = USPS, 12 or 15 digits = FedEx, 10 digits = DHL.
+// The store's own order page is NOT readable (it needs a sign-in, or a form with the order number and the
+// email used at checkout), so a number with no carrier, or a page that cannot be read, comes back as not
+// found with the reason — never an invented status.
+export function detectCarrier(num) {
+  const n = String(num || '').replace(/[\s-]/g, '').toUpperCase();
+  if (/^1Z[0-9A-Z]{16}$/.test(n)) return 'ups';
+  if (/^(94|95|92|93|96)\d{18,20}$/.test(n) || /^\d{22}$/.test(n)) return 'usps';
+  if (/^\d{12}$/.test(n) || /^\d{15}$/.test(n)) return 'fedex';
+  if (/^\d{10}$/.test(n)) return 'dhl';
+  return null;
+}
+export function trackUrl(carrier, num) {
+  const n = encodeURIComponent(String(num || '').replace(/[\s-]/g, ''));
+  if (carrier === 'ups') return 'https://www.ups.com/track?tracknum=' + n;
+  if (carrier === 'usps') return 'https://tools.usps.com/go/TrackConfirmAction?tLabels=' + n;
+  if (carrier === 'fedex') return 'https://www.fedex.com/fedextrack/?trknbr=' + n;
+  if (carrier === 'dhl') return 'https://www.dhl.com/us-en/home/tracking/tracking-express.html?submit=1&tracking-id=' + n;
+  return null;
+}
+// the words a tracking page says, in plain text — the first status phrase wins; nothing invented
+const TRACK_PHRASES = [
+  ['delivered', 'delivered'], ['out for delivery', 'out for delivery'], ['in transit', 'in transit'],
+  ['arrived at', 'arrived'], ['departed', 'departed'], ['picked up', 'picked up'], ['label created', 'label created'],
+  ['shipment information received', 'label created'], ['in transit to next facility', 'in transit'],
+  ['arriving', 'arriving'], ['expected delivery', 'expected delivery'], ['scheduled delivery', 'expected delivery'],
+  ['delivery exception', 'exception'], ['delivery attempted', 'attempted'], ['held', 'held'], ['returned to sender', 'returned']
+];
+export function extractTrackingStatus(text) {
+  const t = String(text || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&amp;/g, ' ').replace(/\s+/g, ' ').toLowerCase();
+  for (const [phrase, status] of TRACK_PHRASES) {
+    const i = t.indexOf(phrase); if (i < 0) continue;
+    const detail = t.slice(Math.max(0, i - 60), i + phrase.length + 120).replace(/\s+/g, ' ').trim();
+    return { status, detail: detail.slice(0, 200) };
+  }
+  return null;
+}
+async function shopTrack(req, env, url) {
+  let b = {}; try { b = await req.json(); } catch (e) {}
+  const num = String(b.tracking_number || '').replace(/[\s-]/g, '');
+  const carrier = String(b.carrier || detectCarrier(num) || '').toLowerCase();
+  if (!num) return J({ found: false, reason: 'no_number' });
+  if (!carrier) return J({ found: false, reason: 'unknown_carrier', number: num });
+  const u = trackUrl(carrier, num); if (!u) return J({ found: false, reason: 'unknown_carrier', number: num });
+  if (!(await robotsOk(env, u))) return J({ found: false, reason: 'unreadable', carrier });
+  const t = withTimeout(8000);
+  try {
+    const r = await fetch(u, { headers: { 'user-agent': UA_BROWSER, accept: 'text/html,application/xhtml+xml' }, signal: t.signal, redirect: 'follow' });
+    if (!r.ok) return J({ found: false, reason: 'unreadable', carrier, status: r.status });
+    const html = (await r.text()).slice(0, 500000);
+    const st = extractTrackingStatus(html);
+    if (!st) return J({ found: false, reason: 'unreadable', carrier, url: u });
+    return J({ found: true, carrier, number: num, status: st.status, detail: st.detail, url: u });
+  } catch (e) { return J({ found: false, reason: 'unreadable', carrier }); } finally { t.done(); }
 }
 async function shopIdentify(req, env, ctx, url) {
   if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
@@ -2459,7 +2680,7 @@ export const PAY_PROVIDERS = {
 async function providerFor(env, L, name) { const p = PAY_PROVIDERS[name || L.payProvider]; return p && (await p.ready(env, L)) ? p : null; }
 export async function providersReady(env, L) { const out = []; for (const n of Object.keys(PAY_PROVIDERS)) if (await PAY_PROVIDERS[n].ready(env, L)) out.push(n); return out; }
 // the paid features (AI voice, AI product search, store mode, camera) ask this first; null = go ahead. OFF → returns at once, no database read beyond the config.
-export const GATED = new Set(['/api/ai/session', '/api/ai/intent', '/api/shop/search', '/api/shop/store', '/api/shop/identify', '/api/shop/nearby']);
+export const GATED = new Set(['/api/ai/session', '/api/ai/intent', '/api/ai/turn', '/api/shop/search', '/api/shop/store', '/api/shop/identify', '/api/shop/nearby']);
 async function gate(req, env) {
   const L = await limits(env); if (!Number(L.paywallOn)) return null;
   if (await isOwner(req, env)) return null;
@@ -2620,13 +2841,73 @@ async function aiIntent(req, env, ctx, url) {
   return J({ command: cmd, args: clean, confidence: Math.max(0, Math.min(1, Math.round(conf * 100) / 100)) });
 }
 
+// POST /api/ai/turn {text, lang, near_me?, zip?, loc?, fast?, stores?, max_price?} ->
+// {say, command, search?, idle_s, turn_model}. The turn-by-turn voice path
+// (v42): the phone already turned speech into text with its own free
+// speech-to-text; a tiny fast text model answers in text; the phone's own
+// free voice reads it back. No live Realtime session is opened, so there is
+// no per-second open-mic charge. A "search" answer runs the same shopSearch
+// as the Realtime path (same cache, same 60/day per-phone search cap), and
+// its spoken line is composed here from the products that came back — never
+// from anything the model invented.
+export async function aiTurn(req, env, ctx, url) {
+  if (req.method !== 'POST') return J({ error: 'method_not_allowed' }, 405);
+  if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
+  let b = {}; try { b = await req.json(); } catch (e) {}
+  const text = String(b.text || '').slice(0, 200).trim();
+  const lang = String(b.lang || 'en').slice(0, 5);
+  if (!text) return J({ error: 'bad_request' }, 400);
+  const key = await store(env).get('openai_key'); if (!key) return J({ error: 'not_configured' }, 503);
+  const L = await limits(env), ipHash = await ipHashOf(req), d = day();
+  if (!(await bump(env, `turn:${d}:${ipHash}`, L.ipTurnsDay))) return J({ error: 'rate_limited', scope: 'device' }, 429);
+  if (!(await bump(env, `turn:${d}:all`, L.globalTurnsDay))) return J({ error: 'rate_limited', scope: 'global' }, 429);
+  if (!(await spend(env, L, L.turnReserveCents, d))) return J({ error: 'rate_limited', scope: 'budget' }, 429);
+  const t = withTimeout(L.turnTimeoutMs);
+  let r;
+  try {
+    r = await fetch(`${OA}/responses`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'content-type': 'application/json' }, signal: t.signal,
+      body: JSON.stringify({ model: L.turnModel, max_output_tokens: 300, input: turnInput(lang, text) }) });
+  } catch (e) { t.done(); return J({ error: 'ai_failed' }, 502); }
+  t.done();
+  if (!r.ok) return J({ error: 'ai_failed' }, 502);
+  let j = null; try { j = await r.json(); } catch (e) {}
+  const out = (j && j.output || []).filter((o) => o.type === 'message').map((o) => (o.content || []).map((c) => c.text || '').join('')).join('');
+  const u = (j && j.usage) || {};
+  ctx.waitUntil(settle(env, d, L.turnReserveCents, nanoCents(u)).catch(() => {}));
+  const parsed = parseTurnAnswer(out, text);
+  if (!parsed) return J({ error: 'ai_bad_answer' }, 502);
+  const idleS = Number(L.turnIdleS) || 18;
+  if (parsed.command !== 'search') return J({ say: parsed.say, command: parsed.command, idle_s: idleS, turn_model: L.turnModel });
+  // a search: run the same search the Realtime path runs (same cache, same
+  // 60/day per-phone search cap inside shopSearch), then speak the top 3
+  // from the products that came back — never from the model's words.
+  const sb = { query: parsed.args.query, lang };
+  if (parsed.args.max_price != null) sb.max_price = parsed.args.max_price;
+  if (b.max_price != null && sb.max_price == null) sb.max_price = b.max_price;
+  if (Array.isArray(parsed.args.stores) && parsed.args.stores.length) sb.stores = parsed.args.stores;
+  if (b.stores && !sb.stores) sb.stores = b.stores;
+  if (parsed.args.near) sb.near = parsed.args.near;
+  if (b.near_me) sb.near_me = true;
+  if (b.zip) sb.zip = b.zip;
+  if (b.loc) sb.loc = b.loc;
+  if (b.fast) sb.fast = true;
+  let sr = null;
+  try {
+    const sres = await shopSearch(new Request(new URL('/api/shop/search', url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sb) }), env, ctx, url);
+    sr = await sres.json();
+  } catch (e) { sr = null; }
+  if (!sr || sr.error) return J({ say: 'The search didn\'t work right now. Please try again.', command: 'search', search: { error: (sr && sr.error) || 'search_failed' }, idle_s: idleS, turn_model: L.turnModel });
+  const say = composeSearchSpeech(sr.products || [], sr.total, (sr.query && sr.query.query) || parsed.args.query);
+  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0 }, idle_s: idleS, turn_model: L.turnModel });
+}
+
 async function api(req, env, ctx, url) {
   try {
     if (!store(env)) return J({ error: 'not_configured' }, 503);
     if (url.pathname === '/api/status' || url.pathname === '/api/ai/status') {
       if (req.method !== 'GET') return J({ error: 'method_not_allowed' }, 405);
       const L = await limits(env); const wm = !!(L.walmartAffiliateOn && L.walmartConsumerId);
-      return J({ ok: true, app: 'AIN Shop', configured: !!(await store(env).get('openai_key')), model: MODEL, max_session_s: L.maxSessionS, product_sources: (wm ? ['walmart_affiliate'] : []).concat(['web_search']), paywall: { on: !!Number(L.paywallOn), price_cents: Number(L.priceCents), currency: L.priceCurrency, trial_days: Number(L.trialDays) } });
+      return J({ ok: true, app: 'AIN Shop', configured: !!(await store(env).get('openai_key')), model: MODEL, max_session_s: L.maxSessionS, turn_voice: true, turn_model: L.turnModel, product_sources: (wm ? ['walmart_affiliate'] : []).concat(['web_search']), paywall: { on: !!Number(L.paywallOn), price_cents: Number(L.priceCents), currency: L.priceCurrency, trial_days: Number(L.trialDays) } });
     }
     if (url.pathname === '/api/geo' && req.method === 'GET') return geo(req);
     if (url.pathname === '/api/stores/partners' && req.method === 'GET') return J({ partners: await partnerList(env) });
@@ -2642,6 +2923,7 @@ async function api(req, env, ctx, url) {
     if (url.pathname === '/api/ai/end') return await heartbeat(req, env, ctx, url, true);
     if (url.pathname === '/api/ai/fail') return await clientFail(req, env, url);
     if (url.pathname === '/api/ai/intent') return await aiIntent(req, env, ctx, url);
+    if (url.pathname === '/api/ai/turn') return await aiTurn(req, env, ctx, url);
     if (url.pathname === '/api/shop/search') return await shopSearch(req, env, ctx, url);
     if (url.pathname === '/api/shop/nearby') return await nearbyStores(req, env, ctx, url);
     if (url.pathname === '/api/shop/storeinfo') return await shopStoreInfo(req, env, ctx, url);
@@ -2651,6 +2933,7 @@ async function api(req, env, ctx, url) {
     if (url.pathname === '/api/shop/details') return await shopDetails(req, env, ctx, url);
     if (url.pathname === '/api/shop/store') return await storeMode(req, env, ctx, url);
     if (url.pathname === '/api/shop/checkout') return await shopCheckout(req, env, ctx, url);
+    if (url.pathname === '/api/shop/track') return await shopTrack(req, env, url);   // v40: "Where is my order?" — carrier tracking, read aloud
     if (url.pathname === '/api/shop/identify') return await shopIdentify(req, env, ctx, url);
     if (url.pathname === '/api/shop/barcode') return await shopBarcode(req, env, ctx, url);
     if (url.pathname === '/api/join') return await joinApi(req, env, url);
