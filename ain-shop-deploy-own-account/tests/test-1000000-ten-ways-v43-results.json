@@ -1,0 +1,323 @@
+{
+  "summary": {
+    "method": "LOCAL only — 0 live searches. 100 rounds x 10,000 items = 1,000,000 common catalogue items; 10 phrasings each = 10,000,000 relevant() checks.",
+    "date": "2026-12-02T04:13:19.939Z",
+    "roundsRun": 10,
+    "items": 100000,
+    "checks": 1000000,
+    "queries": 10000,
+    "buckets": {
+      "zero": 1404,
+      "one-two": 2171,
+      "three-nine": 1450,
+      "ten-nineteen": 0,
+      "twenty-plus": 4975
+    },
+    "bucketLabels": {
+      "zero": "0 results",
+      "one-two": "1–2 results",
+      "three-nine": "3–9 results",
+      "ten-nineteen": "10–19 results",
+      "twenty-plus": "20+ results"
+    },
+    "avgResultsPerQuery": 13.3081,
+    "medianResultsPerQuery": 6,
+    "perPhrasing": [
+      {
+        "key": "bare",
+        "label": "bare name (\"shoes\")",
+        "queries": 1000,
+        "avgResults": 25.01,
+        "medianResults": 25,
+        "zeroRate": 0,
+        "buckets": {
+          "zero": 0,
+          "one-two": 0,
+          "three-nine": 0,
+          "ten-nineteen": 0,
+          "twenty-plus": 1000
+        }
+      },
+      {
+        "key": "buy",
+        "label": "\"buy X\"",
+        "queries": 1000,
+        "avgResults": 25.01,
+        "medianResults": 25,
+        "zeroRate": 0,
+        "buckets": {
+          "zero": 0,
+          "one-two": 0,
+          "three-nine": 0,
+          "ten-nineteen": 0,
+          "twenty-plus": 1000
+        }
+      },
+      {
+        "key": "cheap",
+        "label": "\"cheap X\"",
+        "queries": 1000,
+        "avgResults": 25.01,
+        "medianResults": 25,
+        "zeroRate": 0,
+        "buckets": {
+          "zero": 0,
+          "one-two": 0,
+          "three-nine": 0,
+          "ten-nineteen": 0,
+          "twenty-plus": 1000
+        }
+      },
+      {
+        "key": "flip",
+        "label": "singular/plural flip (\"shoe\")",
+        "queries": 1000,
+        "avgResults": 24.91,
+        "medianResults": 25,
+        "zeroRate": 0,
+        "buckets": {
+          "zero": 0,
+          "one-two": 0,
+          "three-nine": 4,
+          "ten-nineteen": 0,
+          "twenty-plus": 996
+        }
+      },
+      {
+        "key": "synonym",
+        "label": "synonym (\"sneakers\")",
+        "queries": 1000,
+        "avgResults": 24.63,
+        "medianResults": 25,
+        "zeroRate": 0,
+        "buckets": {
+          "zero": 0,
+          "one-two": 0,
+          "three-nine": 21,
+          "ten-nineteen": 0,
+          "twenty-plus": 979
+        }
+      },
+      {
+        "key": "for-men",
+        "label": "\"X for men\"",
+        "queries": 1000,
+        "avgResults": 2.19,
+        "medianResults": 2,
+        "zeroRate": 0.096,
+        "buckets": {
+          "zero": 96,
+          "one-two": 544,
+          "three-nine": 360,
+          "ten-nineteen": 0,
+          "twenty-plus": 0
+        }
+      },
+      {
+        "key": "for-women",
+        "label": "\"X for women\"",
+        "queries": 1000,
+        "avgResults": 2.12,
+        "medianResults": 2,
+        "zeroRate": 0.096,
+        "buckets": {
+          "zero": 96,
+          "one-two": 552,
+          "three-nine": 352,
+          "ten-nineteen": 0,
+          "twenty-plus": 0
+        }
+      },
+      {
+        "key": "two-pack",
+        "label": "\"X 2 pack\"",
+        "queries": 1000,
+        "avgResults": 2.12,
+        "medianResults": 2,
+        "zeroRate": 0.094,
+        "buckets": {
+          "zero": 94,
+          "one-two": 545,
+          "three-nine": 361,
+          "ten-nineteen": 0,
+          "twenty-plus": 0
+        }
+      },
+      {
+        "key": "color",
+        "label": "\"black X\"",
+        "queries": 1000,
+        "avgResults": 2.09,
+        "medianResults": 2,
+        "zeroRate": 0.118,
+        "buckets": {
+          "zero": 118,
+          "one-two": 530,
+          "three-nine": 352,
+          "ten-nineteen": 0,
+          "twenty-plus": 0
+        }
+      },
+      {
+        "key": "find-me",
+        "label": "\"find me X\"",
+        "queries": 1000,
+        "avgResults": 0,
+        "medianResults": 0,
+        "zeroRate": 1,
+        "buckets": {
+          "zero": 1000,
+          "one-two": 0,
+          "three-nine": 0,
+          "ten-nineteen": 0,
+          "twenty-plus": 0
+        }
+      }
+    ],
+    "perRound": [
+      {
+        "round": 0,
+        "ms": 139744,
+        "items": 10000,
+        "checks": 100000,
+        "queries": 1000,
+        "buckets": {
+          "zero": 145,
+          "one-two": 194,
+          "three-nine": 162,
+          "ten-nineteen": 0,
+          "twenty-plus": 499
+        }
+      },
+      {
+        "round": 1,
+        "ms": 142943,
+        "items": 10000,
+        "checks": 100000,
+        "queries": 1000,
+        "buckets": {
+          "zero": 145,
+          "one-two": 212,
+          "three-nine": 143,
+          "ten-nineteen": 0,
+          "twenty-plus": 500
+        }
+      },
+      {
+        "round": 2,
+        "ms": 133936,
+        "items": 10000,
+        "checks": 100000,
+        "queries": 1000,
+        "buckets": {
+          "zero": 135,
+          "one-two": 208,
+          "three-nine": 162,
+          "ten-nineteen": 0,
+          "twenty-plus": 495
+        }
+      },
+      {
+        "round": 3,
+        "ms": 169408,
+        "items": 10000,
+        "checks": 100000,
+        "queries": 1000,
+        "buckets": {
+          "zero": 148,
+          "one-two": 214,
+          "three-nine": 139,
+          "ten-nineteen": 0,
+          "twenty-plus": 499
+        }
+      },
+      {
+        "round": 4,
+        "ms": 143452,
+        "items": 10000,
+        "checks": 100000,
+        "queries": 1000,
+        "buckets": {
+          "zero": 136,
+          "one-two": 214,
+          "three-nine": 155,
+          "ten-nineteen": 0,
+          "twenty-plus": 495
+        }
+      },
+      {
+        "round": 5,
+        "ms": 138298,
+        "items": 10000,
+        "checks": 100000,
+        "queries": 1000,
+        "buckets": {
+          "zero": 136,
+          "one-two": 222,
+          "three-nine": 143,
+          "ten-nineteen": 0,
+          "twenty-plus": 499
+        }
+      },
+      {
+        "round": 6,
+        "ms": 144580,
+        "items": 10000,
+        "checks": 100000,
+        "queries": 1000,
+        "buckets": {
+          "zero": 140,
+          "one-two": 229,
+          "three-nine": 136,
+          "ten-nineteen": 0,
+          "twenty-plus": 495
+        }
+      },
+      {
+        "round": 7,
+        "ms": 138913,
+        "items": 10000,
+        "checks": 100000,
+        "queries": 1000,
+        "buckets": {
+          "zero": 141,
+          "one-two": 224,
+          "three-nine": 136,
+          "ten-nineteen": 0,
+          "twenty-plus": 499
+        }
+      },
+      {
+        "round": 8,
+        "ms": 143553,
+        "items": 10000,
+        "checks": 100000,
+        "queries": 1000,
+        "buckets": {
+          "zero": 149,
+          "one-two": 221,
+          "three-nine": 135,
+          "ten-nineteen": 0,
+          "twenty-plus": 495
+        }
+      },
+      {
+        "round": 9,
+        "ms": 136294,
+        "items": 10000,
+        "checks": 100000,
+        "queries": 1000,
+        "buckets": {
+          "zero": 129,
+          "one-two": 233,
+          "three-nine": 139,
+          "ten-nineteen": 0,
+          "twenty-plus": 499
+        }
+      }
+    ],
+    "ms": 1431364,
+    "msPerRound": 143136.4,
+    "msPerCheck": 1.431364
+  }
+}
