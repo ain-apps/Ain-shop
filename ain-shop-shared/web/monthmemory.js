@@ -1,5 +1,5 @@
-// Month-long search memory (v41, 2026-11-30 — user approved 2026-11-30):
-// a search's results are remembered for 30 days, so a repeat search answers
+// Year-long search memory (v41 month-long, extended to 1 year 2026-12-01 — user decided):
+// a search's results are remembered for 1 year (365 days), so a repeat search answers
 // from memory fast and costs ~$0 in AI calls. Only PRODUCT FACTS are
 // remembered (what the item is, which store, the link, the rating) — never a
 // price to trust: every remembered price is re-checked fresh on the store
@@ -16,7 +16,7 @@
 // two calls in shopSearch (lookup before the live search, remember after a
 // full live search) plus one prune line. Nothing else in the worker changes.
 
-export const MONTH_MEMORY_DAYS = 30;
+export const MONTH_MEMORY_DAYS = 365;
 export const MONTH_MEMORY_MAX_ITEMS = 10;
 export const MONTH_MEMORY_TTL_MS = MONTH_MEMORY_DAYS * 86400000;
 
@@ -79,7 +79,7 @@ export async function monthMemoryRemember(env, key, products, total) {
 }
 
 // Read a remembered search back. Returns null when there is nothing, when
-// the row is older than 30 days (it is deleted on the spot), or when the
+// the row is older than 1 year (it is deleted on the spot), or when the
 // stored row is damaged. Never throws.
 export async function monthMemoryLookup(env, key) {
   try {
@@ -98,7 +98,7 @@ export async function monthMemoryLookup(env, key) {
   } catch (e) { return null; }
 }
 
-// Delete rows older than 30 days. Called from the worker's daily prune().
+// Delete rows older than 1 year. Called from the worker's daily prune().
 export async function monthMemoryPrune(env) {
   try {
     await mmTable(env);

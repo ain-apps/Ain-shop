@@ -3,7 +3,7 @@
 // setup token (checked by its SHA-256 below). It never reaches a browser: the AI voice call is opened here (the phone's WebRTC offer
 // goes through this Worker), and product search / product details / picture descriptions run here too.
 // RULE (learned on AIN hr-v28.1): never keep a PROMISE shared between requests in this file — only plain true/false flags.
-// Month-long search memory lives in its own module (monthmemory.js, v41) so
+// Year-long search memory lives in its own module (monthmemory.js, v41) so
 // this file only wires it: lookup before the live search, remember after it.
 import { monthMemoryKey, monthMemoryRemember, monthMemoryLookup, monthMemoryRecheck, monthMemoryPrune } from './monthmemory.js';
 import { turnInput, parseTurnAnswer, composeSearchSpeech, popularKey, popularTtl, nanoCents } from './turnvoice.js';
@@ -153,7 +153,7 @@ async function prune(env) {
   await DBOF(env).prepare('DELETE FROM ai_log WHERE day < ?').bind(cutDay).run();
   await DBOF(env).prepare('DELETE FROM visits WHERE day < ?').bind(cutDay).run();
   await usageTable(env); await DBOF(env).prepare('DELETE FROM usage_day WHERE day < ?').bind(cutDay).run();   // v36: usage counts go with the same 365-day rule
-  await monthMemoryPrune(env);   // v41: month-long search memory rows older than 30 days go
+  await monthMemoryPrune(env);   // v41: year-long search memory rows older than 1 year go
   await failTable(env); await DBOF(env).prepare('DELETE FROM client_fail WHERE day < ?').bind(new Date(Date.now() - FAIL_RETAIN_DAYS * 86400000).toISOString().slice(0, 10)).run();
 }
 async function sweep(env, ctx, L, key) {
@@ -1510,7 +1510,7 @@ async function shopSearch(req, env, ctx, url) {
     const longServe = popular && !hit.partial && ageMs > L.searchCacheS * 1000;
     if (longServe && Array.isArray(hit.products) && hit.products.length) {
       // Popular AND older than the fresh 5-minute window: re-check every
-      // price on the store page before serving it, exactly like the 30-day
+      // price on the store page before serving it, exactly like the year-long
       // search memory — a cached price is never read out.
       const rc = await monthMemoryRecheck(env, hit.products, L, readPage);
       let list = filterSearchResults(rc.items, hit.query ? hit.query.query : q.query).filter(p => isStoreProductPage(p.url));   // v43: a remembered review article is still not a product page
@@ -1530,8 +1530,8 @@ async function shopSearch(req, env, ctx, url) {
     }
     return J(Object.assign(hit, { cached: true, cents: 0 }));
   }
-  // v41 (month-long search memory, user approved 2026-11-30): a repeat of a
-  // search from the last 30 days answers from the remembered results. The
+  // v41 (year-long search memory, user approved 2026-11-30; extended to 1 year 2026-12-01): a repeat of a
+  // search from the last year answers from the remembered results. The
   // product facts come from memory; every price is re-checked fresh on the
   // store page before it is read out, and a price that cannot be re-checked
   // is marked price_source 'memory' with its seen date — never presented as
@@ -1607,7 +1607,7 @@ async function shopSearch(req, env, ctx, url) {
         if (debug) { fullRes.stats = out2.stats; fullRes.raw = full.items; fullRes.error = full.error; fullRes.raw_text = full.text; fullRes.plan = full.plan; fullRes.cited = (full.urls || []).length; fullRes.cited_urls = (full.urls || []).slice(0, 60); fullRes.why = out2.why; fullRes.oa_status = full.status; fullRes.incomplete = 0; }
         await store(env).put(ck, JSON.stringify(Object.assign({}, fullRes, { cents: 0, popular: popular })), { expirationTtl: cacheTtl });
         if (!debug) await memoryRememberSearch(env, out2.list);   // v36 (shared pure memory): remember the top results
-        if (!debug) { const mk2 = await monthMemoryKey(q); if (mk2) await monthMemoryRemember(env, mk2, out2.list, out2.total); }   // v41 (month-long search memory): remember this search for 30 days
+        if (!debug) { const mk2 = await monthMemoryKey(q); if (mk2) await monthMemoryRemember(env, mk2, out2.list, out2.total); }   // v41 (year-long search memory): remember this search for 1 year
         await settle(env, d, L.searchReserveCents, full.cents || 0);
       } catch (e) {}
     })());
@@ -1626,7 +1626,7 @@ async function shopSearch(req, env, ctx, url) {
   if (debug) { res.stats = out.stats; res.raw = web.items; res.error = web.error; res.raw_text = web.text; res.plan = web.plan; res.cited = (web.urls || []).length; res.cited_urls = (web.urls || []).slice(0, 60); res.why = out.why; res.oa_status = web.status; res.incomplete = web.incomplete; }
   if (!fresh) ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: cacheTtl }).catch(() => {}));
   if (!fresh && !debug) ctx.waitUntil(memoryRememberSearch(env, out.list).catch(() => {}));   // v36 (shared pure memory): remember the top results
-  if (!fresh && !debug) ctx.waitUntil((async () => { const mk3 = await monthMemoryKey(q); if (mk3) await monthMemoryRemember(env, mk3, out.list, out.total); })().catch(() => {}));   // v41 (month-long search memory): remember this search for 30 days
+  if (!fresh && !debug) ctx.waitUntil((async () => { const mk3 = await monthMemoryKey(q); if (mk3) await monthMemoryRemember(env, mk3, out.list, out.total); })().catch(() => {}));   // v41 (year-long search memory): remember this search for 1 year
   return J(res);
 }
 
