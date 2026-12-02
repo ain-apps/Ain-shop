@@ -2,7 +2,7 @@
    spoken tour teaching how to use it. OPTIONAL: skippable any time by saying "skip" or "stop" (or tapping the Skip button),
    and a Settings switch turns it off or replays it. Outside a call the phone voice reads it (sayNative) with a banner and a
    Skip button; on the first call the AI reads it as its greeting (ai.js greeting()). "What can I say?" already exists as a
-   voice command (vcmd help, all 50 languages) and as app_tour — the tour ends by naming it. Kept on this phone only
+   voice command (vcmd help, all 54 languages) and as app_tour — the tour ends by naming it. Kept on this phone only
    (localStorage bain:tourSeen / bain:tour). Nothing is shared. */
 (function (root) {
   'use strict';

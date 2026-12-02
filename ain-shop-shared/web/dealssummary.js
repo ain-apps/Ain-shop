@@ -61,7 +61,7 @@
    Strings are plain English inline here on purpose: site/i18n.js is
    being edited by another agent right now, so no new i18n keys were
    added. The coordinator should move these strings into i18n.js
-   (deals* keys) for the 50 languages before this ships. */
+   (deals* keys) for the 54 languages before this ships. */
 (function (root) {
   'use strict';
   var MAX_STORES_PER_SUMMARY = 5;   // also the max searches per summary: one per store

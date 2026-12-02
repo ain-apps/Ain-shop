@@ -2,7 +2,7 @@
    /api/status, sees "off", and does nothing visible — no button, no dialog, no cookie, nothing stored.
    When the switch is ON: a random id for this phone (localStorage bain:sub, sent as the first-party cookie ainshop_sub) holds the
    free trial; a "Plan" button appears; when the trial is over the paid features answer 402 and this screen opens and SPEAKS
-   (phone voice), with big buttons and voice commands (Subscribe / How much / Cancel / Restore / Close) in all 50 languages.
+   (phone voice), with big buttons and voice commands (Subscribe / How much / Cancel / Restore / Close) in all 54 languages.
    No card is ever typed here: "Subscribe" asks the server for the payment page of the connected processor (none yet). */
 (function () {
   'use strict';

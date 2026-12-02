@@ -1,5 +1,5 @@
 /* AIN Shop — "found a mistake?": corrections go to ainshop.corrections@mail.tab.bot (Nati, Oct 26 2026, 11:12 PM).
-   A line on the home screen, in the language list and on /contact (all 50 languages), a typed/voice "report a mistake" that reads the address
+   A line on the home screen, in the language list and on /contact (all 54 languages), a typed/voice "report a mistake" that reads the address
    and opens an email with the subject "AIN Shop correction" and the current search / product in the body, and — until Nov 17, 2026 only —
    one short line at the end of the voice assistant's first answer in each conversation (ai.js asks corrAiLine()). */
 (function () {

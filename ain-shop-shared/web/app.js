@@ -3,7 +3,7 @@
   'use strict';
   var I = window.BAIN_I18N;
   var S = { lang: 'en', results: [], total: 0, partial: false, query: null, shown: 0, chosen: -1, spot: -1, details: {}, place: null, searchedAt: 0, pendingOpen: null };
-  // first visit: the phone's own language list picks one of the 50 (I.pick); after that the person's choice is remembered
+  // first visit: the phone's own language list picks one of the 54 (I.pick); after that the person's choice is remembered
   try { var sv = localStorage.getItem('bain:lang'); S.lang = sv && I.LANGS[sv] ? sv : I.pick(navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']); } catch (e) { S.lang = 'en'; }
   var $ = function (id) { return document.getElementById(id); };
   function t(k, v) { return I.t(k, v); }
@@ -278,7 +278,7 @@
   // v32: a search that does NOT touch the results on screen and does NOT move the person to another store (price-drop checks).
   // Same request as search(), but the answer comes back as data only. Pass fresh:true for a genuinely fresh search.
   function searchRaw(args) { return postJSON('/api/shop/search', searchBody(args, true), 50000); }
-  // v33: natural-language commands in any of the 50 languages. The exact tables (AIN_VCMD) and every
+  // v33: natural-language commands in any of the 54 languages. The exact tables (AIN_VCMD) and every
   // feature's own commands have already said no by now; this is the last resort before a product search.
   // A command runs (with a yes/no box first for buy/pay/delete); a question is already spoken out loud;
   // a product is searched as usual. Never runs anything on a guess.
