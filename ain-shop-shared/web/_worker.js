@@ -30,7 +30,7 @@ export const DEFAULTS = {
   // always re-checked on the store page before being read out.
   popularSearchCacheS: 3600, popularSearchHits: 3,
   searchModel: 'gpt-4.1', deepSearchModel: 'gpt-5-mini', quickSearchModel: 'gpt-4.1-mini', deepTimeoutMs: 22000, searchContext: 'low', visionModel: 'gpt-4.1-mini',
-  searchCacheS: 300, detailsCacheS: 21600, pageTimeoutMs: 3500, maxResults: 20, firstResultsCapMs: 20000,   // v34 (2026-11-19, owner's choice: "fresh with the caching"): a repeat search inside ~5 minutes answers at once from the saved copy; older than that, the web is searched live again. Was 3600 (1 hour). v37 (2026-11-29, broad search, user approved): maxResults was 8 (hold 12) so a broad search could never return more than 12 — now 20 (hold 24). firstResultsCapMs was 12000 but the deep searches typically take 15-25 s, so the first answer starved with 0-2 jobs settled — now 20000, still inside the phone's 50 s timeout; the cap only cuts short, collectTimed returns as soon as all jobs settle. v40: the cap is now only the backstop — collectFirst usually answers at the FIRST job with items (seconds), so the cap is rarely what the person waits for.
+  searchCacheS: 300, detailsCacheS: 21600, pageTimeoutMs: 3500, maxResults: 20, firstResultsCapMs: 20000, thinWaveMin: 12,   // v43 (2026-12-01, user approved): wave 2 fires when the first round of searches returns fewer than 12 raw items   // v34 (2026-11-19, owner's choice: "fresh with the caching"): a repeat search inside ~5 minutes answers at once from the saved copy; older than that, the web is searched live again. Was 3600 (1 hour). v37 (2026-11-29, broad search, user approved): maxResults was 8 (hold 12) so a broad search could never return more than 12 — now 20 (hold 24). firstResultsCapMs was 12000 but the deep searches typically take 15-25 s, so the first answer starved with 0-2 jobs settled — now 20000, still inside the phone's 50 s timeout; the cap only cuts short, collectTimed returns as soon as all jobs settle. v40: the cap is now only the backstop — collectFirst usually answers at the FIRST job with items (seconds), so the cap is rarely what the person waits for.
   // cost estimate (USD per 1M tokens; gpt-realtime-mini list prices + transcription), cents per web search call
   pAudioIn: 10, pAudioInCached: 0.3, pTextIn: 0.6, pTextInCached: 0.06, pAudioOut: 20, pTextOut: 2.4,
   searchCentsPerCall: 2.5, pSearchIn: 2, pSearchOut: 8, pVisionIn: 0.4, pVisionOut: 1.6,
@@ -121,6 +121,14 @@ function ipOf(req) { return req.headers.get('cf-connecting-ip') || (req.headers.
 async function kvJSON(env, k, d) { try { const v = await store(env).get(k, 'json'); return v == null ? d : v; } catch (e) { return d; } }
 export async function limits(env) { return Object.assign({}, DEFAULTS, await kvJSON(env, 'config', {})); }
 function sameOrigin(req, url) { const o = req.headers.get('origin'); return !o || o === url.origin; }
+// v43 (test-link CORS, user approved 2026-12-01): the test link lives on
+// GitHub Pages (https://ain-apps.github.io) and calls POST /api/shop/search
+// cross-origin. That ONE origin, on THAT ONE endpoint only, is allowed: the
+// preflight is answered in api() and the search handler accepts the origin.
+// Every other endpoint keeps the strict same-origin rule.
+const TEST_LINK_ORIGIN = 'https://ain-apps.github.io';
+function isTestLinkOrigin(req) { return req.headers.get('origin') === TEST_LINK_ORIGIN; }
+function withTestLinkCors(r) { const h = new Headers(r.headers); h.set('access-control-allow-origin', TEST_LINK_ORIGIN); h.set('vary', 'Origin'); return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h }); }
 export function deent(s) { return String(s == null ? '' : s).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&#x27;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/\uFFFD/g, '-'); }
 const clip = (s, n) => { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 function withTimeout(ms) { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); return { signal: c.signal, done: () => clearTimeout(t) }; }
@@ -442,6 +450,30 @@ export function looksLikeProductUrl(u) {
   return true;
 }
 
+// v43 (store-page check, user approved 2026-12-01): a result only counts
+// when its page is a real store product page. Review articles, news, blogs
+// and buying guides pass the title check — their titles say "best running
+// shoes" — but nobody can buy from them, so they are dropped here, for
+// EVERY item, before the page check. Real store pages are never rejected by
+// this: editorial hosts are a fixed list of review/news/video/forum sites,
+// and path words only fire as one WHOLE path segment (a product slug like
+// "best-choice-products" is not a segment on its own). Article-style slugs
+// ("best-running-shoes-2026") only fire on hosts that are not known stores.
+const EDITORIAL_HOSTS = /(^|\.)(tomsguide\.com|techradar\.com|cnet\.com|theverge\.com|wired\.com|pcmag\.com|digitaltrends\.com|androidauthority\.com|gsmarena\.com|rtings\.com|wirecutter\.com|consumerreports\.org|goodhousekeeping\.com|thespruce\.com|bobvila\.com|forbes\.com|nytimes\.com|theguardian\.com|bbc\.com|bbc\.co\.uk|cnn\.com|youtube\.com|youtu\.be|reddit\.com|quora\.com|wikipedia\.org|facebook\.com|instagram\.com|tiktok\.com|pinterest\.com)$/;
+const EDITORIAL_SEG = /^(review|reviews|news|blog|blogs|guide|guides|buying-guide|buying-guides|how-to|article|articles|editorial|roundup|roundups|vs|versus|comparison|comparisons|deals|gift-guide|gift-guides|browse\.html)$/;   // "browse" alone is NOT here: Gap / Old Navy / Banana Republic sell from /browse/product.do — a real product page
+const ARTICLE_SLUG = /^(best|top|most|ultimate|complete|cheapest)-/;
+const KNOWN_STORE_HOSTS = new Set(['walmart.com', 'target.com', 'amazon.com', 'bestbuy.com', 'ikea.com', 'wayfair.com', 'homedepot.com', 'lowes.com', 'costco.com', 'macys.com', 'kohls.com', 'ebay.com', 'etsy.com']);
+export function isStoreProductPage(u) {
+  let x; try { x = new URL(u); } catch (e) { return false; }
+  if (x.protocol !== 'https:') return false;   // store product pages are https; http/ftp links are never bought from
+  const h = x.hostname.replace(/^www\./, '').toLowerCase();
+  if (EDITORIAL_HOSTS.test(h)) return false;
+  const segs = x.pathname.toLowerCase().split('/').filter(Boolean);
+  if (segs.some(s => EDITORIAL_SEG.test(s))) return false;
+  if (!KNOWN_STORE_HOSTS.has(h) && segs.some(s => ARTICLE_SLUG.test(s))) return false;
+  return true;
+}
+
 // robots.txt: a product page is read only when the store's robots.txt allows it for every robot ("User-agent: *"); cached a day
 export function robotsAllows(txt, path) {
   if (!txt) return true;
@@ -565,20 +597,25 @@ export function searchPrompt(q, store, variant) {
     const how = variant ? `queries like "${q.query} ${dom}/ip" and "${q.query} price ${store}"` : `queries like "site:${dom} ${q.query}"`;
     return `Use web search with ${how} to find real product pages on ${store} (${dom}) for: "${q.query}".${price}${fastNote(q)} Country: ${q.country || 'US'}.
 Return ONLY JSON, no prose: ${JSON_SHAPE}
-Each url must be ONE product's own page on ${dom} (${PATTERNS[dom] || 'a single product page'}), copied exactly from the search results — never a search, category, brand or deals page, and never a made-up link. Up to 6 products. Never invent prices; leave unknown fields empty. Shopping only: if the request is not for a product someone can buy, return {"products":[],"off_topic":true}.`;
+Each url must be ONE product's own page on ${dom} (${PATTERNS[dom] || 'a single product page'}), copied exactly from the search results — never a search, category, brand or deals page, and never a made-up link. Up to 10 products. Never invent prices; leave unknown fields empty. Shopping only: if the request is not for a product someone can buy, return {"products":[],"off_topic":true}.`;
   }
   const stores = q.stores && q.stores.length ? ` Only these stores: ${q.stores.join(', ')}.` : ' Any well-known store or local store.';
   const near = q.near ? ` The shopper is near ${q.near}; include local stores there that sell it, and the store location if the page says.` : '';
   return `Find real products for sale that match: "${q.query}".${stores}${price}${near}${fastNote(q)} Country: ${q.country || 'US'}.
 Return ONLY JSON, no prose: ${JSON_SHAPE}
-Each url must be ONE product's own page (e.g. ${Object.values(PATTERNS).slice(0, 5).join(', ')}), copied exactly from the search results — never a search, category, brand or deals page, and never a made-up link. 8 to 10 products, from several stores when none is named. Never invent prices; leave unknown fields empty. Shopping only: if the request is not for a product someone can buy (a question, news, facts, advice), return {"products":[],"off_topic":true} and nothing else.`;
+Each url must be ONE product's own page (e.g. ${Object.values(PATTERNS).slice(0, 5).join(', ')}), copied exactly from the search results — never a search, category, brand or deals page, and never a made-up link. 12 to 15 products, from several stores when none is named. Never invent prices; leave unknown fields empty. Shopping only: if the request is not for a product someone can buy (a question, news, facts, advice), return {"products":[],"off_topic":true} and nothing else.`;
 }
 export const US_STORES = ['walmart.com', 'target.com', 'bestbuy.com', 'amazon.com', 'ikea.com', 'wayfair.com', 'homedepot.com', 'lowes.com', 'costco.com', 'macys.com'];
-export function deepPrompt(q, dom) {
+export function deepPrompt(q, dom, exclude) {
   const price = (q.min_price != null ? ` Minimum price ${q.min_price} ${q.currency || 'USD'}.` : '') + (q.max_price != null ? ` Maximum price ${q.max_price} ${q.currency || 'USD'}.` : '');
-  return `Find real products for sale matching "${q.query}"${dom ? ' on ' + dom : ''}.${price}${fastNote(q)} Search for individual product pages.
+  // v43 (wave 2, user approved 2026-12-01): when the first round came back
+  // thin, the second round must find DIFFERENT products, not the same ones
+  // again — list what the first round already found so the model skips them.
+  const ex = (exclude || []).map(p => String(p.title || p.url || '')).filter(Boolean).slice(0, 12);
+  const exNote = ex.length ? ` Do not repeat these products already found: ${ex.map(t => '"' + t.slice(0, 60) + '"').join('; ')}.` : '';
+  return `Find real products for sale matching "${q.query}"${dom ? ' on ' + dom : ''}.${price}${fastNote(q)} Search for individual product pages.${exNote}
 Return ONLY JSON, no prose: ${JSON_SHAPE}
-Give up to 6 products; each url copied exactly from your search results and a single product page (not search, category or brand pages). Never invent prices or facts; leave unknown fields empty. Shopping only: if the request is not for a product someone can buy, return {"products":[],"off_topic":true}.`;
+Give up to 10 products; each url copied exactly from your search results and a single product page (not search, category or brand pages). Never invent prices or facts; leave unknown fields empty. Shopping only: if the request is not for a product someone can buy, return {"products":[],"off_topic":true}.`;
 }
 export function parseSearchJSON(txt) {
   if (!txt) return [];
@@ -598,7 +635,7 @@ async function oneSearch(key, model, prompt, loc, L, o) {
   const tool = { type: 'web_search', search_context_size: L.searchContext };
   if (loc) tool.user_location = Object.assign({ type: 'approximate' }, loc);
   if (o.domains) tool.filters = { allowed_domains: o.domains };
-  const req = { model, input: prompt, tools: [tool], include: ['web_search_call.action.sources'], max_output_tokens: o.reasoning ? 6000 : 2500 };
+  const req = { model, input: prompt, tools: [tool], include: ['web_search_call.action.sources'], max_output_tokens: o.maxTokens || (o.reasoning ? 6000 : 2500) };   // v43: the open search now asks for 12-15 products, which needs more than the old 2500-token cap or the answer is cut off mid-list
   if (o.reasoning) req.reasoning = { effort: o.reasoning }; else req.tool_choice = 'required';
   if (o.maxCalls) req.max_tool_calls = o.maxCalls;
   const body = JSON.stringify(req);
@@ -673,7 +710,7 @@ async function webSearch(env, key, q, L, o) {
   const plan = searchPlan(q);
   const jobs = plan.map(p => p.deep
     ? oneSearch(key, L.deepSearchModel, deepPrompt(q, p.domains[0]), null, L, { domains: p.domains, reasoning: 'low', timeout: L.deepTimeoutMs, maxCalls: 2 })
-    : oneSearch(key, p.quick ? L.quickSearchModel : L.searchModel, searchPrompt(q, null), q.loc, L, {}));
+    : oneSearch(key, p.quick ? L.quickSearchModel : L.searchModel, searchPrompt(q, null), q.loc, L, { maxTokens: 4000 }));
   // v34: with a cap, the first searches to finish are enough to speak the top 3;
   // the rest keep running and finish() collects them for the full list.
   // v40: with a cap, take the FIRST job with items (collectFirst) instead of
@@ -682,12 +719,25 @@ async function webSearch(env, key, q, L, o) {
   const items = [], urls = []; let cents = 0, err = null;
   rs.forEach(r => { items.push(...(r.items || [])); urls.push(...(r.urls || [])); cents += r.cents || 0; if (r.error) err = err || r.error; });
   const text = rs.map(r => r.text || r.error || '').join('\n---\n').slice(0, 6000);
-  async function finish() {   // the searches the cap cut short, awaited later: the FULL list, same shape
+  async function finish(wave2ok) {   // the searches the cap cut short, awaited later: the FULL list, same shape
     const rest = await Promise.allSettled(pending);
     const r2 = rest.filter(r => r.status === 'fulfilled').map(r => r.value);
     const items2 = items.slice(), urls2 = urls.slice(); let cents2 = cents, err2 = err;
     r2.forEach(r => { items2.push(...(r.items || [])); urls2.push(...(r.urls || [])); cents2 += r.cents || 0; if (r.error) err2 = err2 || r.error; });
-    return { items: items2, urls: urls2, cents: Math.round(cents2 * 100) / 100, error: items2.length ? null : err2, text: (text + '\n---\n' + r2.map(r => r.text || r.error || '').join('\n---\n')).slice(0, 6000), plan };
+    let fullText = (text + '\n---\n' + r2.map(r => r.text || r.error || '').join('\n---\n'));
+    // v43 (wave 2, user approved 2026-12-01): the first round came back thin
+    // (bare broad queries like "shoes" return few candidates), so run one more
+    // round of deep per-store searches asking for DIFFERENT products. Only in
+    // the background path (wave2ok): the phone already has its first answer and
+    // the fuller list lands in the cache for the next ask, so a live answer is
+    // never held up. Costs ~5 deep searches (~14 cents) and 15-25 s, background only.
+    if (wave2ok && items2.length < (L.thinWaveMin || 12)) {
+      const wave2Jobs = plan.filter(p => p.deep).map(p => oneSearch(key, L.deepSearchModel, deepPrompt(q, p.domains[0], items2), null, L, { domains: p.domains, reasoning: 'low', timeout: L.deepTimeoutMs, maxCalls: 2 }));
+      const r3 = (await Promise.allSettled(wave2Jobs)).filter(r => r.status === 'fulfilled').map(r => r.value);
+      r3.forEach(r => { items2.push(...(r.items || [])); urls2.push(...(r.urls || [])); cents2 += r.cents || 0; if (r.error) err2 = err2 || r.error; });
+      fullText += '\n---\n' + r3.map(r => r.text || r.error || '').join('\n---\n');
+    }
+    return { items: items2, urls: urls2, cents: Math.round(cents2 * 100) / 100, error: items2.length ? null : err2, text: fullText.slice(0, 6000), plan };
   }
   return { items, urls, cents: Math.round(cents * 100) / 100, error: items.length ? null : err, text, plan, incomplete: pending.length, finish: pending.length ? finish : null };
 }
@@ -1344,7 +1394,7 @@ export async function processSearchResults(env, web, wm, q, L, fast) {
   let list = [].concat((wm && wm.items) || [], web.items || []).map(p => Object.assign({}, p, { url: p.source === 'walmart_affiliate' ? p.url : canonUrl(String(p.url || '')), store: storeName(p.url, p.store) }));
   const stats = { found: list.length };
   const seen = new Set();
-  list = list.filter(p => { if (!looksLikeProductUrl(p.url) || !p.title) { stats.not_product = (stats.not_product || 0) + 1; return false; } const k = normUrl(p.url); if (seen.has(k)) { stats.dup = (stats.dup || 0) + 1; return false; } seen.add(k); return true; });
+  list = list.filter(p => { if (!looksLikeProductUrl(p.url) || !p.title) { stats.not_product = (stats.not_product || 0) + 1; return false; } if (!isStoreProductPage(p.url)) { stats.not_store_page = (stats.not_store_page || 0) + 1; return false; } const k = normUrl(p.url); if (seen.has(k)) { stats.dup = (stats.dup || 0) + 1; return false; } seen.add(k); return true; });
   if (q.stores.length) { const n0 = list.length; list = list.filter(p => wantsStore(q, p.store)); stats.other_store = n0 - list.length; }
   // v40 (faster first answer): the FIRST partial skips the page-check
   // (enrich) — reading store pages costs seconds per wave, and the first
@@ -1403,7 +1453,7 @@ export async function processSearchResults(env, web, wm, q, L, fast) {
   return { list, total, stats, why };
 }
 async function shopSearch(req, env, ctx, url) {
-  if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
+  if (!sameOrigin(req, url) && !isTestLinkOrigin(req)) return J({ error: 'forbidden' }, 403);   // v43: the test link on GitHub Pages may call this one endpoint cross-origin
   let b = {}; try { b = await req.json(); } catch (e) {}
   const q = cleanQuery(b); if (!q.query) return J({ error: 'bad_request' }, 400);
   // v32 (price drop alerts): a watch check must be a genuinely fresh search — never a cached answer. "fresh" skips the cache read AND the
@@ -1442,7 +1492,10 @@ async function shopSearch(req, env, ctx, url) {
   // v38: bumped again ('sc:v38:') for the faster first answer (first job
   // wins, first partial unenriched) so no answer saved under the old
   // timing is ever served again.
-  const ck = 'sc:v38:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);
+  // v43: bumped again ('sc:v43:') for the bigger candidate ask, the wave-2
+  // backfill and the store-page check, so no answer saved under the old
+  // rules is ever served again.
+  const ck = 'sc:v43:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
   // anyone is "popular" — its answer stays in the shared cache for up to 60
@@ -1460,7 +1513,7 @@ async function shopSearch(req, env, ctx, url) {
       // price on the store page before serving it, exactly like the 30-day
       // search memory — a cached price is never read out.
       const rc = await monthMemoryRecheck(env, hit.products, L, readPage);
-      let list = filterSearchResults(rc.items, hit.query ? hit.query.query : q.query);
+      let list = filterSearchResults(rc.items, hit.query ? hit.query.query : q.query).filter(p => isStoreProductPage(p.url));   // v43: a remembered review article is still not a product page
       list = list.filter(p => p.price == null || ((q.max_price == null || p.price <= q.max_price * 1.0001) && (q.min_price == null || p.price >= q.min_price)));
       list = sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
       if (list.length) {
@@ -1490,7 +1543,7 @@ async function shopSearch(req, env, ctx, url) {
     const mm = mmKey ? await monthMemoryLookup(env, mmKey) : null;
     if (mm) {
       const rc = await monthMemoryRecheck(env, mm.products, L, readPage);
-      let list = filterSearchResults(rc.items, q.query);
+      let list = filterSearchResults(rc.items, q.query).filter(p => isStoreProductPage(p.url));   // v43: a remembered review article is still not a product page
       list = list.filter(p => p.price == null || ((q.max_price == null || p.price <= q.max_price * 1.0001) && (q.min_price == null || p.price >= q.min_price)));
       list = sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
       if (list.length) {
@@ -1548,7 +1601,7 @@ async function shopSearch(req, env, ctx, url) {
     await store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0 })), { expirationTtl: L.searchCacheS });
     ctx.waitUntil((async () => {
       try {
-        const full = await web.finish();
+        const full = await web.finish(true);   // v43: background only — wave 2 may run here when the first round was thin
         const out2 = await processSearchResults(env, full, wm, q, L);
         const fullRes = { query: q, products: out2.list, total: out2.total, searched_at: Date.now(), source: (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '') + 'web_search', cents: (full.cents || 0), fresh: fresh };
         if (debug) { fullRes.stats = out2.stats; fullRes.raw = full.items; fullRes.error = full.error; fullRes.raw_text = full.text; fullRes.plan = full.plan; fullRes.cited = (full.urls || []).length; fullRes.cited_urls = (full.urls || []).slice(0, 60); fullRes.why = out2.why; fullRes.oa_status = full.status; fullRes.incomplete = 0; }
@@ -2903,6 +2956,11 @@ export async function aiTurn(req, env, ctx, url) {
 
 async function api(req, env, ctx, url) {
   try {
+    // v43: preflight for the test link's cross-origin search calls only — no
+    // store config is needed to answer it.
+    if (req.method === 'OPTIONS' && url.pathname === '/api/shop/search' && isTestLinkOrigin(req)) {
+      return new Response(null, { status: 204, headers: { 'access-control-allow-origin': TEST_LINK_ORIGIN, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', 'vary': 'Origin' } });
+    }
     if (!store(env)) return J({ error: 'not_configured' }, 503);
     if (url.pathname === '/api/status' || url.pathname === '/api/ai/status') {
       if (req.method !== 'GET') return J({ error: 'method_not_allowed' }, 405);
@@ -2967,6 +3025,7 @@ export default {
       } catch (e) {} })());
       const res = await api(req, env, ctx, url);
       if (req.body && !req.bodyUsed) { try { await req.arrayBuffer(); } catch (e) {} }   // AIN hr-v28: an unread body can stall the next request on the connection
+      if (url.pathname === '/api/shop/search' && isTestLinkOrigin(req)) return withTestLinkCors(res);   // v43: every answer on this endpoint carries the CORS header for the test link, errors included
       return res;
     }
     if (/^\/(_worker\.js|tab-site\.json|_headers)$/.test(url.pathname)) return new Response('Not found', { status: 404 });
