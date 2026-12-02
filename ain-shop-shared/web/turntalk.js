@@ -1,4 +1,4 @@
-// Turn-by-turn voice (v42) — the cheap voice path on the phone: the phone's
+// Turn-by-turn voice (v43) — the cheap voice path on the phone: the phone's
 // own free speech-to-text hears the person, one turn of text goes to
 // /api/ai/turn (a tiny fast text model answers), and the phone's own free
 // voice (BAIN_CONVO.speak, speechSynthesis outside a call) reads the answer
@@ -12,6 +12,14 @@
 // NOT duplicated — the live call's session caps still govern Realtime).
 // Follow-up references ("the second one", "the cheaper one") are NOT in
 // this build — they still need the Realtime path for now.
+// v43 interrupt (Nati, Dec 1: "I spoke, did not listen"): the person can
+// cut the app off while it reads an answer — tapping the Talk button stops
+// the talking at once, and speaking while it reads stops it too, unless
+// what the microphone heard is only the app's own voice echoing back
+// (same echo check the live call uses, ai.js isEchoOf).
+// v43 screen (Nati, Dec 1: the screen went dark mid-use): the screen stays
+// on while the app is being used — a turn session, the app talking, a tap —
+// and may go dark only after 20 seconds of no use (ai.js BAIN_AWAKE).
 (function (root) {
   'use strict';
   var KEY = 'bain:turnvoice';   // 'off' = live Realtime call; anything else = turn-by-turn (default on)
@@ -50,8 +58,71 @@
   function S() { var a = APP(); return a && a.S ? a.S : null; }
   function lang() { var s = S(); return (s && s.lang) || 'en'; }
   function status(t) { try { var a = APP(); if (a && a.status) a.status(t); } catch (e) {} }
-  function speak(text) { var c = CONVO(); if (c && c.speak) { try { c.speak(text); return; } catch (e) {} } try { if (root.BAIN_APP && root.BAIN_APP.announce) root.BAIN_APP.announce(text); } catch (e2) {} }
+  function speak(text) { awakeHold(); noteNativeActivity(); var c = CONVO(); if (c && c.speak) { try { c.speak(text); return; } catch (e) {} } try { if (root.BAIN_APP && root.BAIN_APP.announce) root.BAIN_APP.announce(text); } catch (e2) {} }
   function sessionOn() { return !!session; }
+
+  // ---- interrupting the talking (v43) ----
+  // Tapping stops the listening session; it must also stop the voice at
+  // once. Speaking while the app reads only works if the phone's listener
+  // delivers the words while it reads — when it does, the voice stops the
+  // moment words arrive, so the person is heard cleanly instead of the app
+  // talking over them. What the microphone hears while the app reads is
+  // often the app's own voice coming back through the speaker (echo of the
+  // words being read): the same echo check the live call uses (ai.js
+  // isEchoOf) — 60%+ of the heard words are the words being read, in the
+  // same order for 3+ words. A real interruption that reuses the app's
+  // words out of order is NOT echo and still cuts in.
+  function cancelSpeech() { try { var ss = root.speechSynthesis; if (ss) ss.cancel(); } catch (e) {} }
+  function speakingNow() { try { var ss = root.speechSynthesis; return !!(ss && ss.speaking); } catch (e) { return false; } }
+  function lastSpokenText() { try { var c = CONVO(); if (c && c.lastSpoken) { var ls = c.lastSpoken(); return ls && ls.text ? String(ls.text) : ''; } } catch (e) {} return ''; }
+  function echoWords(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(function (w) { return w.length > 1; }); }
+  function isEchoOf(text, ref) {
+    var ws = echoWords(text), rs = {}; if (!ws.length || !ref) return false;
+    var rw = echoWords(ref); rw.forEach(function (w) { rs[w] = 1; });
+    if (ws.filter(function (w) { return rs[w]; }).length / ws.length < 0.6) return false;
+    if (ws.length < 3) return true;
+    var bi = {}; for (var i = 1; i < rw.length; i++) bi[rw[i - 1] + ' ' + rw[i]] = 1;
+    var hit = 0; for (var j = 1; j < ws.length; j++) if (bi[ws[j - 1] + ' ' + ws[j]]) hit++;
+    return hit / (ws.length - 1) >= 0.5;
+  }
+  function isEcho(text) { return isEchoOf(text, lastSpokenText()); }
+  // Cut the reading off when the person starts talking (not on echo).
+  function bargeIn(text) { if (speakingNow() && text && !isEcho(text)) { cancelSpeech(); return true; } return false; }
+
+  // ---- screen awake: the 20-second rule (v43) ----
+  // The screen stays on while the app is being used — a turn session, the
+  // app talking, a tap — and may go dark only after 20 seconds of no use.
+  // The lock itself lives in ai.js (BAIN_AWAKE: Wake Lock, video fallback);
+  // here we only say when it is wanted. hold() while in use; poke() when
+  // use stops starts the 20-second countdown.
+  function AWAKE() { try { return root.BAIN_AWAKE || null; } catch (e) { return null; } }
+  function awakeHold() { try { var w = AWAKE(); if (w && w.on) w.on(); } catch (e) {} }
+  function awakePoke() { try { var w = AWAKE(); if (w && w.poke) w.poke(); } catch (e) {} }
+  function awakeState() { try { var w = AWAKE(); if (w && w.state) return w.state(); } catch (e) {} return null; }
+  // Voice counts as use — no tap is needed. Tell the iPhone wrapper the
+  // person is using the app; in a browser there is no handler and this is
+  // a no-op. Called on every voice result, every spoken line, every tap.
+  function noteNativeActivity() {
+    try {
+      var m = root.webkit && root.webkit.messageHandlers && root.webkit.messageHandlers.ainActive;
+      if (m && m.postMessage) m.postMessage('active');
+    } catch (e) {}
+  }
+  // Any use while a session is on holds the screen; any use after the
+  // session ended restarts the 20-second countdown.
+  function pokeUse() { noteNativeActivity(); if (sessionOn()) awakeHold(); }
+  function bindActivity() {
+    var doc = root.document; if (!doc || bindActivity.done) return; bindActivity.done = true;
+    function onUse() {
+      noteNativeActivity();
+      var st = awakeState();
+      if (!st || !st.want) return;   // no lock held: nothing to hold or count down
+      if (sessionOn()) awakeHold(); else awakePoke();
+    }
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+      try { doc.addEventListener(ev, onUse, { passive: true }); } catch (e) { try { doc.addEventListener(ev, onUse); } catch (e2) {} }
+    });
+  }
 
   function setLabel(listening) {
     var doc = root.document; if (!doc) return;
@@ -65,13 +136,14 @@
     if (!session) return;
     clearIdle();
     var ms = idleMs(idleS);
-    session.idleTimer = root.setTimeout(function () { stop(true); }, ms);   // ~18 s of silence ends the session
+    session.idleTimer = root.setTimeout(function () { stop(true, true); }, ms);   // ~18 s of silence ends the session (a long answer still reading is left to finish)
   }
 
   function start() {
     if (session) { stop(false); return; }
     var SR = root.SpeechRecognition || root.webkitSpeechRecognition;
     if (!SR) return false;
+    cancelSpeech();   // a tap to talk stops any answer still reading
     // Prime speech in the tap itself (iOS: a later speak() with no gesture
     // unlock is silently dropped — test link fix #3).
     try {
@@ -88,13 +160,17 @@
     rec.maxAlternatives = 1;
     rec.onresult = function (ev) {
       if (!session || session.stopping) return;
+      pokeUse();   // heard something: that is use — hold the screen
       var finalText = '';
       for (var i = ev.resultIndex; i < ev.results.length; i++) {
         var r = ev.results[i];
         if (r.isFinal) finalText += r[0].transcript;
-        else heard(r[0].transcript);
+        else {
+          heard(r[0].transcript);
+          bargeIn(r[0].transcript);   // the person started talking while the app was reading: stop it at once
+        }
       }
-      if (finalText.trim()) { heard(finalText.trim()); handleFinal(finalText.trim()); }
+      if (finalText.trim()) { heard(finalText.trim()); bargeIn(finalText.trim()); handleFinal(finalText.trim()); }
     };
     rec.onerror = function (ev) {
       var err = ev && ev.error;
@@ -130,20 +206,23 @@
     try { root.document.body.classList.add('ai-on'); } catch (e3) {}   // beeps.js fires the high beep on this
     setLabel(true);
     status('Listening…');
+    awakeHold(); noteNativeActivity();   // the screen stays on for the whole session
     armIdle(IDLE_DEFAULT_S);
     return true;
   }
 
-  function stop(quiet) {
+  function stop(quiet, keepTalking) {
     if (!session) return;
     var s = session; session = null;
     s.stopping = true;
     if (s.idleTimer) { try { root.clearTimeout(s.idleTimer); } catch (e) {} }
     if (s.restartTimer) { try { root.clearTimeout(s.restartTimer); } catch (e) {} }
     try { s.rec.stop(); } catch (e2) {}
+    if (!keepTalking) cancelSpeech();   // tapping / hanging up stops the voice at once; the idle timeout lets a long answer finish
     try { root.document.body.classList.remove('ai-on'); } catch (e3) {}   // beeps.js fires the low beep on this
     setLabel(false);
     if (!quiet) status('');
+    awakePoke();   // the session is over: the screen may go dark 20 s after the last use
   }
 
   function handleFinal(text) {
@@ -230,7 +309,8 @@
     a.toggle = function () {
       if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e) {} fallbackTimer = null; }   // a fresh tap cancels a pending switch
       if (a.active && a.active()) return orig();        // a live call is on: the tap ends it, as before
-      if (sessionOn()) { stop(false); return; }
+      if (sessionOn()) { stop(false); return; }          // tap stops the listening AND the talking at once
+      if (speakingNow()) { cancelSpeech(); return; }     // the session is over but an answer is still reading: tap stops it; a second tap starts listening
       if (on() && supported() && !srBlocked) { if (start()) return; }   // blocked before: straight to the live call, no repeat dead end
       return orig();                                     // off, or no speech recognition, or blocked: the live call, as before
     };
@@ -288,11 +368,14 @@
   function bind() {
     wrapAI();
     bindSettings();
+    bindActivity();   // any tap / key counts as use for the 20-second screen rule
   }
 
   var api = { on: on, setOn: setOn, supported: supported, idleMs: idleMs, handleTurn: handleTurn,
     start: start, stop: stop, active: sessionOn, _bind: bind, _wrapAI: wrapAI, _texts: texts,
-    _srBlocked: function () { return srBlocked; } };
+    _srBlocked: function () { return srBlocked; },
+    _isEchoOf: isEchoOf, _cancelSpeech: cancelSpeech, _speakingNow: speakingNow, _bargeIn: bargeIn,
+    _awakeHold: awakeHold, _awakePoke: awakePoke, _pokeUse: pokeUse };
   root.BAIN_TURNTALK = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 

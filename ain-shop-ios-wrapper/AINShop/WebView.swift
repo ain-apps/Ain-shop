@@ -43,6 +43,12 @@ struct AINShopWebView: UIViewRepresentable {
         // so it keeps the voice going in the background instead of
         // pausing when the app is hidden (see callpause.js).
         config.applicationNameForUserAgent = "AINShopiOS/1.0"
+        // The website reports voice activity (a turn session, the app
+        // talking) back here: voice counts as use, so the screen stays
+        // on even when the person never touches it (see IdleGuard in
+        // AINShopApp.swift). In a browser there is no such handler and
+        // the page's call is a no-op.
+        config.userContentController.add(context.coordinator, name: "ainActive")
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.uiDelegate = context.coordinator
@@ -51,6 +57,15 @@ struct AINShopWebView: UIViewRepresentable {
         webView.scrollView.bounces = false
         webView.backgroundColor = .black
         webView.isOpaque = true
+        // Any touch or scroll counts as use for the 20-second screen
+        // rule. The recognizers never swallow the touch — the page
+        // still gets it exactly as before.
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.noteUserActivity))
+        tap.cancelsTouchesInView = false
+        webView.addGestureRecognizer(tap)
+        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.noteUserActivity))
+        pan.cancelsTouchesInView = false
+        webView.addGestureRecognizer(pan)
         // Background audio: the voice keeps playing when the user
         // switches apps, and a phone call interrupts it cleanly.
         do {
@@ -88,7 +103,7 @@ struct AINShopWebView: UIViewRepresentable {
         Coordinator()
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         weak var mainWebView: WKWebView?
         // Popup windows from window.open() / target="_blank" are kept
         // alive here so the page's window reference stays valid.
@@ -146,6 +161,16 @@ struct AINShopWebView: UIViewRepresentable {
         @objc private func appBecameActive(_ note: Notification) {
             AINShopWebView.routeToSpeakerIfOnReceiver()
         }
+
+        // MARK: - Screen awake (20-second rule)
+
+        // The website reports voice activity: a tap is not needed for
+        // the screen to stay on while the app talks.
+        func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+            if message.name == "ainActive" { IdleGuard.shared.noteActivity() }
+        }
+
+        @objc func noteUserActivity() { IdleGuard.shared.noteActivity() }
 
         // MARK: - Navigation
 

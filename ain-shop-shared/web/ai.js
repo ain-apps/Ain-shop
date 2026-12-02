@@ -907,7 +907,9 @@
   // Screen Wake Lock (iOS Safari 16.4+, Home-Screen apps on recent iOS) taken in the tap that starts the call and held until the call ends;
   // iOS drops the lock whenever the page is hidden, so it is taken again when the page comes back. Where there is no Wake Lock (or it is
   // refused) a tiny silent looping inline video (no audio track at all, muted) keeps the screen on instead — the NoSleep technique.
-  var awake = { want: false, lock: null, req: 0, vid: null, how: '' };
+  var awake = { want: false, lock: null, req: 0, vid: null, how: '', idleTimer: null };
+  var AWAKE_IDLE_MS = 20000;   // v43 (Nati, Dec 1: the screen went dark mid-use): the screen may go dark only after 20 s of no use
+  function awakeClearIdle() { if (awake.idleTimer) { try { clearTimeout(awake.idleTimer); } catch (e) {} awake.idleTimer = null; } }
   function awakeVideo() {
     if (awake.vid) return awake.vid;
     var v = document.createElement('video');
@@ -931,6 +933,7 @@
   }
   function awakeStopVideo() { try { if (awake.vid && !awake.vid.paused) awake.vid.pause(); } catch (e) {} }
   function awakeOn() {
+    awakeClearIdle();   // an explicit hold cancels any pending 20-second release
     awake.want = true;
     if (awake.lock && !awake.lock.released) return;
     var wl = navigator.wakeLock;
@@ -945,17 +948,30 @@
     }).catch(function (e) { if (my !== awake.req) return; trace('awake:refused:' + (e && e.name)); awakeFallback(); });
   }
   function awakeOff() {
+    awakeClearIdle();
     awake.want = false; awake.req++; awake.how = '';
     var l = awake.lock; awake.lock = null;
     if (l) { trace('awake:release'); try { var r = l.release(); if (r && r.catch) r.catch(function () {}); } catch (e) {} }
     awakeStopVideo();
   }
+  // The 20-second rule: poke() is for the moment use stops — a turn
+  // session ending, the person putting the phone down. The screen stays on
+  // for 20 more seconds, then the lock is released and the phone may sleep.
+  // While a live call is on, the call itself holds the lock and poke()
+  // does nothing; while a turn session is on, turntalk calls on(), not poke().
+  function awakePoke() {
+    awakeClearIdle();
+    if (!awake.want) return;   // nothing held: nothing to count down
+    if (active()) return;      // a live call is on: the call holds the lock
+    awake.idleTimer = setTimeout(function () { awake.idleTimer = null; awakeOff(); }, AWAKE_IDLE_MS);
+  }
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && awake.want && active()) {
+    if (document.visibilityState === 'visible' && awake.want) {   // a turn session wants it too, not only a live call
       if (awake.how === 'video') awakeFallback(); else awakeOn();
     }
   });
-  window.BAIN_AWAKE = { state: function () { return { want: awake.want, held: !!(awake.lock && !awake.lock.released), how: awake.how, video: !!(awake.vid && !awake.vid.paused) }; } };
+  window.BAIN_AWAKE = { state: function () { return { want: awake.want, held: !!(awake.lock && !awake.lock.released), how: awake.how, video: !!(awake.vid && !awake.vid.paused) }; },
+    on: awakeOn, off: awakeOff, poke: awakePoke };
 
   // ---------------- start / stop ----------------
   // v20: the phone's own noise filters on (echo, background noise, level); voiceIsolation where the browser has it (newer Chrome / Safari)
