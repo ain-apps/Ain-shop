@@ -165,6 +165,28 @@
     <div class="row"><input id="typeIn" type="text" enterkeyhint="send" data-i18n-ph="typePh"><button type="submit" data-i18n="send">Send</button></div>
   </form>
 
+  <!-- v43: side-to-side shelves, the same rows as the test link: Categories,
+       Favorite stores, Today's deals. The numbered results list above is the
+       aisle (up and down); these rows slide side to side. No slide-in menu. -->
+  <section id="shelfSec" aria-label="Browse">
+    <section aria-label="Categories">
+      <p class="shelf-label" id="catLabel">Categories</p>
+      <div class="shelf" id="catShelf" role="group" aria-labelledby="catLabel"></div>
+    </section>
+    <section aria-label="Favorite stores">
+      <p class="shelf-label" id="storeLabel">Favorite stores</p>
+      <div class="shelf" id="storeShelf" role="group" aria-labelledby="storeLabel"></div>
+      <p class="hint">Tap a store to make it a favorite — favorites come first in your searches.</p>
+    </section>
+    <section aria-label="Today's deals">
+      <p class="shelf-label" id="dealsLabel">Today's deals</p>
+      <div class="shelf" id="dealsShelf" role="group" aria-labelledby="dealsLabel"></div>
+      <p class="hint" id="dealsNote" hidden></p>
+      <button id="dealsBtn" type="button" class="camBtn">Hear today's deals summary</button>
+      <p id="dealsStatus" role="status" aria-live="polite"></p>
+    </section>
+  </section>
+
   <section id="storesSec" class="storesSec" aria-labelledby="storesH" hidden>
     <h2 id="storesH" tabindex="-1">My stores</h2>
     <div id="storesBox"></div>
@@ -229,6 +251,7 @@
 <script src="shoppinglist.js"></script>
 <script src="reorder.js"></script>
 <script src="dealssummary.js"></script>
+<script src="shelves.js"></script>
 <script src="langfallback.js"></script>
 <script src="feedback.js"></script>
 <script src="roundup.js"></script>

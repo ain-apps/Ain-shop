@@ -61,9 +61,23 @@ struct AINShopWebView: UIViewRepresentable {
             // The voice still works in the foreground; background audio
             // just will not continue. Nothing else changes.
         }
+        // The answers must come out of the loud speaker, not the earpiece:
+        // .voiceChat mode routes to the receiver by default, and
+        // .defaultToSpeaker alone did not move it on the user's phone.
+        AINShopWebView.routeToSpeakerIfOnReceiver()
         context.coordinator.mainWebView = webView
         webView.load(URLRequest(url: Self.siteURL))
         return webView
+    }
+
+    /// Force the loud speaker, but only when the sound is on the built-in
+    /// receiver (the earpiece). Headphones, Bluetooth and AirPlay are left
+    /// alone — the person's earphones are never overruled.
+    static func routeToSpeakerIfOnReceiver() {
+        let session = AVAudioSession.sharedInstance()
+        let onReceiver = session.currentRoute.outputs.contains { $0.portType == .builtInReceiver }
+        guard onReceiver else { return }
+        do { try session.overrideOutputAudioPort(.speaker) } catch { }
     }
 
     func updateUIView(_ uiView: WKWebView, context: Context) {
@@ -90,6 +104,22 @@ struct AINShopWebView: UIViewRepresentable {
                 name: AVAudioSession.interruptionNotification,
                 object: nil
             )
+            // The speaker override is temporary: a route change (a call,
+            // a plug-in, the voice call starting) can drop it back to the
+            // earpiece, so put it back whenever the route changes or the
+            // app comes back to the front.
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(audioRouteChanged(_:)),
+                name: AVAudioSession.routeChangeNotification,
+                object: nil
+            )
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(appBecameActive(_:)),
+                name: UIApplication.didBecomeActiveNotification,
+                object: nil
+            )
         }
 
         deinit {
@@ -107,6 +137,14 @@ struct AINShopWebView: UIViewRepresentable {
                 "window.BAIN_CALLPAUSE && BAIN_CALLPAUSE.onInterruption(\(began))",
                 completionHandler: nil
             )
+        }
+
+        @objc private func audioRouteChanged(_ note: Notification) {
+            AINShopWebView.routeToSpeakerIfOnReceiver()
+        }
+
+        @objc private func appBecameActive(_ note: Notification) {
+            AINShopWebView.routeToSpeakerIfOnReceiver()
         }
 
         // MARK: - Navigation

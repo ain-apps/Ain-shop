@@ -72,7 +72,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.0.1</string>
 	<key>CFBundleVersion</key>
-	<string>102</string>
+	<string>103</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
@@ -81,6 +81,8 @@
 	<string>AIN Shop needs the camera to scan barcodes and to look at an item and tell you what it is, when you ask it to.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>AIN Shop is a voice shopping app. It needs the microphone so you can talk to it: say what you want to buy, hear the results, and choose by voice.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>AIN Shop is a voice shopping app. It uses the phone's built-in speech recognition to hear what you say, so you can shop by voice without typing.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>AIN Shop can read a barcode or describe an item from a photo you pick, when the live camera is not available.</string>
 	<key>UIBackgroundModes</key>

@@ -41,6 +41,9 @@
 
   // ---------- browser session ----------
   var session = null;   // {rec, idleTimer, restartTimer, stopping}
+  var origToggle = null;   // the live-call toggle, saved by wrapAI: the fallback when built-in listening is blocked
+  var srBlocked = false;   // this session the phone's built-in listening said "not allowed" — skip it and go straight to the live call
+  var fallbackTimer = null;   // the delayed switch to the live call after a blocked error
   function A() { return root.BAIN_AI || null; }
   function APP() { return root.BAIN_APP || null; }
   function CONVO() { return root.BAIN_CONVO || null; }
@@ -96,8 +99,21 @@
     rec.onerror = function (ev) {
       var err = ev && ev.error;
       if (err === 'not-allowed' || err === 'service-not-allowed') {
-        speak('The microphone is blocked for this page. Allow the microphone in your browser settings, or type your search below.');
-        stop(false);
+        // The phone's built-in listening is blocked inside this app
+        // (in the iPhone app the microphone IS allowed — the block is the
+        // speech-recognition service, not the mic). Do not dead-end on
+        // "type your search": switch to the live voice call, which uses
+        // the microphone the app already has. Only if that call also
+        // cannot start does the app offer typing (ai.js says so itself).
+        srBlocked = true;
+        stop(true);
+        if (origToggle) {
+          speak("The phone's built-in listening is blocked in this app, so I'll switch to the live voice call instead.");
+          if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e) {} }
+          fallbackTimer = root.setTimeout(function () { fallbackTimer = null; try { origToggle(); } catch (e2) {} }, 1500);
+        } else {
+          speak('The microphone is blocked for this page. Allow the microphone in your browser settings, or type your search below.');
+        }
       }
       // 'no-speech' / 'aborted' / 'network': onend restarts while the session is on
     };
@@ -210,11 +226,13 @@
   function wrapAI() {
     var a = A(); if (!a || !a.toggle || a._turnWrapped) return;
     var orig = a.toggle.bind(a);
+    origToggle = orig;   // the fallback target when built-in listening is blocked
     a.toggle = function () {
+      if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e) {} fallbackTimer = null; }   // a fresh tap cancels a pending switch
       if (a.active && a.active()) return orig();        // a live call is on: the tap ends it, as before
       if (sessionOn()) { stop(false); return; }
-      if (on() && supported()) { if (start()) return; }
-      return orig();                                     // off, or no speech recognition: the live call, as before
+      if (on() && supported() && !srBlocked) { if (start()) return; }   // blocked before: straight to the live call, no repeat dead end
+      return orig();                                     // off, or no speech recognition, or blocked: the live call, as before
     };
     a._turnWrapped = true;
   }
@@ -273,7 +291,8 @@
   }
 
   var api = { on: on, setOn: setOn, supported: supported, idleMs: idleMs, handleTurn: handleTurn,
-    start: start, stop: stop, active: sessionOn, _bind: bind, _wrapAI: wrapAI, _texts: texts };
+    start: start, stop: stop, active: sessionOn, _bind: bind, _wrapAI: wrapAI, _texts: texts,
+    _srBlocked: function () { return srBlocked; } };
   root.BAIN_TURNTALK = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 
