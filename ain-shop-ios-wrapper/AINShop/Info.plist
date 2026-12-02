@@ -56,6 +56,10 @@
 		<string>lt</string>
 		<string>lv</string>
 		<string>et</string>
+		<string>ca</string>
+		<string>kn</string>
+		<string>ml</string>
+		<string>or</string>
 	</array>
 	<key>CFBundleDisplayName</key>
 	<string>AIN Shop</string>

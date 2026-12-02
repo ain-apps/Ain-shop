@@ -6,9 +6,9 @@ The English text (en) is the approved source. Every other language is a full tra
 
 ## English (en)
 
-AIN Shop — Accessible Voice Shopping in 50+ Languages
+AIN Shop — Accessible Voice Shopping in 42+ Languages
 
-Shop online on your own, completely hands-free. AIN Shop is built for people who are blind or have low vision. It turns online shopping into a simple, natural conversation — in 50+ languages.
+Shop online on your own, completely hands-free. AIN Shop is built for people who are blind or have low vision. It turns online shopping into a simple, natural conversation — in 42+ languages.
 
 Just tap the large Talk button and say what you need, like "running shoes, size 10, under 80 dollars" or "a warm winter coat under 100 dollars." AIN Shop searches stores across the web and reads back your best choices: the product name, the price, the store, and what the store says about stock and delivery. Ask more anytime — "tell me more about the second one," "find a cheaper one," or "compare the top two" — or type instead of talking.
 
@@ -16,7 +16,7 @@ It understands the way people shop in different cultures, in your own language, 
 
 BUILT FOR ACCESSIBILITY AND INDEPENDENCE
 
-- Voice shopping in 50+ languages: full voice and menu support, including English, Spanish, and many more.
+- Voice shopping in 42+ languages: full voice and menu support, including English, Spanish, and many more.
 - Instant barcode scanner: hold any product up to your camera to hear what it is.
 - "What is this?" camera: take a picture of an item, a box, or a label and hear a clear spoken description.
 - Price drop alerts: save an item and hear when its price goes down.
@@ -46,9 +46,9 @@ Found a mistake? Email ainshop.accessible@gmail.com.
 
 ## Hebrew (he)
 
-AIN Shop — קניות קוליות נגישות 50+ שפות
+AIN Shop — קניות קוליות נגישות 42+ שפות
 
-קנו באינטרנט לבד, לגמרי בלי ידיים. AIN Shop נבנתה לאנשים עיוורים או עם ראייה חלשה. היא הופכת את הקניות באינטרנט לשיחה פשוטה וטבעית — 50+ שפות.
+קנו באינטרנט לבד, לגמרי בלי ידיים. AIN Shop נבנתה לאנשים עיוורים או עם ראייה חלשה. היא הופכת את הקניות באינטרנט לשיחה פשוטה וטבעית — 42+ שפות.
 
 פשוט לחצו על כפתור ה"דבר" הגדול ואמרו מה אתם צריכים, למשל "נעלי ריצה, מידה 10, בפחות מ־80 דולר" או "מעיל חורף חם בפחות מ־100 דולר". AIN Shop מחפשת בחנויות ברחבי הרשת ומקריאה לכם את הבחירות הטובות ביותר: שם המוצר, המחיר, החנות, ומה החנות אומרת על המלאי ועל המשלוח. שאלו עוד בכל רגע — "ספר לי עוד על השני", "מצא לי אחד זול יותר", או "השווה בין שני הראשונים" — או הקלידו במקום לדבר.
 
@@ -56,7 +56,7 @@ AIN Shop — קניות קוליות נגישות 50+ שפות
 
 נבנתה לנגישות ולעצמאות
 
-- קניות קוליות 50+ שפות: תמיכה מלאה בקול ובתפריטים, כולל English, Spanish, ועוד רבות.
+- קניות קוליות 42+ שפות: תמיכה מלאה בקול ובתפריטים, כולל English, Spanish, ועוד רבות.
 - סורק ברקוד מיידי: החזיקו כל מוצר מול המצלמה כדי לשמוע מה זה.
 - מצלמת "מה זה?": צלמו פריט, קופסה או תווית ושמעו תיאור קולי ברור.
 - התראות על ירידת מחיר: שמרו פריט ושמעו כשהמחיר שלו יורד.
@@ -86,9 +86,9 @@ AIN Shop — קניות קוליות נגישות 50+ שפות
 
 ## Yiddish (yi)
 
-AIN Shop — צוטריטלעכע שטימע־שאַפּינג אין 50+ שפּראַכן
+AIN Shop — צוטריטלעכע שטימע־שאַפּינג אין 42+ שפּראַכן
 
-קויפט אָנליין אַליין, גאָר אָן הענט. AIN Shop איז געבויט פֿאַר מענטשן וואָס זענען בלינד אָדער האָבן שוואַכע זעונג. זי מאַכט פֿון אָנליין־שאַפּינג אַ פּשוטן, נאַטירלעכן שמועס — אין 50+ שפּראַכן.
+קויפט אָנליין אַליין, גאָר אָן הענט. AIN Shop איז געבויט פֿאַר מענטשן וואָס זענען בלינד אָדער האָבן שוואַכע זעונג. זי מאַכט פֿון אָנליין־שאַפּינג אַ פּשוטן, נאַטירלעכן שמועס — אין 42+ שפּראַכן.
 
 דריקט נאָר אויף דעם גרויסן "רעד" קנעפּל און זאָגט וואָס איר דאַרפֿט, למשל "לויף־שיך, גרייס 10, אונטער 80 דאָלאַר" אָדער "אַ וואַרעמע ווינטער־מאַנטל אונטער 100 דאָלאַר". AIN Shop זוכט אין געשעפֿטן איבערן וועב און לייענט אײַך פֿאָר אײַערע בעסטע ברירות: דעם נאָמען פֿונעם פּראָדוקט, דעם פּרײַז, דעם געשעפֿט, און וואָס דער געשעפֿט זאָגט וועגן לאַגער און ליפֿערונג. פֿרעגט ווײַטער ווען איר ווילט — "דערצייל מיר מער וועגן דעם צווייטן", "געפֿין מיר אַ ביליקערן", אָדער "פֿאַרגלײַך די ערשטע צוויי" — אָדער שרײַבט אַנשטאָט צו רעדן.
 
@@ -96,7 +96,7 @@ AIN Shop — צוטריטלעכע שטימע־שאַפּינג אין 50+ שפּ
 
 געבויט פֿאַר צוטריטלעכקייט און זעלבשטענדיקייט
 
-- שטימע־שאַפּינג אין 50+ שפּראַכן: פֿולע שטימע־ און מעניו־שטיצע, אַרײַנגערעכנט English, Spanish, און נאָך פֿילע.
+- שטימע־שאַפּינג אין 42+ שפּראַכן: פֿולע שטימע־ און מעניו־שטיצע, אַרײַנגערעכנט English, Spanish, און נאָך פֿילע.
 - באַלדיקער באַרקאָד־סקאַנער: האַלט יעדן פּראָדוקט אַרויף צו דער קאַמערע צו הערן וואָס עס איז.
 - "וואָס איז דאָס?" קאַמערע: מאַכט אַ בילד פֿון אַ זאַך, אַ קעסטל אָדער אַן עטיקעט און הערט אַ קלאָרע געשפּראָכענע באַשרײַבונג.
 - פּרײַז־פֿאַל וואָרענונגען: היט אָפּ אַ זאַך און הערט ווען איר פּרײַז פֿאַלט.
@@ -126,9 +126,9 @@ AIN Shop — צוטריטלעכע שטימע־שאַפּינג אין 50+ שפּ
 
 ## Arabic (ar)
 
-AIN Shop — تسوّق صوتي ميسّر 50+ لغة
+AIN Shop — تسوّق صوتي ميسّر 42+ لغة
 
-تسوّق عبر الإنترنت بنفسك، دون استخدام يديك على الإطلاق. تم تصميم AIN Shop للأشخاص المكفوفين أو ضعاف البصر. إنه يحوّل التسوّق عبر الإنترنت إلى محادثة بسيطة وطبيعية — 50+ لغة.
+تسوّق عبر الإنترنت بنفسك، دون استخدام يديك على الإطلاق. تم تصميم AIN Shop للأشخاص المكفوفين أو ضعاف البصر. إنه يحوّل التسوّق عبر الإنترنت إلى محادثة بسيطة وطبيعية — 42+ لغة.
 
 ما عليك سوى النقر على زر "تحدث" الكبير وقول ما تحتاجه، مثل "حذاء جري، مقاس 10، بأقل من 80 دولارًا" أو "معطف شتوي دافئ بأقل من 100 دولار". يبحث AIN Shop في المتاجر عبر الويب ويقرأ لك أفضل الخيارات: اسم المنتج، والسعر، والمتجر، وما يقوله المتجر عن المخزون والتوصيل. اسأل المزيد في أي وقت — "أخبرني المزيد عن الثاني"، أو "ابحث لي عن أرخص"، أو "قارن بين أول اثنين" — أو اكتب بدلًا من التحدث.
 
@@ -136,7 +136,7 @@ AIN Shop — تسوّق صوتي ميسّر 50+ لغة
 
 مصمم لإمكانية الوصول والاستقلالية
 
-- تسوّق صوتي 50+ لغة: دعم صوتي وقوائم كامل، بما في ذلك English, Spanish، وغيرهما الكثير.
+- تسوّق صوتي 42+ لغة: دعم صوتي وقوائم كامل، بما في ذلك English, Spanish، وغيرهما الكثير.
 - ماسح باركود فوري: وجّه أي منتج نحو الكاميرا لتسمع ما هو.
 - كاميرا "ما هذا؟": التقط صورة لمنتج أو صندوق أو ملصق واستمع إلى وصف واضح منطوق.
 - تنبيهات انخفاض الأسعار: احفظ منتجًا واستمع عندما ينخفض سعره.
@@ -166,9 +166,9 @@ AIN Shop — تسوّق صوتي ميسّر 50+ لغة
 
 ## Spanish (es)
 
-AIN Shop — Compras por voz accesibles en 50+ idiomas
+AIN Shop — Compras por voz accesibles en 42+ idiomas
 
-Compre en línea por su cuenta, completamente sin manos. AIN Shop está diseñado para personas ciegas o con baja visión. Convierte las compras en línea en una conversación sencilla y natural — en 50+ idiomas.
+Compre en línea por su cuenta, completamente sin manos. AIN Shop está diseñado para personas ciegas o con baja visión. Convierte las compras en línea en una conversación sencilla y natural — en 42+ idiomas.
 
 Solo toque el botón grande Hablar y diga lo que necesita, como "zapatillas para correr, talla 10, menos de 80 dólares" o "un abrigo de invierno abrigado por menos de 100 dólares". AIN Shop busca en tiendas de toda la web y le lee sus mejores opciones: el nombre del producto, el precio, la tienda y lo que la tienda dice sobre el stock y la entrega. Pregunte más en cualquier momento — "cuéntame más sobre el segundo", "busca uno más barato" o "compara los dos primeros" — o escriba en lugar de hablar.
 
@@ -176,7 +176,7 @@ Entiende la forma en que la gente compra en diferentes culturas, en su propio id
 
 DISEÑADO PARA LA ACCESIBILIDAD Y LA INDEPENDENCIA
 
-- Compras por voz en 50+ idiomas: soporte completo de voz y menús, incluyendo English, Spanish, y muchos más.
+- Compras por voz en 42+ idiomas: soporte completo de voz y menús, incluyendo English, Spanish, y muchos más.
 - Escáner de código de barras instantáneo: acerque cualquier producto a su cámara para escuchar qué es.
 - Cámara "¿Qué es esto?": tome una foto de un artículo, una caja o una etiqueta y escuche una descripción clara hablada.
 - Alertas de bajada de precio: guarde un artículo y escuche cuando baje su precio.
@@ -206,9 +206,9 @@ Tenga en cuenta: AIN Shop es independiente. No lo dirigen las tiendas que muestr
 
 ## French (fr)
 
-AIN Shop — Achats vocaux accessibles en 50+ langues
+AIN Shop — Achats vocaux accessibles en 42+ langues
 
-Faites vos achats en ligne seul, entièrement les mains libres. AIN Shop est conçu pour les personnes aveugles ou malvoyantes. Il transforme les achats en ligne en une conversation simple et naturelle — en 50+ langues.
+Faites vos achats en ligne seul, entièrement les mains libres. AIN Shop est conçu pour les personnes aveugles ou malvoyantes. Il transforme les achats en ligne en une conversation simple et naturelle — en 42+ langues.
 
 Appuyez simplement sur le grand bouton Parler et dites ce dont vous avez besoin, comme « chaussures de course, taille 10, moins de 80 dollars » ou « un manteau d'hiver chaud à moins de 100 dollars ». AIN Shop cherche dans les boutiques du web et vous lit vos meilleurs choix : le nom du produit, le prix, la boutique, et ce que la boutique dit du stock et de la livraison. Posez d'autres questions à tout moment — « dis-m'en plus sur le deuxième », « trouve-moi un moins cher » ou « compare les deux premiers » — ou tapez au lieu de parler.
 
@@ -216,7 +216,7 @@ Il comprend la façon dont les gens achètent dans différentes cultures, dans v
 
 CONÇU POUR L'ACCESSIBILITÉ ET L'INDÉPENDANCE
 
-- Achats vocaux en 50+ langues : prise en charge complète de la voix et des menus, y compris English, Spanish, et bien d'autres.
+- Achats vocaux en 42+ langues : prise en charge complète de la voix et des menus, y compris English, Spanish, et bien d'autres.
 - Scanner de code-barres instantané : présentez n'importe quel produit devant votre caméra pour entendre ce que c'est.
 - Caméra « Qu'est-ce que c'est ? » : prenez une photo d'un article, d'une boîte ou d'une étiquette et écoutez une description claire à voix haute.
 - Alertes de baisse de prix : enregistrez un article et soyez averti quand son prix baisse.
@@ -246,9 +246,9 @@ Vous avez trouvé une erreur ? Écrivez à ainshop.accessible@gmail.com.
 
 ## German (de)
 
-AIN Shop — Barrierefreies Einkaufen per Sprache in 50+ Sprachen
+AIN Shop — Barrierefreies Einkaufen per Sprache in 42+ Sprachen
 
-Kaufen Sie online ganz allein ein, komplett freihändig. AIN Shop ist für Menschen gemacht, die blind sind oder schlecht sehen. Es verwandelt das Online-Einkaufen in ein einfaches, natürliches Gespräch — in 50+ Sprachen.
+Kaufen Sie online ganz allein ein, komplett freihändig. AIN Shop ist für Menschen gemacht, die blind sind oder schlecht sehen. Es verwandelt das Online-Einkaufen in ein einfaches, natürliches Gespräch — in 42+ Sprachen.
 
 Tippen Sie einfach auf die große Sprechen-Taste und sagen Sie, was Sie brauchen, zum Beispiel „Laufschuhe, Größe 10, unter 80 Dollar" oder „einen warmen Wintermantel unter 100 Dollar". AIN Shop durchsucht Geschäfte im ganzen Web und liest Ihnen Ihre besten Auswahlmöglichkeiten vor: den Produktnamen, den Preis, das Geschäft und was das Geschäft über Lagerbestand und Lieferung sagt. Fragen Sie jederzeit weiter — „erzähl mir mehr über das zweite", „finde ein billigeres" oder „vergleiche die ersten beiden" — oder tippen Sie statt zu sprechen.
 
@@ -256,7 +256,7 @@ Es versteht, wie Menschen in verschiedenen Kulturen einkaufen, in Ihrer eigenen 
 
 GEMACHT FÜR BARRIEREFREIHEIT UND SELBSTSTÄNDIGKEIT
 
-- Spracheinkauf in 50+ Sprachen: volle Sprach- und Menüunterstützung, einschließlich English, Spanish und vieler weiterer.
+- Spracheinkauf in 42+ Sprachen: volle Sprach- und Menüunterstützung, einschließlich English, Spanish und vieler weiterer.
 - Sofortiger Barcode-Scanner: Halten Sie ein beliebiges Produkt vor Ihre Kamera, um zu hören, was es ist.
 - „Was ist das?"-Kamera: Machen Sie ein Foto von einem Artikel, einer Schachtel oder einem Etikett und hören Sie eine klare gesprochene Beschreibung.
 - Preisalarm: Speichern Sie einen Artikel und hören Sie, wenn sein Preis sinkt.
@@ -286,9 +286,9 @@ Einen Fehler gefunden? Schreiben Sie an ainshop.accessible@gmail.com.
 
 ## Russian (ru)
 
-AIN Shop — доступные голосовые покупки на 50+ языках
+AIN Shop — доступные голосовые покупки на 42+ языках
 
-Покупайте в интернете самостоятельно, полностью без помощи рук. AIN Shop создан для людей, которые незрячие или имеют слабое зрение. Он превращает покупки в интернете в простой, естественный разговор — на 50+ языках.
+Покупайте в интернете самостоятельно, полностью без помощи рук. AIN Shop создан для людей, которые незрячие или имеют слабое зрение. Он превращает покупки в интернете в простой, естественный разговор — на 42+ языках.
 
 Просто нажмите большую кнопку «Говорить» и скажите, что вам нужно, например «беговые кроссовки, размер 10, дешевле 80 долларов» или «тёплое зимнее пальто дешевле 100 долларов». AIN Shop ищет товары в магазинах по всему интернету и зачитывает вам лучшие варианты: название товара, цену, магазин и то, что магазин сообщает о наличии и доставке. Спрашивайте ещё в любое время — «расскажи подробнее о втором», «найди подешевле» или «сравни первые два» — или печатайте вместо того, чтобы говорить.
 
@@ -296,7 +296,7 @@ AIN Shop — доступные голосовые покупки на 50+ яз�
 
 СОЗДАНО ДЛЯ ДОСТУПНОСТИ И НЕЗАВИСИМОСТИ
 
-- Голосовые покупки на 50+ языках: полная голосовая поддержка и поддержка меню, включая English, Spanish и многие другие.
+- Голосовые покупки на 42+ языках: полная голосовая поддержка и поддержка меню, включая English, Spanish и многие другие.
 - Мгновенный сканер штрихкодов: поднесите любой товар к камере, чтобы услышать, что это.
 - Камера «Что это?»: сфотографируйте товар, коробку или этикетку и послушайте чёткое голосовое описание.
 - Уведомления о снижении цены: сохраните товар и узнайте, когда его цена снизится.
@@ -326,9 +326,9 @@ AIN Shop — доступные голосовые покупки на 50+ яз�
 
 ## Portuguese (pt)
 
-AIN Shop — Compras por voz acessíveis em 50+ idiomas
+AIN Shop — Compras por voz acessíveis em 42+ idiomas
 
-Faça compras on-line sozinho, completamente sem as mãos. O AIN Shop foi criado para pessoas cegas ou com baixa visão. Ele transforma as compras on-line numa conversa simples e natural — em 50+ idiomas.
+Faça compras on-line sozinho, completamente sem as mãos. O AIN Shop foi criado para pessoas cegas ou com baixa visão. Ele transforma as compras on-line numa conversa simples e natural — em 42+ idiomas.
 
 Basta tocar no botão grande Falar e dizer o que precisa, como "tênis de corrida, tamanho 10, por menos de 80 dólares" ou "um casaco de inverno quente por menos de 100 dólares". O AIN Shop pesquisa lojas em toda a web e lê para você as suas melhores opções: o nome do produto, o preço, a loja e o que a loja diz sobre o estoque e a entrega. Pergunte mais a qualquer momento — "fale mais sobre o segundo", "encontre um mais barato" ou "compare os dois primeiros" — ou digite em vez de falar.
 
@@ -336,7 +336,7 @@ Ele entende a forma como as pessoas compram em diferentes culturas, no seu próp
 
 FEITO PARA ACESSIBILIDADE E INDEPENDÊNCIA
 
-- Compras por voz em 50+ idiomas: suporte completo de voz e menu, incluindo English, Spanish, e muitos mais.
+- Compras por voz em 42+ idiomas: suporte completo de voz e menu, incluindo English, Spanish, e muitos mais.
 - Leitor de código de barras instantâneo: aproxime qualquer produto da câmera para ouvir o que é.
 - Câmera "O que é isto?": tire uma foto de um item, uma caixa ou um rótulo e ouça uma descrição clara falada.
 - Alertas de queda de preço: salve um item e ouça quando o preço dele cair.
@@ -366,9 +366,9 @@ Encontrou um erro? Envie um e-mail para ainshop.accessible@gmail.com.
 
 ## Italian (it)
 
-AIN Shop — Shopping vocale accessibile in 50+ lingue
+AIN Shop — Shopping vocale accessibile in 42+ lingue
 
-Fai acquisti online da solo, completamente a mani libere. AIN Shop è pensato per le persone cieche o ipovedenti. Trasforma lo shopping online in una conversazione semplice e naturale — in 50+ lingue.
+Fai acquisti online da solo, completamente a mani libere. AIN Shop è pensato per le persone cieche o ipovedenti. Trasforma lo shopping online in una conversazione semplice e naturale — in 42+ lingue.
 
 Basta toccare il grande pulsante Parla e dire ciò che serve, come "scarpe da corsa, numero 10, meno di 80 dollari" o "un caldo cappotto invernale sotto i 100 dollari". AIN Shop cerca nei negozi di tutto il web e ti legge le tue migliori scelte: il nome del prodotto, il prezzo, il negozio e ciò che il negozio dice su disponibilità e consegna. Chiedi pure di più in qualsiasi momento — "dimmi di più del secondo", "trovane uno più economico" o "confronta i primi due" — oppure scrivi invece di parlare.
 
@@ -376,7 +376,7 @@ Capisce il modo in cui le persone fanno acquisti nelle diverse culture, nella tu
 
 PENSATO PER L'ACCESSIBILITÀ E L'INDIPENDENZA
 
-- Shopping vocale in 50+ lingue: supporto completo di voce e menu, inclusi English, Spanish, e molti altri.
+- Shopping vocale in 42+ lingue: supporto completo di voce e menu, inclusi English, Spanish, e molti altri.
 - Scanner di codici a barre istantaneo: avvicina qualsiasi prodotto alla fotocamera per sentire cos'è.
 - Fotocamera "Cos'è questo?": scatta una foto di un articolo, una scatola o un'etichetta e ascolta una descrizione chiara parlata.
 - Avvisi di calo di prezzo: salva un articolo e senti quando il suo prezzo scende.
@@ -406,9 +406,9 @@ Hai trovato un errore? Scrivi a ainshop.accessible@gmail.com.
 
 ## Dutch (nl)
 
-AIN Shop — Toegankelijk winkelen met je stem in 50+ talen
+AIN Shop — Toegankelijk winkelen met je stem in 42+ talen
 
-Winkel zelfstandig online, helemaal handsfree. AIN Shop is gemaakt voor mensen die blind zijn of slecht zien. Het verandert online winkelen in een eenvoudig, natuurlijk gesprek — in 50+ talen.
+Winkel zelfstandig online, helemaal handsfree. AIN Shop is gemaakt voor mensen die blind zijn of slecht zien. Het verandert online winkelen in een eenvoudig, natuurlijk gesprek — in 42+ talen.
 
 Tik gewoon op de grote Praat-knop en zeg wat u nodig heeft, zoals "hardloopschoenen, maat 10, onder de 80 dollar" of "een warme winterjas onder de 100 dollar". AIN Shop zoekt in winkels over het hele web en leest uw beste keuzes voor: de productnaam, de prijs, de winkel en wat de winkel zegt over voorraad en levering. Vraag gerust verder wanneer u maar wilt — "vertel me meer over de tweede", "zoek een goedkopere" of "vergelijk de eerste twee" — of typ in plaats van te praten.
 
@@ -416,7 +416,7 @@ Het begrijpt hoe mensen in verschillende culturen winkelen, in uw eigen taal, zo
 
 GEMAAKT VOOR TOEGANKELIJKHEID EN ZELFSTANDIGHEID
 
-- Winkelen met je stem in 50+ talen: volledige spraak- en menuondersteuning, waaronder English, Spanish, en nog veel meer.
+- Winkelen met je stem in 42+ talen: volledige spraak- en menuondersteuning, waaronder English, Spanish, en nog veel meer.
 - Directe barcodescanner: houd een product voor uw camera om te horen wat het is.
 - "Wat is dit?"-camera: maak een foto van een artikel, een doos of een etiket en hoor een duidelijke gesproken beschrijving.
 - Prijsdalingsmeldingen: bewaar een artikel en hoor wanneer de prijs daalt.
@@ -446,9 +446,9 @@ Een fout gevonden? Mail naar ainshop.accessible@gmail.com.
 
 ## Polish (pl)
 
-AIN Shop — dostępne zakupy głosowe w 50+ językach
+AIN Shop — dostępne zakupy głosowe w 42+ językach
 
-Rób zakupy online samodzielnie, całkowicie bez użycia rąk. AIN Shop jest stworzony dla osób niewidomych lub słabowidzących. Zamienia zakupy online w prostą, naturalną rozmowę — w 50+ językach.
+Rób zakupy online samodzielnie, całkowicie bez użycia rąk. AIN Shop jest stworzony dla osób niewidomych lub słabowidzących. Zamienia zakupy online w prostą, naturalną rozmowę — w 42+ językach.
 
 Wystarczy dotknąć dużego przycisku Mów i powiedzieć, czego potrzebujesz, na przykład „buty do biegania, rozmiar 10, poniżej 80 dolarów" albo „ciepły płaszcz zimowy poniżej 100 dolarów". AIN Shop przeszukuje sklepy w całym internecie i odczytuje Ci najlepsze propozycje: nazwę produktu, cenę, sklep oraz to, co sklep mówi o dostępności i dostawie. Pytaj dalej w każdej chwili — „opowiedz mi więcej o drugim", „znajdź tańszy" albo „porównaj pierwsze dwa" — albo pisz zamiast mówić.
 
@@ -456,7 +456,7 @@ Rozumie, jak ludzie robią zakupy w różnych kulturach, w Twoim własnym język
 
 STWORZONY DLA DOSTĘPNOŚCI I NIEZALEŻNOŚCI
 
-- Zakupy głosowe w 50+ językach: pełna obsługa głosowa i menu, w tym English, Spanish i wiele innych.
+- Zakupy głosowe w 42+ językach: pełna obsługa głosowa i menu, w tym English, Spanish i wiele innych.
 - Błyskawiczny skaner kodów kreskowych: przyłóż dowolny produkt do aparatu, aby usłyszeć, co to jest.
 - Kamera „Co to jest?": zrób zdjęcie przedmiotu, pudełka lub etykiety i wysłuchaj jasnego opisu głosowego.
 - Powiadomienia o obniżce ceny: zapisz przedmiot i usłysz, kiedy jego cena spadnie.
@@ -486,9 +486,9 @@ Znalazłeś błąd? Napisz na ainshop.accessible@gmail.com.
 
 ## Ukrainian (uk)
 
-AIN Shop — доступні голосові покупки 50+ мовами
+AIN Shop — доступні голосові покупки 42+ мовами
 
-Купуйте в інтернеті самостійно, повністю без допомоги рук. AIN Shop створено для людей, які є незрячими або мають слабкий зір. Він перетворює покупки в інтернеті на просту, природну розмову — 50+ мовами.
+Купуйте в інтернеті самостійно, повністю без допомоги рук. AIN Shop створено для людей, які є незрячими або мають слабкий зір. Він перетворює покупки в інтернеті на просту, природну розмову — 42+ мовами.
 
 Просто натисніть велику кнопку «Говорити» і скажіть, що вам потрібно, наприклад «бігові кросівки, розмір 10, дешевше 80 доларів» або «тепле зимове пальто дешевше 100 доларів». AIN Shop шукає товари в магазинах по всьому інтернету та зачитує вам найкращі варіанти: назву товару, ціну, магазин і те, що магазин повідомляє про наявність і доставку. Питайте ще будь-коли — «розкажи докладніше про другий», «знайди дешевший» або «порівняй перші два» — або друкуйте замість того, щоб говорити.
 
@@ -496,7 +496,7 @@ AIN Shop — доступні голосові покупки 50+ мовами
 
 СТВОРЕНО ДЛЯ ДОСТУПНОСТІ ТА НЕЗАЛЕЖНОСТІ
 
-- Голосові покупки 50+ мовами: повна голосова підтримка та підтримка меню, включно з English, Spanish та багатьма іншими.
+- Голосові покупки 42+ мовами: повна голосова підтримка та підтримка меню, включно з English, Spanish та багатьма іншими.
 - Миттєвий сканер штрихкодів: піднесіть будь-який товар до камери, щоб почути, що це.
 - Камера «Що це?»: сфотографуйте товар, коробку чи етикетку та послухайте чіткий голосовий опис.
 - Сповіщення про зниження ціни: збережіть товар і дізнайтеся, коли його ціна знизиться.
@@ -526,9 +526,9 @@ AIN Shop — доступні голосові покупки 50+ мовами
 
 ## Czech (cs)
 
-AIN Shop — přístupné hlasové nakupování ve 50+ jazycích
+AIN Shop — přístupné hlasové nakupování ve 42+ jazycích
 
-Nakupujte online sami, zcela bez použití rukou. AIN Shop je vytvořen pro lidi, kteří jsou nevidomí nebo mají slabý zrak. Mění online nakupování v jednoduchou, přirozenou konverzaci — ve 50+ jazycích.
+Nakupujte online sami, zcela bez použití rukou. AIN Shop je vytvořen pro lidi, kteří jsou nevidomí nebo mají slabý zrak. Mění online nakupování v jednoduchou, přirozenou konverzaci — ve 42+ jazycích.
 
 Stačí klepnout na velké tlačítko Mluvit a říct, co potřebujete, například „běžecké boty, velikost 10, do 80 dolarů" nebo „teplý zimní kabát do 100 dolarů". AIN Shop prohledává obchody po celém webu a přečte vám vaše nejlepší volby: název produktu, cenu, obchod a to, co obchod říká o skladových zásobách a doručení. Ptejte se dál kdykoli — „řekni mi víc o druhém", „najdi levnější" nebo „porovnej první dva" — nebo pište místo mluvení.
 
@@ -536,7 +536,7 @@ Rozumí tomu, jak lidé nakupují v různých kulturách, ve vašem vlastním ja
 
 VYTVOŘENO PRO PŘÍSTUPNOST A NEZÁVISLOST
 
-- Hlasové nakupování ve 50+ jazycích: plná hlasová podpora a podpora nabídek, včetně English, Spanish a mnoha dalších.
+- Hlasové nakupování ve 42+ jazycích: plná hlasová podpora a podpora nabídek, včetně English, Spanish a mnoha dalších.
 - Okamžitý skener čárových kódů: podržte jakýkoli produkt před kamerou a uslyšíte, co to je.
 - Kamera „Co je to?": vyfoťte předmět, krabici nebo štítek a poslechněte si jasný mluvený popis.
 - Upozornění na snížení ceny: uložte si položku a uslyšíte, když její cena klesne.
@@ -566,9 +566,9 @@ Našli jste chybu? Napište na ainshop.accessible@gmail.com.
 
 ## Slovak (sk)
 
-AIN Shop — prístupné hlasové nakupovanie vo 50+ jazykoch
+AIN Shop — prístupné hlasové nakupovanie vo 42+ jazykoch
 
-Nakupujte online sami, úplne bez použitia rúk. AIN Shop je vytvorený pre ľudí, ktorí sú nevidiaci alebo majú slabý zrak. Mení online nakupovanie na jednoduchú, prirodzenú konverzáciu — vo 50+ jazykoch.
+Nakupujte online sami, úplne bez použitia rúk. AIN Shop je vytvorený pre ľudí, ktorí sú nevidiaci alebo majú slabý zrak. Mení online nakupovanie na jednoduchú, prirodzenú konverzáciu — vo 42+ jazykoch.
 
 Stačí klepnúť na veľké tlačidlo Hovoriť a povedať, čo potrebujete, napríklad „bežecké topánky, veľkosť 10, do 80 dolárov" alebo „teplý zimný kabát do 100 dolárov". AIN Shop prehľadáva obchody po celom webe a prečíta vám vaše najlepšie voľby: názov produktu, cenu, obchod a to, čo obchod hovorí o skladových zásobách a doručení. Pýtajte sa ďalej kedykoľvek — „povedz mi viac o druhom", „nájdi lacnejší" alebo „porovnaj prvé dva" — alebo píšte namiesto rozprávania.
 
@@ -576,7 +576,7 @@ Rozumie tomu, ako ľudia nakupujú v rôznych kultúrach, vo vašom vlastnom jaz
 
 VYTVORENÉ PRE PRÍSTUPNOSŤ A NEZÁVISLOSŤ
 
-- Hlasové nakupovanie vo 50+ jazykoch: plná hlasová podpora a podpora ponúk, vrátane English, Spanish a mnohých ďalších.
+- Hlasové nakupovanie vo 42+ jazykoch: plná hlasová podpora a podpora ponúk, vrátane English, Spanish a mnohých ďalších.
 - Okamžitý skener čiarových kódov: podržte akýkoľvek produkt pred kamerou a počujete, čo to je.
 - Kamera „Čo je to?": odfoťte predmet, škatuľu alebo štítok a vypočujte si jasný hovorený popis.
 - Upozornenia na zníženie ceny: uložte si položku a počujete, keď jej cena klesne.
@@ -606,9 +606,9 @@ Našli ste chybu? Napíšte na ainshop.accessible@gmail.com.
 
 ## Hungarian (hu)
 
-AIN Shop — Akadálymentes hangalapú vásárlás 50+ nyelven
+AIN Shop — Akadálymentes hangalapú vásárlás 42+ nyelven
 
-Vásároljon online egyedül, teljesen kéz nélkül. Az AIN Shop vakok vagy gyengénlátók számára készült. Az online vásárlást egyszerű, természetes beszélgetéssé alakítja — 50+ nyelven.
+Vásároljon online egyedül, teljesen kéz nélkül. Az AIN Shop vakok vagy gyengénlátók számára készült. Az online vásárlást egyszerű, természetes beszélgetéssé alakítja — 42+ nyelven.
 
 Csak érintse meg a nagy Beszéd gombot, és mondja el, mire van szüksége, például „futócipő, 10-es méret, 80 dollár alatt" vagy „egy meleg télikabát 100 dollár alatt". Az AIN Shop végigkeresi az üzleteket az egész weben, és felolvassa Önnek a legjobb választásokat: a termék nevét, az árát, az üzletet, valamint azt, hogy az üzlet mit mond a készletről és a szállításról. Kérdezzen tovább bármikor — „mesélj többet a másodikról", „keress egy olcsóbbat" vagy „hasonlítsd össze az első kettőt" — vagy gépeljen beszéd helyett.
 
@@ -616,7 +616,7 @@ Csak érintse meg a nagy Beszéd gombot, és mondja el, mire van szüksége, pé
 
 AZ AKADÁLYMENTESSÉGÉRT ÉS A FÜGGETLENSÉGÉRT KÉSZÜLT
 
-- Hangalapú vásárlás 50+ nyelven: teljes hang- és menütámogatás, beleértve English, Spanish, és még sok más nyelvet.
+- Hangalapú vásárlás 42+ nyelven: teljes hang- és menütámogatás, beleértve English, Spanish, és még sok más nyelvet.
 - Azonnali vonalkódolvasó: tartson bármilyen terméket a kamera elé, hogy meghallja, mi az.
 - „Mi ez?" kamera: fényképezzen le egy tárgyat, egy dobozt vagy egy címkét, és hallgasson meg egy világos, kimondott leírást.
 - Árcsökkenési értesítések: mentse el a terméket, és hallja, amikor az ára csökken.
@@ -646,9 +646,9 @@ Hibát talált? Írjon a ainshop.accessible@gmail.com címre.
 
 ## Romanian (ro)
 
-AIN Shop — Cumpărături vocale accesibile în 50+ limbi
+AIN Shop — Cumpărături vocale accesibile în 42+ limbi
 
-Cumpărați online singur, complet fără mâini. AIN Shop este creat pentru persoanele nevăzătoare sau cu vedere slabă. Transformă cumpărăturile online într-o conversație simplă și naturală — în 50+ limbi.
+Cumpărați online singur, complet fără mâini. AIN Shop este creat pentru persoanele nevăzătoare sau cu vedere slabă. Transformă cumpărăturile online într-o conversație simplă și naturală — în 42+ limbi.
 
 Atingeți pur și simplu butonul mare Vorbește și spuneți ce aveți nevoie, de exemplu „pantofi de alergare, mărimea 10, sub 80 de dolari" sau „o haină de iarnă călduroasă sub 100 de dolari". AIN Shop caută în magazine din tot internetul și vă citește cele mai bune alegeri: numele produsului, prețul, magazinul și ce spune magazinul despre stoc și livrare. Întrebați mai mult oricând — „spune-mi mai multe despre al doilea", „găsește unul mai ieftin" sau „compară primele două" — sau scrieți în loc să vorbiți.
 
@@ -656,7 +656,7 @@ Atingeți pur și simplu butonul mare Vorbește și spuneți ce aveți nevoie, d
 
 CREAT PENTRU ACCESIBILITATE ȘI INDEPENDENȚĂ
 
-- Cumpărături vocale în 50+ limbi: suport complet pentru voce și meniuri, inclusiv English, Spanish, și multe altele.
+- Cumpărături vocale în 42+ limbi: suport complet pentru voce și meniuri, inclusiv English, Spanish, și multe altele.
 - Scaner instant de coduri de bare: țineți orice produs în fața camerei pentru a auzi ce este.
 - Camera „Ce este asta?": faceți o fotografie unui articol, unei cutii sau unei etichete și ascultați o descriere clară, rostită.
 - Alerte de scădere a prețului: salvați un articol și auziți când prețul lui scade.
@@ -686,9 +686,9 @@ Ați găsit o greșeală? Scrieți la ainshop.accessible@gmail.com.
 
 ## Bulgarian (bg)
 
-AIN Shop — достъпно гласово пазаруване на 50+ езика
+AIN Shop — достъпно гласово пазаруване на 42+ езика
 
-Пазарувайте онлайн сами, напълно без ръце. AIN Shop е създаден за хора, които са слепи или със слабо зрение. Той превръща онлайн пазаруването в прост, естествен разговор — на 50+ езика.
+Пазарувайте онлайн сами, напълно без ръце. AIN Shop е създаден за хора, които са слепи или със слабо зрение. Той превръща онлайн пазаруването в прост, естествен разговор — на 42+ езика.
 
 Просто докоснете големия бутон „Говори" и кажете какво ви трябва, например „маратонки, размер 10, под 80 долара" или „топло зимно палто под 100 долара". AIN Shop търси в магазини в целия интернет и ви прочита най-добрите избори: името на продукта, цената, магазина и какво казва магазинът за наличността и доставката. Питайте още по всяко време — „разкажи ми повече за втория", „намери по-евтин" или „сравни първите два" — или пишете, вместо да говорите.
 
@@ -696,7 +696,7 @@ AIN Shop — достъпно гласово пазаруване на 50+ ез�
 
 СЪЗДАДЕН ЗА ДОСТЪПНОСТ И НЕЗАВИСИМОСТ
 
-- Гласово пазаруване на 50+ езика: пълна гласова поддръжка и поддръжка на менюта, включително English, Spanish и много други.
+- Гласово пазаруване на 42+ езика: пълна гласова поддръжка и поддръжка на менюта, включително English, Spanish и много други.
 - Моментален скенер за баркодове: поднесете всеки продукт към камерата, за да чуете какво е.
 - Камера „Какво е това?": направете снимка на артикул, кутия или етикет и чуйте ясно гласово описание.
 - Известия за спад на цената: запазете артикул и чуйте кога цената му пада.
@@ -726,9 +726,9 @@ AIN Shop — достъпно гласово пазаруване на 50+ ез�
 
 ## Greek (el)
 
-AIN Shop — Προσβάσιμες φωνητικές αγορές σε 50+ γλώσσες
+AIN Shop — Προσβάσιμες φωνητικές αγορές σε 42+ γλώσσες
 
-Ψωνίστε online μόνοι σας, εντελώς χωρίς χέρια. Το AIN Shop δημιουργήθηκε για ανθρώπους που είναι τυφλοί ή έχουν χαμηλή όραση. Μετατρέπει τις online αγορές σε μια απλή, φυσική συζήτηση — σε 50+ γλώσσες.
+Ψωνίστε online μόνοι σας, εντελώς χωρίς χέρια. Το AIN Shop δημιουργήθηκε για ανθρώπους που είναι τυφλοί ή έχουν χαμηλή όραση. Μετατρέπει τις online αγορές σε μια απλή, φυσική συζήτηση — σε 42+ γλώσσες.
 
 Απλώς πατήστε το μεγάλο κουμπί «Μίλα» και πείτε τι χρειάζεστε, όπως «παπούτσια για τρέξιμο, νούμερο 10, κάτω από 80 δολάρια» ή «ένα ζεστό χειμωνιάτικο παλτό κάτω από 100 δολάρια». Το AIN Shop ψάχνει σε καταστήματα σε όλο το διαδίκτυο και σας διαβάζει τις καλύτερες επιλογές σας: το όνομα του προϊόντος, την τιμή, το κατάστημα και τι λέει το κατάστημα για το απόθεμα και την παράδοση. Ρωτήστε περισσότερα ανά πάσα στιγμή — «πες μου περισσότερα για το δεύτερο», «βρες μου ένα φθηνότερο» ή «σύγκρινε τα δύο πρώτα» — ή πληκτρολογήστε αντί να μιλήσετε.
 
@@ -736,7 +736,7 @@ AIN Shop — Προσβάσιμες φωνητικές αγορές σε 50+ γ�
 
 ΦΤΙΑΓΜΕΝΟ ΓΙΑ ΠΡΟΣΒΑΣΙΜΟΤΗΤΑ ΚΑΙ ΑΝΕΞΑΡΤΗΣΙΑ
 
-- Φωνητικές αγορές σε 50+ γλώσσες: πλήρης φωνητική υποστήριξη και υποστήριξη μενού, συμπεριλαμβανομένων των English, Spanish, και πολλών άλλων.
+- Φωνητικές αγορές σε 42+ γλώσσες: πλήρης φωνητική υποστήριξη και υποστήριξη μενού, συμπεριλαμβανομένων των English, Spanish, και πολλών άλλων.
 - Άμεσος σαρωτής barcode: κρατήστε οποιοδήποτε προϊόν μπροστά στην κάμερά σας για να ακούσετε τι είναι.
 - Κάμερα «Τι είναι αυτό;»: βγάλτε φωτογραφία ενός αντικειμένου, ενός κουτιού ή μιας ετικέτας και ακούστε μια καθαρή προφορική περιγραφή.
 - Ειδοποιήσεις πτώσης τιμής: αποθηκεύστε ένα προϊόν και ακούστε πότε πέφτει η τιμή του.
@@ -766,9 +766,9 @@ AIN Shop — Προσβάσιμες φωνητικές αγορές σε 50+ γ�
 
 ## Turkish (tr)
 
-AIN Shop — 50+ dilde erişilebilir sesli alışveriş
+AIN Shop — 42+ dilde erişilebilir sesli alışveriş
 
-İnternetten tek başınıza, tamamen eller serbest alışveriş yapın. AIN Shop, kör veya az gören kişiler için tasarlandı. İnternet alışverişini basit, doğal bir sohbete dönüştürüyor — 50+ dilde.
+İnternetten tek başınıza, tamamen eller serbest alışveriş yapın. AIN Shop, kör veya az gören kişiler için tasarlandı. İnternet alışverişini basit, doğal bir sohbete dönüştürüyor — 42+ dilde.
 
 Büyük Konuş düğmesine dokunun ve neye ihtiyacınız olduğunu söyleyin, örneğin "koşu ayakkabısı, 10 numara, 80 doların altında" veya "100 doların altında sıcak bir kış montu". AIN Shop, web üzerindeki mağazalarda arama yapar ve en iyi seçeneklerinizi size okur: ürün adı, fiyat, mağaza ve mağazanın stok ve teslimat hakkında söyledikleri. İstediğiniz zaman daha fazlasını sorun — "bana ikinci ürün hakkında daha fazla bilgi ver", "daha ucuz bir tane bul" veya "ilk ikisini karşılaştır" — ya da konuşmak yerine yazın.
 
@@ -776,7 +776,7 @@ Farklı kültürlerde insanların nasıl alışveriş yaptığını anlar; kendi
 
 ERİŞİLEBİLİRLİK VE BAĞIMSIZLIK İÇİN TASARLANDI
 
-- 50+ dilde sesli alışveriş: English, Spanish ve daha birçok dil dahil tam ses ve menü desteği.
+- 42+ dilde sesli alışveriş: English, Spanish ve daha birçok dil dahil tam ses ve menü desteği.
 - Anında barkod tarayıcı: herhangi bir ürünü kameranıza tutun, ne olduğunu duyun.
 - "Bu nedir?" kamerası: bir ürünün, kutunun veya etiketin fotoğrafını çekin ve net bir sözlü açıklama dinleyin.
 - Fiyat düşüşü uyarıları: bir ürünü kaydedin ve fiyatı düştüğünde duyun.
@@ -806,9 +806,9 @@ Bir hata mı buldunuz? ainshop.accessible@gmail.com adresine e-posta gönderin.
 
 ## Persian (fa)
 
-AIN Shop — خرید صوتی دسترس‌پذیر به 50+ زبان
+AIN Shop — خرید صوتی دسترس‌پذیر به 42+ زبان
 
-به‌تنهایی و کاملاً بدون استفاده از دست، آنلاین خرید کنید. AIN Shop برای افرادی ساخته شده است که نابینا هستند یا بینایی کمی دارند. خرید آنلاین را به یک گفت‌وگوی ساده و طبیعی تبدیل می‌کند — به 50+ زبان.
+به‌تنهایی و کاملاً بدون استفاده از دست، آنلاین خرید کنید. AIN Shop برای افرادی ساخته شده است که نابینا هستند یا بینایی کمی دارند. خرید آنلاین را به یک گفت‌وگوی ساده و طبیعی تبدیل می‌کند — به 42+ زبان.
 
 فقط دکمه بزرگ «صحبت» را لمس کنید و بگویید چه چیزی نیاز دارید، مثلاً «کفش دویدن، سایز ۱۰، زیر ۸۰ دلار» یا «یک پالتوی زمستانی گرم زیر ۱۰۰ دلار». AIN Shop در فروشگاه‌های سراسر وب جستجو می‌کند و بهترین گزینه‌های شما را برایتان می‌خواند: نام محصول، قیمت، فروشگاه، و آنچه فروشگاه درباره موجودی و تحویل می‌گوید. هر وقت خواستید بیشتر بپرسید — «درباره دومی بیشتر بگو»، «یک ارزان‌تر پیدا کن» یا «دو تای اول را مقایسه کن» — یا به‌جای صحبت کردن، تایپ کنید.
 
@@ -816,7 +816,7 @@ AIN Shop — خرید صوتی دسترس‌پذیر به 50+ زبان
 
 ساخته‌شده برای دسترس‌پذیری و استقلال
 
-- خرید صوتی به 50+ زبان: پشتیبانی کامل صوتی و منو، از جمله English, Spanish و بسیاری دیگر.
+- خرید صوتی به 42+ زبان: پشتیبانی کامل صوتی و منو، از جمله English, Spanish و بسیاری دیگر.
 - اسکنر فوری بارکد: هر محصولی را جلوی دوربین بگیرید تا بشنوید چیست.
 - دوربین «این چیست؟»: از یک کالا، جعبه یا برچسب عکس بگیرید و توضیح شفاهی واضحی بشنوید.
 - هشدار کاهش قیمت: کالایی را ذخیره کنید و وقتی قیمتش پایین آمد بشنوید.
@@ -846,9 +846,9 @@ AIN Shop — خرید صوتی دسترس‌پذیر به 50+ زبان
 
 ## Urdu (ur)
 
-AIN Shop — ‏50+ زبانوں میں قابلِ رسائی صوتی خریداری
+AIN Shop — ‏42+ زبانوں میں قابلِ رسائی صوتی خریداری
 
-آن لائن اکیلے خریداری کریں، مکمل طور پر ہاتھوں کے بغیر۔ AIN Shop ان لوگوں کے لیے بنایا گیا ہے جو نابینا ہیں یا کم دیکھتے ہیں۔ یہ آن لائن خریداری کو ایک سادہ، فطری گفتگو میں بدل دیتا ہے — 50+ زبانوں میں۔
+آن لائن اکیلے خریداری کریں، مکمل طور پر ہاتھوں کے بغیر۔ AIN Shop ان لوگوں کے لیے بنایا گیا ہے جو نابینا ہیں یا کم دیکھتے ہیں۔ یہ آن لائن خریداری کو ایک سادہ، فطری گفتگو میں بدل دیتا ہے — 42+ زبانوں میں۔
 
 بس بڑے "بولیں" بٹن کو چھوئیں اور بتائیں کہ آپ کو کیا چاہیے، جیسے "دوڑنے کے جوتے، سائز 10، 80 ڈالر سے کم" یا "100 ڈالر سے کم میں گرم سردیوں کا کوٹ"۔ AIN Shop ویب بھر کی دکانوں میں تلاش کرتا ہے اور آپ کے بہترین انتخاب پڑھ کر سناتا ہے: مصنوعات کا نام، قیمت، دکان، اور دکان اسٹاک اور ترسیل کے بارے میں کیا کہتی ہے۔ کسی بھی وقت مزید پوچھیں — "مجھے دوسرے کے بارے میں مزید بتائیں"، "کوئی سستا تلاش کریں" یا "پہلے دو کا موازنہ کریں" — یا بولنے کے بجائے لکھیں۔
 
@@ -856,7 +856,7 @@ AIN Shop — ‏50+ زبانوں میں قابلِ رسائی صوتی خرید�
 
 رسائی اور خود مختاری کے لیے بنایا گیا
 
-- 50+ زبانوں میں صوتی خریداری: مکمل صوتی اور مینیو سپورٹ، بشمول English, Spanish، اور بہت سی دیگر۔
+- 42+ زبانوں میں صوتی خریداری: مکمل صوتی اور مینیو سپورٹ، بشمول English, Spanish، اور بہت سی دیگر۔
 - فوری بارکوڈ اسکینر: کسی بھی مصنوعات کو اپنے کیمرے کے سامنے رکھیں تاکہ سن سکیں کہ یہ کیا ہے۔
 - "یہ کیا ہے؟" کیمرہ: کسی چیز، ڈبے یا لیبل کی تصویر لیں اور واضح زبانی تفصیل سنیں۔
 - قیمت گرنے کی اطلاعات: کوئی چیز محفوظ کریں اور سنیں جب اس کی قیمت گرے۔
@@ -886,9 +886,9 @@ AIN Shop — ‏50+ زبانوں میں قابلِ رسائی صوتی خرید�
 
 ## Hindi (hi)
 
-AIN Shop — 50+ भाषाओं में सुलभ वॉयस शॉपिंग
+AIN Shop — 42+ भाषाओं में सुलभ वॉयस शॉपिंग
 
-ऑनलाइन अकेले खरीदारी करें, पूरी तरह हाथों का इस्तेमाल किए बिना। AIN Shop उन लोगों के लिए बनाया गया है जो अंधे हैं या कम देख पाते हैं। यह ऑनलाइन खरीदारी को एक सरल, स्वाभाविक बातचीत में बदल देता है — 50+ भाषाओं में।
+ऑनलाइन अकेले खरीदारी करें, पूरी तरह हाथों का इस्तेमाल किए बिना। AIN Shop उन लोगों के लिए बनाया गया है जो अंधे हैं या कम देख पाते हैं। यह ऑनलाइन खरीदारी को एक सरल, स्वाभाविक बातचीत में बदल देता है — 42+ भाषाओं में।
 
 बस बड़े "बोलें" बटन को छुएँ और कहें कि आपको क्या चाहिए, जैसे "दौड़ने के जूते, साइज़ 10, 80 डॉलर से कम" या "100 डॉलर से कम में गर्म सर्दियों का कोट"। AIN Shop पूरे वेब की दुकानों में खोजता है और आपके सबसे अच्छे विकल्प पढ़कर सुनाता है: उत्पाद का नाम, कीमत, दुकान, और दुकान स्टॉक और डिलीवरी के बारे में क्या कहती है। कभी भी और पूछें — "मुझे दूसरे के बारे में और बताएँ", "कोई सस्ता वाला खोजें" या "पहले दो की तुलना करें" — या बोलने के बजाय टाइप करें।
 
@@ -896,7 +896,7 @@ AIN Shop — 50+ भाषाओं में सुलभ वॉयस शॉ�
 
 पहुँच और स्वतंत्रता के लिए बनाया गया
 
-- 50+ भाषाओं में वॉयस शॉपिंग: पूर्ण वॉयस और मेनू समर्थन, जिसमें English, Spanish, और कई अन्य शामिल हैं।
+- 42+ भाषाओं में वॉयस शॉपिंग: पूर्ण वॉयस और मेनू समर्थन, जिसमें English, Spanish, और कई अन्य शामिल हैं।
 - तुरंत बारकोड स्कैनर: किसी भी उत्पाद को अपने कैमरे के सामने रखें और सुनें कि यह क्या है।
 - "यह क्या है?" कैमरा: किसी वस्तु, डिब्बे या लेबल की तस्वीर लें और स्पष्ट बोला गया विवरण सुनें।
 - कीमत घटने की सूचनाएँ: कोई वस्तु सहेजें और सुनें जब उसकी कीमत घटे।
@@ -926,9 +926,9 @@ AIN Shop — 50+ भाषाओं में सुलभ वॉयस शॉ�
 
 ## Bengali (bn)
 
-AIN Shop — 50+ ভাষায় সহজলভ্য ভয়েস শপিং
+AIN Shop — 42+ ভাষায় সহজলভ্য ভয়েস শপিং
 
-অনলাইনে একা কেনাকাটা করুন, সম্পূর্ণ হাত না ব্যবহার করে। AIN Shop তৈরি হয়েছে এমন মানুষদের জন্য যারা অন্ধ বা কম দেখেন। এটি অনলাইন কেনাকাটাকে একটি সহজ, স্বাভাবিক কথোপকথনে পরিণত করে — 50+ ভাষায়।
+অনলাইনে একা কেনাকাটা করুন, সম্পূর্ণ হাত না ব্যবহার করে। AIN Shop তৈরি হয়েছে এমন মানুষদের জন্য যারা অন্ধ বা কম দেখেন। এটি অনলাইন কেনাকাটাকে একটি সহজ, স্বাভাবিক কথোপকথনে পরিণত করে — 42+ ভাষায়।
 
 শুধু বড় "বলুন" বোতামটি স্পর্শ করুন এবং বলুন আপনার কী দরকার, যেমন "দৌড়ের জুতা, সাইজ 10, 80 ডলারের কম" বা "100 ডলারের কমে একটি উষ্ণ শীতের কোট"। AIN Shop ওয়েব জুড়ে দোকানগুলোতে খোঁজে এবং আপনার সেরা পছন্দগুলো পড়ে শোনায়: পণ্যের নাম, দাম, দোকান, এবং দোকান স্টক ও ডেলিভারি সম্পর্কে কী বলে। যেকোনো সময় আরও জিজ্ঞাসা করুন — "আমাকে দ্বিতীয়টি সম্পর্কে আরও বলুন", "একটি সস্তা খুঁজুন" বা "প্রথম দুটি তুলনা করুন" — অথবা কথা বলার বদলে টাইপ করুন।
 
@@ -936,7 +936,7 @@ AIN Shop — 50+ ভাষায় সহজলভ্য ভয়েস শপ
 
 সহজলভ্যতা ও স্বাধীনতার জন্য তৈরি
 
-- 50+ ভাষায় ভয়েস শপিং: সম্পূর্ণ ভয়েস ও মেনু সমর্থন, যার মধ্যে English, Spanish, এবং আরও অনেক ভাষা রয়েছে।
+- 42+ ভাষায় ভয়েস শপিং: সম্পূর্ণ ভয়েস ও মেনু সমর্থন, যার মধ্যে English, Spanish, এবং আরও অনেক ভাষা রয়েছে।
 - তাৎক্ষণিক বারকোড স্ক্যানার: যেকোনো পণ্য আপনার ক্যামেরার সামনে ধরুন এবং শুনুন এটি কী।
 - "এটা কী?" ক্যামেরা: কোনো জিনিস, বাক্স বা লেবেলের ছবি তুলুন এবং স্পষ্ট মৌখিক বিবরণ শুনুন।
 - দাম কমার সতর্কতা: একটি পণ্য সংরক্ষণ করুন এবং এর দাম কমলে শুনুন।
@@ -966,9 +966,9 @@ AIN Shop — 50+ ভাষায় সহজলভ্য ভয়েস শপ
 
 ## Punjabi (pa)
 
-AIN Shop — 50+ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ ਪਹੁੰਚਯੋਗ ਵੌਇਸ ਖਰੀਦਦਾਰੀ
+AIN Shop — 42+ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ ਪਹੁੰਚਯੋਗ ਵੌਇਸ ਖਰੀਦਦਾਰੀ
 
-ਆਨਲਾਈਨ ਇਕੱਲੇ ਖਰੀਦਦਾਰੀ ਕਰੋ, ਬਿਲਕੁਲ ਹੱਥਾਂ ਦੀ ਵਰਤੋਂ ਕੀਤੇ ਬਿਨਾਂ। AIN Shop ਉਹਨਾਂ ਲੋਕਾਂ ਲਈ ਬਣਾਇਆ ਗਿਆ ਹੈ ਜੋ ਅੰਨ੍ਹੇ ਹਨ ਜਾਂ ਘੱਟ ਦੇਖਦੇ ਹਨ। ਇਹ ਆਨਲਾਈਨ ਖਰੀਦਦਾਰੀ ਨੂੰ ਇੱਕ ਸਧਾਰਨ, ਕੁਦਰਤੀ ਗੱਲਬਾਤ ਵਿੱਚ ਬਦਲ ਦਿੰਦਾ ਹੈ — 50+ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ।
+ਆਨਲਾਈਨ ਇਕੱਲੇ ਖਰੀਦਦਾਰੀ ਕਰੋ, ਬਿਲਕੁਲ ਹੱਥਾਂ ਦੀ ਵਰਤੋਂ ਕੀਤੇ ਬਿਨਾਂ। AIN Shop ਉਹਨਾਂ ਲੋਕਾਂ ਲਈ ਬਣਾਇਆ ਗਿਆ ਹੈ ਜੋ ਅੰਨ੍ਹੇ ਹਨ ਜਾਂ ਘੱਟ ਦੇਖਦੇ ਹਨ। ਇਹ ਆਨਲਾਈਨ ਖਰੀਦਦਾਰੀ ਨੂੰ ਇੱਕ ਸਧਾਰਨ, ਕੁਦਰਤੀ ਗੱਲਬਾਤ ਵਿੱਚ ਬਦਲ ਦਿੰਦਾ ਹੈ — 42+ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ।
 
 ਬਸ ਵੱਡੇ "ਬੋਲੋ" ਬਟਨ ਨੂੰ ਛੂਹੋ ਅਤੇ ਕਹੋ ਕਿ ਤੁਹਾਨੂੰ ਕੀ ਚਾਹੀਦਾ ਹੈ, ਜਿਵੇਂ "ਦੌੜਨ ਵਾਲੇ ਜੁੱਤੇ, ਸਾਈਜ਼ 10, 80 ਡਾਲਰ ਤੋਂ ਘੱਟ" ਜਾਂ "100 ਡਾਲਰ ਤੋਂ ਘੱਟ ਵਿੱਚ ਗਰਮ ਸਰਦੀਆਂ ਦਾ ਕੋਟ"। AIN Shop ਪੂਰੇ ਵੈੱਬ ਦੀਆਂ ਦੁਕਾਨਾਂ ਵਿੱਚ ਖੋਜਦਾ ਹੈ ਅਤੇ ਤੁਹਾਡੇ ਸਭ ਤੋਂ ਵਧੀਆ ਵਿਕਲਪ ਪੜ੍ਹ ਕੇ ਸੁਣਾਉਂਦਾ ਹੈ: ਉਤਪਾਦ ਦਾ ਨਾਂ, ਕੀਮਤ, ਦੁਕਾਨ, ਅਤੇ ਦੁਕਾਨ ਸਟਾਕ ਅਤੇ ਡਿਲੀਵਰੀ ਬਾਰੇ ਕੀ ਕਹਿੰਦੀ ਹੈ। ਕਿਸੇ ਵੀ ਸਮੇਂ ਹੋਰ ਪੁੱਛੋ — "ਮੈਨੂੰ ਦੂਜੇ ਬਾਰੇ ਹੋਰ ਦੱਸੋ", "ਕੋਈ ਸਸਤਾ ਲੱਭੋ" ਜਾਂ "ਪਹਿਲੇ ਦੋ ਦੀ ਤੁਲਨਾ ਕਰੋ" — ਜਾਂ ਬੋਲਣ ਦੀ ਬਜਾਏ ਟਾਈਪ ਕਰੋ।
 
@@ -976,7 +976,7 @@ AIN Shop — 50+ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ ਪਹੁੰਚਯੋਗ 
 
 ਪਹੁੰਚ ਅਤੇ ਆਜ਼ਾਦੀ ਲਈ ਬਣਾਇਆ ਗਿਆ
 
-- 50+ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ ਵੌਇਸ ਖਰੀਦਦਾਰੀ: ਪੂਰਾ ਵੌਇਸ ਅਤੇ ਮੀਨੂ ਸਮਰਥਨ, ਜਿਸ ਵਿੱਚ English, Spanish, ਅਤੇ ਹੋਰ ਬਹੁਤ ਸਾਰੀਆਂ ਸ਼ਾਮਲ ਹਨ।
+- 42+ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ ਵੌਇਸ ਖਰੀਦਦਾਰੀ: ਪੂਰਾ ਵੌਇਸ ਅਤੇ ਮੀਨੂ ਸਮਰਥਨ, ਜਿਸ ਵਿੱਚ English, Spanish, ਅਤੇ ਹੋਰ ਬਹੁਤ ਸਾਰੀਆਂ ਸ਼ਾਮਲ ਹਨ।
 - ਤੁਰੰਤ ਬਾਰਕੋਡ ਸਕੈਨਰ: ਕਿਸੇ ਵੀ ਉਤਪਾਦ ਨੂੰ ਆਪਣੇ ਕੈਮਰੇ ਸਾਹਮਣੇ ਰੱਖੋ ਅਤੇ ਸੁਣੋ ਕਿ ਇਹ ਕੀ ਹੈ।
 - "ਇਹ ਕੀ ਹੈ?" ਕੈਮਰਾ: ਕਿਸੇ ਚੀਜ਼, ਡੱਬੇ ਜਾਂ ਲੇਬਲ ਦੀ ਫੋਟੋ ਲਓ ਅਤੇ ਸਪੱਸ਼ਟ ਬੋਲਿਆ ਗਿਆ ਵੇਰਵਾ ਸੁਣੋ।
 - ਕੀਮਤ ਘਟਣ ਦੀਆਂ ਸੂਚਨਾਵਾਂ: ਕੋਈ ਚੀਜ਼ ਸੰਭਾਲੋ ਅਤੇ ਸੁਣੋ ਜਦੋਂ ਇਸਦੀ ਕੀਮਤ ਘਟੇ।
@@ -1006,9 +1006,9 @@ AIN Shop — 50+ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ ਪਹੁੰਚਯੋਗ 
 
 ## Tamil (ta)
 
-AIN Shop — 50+ மொழிகளில் அணுகக்கூடிய குரல் ஷாப்பிங்
+AIN Shop — 42+ மொழிகளில் அணுகக்கூடிய குரல் ஷாப்பிங்
 
-ஆன்லைனில் தனியாக, முற்றிலும் கைகளைப் பயன்படுத்தாமல் ஷாப்பிங் செய்யுங்கள். AIN Shop பார்வையற்ற அல்லது குறைந்த பார்வை கொண்டவர்களுக்காக உருவாக்கப்பட்டது. இது ஆன்லைன் ஷாப்பிங்கை எளிய, இயல்பான உரையாடலாக மாற்றுகிறது — 50+ மொழிகளில்.
+ஆன்லைனில் தனியாக, முற்றிலும் கைகளைப் பயன்படுத்தாமல் ஷாப்பிங் செய்யுங்கள். AIN Shop பார்வையற்ற அல்லது குறைந்த பார்வை கொண்டவர்களுக்காக உருவாக்கப்பட்டது. இது ஆன்லைன் ஷாப்பிங்கை எளிய, இயல்பான உரையாடலாக மாற்றுகிறது — 42+ மொழிகளில்.
 
 பெரிய "பேசு" பொத்தானைத் தொட்டு, உங்களுக்கு என்ன வேண்டும் என்று சொல்லுங்கள், எடுத்துக்காட்டாக "ஓடும் காலணிகள், அளவு 10, 80 டாலருக்குக் குறைவு" அல்லது "100 டாலருக்குக் குறைவான சூடான குளிர்கால கோட்". AIN Shop இணையம் முழுவதும் உள்ள கடைகளில் தேடி, உங்கள் சிறந்த தேர்வுகளைப் படித்துக் கூறுகிறது: பொருளின் பெயர், விலை, கடை, மற்றும் கடை இருப்பு மற்றும் டெலிவரி பற்றி என்ன சொல்கிறது. எப்போது வேண்டுமானாலும் மேலும் கேளுங்கள் — "இரண்டாவதைப் பற்றி மேலும் சொல்", "மலிவான ஒன்றைக் கண்டுபிடி" அல்லது "முதல் இரண்டையும் ஒப்பிடு" — அல்லது பேசுவதற்குப் பதிலாக தட்டச்சு செய்யுங்கள்.
 
@@ -1016,7 +1016,7 @@ AIN Shop — 50+ மொழிகளில் அணுகக்கூடிய �
 
 அணுகல் மற்றும் சுதந்திரத்திற்காக உருவாக்கப்பட்டது
 
-- 50+ மொழிகளில் குரல் ஷாப்பிங்: முழு குரல் மற்றும் மெனு ஆதரவு, English, Spanish, மற்றும் பல மொழிகள் உட்பட.
+- 42+ மொழிகளில் குரல் ஷாப்பிங்: முழு குரல் மற்றும் மெனு ஆதரவு, English, Spanish, மற்றும் பல மொழிகள் உட்பட.
 - உடனடி பார்கோடு ஸ்கேனர்: எந்தப் பொருளையும் உங்கள் கேமரா முன் காட்டி அது என்ன என்று கேளுங்கள்.
 - "இது என்ன?" கேமரா: ஒரு பொருள், பெட்டி அல்லது லேபிளின் புகைப்படம் எடுத்து தெளிவான பேச்சு விளக்கத்தைக் கேளுங்கள்.
 - விலை குறைவு எச்சரிக்கைகள்: ஒரு பொருளைச் சேமித்து, அதன் விலை குறையும்போது கேளுங்கள்.
@@ -1046,9 +1046,9 @@ AIN Shop — 50+ மொழிகளில் அணுகக்கூடிய �
 
 ## Telugu (te)
 
-AIN Shop — 50+ భాషల్లో అందుబాటులో ఉండే వాయిస్ షాపింగ్
+AIN Shop — 42+ భాషల్లో అందుబాటులో ఉండే వాయిస్ షాపింగ్
 
-ఆన్‌లైన్‌లో ఒంటరిగా, పూర్తిగా చేతులు వాడకుండా షాపింగ్ చేయండి. AIN Shop అంధులు లేదా తక్కువ దృష్టి ఉన్నవారి కోసం రూపొందించబడింది. ఇది ఆన్‌లైన్ షాపింగ్‌ను సులభమైన, సహజమైన సంభాషణగా మారుస్తుంది — 50+ భాషల్లో.
+ఆన్‌లైన్‌లో ఒంటరిగా, పూర్తిగా చేతులు వాడకుండా షాపింగ్ చేయండి. AIN Shop అంధులు లేదా తక్కువ దృష్టి ఉన్నవారి కోసం రూపొందించబడింది. ఇది ఆన్‌లైన్ షాపింగ్‌ను సులభమైన, సహజమైన సంభాషణగా మారుస్తుంది — 42+ భాషల్లో.
 
 పెద్ద "మాట్లాడు" బటన్‌ను నొక్కి, మీకు ఏం కావాలో చెప్పండి, ఉదాహరణకు "పరుగు బూట్లు, సైజు 10, 80 డాలర్ల లోపు" లేదా "100 డాలర్ల లోపు వెచ్చని శీతాకాలపు కోటు". AIN Shop వెబ్ అంతటా ఉన్న దుకాణాల్లో వెతికి, మీ ఉత్తమ ఎంపికలను చదివి వినిపిస్తుంది: ఉత్పత్తి పేరు, ధర, దుకాణం, మరియు దుకాణం స్టాక్ మరియు డెలివరీ గురించి ఏం చెబుతుందో. ఎప్పుడైనా మరింత అడగండి — "రెండోదాని గురించి మరింత చెప్పు", "చౌకైనది కనుగొను" లేదా "మొదటి రెండింటినీ పోల్చు" — లేదా మాట్లాడే బదులు టైప్ చేయండి.
 
@@ -1056,7 +1056,7 @@ AIN Shop — 50+ భాషల్లో అందుబాటులో ఉండ�
 
 అందుబాటు మరియు స్వాతంత్ర్యం కోసం రూపొందించబడింది
 
-- 50+ భాషల్లో వాయిస్ షాపింగ్: పూర్తి వాయిస్ మరియు మెనూ మద్దతు, English, Spanish, మరియు మరెన్నో సహా.
+- 42+ భాషల్లో వాయిస్ షాపింగ్: పూర్తి వాయిస్ మరియు మెనూ మద్దతు, English, Spanish, మరియు మరెన్నో సహా.
 - తక్షణ బార్‌కోడ్ స్కానర్: ఏ ఉత్పత్తినైనా మీ కెమెరా ముందు పట్టుకుని అది ఏమిటో వినండి.
 - "ఇది ఏమిటి?" కెమెరా: ఒక వస్తువు, పెట్టె లేదా లేబుల్ ఫోటో తీసి స్పష్టమైన మాట్లాడే వివరణ వినండి.
 - ధర తగ్గింపు హెచ్చరికలు: ఒక వస్తువును సేవ్ చేసి, దాని ధర తగ్గినప్పుడు వినండి.
@@ -1086,9 +1086,9 @@ AIN Shop — 50+ భాషల్లో అందుబాటులో ఉండ�
 
 ## Marathi (mr)
 
-AIN Shop — 50+ भाषांमध्ये सुलभ व्हॉइस शॉपिंग
+AIN Shop — 42+ भाषांमध्ये सुलभ व्हॉइस शॉपिंग
 
-ऑनलाइन एकट्याने, पूर्णपणे हात न वापरता खरेदी करा. AIN Shop अंध किंवा कमी दृष्टी असलेल्या लोकांसाठी बनवले आहे. ते ऑनलाइन खरेदीला एका सोप्या, नैसर्गिक संभाषणात बदलते — 50+ भाषांमध्ये.
+ऑनलाइन एकट्याने, पूर्णपणे हात न वापरता खरेदी करा. AIN Shop अंध किंवा कमी दृष्टी असलेल्या लोकांसाठी बनवले आहे. ते ऑनलाइन खरेदीला एका सोप्या, नैसर्गिक संभाषणात बदलते — 42+ भाषांमध्ये.
 
 फक्त मोठे "बोला" बटण दाबा आणि तुम्हाला काय हवे आहे ते सांगा, जसे "धावण्याचे बूट, साइज 10, 80 डॉलरपेक्षा कमी" किंवा "100 डॉलरपेक्षा कमी किमतीत उबदार हिवाळी कोट". AIN Shop संपूर्ण वेबवरील दुकानांमध्ये शोधते आणि तुमच्या सर्वोत्तम निवडी वाचून दाखवते: उत्पादनाचे नाव, किंमत, दुकान, आणि दुकान स्टॉक व डिलिव्हरीबद्दल काय सांगते. कधीही आणखी विचारा — "मला दुसऱ्याबद्दल अधिक सांगा", "स्वस्त वाला शोधा" किंवा "पहिल्या दोनची तुलना करा" — किंवा बोलण्याऐवजी टाइप करा.
 
@@ -1096,7 +1096,7 @@ AIN Shop — 50+ भाषांमध्ये सुलभ व्हॉइस 
 
 प्रवेशयोग्यता आणि स्वातंत्र्यासाठी बनवलेले
 
-- 50+ भाषांमध्ये व्हॉइस शॉपिंग: पूर्ण व्हॉइस आणि मेनू समर्थन, ज्यामध्ये English, Spanish, आणि इतर अनेक भाषांचा समावेश आहे.
+- 42+ भाषांमध्ये व्हॉइस शॉपिंग: पूर्ण व्हॉइस आणि मेनू समर्थन, ज्यामध्ये English, Spanish, आणि इतर अनेक भाषांचा समावेश आहे.
 - त्वरित बारकोड स्कॅनर: कोणतेही उत्पादन तुमच्या कॅमेऱ्यासमोर धरा आणि ते काय आहे ते ऐका.
 - "हे काय आहे?" कॅमेरा: एखाद्या वस्तूचा, पेटीचा किंवा लेबलचा फोटो घ्या आणि स्पष्ट बोललेले वर्णन ऐका.
 - किंमत कमी झाल्याच्या सूचना: एखादी वस्तू जतन करा आणि तिची किंमत कमी झाल्यावर ऐका.
@@ -1126,9 +1126,9 @@ AIN Shop — 50+ भाषांमध्ये सुलभ व्हॉइस 
 
 ## Gujarati (gu)
 
-AIN Shop — 50+ ભાષાઓમાં સુલભ વૉઇસ શૉપિંગ
+AIN Shop — 42+ ભાષાઓમાં સુલભ વૉઇસ શૉપિંગ
 
-ઑનલાઇન એકલા, સંપૂર્ણપણે હાથ વગર ખરીદી કરો. AIN Shop અંધ અથવા ઓછી દૃષ્ટિ ધરાવતા લોકો માટે બનાવવામાં આવ્યું છે. તે ઑનલાઇન ખરીદીને એક સરળ, કુદરતી વાતચીતમાં ફેરવે છે — 50+ ભાષાઓમાં.
+ઑનલાઇન એકલા, સંપૂર્ણપણે હાથ વગર ખરીદી કરો. AIN Shop અંધ અથવા ઓછી દૃષ્ટિ ધરાવતા લોકો માટે બનાવવામાં આવ્યું છે. તે ઑનલાઇન ખરીદીને એક સરળ, કુદરતી વાતચીતમાં ફેરવે છે — 42+ ભાષાઓમાં.
 
 ફક્ત મોટું "બોલો" બટન દબાવો અને તમને શું જોઈએ છે તે કહો, જેમ કે "દોડવાના જૂતા, સાઇઝ 10, 80 ડૉલરથી ઓછા" અથવા "100 ડૉલરથી ઓછામાં ગરમ શિયાળાનો કોટ". AIN Shop સમગ્ર વેબની દુકાનોમાં શોધે છે અને તમારી શ્રેષ્ઠ પસંદગીઓ વાંચીને સંભળાવે છે: ઉત્પાદનનું નામ, કિંમત, દુકાન, અને દુકાન સ્ટૉક અને ડિલિવરી વિશે શું કહે છે. કોઈપણ સમયે વધુ પૂછો — "મને બીજા વિશે વધુ કહો", "સસ્તું શોધો" અથવા "પહેલા બેની સરખામણી કરો" — અથવા બોલવાને બદલે ટાઇપ કરો.
 
@@ -1136,7 +1136,7 @@ AIN Shop — 50+ ભાષાઓમાં સુલભ વૉઇસ શૉપિ
 
 ઍક્સેસિબિલિટી અને સ્વતંત્રતા માટે બનાવેલું
 
-- 50+ ભાષાઓમાં વૉઇસ શૉપિંગ: સંપૂર્ણ વૉઇસ અને મેનૂ સપોર્ટ, જેમાં English, Spanish, અને ઘણી વધુ ભાષાઓનો સમાવેશ થાય છે.
+- 42+ ભાષાઓમાં વૉઇસ શૉપિંગ: સંપૂર્ણ વૉઇસ અને મેનૂ સપોર્ટ, જેમાં English, Spanish, અને ઘણી વધુ ભાષાઓનો સમાવેશ થાય છે.
 - ત્વરિત બારકોડ સ્કેનર: કોઈપણ ઉત્પાદનને તમારા કૅમેરા સામે ધરો અને તે શું છે તે સાંભળો.
 - "આ શું છે?" કૅમેરા: કોઈ વસ્તુ, બૉક્સ અથવા લેબલનો ફોટો લો અને સ્પષ્ટ બોલાયેલું વર્ણન સાંભળો.
 - કિંમત ઘટવાની સૂચનાઓ: કોઈ વસ્તુ સાચવો અને તેની કિંમત ઘટે ત્યારે સાંભળો.
@@ -1166,9 +1166,9 @@ AIN Shop — 50+ ભાષાઓમાં સુલભ વૉઇસ શૉપિ
 
 ## Chinese Simplified (zh-CN)
 
-AIN Shop — 50+ 种语言的无障碍语音购物
+AIN Shop — 42+ 种语言的无障碍语音购物
 
-独自在线购物，完全无需动手。AIN Shop 专为盲人或低视力人士打造。它把网上购物变成简单自然的对话——支持 50+ 种语言。
+独自在线购物，完全无需动手。AIN Shop 专为盲人或低视力人士打造。它把网上购物变成简单自然的对话——支持 42+ 种语言。
 
 只需点按大大的"说话"按钮，说出您的需求，例如"跑步鞋，10 码，80 美元以下"或"100 美元以下的保暖冬大衣"。AIN Shop 会搜索全网商店，并为您朗读最佳选择：产品名称、价格、商店，以及商店关于库存和配送的说明。随时可以继续提问——"跟我说说第二件"、"找个更便宜的"或"比较前两件"——也可以打字代替说话。
 
@@ -1176,7 +1176,7 @@ AIN Shop — 50+ 种语言的无障碍语音购物
 
 为无障碍和独立而打造
 
-- 50+ 种语言的语音购物：完整的语音和菜单支持，包括 English, Spanish 等众多语言。
+- 42+ 种语言的语音购物：完整的语音和菜单支持，包括 English, Spanish 等众多语言。
 - 即时条码扫描器：将任何产品对准摄像头，即可听到它是什么。
 - "这是什么？"相机：拍下商品、盒子或标签的照片，听取清晰的语音描述。
 - 降价提醒：保存商品，价格下降时即可听到提醒。
@@ -1206,9 +1206,9 @@ AIN Shop — 50+ 种语言的无障碍语音购物
 
 ## Chinese Traditional (zh-TW)
 
-AIN Shop — 50+ 種語言的無障礙語音購物
+AIN Shop — 42+ 種語言的無障礙語音購物
 
-獨自在線上購物，完全無需動手。AIN Shop 專為盲人或低視力人士打造。它把網上購物變成簡單自然的對話——支援 50+ 種語言。
+獨自在線上購物，完全無需動手。AIN Shop 專為盲人或低視力人士打造。它把網上購物變成簡單自然的對話——支援 42+ 種語言。
 
 只需點按大大的「說話」按鈕，說出您的需求，例如「跑步鞋，10 碼，80 美元以下」或「100 美元以下的保暖冬大衣」。AIN Shop 會搜尋全網商店，並為您朗讀最佳選擇：產品名稱、價格、商店，以及商店關於庫存和配送的說明。隨時可以繼續提問——「跟我說說第二件」、「找個更便宜的」或「比較前兩件」——也可以打字代替說話。
 
@@ -1216,7 +1216,7 @@ AIN Shop — 50+ 種語言的無障礙語音購物
 
 為無障礙和獨立而打造
 
-- 50+ 種語言的語音購物：完整的語音和選單支援，包括 English, Spanish 等眾多語言。
+- 42+ 種語言的語音購物：完整的語音和選單支援，包括 English, Spanish 等眾多語言。
 - 即時條碼掃描器：將任何產品對準相機，即可聽到它是什麼。
 - 「這是什麼？」相機：拍下商品、盒子或標籤的照片，聽取清晰的語音描述。
 - 降價提醒：儲存商品，價格下降時即可聽到提醒。
@@ -1246,9 +1246,9 @@ AIN Shop — 50+ 種語言的無障礙語音購物
 
 ## Japanese (ja)
 
-AIN Shop — 50+の言語に対応したアクセシブルな音声ショッピング
+AIN Shop — 42+の言語に対応したアクセシブルな音声ショッピング
 
-オンラインで一人で、完全にハンズフリーで買い物をしましょう。AIN Shopは、目の見えない方や弱視の方のために作られました。オンラインショッピングを、シンプルで自然な会話に変えます——50+の言語で。
+オンラインで一人で、完全にハンズフリーで買い物をしましょう。AIN Shopは、目の見えない方や弱視の方のために作られました。オンラインショッピングを、シンプルで自然な会話に変えます——42+の言語で。
 
 大きな「話す」ボタンをタップして、必要なものを言うだけです。たとえば「ランニングシューズ、サイズ10、80ドル以下」や「100ドル以下の暖かい冬のコート」など。AIN Shopはウェブ上の店舗を検索し、最適な選択肢を読み上げます。商品名、価格、店舗、そして在庫や配送についての店舗の情報です。いつでもさらに質問できます——「2番目についてもっと教えて」「もっと安いのを探して」「上位2つを比較して」——話す代わりに文字を入力することもできます。
 
@@ -1256,7 +1256,7 @@ AIN Shop — 50+の言語に対応したアクセシブルな音声ショッピ�
 
 アクセシビリティと自立のために作られました
 
-- 50+の言語での音声ショッピング：English, Spanishなどを含む、完全な音声とメニューのサポート。
+- 42+の言語での音声ショッピング：English, Spanishなどを含む、完全な音声とメニューのサポート。
 - すぐに使えるバーコードスキャナー：どんな商品でもカメラにかざすと、何か聞くことができます。
 - 「これは何？」カメラ：商品、箱、ラベルの写真を撮ると、はっきりした音声の説明が聞けます。
 - 値下がりアラート：商品を保存すると、価格が下がったときに知らせます。
@@ -1286,9 +1286,9 @@ AIN Shop — 50+の言語に対応したアクセシブルな音声ショッピ�
 
 ## Korean (ko)
 
-AIN Shop — 50+개의 언어로 이용 가능한 음성 쇼핑
+AIN Shop — 42+개의 언어로 이용 가능한 음성 쇼핑
 
-온라인에서 혼자, 완전히 손을 쓰지 않고 쇼핑하세요. AIN Shop은 시각장애인이나 저시력자를 위해 만들어졌습니다. 온라인 쇼핑을 간단하고 자연스러운 대화로 바꿔줍니다 — 50+개의 언어로.
+온라인에서 혼자, 완전히 손을 쓰지 않고 쇼핑하세요. AIN Shop은 시각장애인이나 저시력자를 위해 만들어졌습니다. 온라인 쇼핑을 간단하고 자연스러운 대화로 바꿔줍니다 — 42+개의 언어로.
 
 큰 "말하기" 버튼을 누르고 필요한 것을 말하기만 하면 됩니다. 예를 들어 "러닝화, 10 사이즈, 80달러 이하" 또는 "100달러 이하의 따뜻한 겨울 코트"처럼요. AIN Shop은 웹상의 상점을 검색하고 최고의 선택을 읽어줍니다. 상품 이름, 가격, 상점, 그리고 재고와 배송에 대한 상점의 안내까지요. 언제든 더 물어보세요 — "두 번째 것에 대해 더 알려줘", "더 저렴한 걸 찾아줘" 또는 "상위 두 개를 비교해줘" — 말하는 대신 입력할 수도 있습니다.
 
@@ -1296,7 +1296,7 @@ AIN Shop — 50+개의 언어로 이용 가능한 음성 쇼핑
 
 접근성과 자립을 위해 만들어졌습니다
 
-- 50+개의 언어로 음성 쇼핑: English, Spanish 등을 포함한 완벽한 음성 및 메뉴 지원.
+- 42+개의 언어로 음성 쇼핑: English, Spanish 등을 포함한 완벽한 음성 및 메뉴 지원.
 - 즉시 바코드 스캐너: 어떤 상품이든 카메라에 비추면 무엇인지 들을 수 있습니다.
 - "이게 뭐야?" 카메라: 상품, 상자 또는 라벨 사진을 찍으면 명확한 음성 설명을 들을 수 있습니다.
 - 가격 인하 알림: 상품을 저장하면 가격이 내릴 때 알려줍니다.
@@ -1326,9 +1326,9 @@ AIN Shop — 50+개의 언어로 이용 가능한 음성 쇼핑
 
 ## Vietnamese (vi)
 
-AIN Shop — Mua sắm bằng giọng nói dễ tiếp cận bằng 50+ ngôn ngữ
+AIN Shop — Mua sắm bằng giọng nói dễ tiếp cận bằng 42+ ngôn ngữ
 
-Mua sắm trực tuyến một mình, hoàn toàn rảnh tay. AIN Shop được tạo ra cho người khiếm thị hoặc thị lực kém. Nó biến việc mua sắm trực tuyến thành một cuộc trò chuyện đơn giản, tự nhiên — bằng 50+ ngôn ngữ.
+Mua sắm trực tuyến một mình, hoàn toàn rảnh tay. AIN Shop được tạo ra cho người khiếm thị hoặc thị lực kém. Nó biến việc mua sắm trực tuyến thành một cuộc trò chuyện đơn giản, tự nhiên — bằng 42+ ngôn ngữ.
 
 Chỉ cần chạm vào nút Nói lớn và nói những gì bạn cần, ví dụ "giày chạy bộ, cỡ 10, dưới 80 đô la" hoặc "một chiếc áo khoác mùa đông ấm áp dưới 100 đô la". AIN Shop tìm kiếm các cửa hàng trên khắp web và đọc cho bạn những lựa chọn tốt nhất: tên sản phẩm, giá, cửa hàng, và những gì cửa hàng nói về hàng tồn kho và giao hàng. Hỏi thêm bất cứ lúc nào — "kể cho tôi nghe thêm về món thứ hai", "tìm một món rẻ hơn" hoặc "so sánh hai món đầu tiên" — hoặc gõ thay vì nói.
 
@@ -1336,7 +1336,7 @@ Nó hiểu cách mọi người mua sắm trong các nền văn hóa khác nhau,
 
 ĐƯỢC TẠO RA CHO KHẢ NĂNG TIẾP CẬN VÀ SỰ ĐỘC LẬP
 
-- Mua sắm bằng giọng nói bằng 50+ ngôn ngữ: hỗ trợ giọng nói và menu đầy đủ, bao gồm English, Spanish, và nhiều ngôn ngữ khác.
+- Mua sắm bằng giọng nói bằng 42+ ngôn ngữ: hỗ trợ giọng nói và menu đầy đủ, bao gồm English, Spanish, và nhiều ngôn ngữ khác.
 - Máy quét mã vạch tức thì: đưa bất kỳ sản phẩm nào lên trước camera để nghe đó là gì.
 - Camera "Đây là gì?": chụp ảnh một món đồ, một hộp hoặc một nhãn và nghe mô tả rõ ràng bằng giọng nói.
 - Cảnh báo giảm giá: lưu một món đồ và nghe khi giá của nó giảm.
@@ -1366,9 +1366,9 @@ Tìm thấy lỗi? Gửi email đến ainshop.accessible@gmail.com.
 
 ## Thai (th)
 
-AIN Shop — ช้อปปิ้งด้วยเสียงที่เข้าถึงได้ใน50+ ภาษา
+AIN Shop — ช้อปปิ้งด้วยเสียงที่เข้าถึงได้ใน42+ ภาษา
 
-ช้อปปิ้งออนไลน์ด้วยตัวคุณเองโดยไม่ต้องใช้มือเลย AIN Shop สร้างขึ้นสำหรับผู้ที่ตาบอดหรือมีสายตาเลือนราง เปลี่ยนการช้อปปิ้งออนไลน์ให้กลายเป็นการสนทนาที่เรียบง่ายและเป็นธรรมชาติ — ใน50+ ภาษา
+ช้อปปิ้งออนไลน์ด้วยตัวคุณเองโดยไม่ต้องใช้มือเลย AIN Shop สร้างขึ้นสำหรับผู้ที่ตาบอดหรือมีสายตาเลือนราง เปลี่ยนการช้อปปิ้งออนไลน์ให้กลายเป็นการสนทนาที่เรียบง่ายและเป็นธรรมชาติ — ใน42+ ภาษา
 
 เพียงแตะปุ่มพูดขนาดใหญ่แล้วบอกสิ่งที่คุณต้องการ เช่น "รองเท้าวิ่ง ไซส์ 10 ต่ำกว่า 80 ดอลลาร์" หรือ "เสื้อโค้ทฤดูหนาวที่อบอุ่นต่ำกว่า 100 ดอลลาร์" AIN Shop จะค้นหาร้านค้าทั่วทั้งเว็บและอ่านตัวเลือกที่ดีที่สุดให้คุณฟัง ได้แก่ ชื่อสินค้า ราคา ร้านค้า และสิ่งที่ร้านค้าบอกเกี่ยวกับสต็อกและการจัดส่ง ถามเพิ่มเติมได้ตลอดเวลา — "เล่าให้ฟังเพิ่มเติมเกี่ยวกับชิ้นที่สอง" "หาชิ้นที่ถูกกว่านี้" หรือ "เปรียบเทียบสองชิ้นแรก" — หรือพิมพ์แทนการพูดก็ได้
 
@@ -1376,7 +1376,7 @@ AIN Shop — ช้อปปิ้งด้วยเสียงที่เข�
 
 สร้างขึ้นเพื่อการเข้าถึงและความเป็นอิสระ
 
-- ช้อปปิ้งด้วยเสียงใน50+ ภาษา: รองรับเสียงและเมนูอย่างเต็มรูปแบบ รวมถึง English, Spanish และอีกมากมาย
+- ช้อปปิ้งด้วยเสียงใน42+ ภาษา: รองรับเสียงและเมนูอย่างเต็มรูปแบบ รวมถึง English, Spanish และอีกมากมาย
 - เครื่องสแกนบาร์โค้ดทันที: ถือสินค้าใด ๆ ขึ้นหน้ากล้องเพื่อฟังว่ามันคืออะไร
 - กล้อง "นี่คืออะไร?": ถ่ายภาพสินค้า กล่อง หรือฉลาก แล้วฟังคำอธิบายด้วยเสียงที่ชัดเจน
 - แจ้งเตือนราคาลด: บันทึกสินค้าไว้แล้วฟังเมื่อราคาลดลง
@@ -1406,9 +1406,9 @@ AIN Shop — ช้อปปิ้งด้วยเสียงที่เข�
 
 ## Indonesian (id)
 
-AIN Shop — Belanja suara yang mudah diakses dalam 50+ bahasa
+AIN Shop — Belanja suara yang mudah diakses dalam 42+ bahasa
 
-Belanja online sendiri, sepenuhnya tanpa tangan. AIN Shop dibuat untuk orang yang buta atau memiliki penglihatan rendah. Aplikasi ini mengubah belanja online menjadi percakapan yang sederhana dan alami — dalam 50+ bahasa.
+Belanja online sendiri, sepenuhnya tanpa tangan. AIN Shop dibuat untuk orang yang buta atau memiliki penglihatan rendah. Aplikasi ini mengubah belanja online menjadi percakapan yang sederhana dan alami — dalam 42+ bahasa.
 
 Cukup ketuk tombol Bicara yang besar dan katakan apa yang Anda butuhkan, seperti "sepatu lari, ukuran 10, di bawah 80 dolar" atau "mantel musim dingin yang hangat di bawah 100 dolar". AIN Shop mencari toko di seluruh web dan membacakan pilihan terbaik Anda: nama produk, harga, toko, dan apa yang dikatakan toko tentang stok dan pengiriman. Tanyakan lebih lanjut kapan saja — "ceritakan lebih banyak tentang yang kedua", "cari yang lebih murah", atau "bandingkan dua yang pertama" — atau ketik sebagai ganti berbicara.
 
@@ -1416,7 +1416,7 @@ Aplikasi ini memahami cara orang berbelanja dalam berbagai budaya, dalam bahasa 
 
 DIBUAT UNTUK AKSESIBILITAS DAN KEMANDIRIAN
 
-- Belanja suara dalam 50+ bahasa: dukungan suara dan menu penuh, termasuk English, Spanish, dan banyak lagi.
+- Belanja suara dalam 42+ bahasa: dukungan suara dan menu penuh, termasuk English, Spanish, dan banyak lagi.
 - Pemindai barcode instan: arahkan produk apa pun ke kamera Anda untuk mendengar apa itu.
 - Kamera "Apa ini?": ambil foto suatu barang, kotak, atau label dan dengarkan deskripsi lisan yang jelas.
 - Peringatan penurunan harga: simpan suatu barang dan dengar saat harganya turun.
@@ -1446,9 +1446,9 @@ Menemukan kesalahan? Kirim email ke ainshop.accessible@gmail.com.
 
 ## Malay (ms)
 
-AIN Shop — Membeli-belah suara yang mudah diakses dalam 50+ bahasa
+AIN Shop — Membeli-belah suara yang mudah diakses dalam 42+ bahasa
 
-Beli-belah dalam talian sendiri, sepenuhnya tanpa tangan. AIN Shop dibina untuk orang yang buta atau mempunyai penglihatan rendah. Ia mengubah membeli-belah dalam talian menjadi perbualan yang mudah dan semula jadi — dalam 50+ bahasa.
+Beli-belah dalam talian sendiri, sepenuhnya tanpa tangan. AIN Shop dibina untuk orang yang buta atau mempunyai penglihatan rendah. Ia mengubah membeli-belah dalam talian menjadi perbualan yang mudah dan semula jadi — dalam 42+ bahasa.
 
 Hanya ketik butang Bercakap yang besar dan katakan apa yang anda perlukan, seperti "kasut lari, saiz 10, bawah 80 dolar" atau "kot musim sejuk yang hangat bawah 100 dolar". AIN Shop mencari kedai di seluruh web dan membacakan pilihan terbaik anda: nama produk, harga, kedai, dan apa yang kedai katakan tentang stok dan penghantaran. Tanya lagi bila-bila masa — "ceritakan lebih lanjut tentang yang kedua", "cari yang lebih murah", atau "bandingkan dua yang pertama" — atau taip dan bukannya bercakap.
 
@@ -1456,7 +1456,7 @@ Ia memahami cara orang membeli-belah dalam budaya yang berbeza, dalam bahasa and
 
 DIBINA UNTUK KEBOLEHAKSESAN DAN KEBEBASAN
 
-- Membeli-belah suara dalam 50+ bahasa: sokongan suara dan menu penuh, termasuk English, Spanish, dan banyak lagi.
+- Membeli-belah suara dalam 42+ bahasa: sokongan suara dan menu penuh, termasuk English, Spanish, dan banyak lagi.
 - Pengimbas kod bar segera: halakan mana-mana produk ke kamera anda untuk mendengar apakah itu.
 - Kamera "Apakah ini?": ambil gambar item, kotak atau label dan dengar penerangan lisan yang jelas.
 - Amaran penurunan harga: simpan item dan dengar apabila harganya turun.
@@ -1486,9 +1486,9 @@ Menemui kesilapan? E-mel ke ainshop.accessible@gmail.com.
 
 ## Tagalog (tl)
 
-AIN Shop — Madaling gamiting voice shopping sa 50+ wika
+AIN Shop — Madaling gamiting voice shopping sa 42+ wika
 
-Mamili online nang mag-isa, nang ganap na hands-free. Ginawa ang AIN Shop para sa mga taong bulag o mahina ang paningin. Ginagawa nitong simple at natural na pakikipag-usap ang online shopping — sa 50+ wika.
+Mamili online nang mag-isa, nang ganap na hands-free. Ginawa ang AIN Shop para sa mga taong bulag o mahina ang paningin. Ginagawa nitong simple at natural na pakikipag-usap ang online shopping — sa 42+ wika.
 
 I-tap lang ang malaking Talk button at sabihin kung ano ang kailangan mo, tulad ng "running shoes, size 10, wala pang 80 dollars" o "isang mainit na winter coat na wala pang 100 dollars." Hinahanap ng AIN Shop ang mga tindahan sa buong web at binabasa sa iyo ang iyong pinakamahusay na mga pagpipilian: pangalan ng produkto, presyo, tindahan, at kung ano ang sinasabi ng tindahan tungkol sa stock at delivery. Magtanong pa anumang oras — "sabihin mo pa ang tungkol sa pangalawa," "humanap ka ng mas mura," o "ihambing ang unang dalawa" — o mag-type na lang sa halip na magsalita.
 
@@ -1496,7 +1496,7 @@ Naiintindihan nito kung paano namimili ang mga tao sa iba't ibang kultura, sa sa
 
 GINAWA PARA SA ACCESSIBILITY AT KALAYAAN
 
-- Voice shopping sa 50+ wika: buong suporta sa boses at menu, kabilang ang English, Spanish, at marami pang iba.
+- Voice shopping sa 42+ wika: buong suporta sa boses at menu, kabilang ang English, Spanish, at marami pang iba.
 - Instant barcode scanner: itapat ang anumang produkto sa iyong camera para marinig kung ano ito.
 - "Ano ito?" camera: kumuha ng larawan ng isang item, kahon, o label at makinig sa isang malinaw na pasalitang paglalarawan.
 - Price drop alerts: i-save ang isang item at makinig kapag bumaba ang presyo nito.
@@ -1526,9 +1526,9 @@ Nakakita ka ba ng pagkakamali? Mag-email sa ainshop.accessible@gmail.com.
 
 ## Swahili (sw)
 
-AIN Shop — Ununuzi wa sauti unaoweza kufikiwa kwa lugha 50+
+AIN Shop — Ununuzi wa sauti unaoweza kufikiwa kwa lugha 42+
 
-Nunua mtandaoni peke yako, bila kutumia mikono kabisa. AIN Shop imetengenezwa kwa watu ambao ni vipofu au wana uoni hafifu. Inabadilisha ununuzi wa mtandaoni kuwa mazungumzo rahisi na ya asili — kwa lugha 50+.
+Nunua mtandaoni peke yako, bila kutumia mikono kabisa. AIN Shop imetengenezwa kwa watu ambao ni vipofu au wana uoni hafifu. Inabadilisha ununuzi wa mtandaoni kuwa mazungumzo rahisi na ya asili — kwa lugha 42+.
 
 Gusa tu kitufe kikubwa cha Kuzungumza na useme unachohitaji, kama "viatu vya kukimbia, saizi 10, chini ya dola 80" au "koti la baridi lenye joto chini ya dola 100". AIN Shop hutafuta maduka kote kwenye wavuti na kukusomea chaguo zako bora zaidi: jina la bidhaa, bei, duka, na kile duka linasema kuhusu hisa na uwasilishaji. Uliza zaidi wakati wowote — "niambie zaidi kuhusu ya pili", "nitafutie iliyo rahisi zaidi" au "linganisha mbili za kwanza" — au andika badala ya kuzungumza.
 
@@ -1536,7 +1536,7 @@ Inaelewa jinsi watu wanavyonunua katika tamaduni tofauti, kwa lugha yako mwenyew
 
 IMETENGENEZWA KWA UFIKIAJI NA UHURU
 
-- Ununuzi wa sauti kwa lugha 50+: usaidizi kamili wa sauti na menyu, ikijumuisha English, Spanish, na nyingine nyingi.
+- Ununuzi wa sauti kwa lugha 42+: usaidizi kamili wa sauti na menyu, ikijumuisha English, Spanish, na nyingine nyingi.
 - Kichanganuzi cha papo hapo cha msimbo pau: shikilia bidhaa yoyote mbele ya kamera yako ili usikie ni nini.
 - Kamera ya "Hii ni nini?": piga picha ya kitu, sanduku au lebo na usikie maelezo wazi ya sauti.
 - Arifa za kushuka kwa bei: hifadhi kitu na usikie wakati bei yake inaposhuka.
@@ -1566,9 +1566,9 @@ Umeona kosa? Tuma barua pepe kwa ainshop.accessible@gmail.com.
 
 ## Amharic (am)
 
-AIN Shop — በ50+ ቋንቋዎች ተደራሽ የሆነ የድምጽ ግዢ
+AIN Shop — በ42+ ቋንቋዎች ተደራሽ የሆነ የድምጽ ግዢ
 
-በመስመር ላይ ብቻዎን፣ ሙሉ በሙሉ እጅ ሳይጠቀሙ ይግዙ። AIN Shop ለዓይነ ስውራን ወይም ዝቅተኛ እይታ ላላቸው ሰዎች የተሰራ ነው። የመስመር ላይ ግዢን ወደ ቀላል እና ተፈጥሯዊ ውይይት ይለውጣል — በ50+ ቋንቋዎች።
+በመስመር ላይ ብቻዎን፣ ሙሉ በሙሉ እጅ ሳይጠቀሙ ይግዙ። AIN Shop ለዓይነ ስውራን ወይም ዝቅተኛ እይታ ላላቸው ሰዎች የተሰራ ነው። የመስመር ላይ ግዢን ወደ ቀላል እና ተፈጥሯዊ ውይይት ይለውጣል — በ42+ ቋንቋዎች።
 
 ትልቁን የ"ተናገር" አዝራር መታ ብቻ ያድርጉ እና የሚፈልጉትን ይንገሩ፣ ለምሳሌ "የሩጫ ጫማ፣ መጠን 10፣ ከ80 ዶላር በታች" ወይም "ከ100 ዶላር በታች የሆነ ሞቅ ያለ የክረምት ካፖርት"። AIN Shop በመላው ድር ውስጥ ያሉ መደብሮችን ይፈልጋል እና ምርጥ ምርጫዎችዎን ያነብልዎታል፡ የምርቱን ስም፣ ዋጋውን፣ መደብሩን፣ እና መደብሩ ስለ ክምችት እና ማድረስ ምን እንደሚል። በማንኛውም ጊዜ ተጨማሪ ይጠይቁ — "ስለ ሁለተኛው ተጨማሪ ንገረኝ"፣ "ርካሽ አግኝልኝ" ወይም "የመጀመሪያዎቹን ሁለቱን አወዳድር" — ወይም ከመናገር ይልቅ ይተይቡ።
 
@@ -1576,7 +1576,7 @@ AIN Shop — በ50+ ቋንቋዎች ተደራሽ የሆነ የድምጽ ግዢ
 
 ለተደራሽነት እና ለነጻነት የተሰራ
 
-- በ50+ ቋንቋዎች የድምጽ ግዢ፡ English, Spanish እና ሌሎች ብዙዎችን ጨምሮ ሙሉ የድምጽ እና ምናሌ ድጋፍ።
+- በ42+ ቋንቋዎች የድምጽ ግዢ፡ English, Spanish እና ሌሎች ብዙዎችን ጨምሮ ሙሉ የድምጽ እና ምናሌ ድጋፍ።
 - ፈጣን የባርኮድ ስካነር፡ ማንኛውንም ምርት ወደ ካሜራዎ ይዘው ምን እንደሆነ ይስሙ።
 - "ይህ ምንድነው?" ካሜራ፡ የአንድ ዕቃ፣ ሳጥን ወይም መለያ ፎቶ አንስተው ግልጽ የሆነ የድምጽ መግለጫ ይስሙ።
 - የዋጋ ቅነሳ ማንቂያዎች፡ ዕቃ ያስቀምጡ እና ዋጋው ሲቀንስ ይስሙ።
@@ -1606,9 +1606,9 @@ AIN Shop — በ50+ ቋንቋዎች ተደራሽ የሆነ የድምጽ ግዢ
 
 ## Swedish (sv)
 
-AIN Shop — Tillgänglig röstshopping på 50+ språk
+AIN Shop — Tillgänglig röstshopping på 42+ språk
 
-Handla online på egen hand, helt handsfree. AIN Shop är gjord för personer som är blinda eller har nedsatt syn. Den förvandlar onlineshopping till ett enkelt, naturligt samtal — på 50+ språk.
+Handla online på egen hand, helt handsfree. AIN Shop är gjord för personer som är blinda eller har nedsatt syn. Den förvandlar onlineshopping till ett enkelt, naturligt samtal — på 42+ språk.
 
 Tryck bara på den stora Prata-knappen och säg vad du behöver, till exempel "löparskor, storlek 10, under 80 dollar" eller "en varm vinterkappa under 100 dollar". AIN Shop söker i butiker över hela webben och läser upp dina bästa val: produktnamnet, priset, butiken och vad butiken säger om lager och leverans. Fråga mer när som helst — "berätta mer om den andra", "hitta en billigare" eller "jämför de två första" — eller skriv i stället för att prata.
 
@@ -1616,7 +1616,7 @@ Den förstår hur människor handlar i olika kulturer, på ditt eget språk, så
 
 GJORD FÖR TILLGÄNGLIGHET OCH SJÄLVSTÄNDIGHET
 
-- Röstshopping på 50+ språk: fullt röst- och menystöd, inklusive English, Spanish, och många fler.
+- Röstshopping på 42+ språk: fullt röst- och menystöd, inklusive English, Spanish, och många fler.
 - Omedelbar streckkodsläsare: håll upp vilken produkt som helst framför kameran för att höra vad det är.
 - "Vad är det här?"-kamera: ta en bild av en vara, en låda eller en etikett och hör en tydlig talad beskrivning.
 - Prissänkningsvarningar: spara en vara och hör när priset sjunker.
@@ -1646,9 +1646,9 @@ Hittade du ett fel? Mejla till ainshop.accessible@gmail.com.
 
 ## Norwegian Bokmål (nb)
 
-AIN Shop — Tilgjengelig stemmehandel på 50+ språk
+AIN Shop — Tilgjengelig stemmehandel på 42+ språk
 
-Handle på nett på egen hånd, helt håndfritt. AIN Shop er laget for personer som er blinde eller har nedsatt syn. Den gjør netthandel om til en enkel, naturlig samtale — på 50+ språk.
+Handle på nett på egen hånd, helt håndfritt. AIN Shop er laget for personer som er blinde eller har nedsatt syn. Den gjør netthandel om til en enkel, naturlig samtale — på 42+ språk.
 
 Trykk bare på den store Snakk-knappen og si hva du trenger, for eksempel "joggesko, størrelse 10, under 80 dollar" eller "en varm vinterjakke under 100 dollar". AIN Shop søker i butikker over hele nettet og leser opp dine beste valg: produktnavnet, prisen, butikken og hva butikken sier om lager og levering. Spør mer når som helst — "fortell meg mer om den andre", "finn en billigere" eller "sammenlign de to første" — eller skriv i stedet for å snakke.
 
@@ -1656,7 +1656,7 @@ Den forstår hvordan folk handler i ulike kulturer, på ditt eget språk, slik d
 
 LAGET FOR TILGJENGELIGHET OG SELVSTENDIGHET
 
-- Stemmehandel på 50+ språk: full støtte for stemme og menyer, inkludert English, Spanish, og mange flere.
+- Stemmehandel på 42+ språk: full støtte for stemme og menyer, inkludert English, Spanish, og mange flere.
 - Øyeblikkelig strekkodeskanner: hold et hvilket som helst produkt opp mot kameraet for å høre hva det er.
 - "Hva er dette?"-kamera: ta et bilde av en vare, en eske eller en etikett og hør en tydelig muntlig beskrivelse.
 - Varsler om prisfall: lagre en vare og hør når prisen faller.
@@ -1686,9 +1686,9 @@ Fant du en feil? Send e-post til ainshop.accessible@gmail.com.
 
 ## Danish (da)
 
-AIN Shop — Tilgængelig stemmeshopping på 50+ sprog
+AIN Shop — Tilgængelig stemmeshopping på 42+ sprog
 
-Shop online på egen hånd, helt håndfrit. AIN Shop er lavet til mennesker, der er blinde eller har nedsat syn. Den forvandler onlineshopping til en enkel, naturlig samtale — på 50+ sprog.
+Shop online på egen hånd, helt håndfrit. AIN Shop er lavet til mennesker, der er blinde eller har nedsat syn. Den forvandler onlineshopping til en enkel, naturlig samtale — på 42+ sprog.
 
 Tryk blot på den store Tal-knap og sig, hvad du har brug for, for eksempel "løbesko, størrelse 10, under 80 dollar" eller "en varm vinterfrakke under 100 dollar". AIN Shop søger i butikker over hele nettet og læser dine bedste valg op: produktnavnet, prisen, butikken og hvad butikken siger om lager og levering. Spørg mere når som helst — "fortæl mig mere om den anden", "find en billigere" eller "sammenlign de to første" — eller skriv i stedet for at tale.
 
@@ -1696,7 +1696,7 @@ Den forstår, hvordan folk handler i forskellige kulturer, på dit eget sprog, s
 
 LAVET TIL TILGÆNGELIGHED OG SELVSTÆNDIGHED
 
-- Stemmeshopping på 50+ sprog: fuld stemme- og menustøtte, inklusive English, Spanish, og mange flere.
+- Stemmeshopping på 42+ sprog: fuld stemme- og menustøtte, inklusive English, Spanish, og mange flere.
 - Øjeblikkelig stregkodescanner: hold et hvilket som helst produkt op foran dit kamera for at høre, hvad det er.
 - "Hvad er det?"-kamera: tag et billede af en vare, en kasse eller et mærkat og hør en klar talt beskrivelse.
 - Prisfaldsadvarsler: gem en vare og hør, når prisen falder.
@@ -1726,9 +1726,9 @@ Fandt du en fejl? Send en e-mail til ainshop.accessible@gmail.com.
 
 ## Finnish (fi)
 
-AIN Shop — Esteetön äänellä ostaminen 50+ kielellä
+AIN Shop — Esteetön äänellä ostaminen 42+ kielellä
 
-Osta verkossa yksin, täysin kädet vapaina. AIN Shop on tehty sokeille tai heikkonäköisille ihmisille. Se muuttaa verkko-ostamisen yksinkertaiseksi, luonnolliseksi keskusteluksi — 50+ kielellä.
+Osta verkossa yksin, täysin kädet vapaina. AIN Shop on tehty sokeille tai heikkonäköisille ihmisille. Se muuttaa verkko-ostamisen yksinkertaiseksi, luonnolliseksi keskusteluksi — 42+ kielellä.
 
 Napauta vain suurta Puhu-painiketta ja sano, mitä tarvitset, esimerkiksi "juoksukengät, koko 10, alle 80 dollaria" tai "lämmin talvitakki alle 100 dollaria". AIN Shop etsii kauppoja koko verkosta ja lukee sinulle parhaat valintasi: tuotteen nimen, hinnan, kaupan sekä sen, mitä kauppa kertoo varastosta ja toimituksesta. Kysy lisää milloin tahansa — "kerro lisää toisesta", "etsi halvempi" tai "vertaile kahta ensimmäistä" — tai kirjoita puhumisen sijaan.
 
@@ -1736,7 +1736,7 @@ Se ymmärtää, miten ihmiset ostavat eri kulttuureissa, omalla kielelläsi, nii
 
 TEHTY ESTEETTÖMYYTTÄ JA ITSENÄISYYTTÄ VARTEN
 
-- Äänellä ostaminen 50+ kielellä: täysi ääni- ja valikkotuki, mukaan lukien English, Spanish, ja monet muut.
+- Äänellä ostaminen 42+ kielellä: täysi ääni- ja valikkotuki, mukaan lukien English, Spanish, ja monet muut.
 - Välitön viivakoodinlukija: pidä mitä tahansa tuotetta kamerasi edessä kuullaksesi, mikä se on.
 - "Mikä tämä on?"-kamera: ota kuva tuotteesta, laatikosta tai etiketistä ja kuule selkeä puhuttu kuvaus.
 - Hinnanlaskuhälytykset: tallenna tuote ja kuule, kun sen hinta laskee.
@@ -1766,9 +1766,9 @@ Löysitkö virheen? Lähetä sähköpostia osoitteeseen ainshop.accessible@gmail
 
 ## Croatian (hr)
 
-AIN Shop — Pristupačna glasovna kupnja na 50+ jezika
+AIN Shop — Pristupačna glasovna kupnja na 42+ jezika
 
-Kupujte online sami, potpuno bez ruku. AIN Shop je napravljen za osobe koje su slijepe ili slabovidne. Online kupnju pretvara u jednostavan, prirodan razgovor — na 50+ jezika.
+Kupujte online sami, potpuno bez ruku. AIN Shop je napravljen za osobe koje su slijepe ili slabovidne. Online kupnju pretvara u jednostavan, prirodan razgovor — na 42+ jezika.
 
 Samo dodirnite veliki gumb Govori i recite što vam treba, na primjer "tenisice za trčanje, veličina 10, ispod 80 dolara" ili "topli zimski kaput ispod 100 dolara". AIN Shop pretražuje trgovine diljem weba i čita vam vaše najbolje izbore: naziv proizvoda, cijenu, trgovinu i što trgovina kaže o zalihama i dostavi. Pitajte više bilo kada — "reci mi više o drugom", "pronađi jeftiniji" ili "usporedi prva dva" — ili tipkajte umjesto da govorite.
 
@@ -1776,7 +1776,7 @@ Razumije kako ljudi kupuju u različitim kulturama, na vašem vlastitom jeziku, 
 
 NAPRAVLJENO ZA PRISTUPAČNOST I NEOVISNOST
 
-- Glasovna kupnja na 50+ jezika: potpuna glasovna i izbornička podrška, uključujući English, Spanish, i mnoge druge.
+- Glasovna kupnja na 42+ jezika: potpuna glasovna i izbornička podrška, uključujući English, Spanish, i mnoge druge.
 - Trenutačni skener crtičnog koda: držite bilo koji proizvod pred kamerom da čujete što je to.
 - Kamera "Što je ovo?": fotografirajte artikl, kutiju ili oznaku i poslušajte jasan izgovoreni opis.
 - Upozorenja o padu cijene: spremite artikl i čujte kada mu cijena padne.
@@ -1806,9 +1806,9 @@ Pronašli ste pogrešku? Pošaljite e-poštu na ainshop.accessible@gmail.com.
 
 ## Serbian (sr)
 
-AIN Shop — Приступачна гласовна куповина на 50+ језика
+AIN Shop — Приступачна гласовна куповина на 42+ језика
 
-Купујте онлајн сами, потпуно без руку. AIN Shop је направљен за особе које су слепе или слабовиде. Онлајн куповину претвара у једноставан, природан разговор — на 50+ језика.
+Купујте онлајн сами, потпуно без руку. AIN Shop је направљен за особе које су слепе или слабовиде. Онлајн куповину претвара у једноставан, природан разговор — на 42+ језика.
 
 Само додирните велико дугме Говори и реците шта вам треба, на пример „патике за трчање, величина 10, испод 80 долара" или „топли зимски капут испод 100 долара". AIN Shop претражује продавнице широм веба и чита вам ваше најбоље изборе: назив производа, цену, продавницу и шта продавница каже о залихама и испоруци. Питајте више било када — „реци ми више о другом", „пронађи јефтинији" или „упореди прва два" — или куцајте уместо да говорите.
 
@@ -1816,7 +1816,7 @@ AIN Shop — Приступачна гласовна куповина на 50+ �
 
 НАПРАВЉЕНО ЗА ПРИСТУПАЧНОСТ И НЕЗАВИСНОСТ
 
-- Гласовна куповина на 50+ језика: потпуна гласовна и мени подршка, укључујући English, Spanish, и многе друге.
+- Гласовна куповина на 42+ језика: потпуна гласовна и мени подршка, укључујући English, Spanish, и многе друге.
 - Тренутни скенер баркода: држите било који производ пред камером да чујете шта је то.
 - Камера „Шта је ово?": фотографишите артикал, кутију или ознаку и послушајте јасан изговорени опис.
 - Упозорења о паду цене: сачувајте артикал и чујте када му цена падне.
@@ -1846,9 +1846,9 @@ AIN Shop — Приступачна гласовна куповина на 50+ �
 
 ## Slovenian (sl)
 
-AIN Shop — Dostopno glasovno nakupovanje v 50+ jezikih
+AIN Shop — Dostopno glasovno nakupovanje v 42+ jezikih
 
-Nakupujte na spletu sami, popolnoma brez rok. AIN Shop je narejen za ljudi, ki so slepi ali slabovidni. Spletno nakupovanje spremeni v preprost, naraven pogovor — v 50+ jezikih.
+Nakupujte na spletu sami, popolnoma brez rok. AIN Shop je narejen za ljudi, ki so slepi ali slabovidni. Spletno nakupovanje spremeni v preprost, naraven pogovor — v 42+ jezikih.
 
 Preprosto tapnite velik gumb Govori in povejte, kaj potrebujete, na primer "tekaški copati, številka 10, pod 80 dolarjev" ali "topel zimski plašč pod 100 dolarjev". AIN Shop išče po trgovinah po vsem spletu in vam prebere vaše najboljše izbire: ime izdelka, ceno, trgovino in kaj trgovina pravi o zalogi in dostavi. Vprašajte več kadarkoli — "povej mi več o drugem", "najdi cenejšega" ali "primerjaj prva dva" — ali tipkajte namesto govora.
 
@@ -1856,7 +1856,7 @@ Razume, kako ljudje nakupujejo v različnih kulturah, v vašem lastnem jeziku, t
 
 NAREJENO ZA DOSTOPNOST IN SAMOSTOJNOST
 
-- Glasovno nakupovanje v 50+ jezikih: popolna glasovna podpora in podpora menijev, vključno z English, Spanish, in številnimi drugimi.
+- Glasovno nakupovanje v 42+ jezikih: popolna glasovna podpora in podpora menijev, vključno z English, Spanish, in številnimi drugimi.
 - Takojšen skener črtnih kod: držite kateri koli izdelek pred kamero, da slišite, kaj je.
 - Kamera "Kaj je to?": fotografirajte izdelek, škatlo ali oznako in poslušajte jasen izgovorjen opis.
 - Opozorila o padcu cene: shranite izdelek in slišite, ko njegova cena pade.
@@ -1886,9 +1886,9 @@ Ste našli napako? Pošljite e-pošto na ainshop.accessible@gmail.com.
 
 ## Lithuanian (lt)
 
-AIN Shop — Prieinamas apsipirkimas balsu 50+ kalbų
+AIN Shop — Prieinamas apsipirkimas balsu 42+ kalbų
 
-Apsipirkinėkite internetu patys, visiškai laisvomis rankomis. AIN Shop sukurta žmonėms, kurie yra akli arba silpnaregiai. Ji internetinį apsipirkimą paverčia paprastu, natūraliu pokalbiu — 50+ kalbų.
+Apsipirkinėkite internetu patys, visiškai laisvomis rankomis. AIN Shop sukurta žmonėms, kurie yra akli arba silpnaregiai. Ji internetinį apsipirkimą paverčia paprastu, natūraliu pokalbiu — 42+ kalbų.
 
 Tiesiog palieskite didelį mygtuką Kalbėti ir pasakykite, ko jums reikia, pavyzdžiui, "bėgimo bateliai, 10 dydis, pigiau nei 80 dolerių" arba "šiltas žieminis paltas pigiau nei 100 dolerių". AIN Shop ieško parduotuvėse visame internete ir perskaito jums geriausius pasirinkimus: produkto pavadinimą, kainą, parduotuvę ir tai, ką parduotuvė sako apie atsargas ir pristatymą. Klauskite daugiau bet kada — "papasakok daugiau apie antrą", "rask pigesnį" arba "palygink pirmus du" — arba rašykite vietoj kalbėjimo.
 
@@ -1896,7 +1896,7 @@ Ji supranta, kaip žmonės apsiperka skirtingose kultūrose, jūsų pačių kalb
 
 SUKURTA PRIEINAMUMUI IR NEPRIKLAUSOMYBEI
 
-- Apsipirkimas balsu 50+ kalbų: visa balso ir meniu parama, įskaitant English, Spanish, ir daugelį kitų.
+- Apsipirkimas balsu 42+ kalbų: visa balso ir meniu parama, įskaitant English, Spanish, ir daugelį kitų.
 - Momentinis brūkšninių kodų skaitytuvas: laikykite bet kokį produktą prieš kamerą, kad išgirstumėte, kas tai yra.
 - Kamera "Kas tai?": nufotografuokite prekę, dėžę ar etiketę ir išgirskite aiškų žodinį aprašymą.
 - Įspėjimai apie kainos sumažėjimą: išsaugokite prekę ir išgirskite, kai jos kaina sumažėja.
@@ -1926,9 +1926,9 @@ Radote klaidą? Rašykite el. paštu ainshop.accessible@gmail.com.
 
 ## Latvian (lv)
 
-AIN Shop — Pieejama iepirkšanās ar balsi 50+ valodās
+AIN Shop — Pieejama iepirkšanās ar balsi 42+ valodās
 
-Iepērcieties tiešsaistē paši, pilnīgi brīvām rokām. AIN Shop ir radīta cilvēkiem, kuri ir akli vai ar vāju redzi. Tā pārvērš iepirkšanos tiešsaistē vienkāršā, dabiskā sarunā — 50+ valodās.
+Iepērcieties tiešsaistē paši, pilnīgi brīvām rokām. AIN Shop ir radīta cilvēkiem, kuri ir akli vai ar vāju redzi. Tā pārvērš iepirkšanos tiešsaistē vienkāršā, dabiskā sarunā — 42+ valodās.
 
 Vienkārši pieskarieties lielajai pogai Runāt un pasakiet, kas jums nepieciešams, piemēram, "skriešanas apavi, 10. izmērs, lētāk par 80 dolāriem" vai "silts ziemas mētelis lētāk par 100 dolāriem". AIN Shop meklē veikalos visā tīmeklī un nolasa jums jūsu labākās izvēles: produkta nosaukumu, cenu, veikalu un to, ko veikals saka par krājumiem un piegādi. Jautājiet vairāk jebkurā laikā — "pastāsti man vairāk par otro", "atrodi lētāku" vai "salīdzini pirmos divus" — vai rakstiet, nevis runājiet.
 
@@ -1936,7 +1936,7 @@ Tā saprot, kā cilvēki iepērkas dažādās kultūrās, jūsu pašu valodā, t
 
 RADĪTA PIEEJAMĪBAI UN NEATKARĪBAI
 
-- Iepirkšanās ar balsi 50+ valodās: pilns balss un izvēlņu atbalsts, tostarp English, Spanish, un daudzās citās.
+- Iepirkšanās ar balsi 42+ valodās: pilns balss un izvēlņu atbalsts, tostarp English, Spanish, un daudzās citās.
 - Tūlītējs svītrkodu skeneris: turiet jebkuru produktu kameras priekšā, lai dzirdētu, kas tas ir.
 - Kamera "Kas tas ir?": nofotografējiet preci, kasti vai etiķeti un dzirdiet skaidru mutisku aprakstu.
 - Brīdinājumi par cenas samazināšanos: saglabājiet preci un dzirdiet, kad tās cena samazinās.
@@ -1966,9 +1966,9 @@ Atradāt kļūdu? Rakstiet uz ainshop.accessible@gmail.com.
 
 ## Estonian (et)
 
-AIN Shop — Juurdepääsetav häälostlemine 50+ keeles
+AIN Shop — Juurdepääsetav häälostlemine 42+ keeles
 
-Ostle veebis iseseisvalt, täiesti käed vabad. AIN Shop on loodud inimestele, kes on pimedad või nõrga nägemisega. See muudab veebiostlemise lihtsaks, loomulikuks vestluseks — 50+ keeles.
+Ostle veebis iseseisvalt, täiesti käed vabad. AIN Shop on loodud inimestele, kes on pimedad või nõrga nägemisega. See muudab veebiostlemise lihtsaks, loomulikuks vestluseks — 42+ keeles.
 
 Puuduta lihtsalt suurt Räägi-nuppu ja ütle, mida vajad, näiteks "jooksujalatsid, suurus 10, alla 80 dollari" või "soe talvemantel alla 100 dollari". AIN Shop otsib poode üle kogu veebi ja loeb sulle ette sinu parimad valikud: toote nime, hinna, poe ning selle, mida pood ütleb laoseisu ja kohaletoimetamise kohta. Küsi igal ajal juurde — "räägi mulle teisest lähemalt", "leia odavam" või "võrdle kahte esimest" — või kirjuta rääkimise asemel.
 
@@ -1976,7 +1976,7 @@ See mõistab, kuidas inimesed erinevates kultuurides ostlevad, sinu enda keeles,
 
 LOODUD JUURDEPÄÄSETAVUSE JA ISESEISVUSE JAOKS
 
-- Häälostlemine 50+ keeles: täielik hääle- ja menüütugi, sealhulgas English, Spanish, ja paljud teised.
+- Häälostlemine 42+ keeles: täielik hääle- ja menüütugi, sealhulgas English, Spanish, ja paljud teised.
 - Kohene vöötkoodiskanner: hoia mis tahes toodet oma kaamera ees, et kuulda, mis see on.
 - "Mis see on?" kaamera: tee foto esemest, karbist või sildist ja kuula selget suulist kirjeldust.
 - Hinnalanguse teavitused: salvesta ese ja kuule, kui selle hind langeb.
@@ -2003,3 +2003,161 @@ Palun pane tähele: AIN Shop on sõltumatu. Seda ei juhi poed, mida see näitab,
 Leidsid vea? Saada e-kiri aadressile ainshop.accessible@gmail.com.
 
 ---
+
+## Catalan (ca)
+
+AIN Shop — Compres per veu accessibles en 42+ idiomes
+
+Compreu en línia pel vostre compte, completament sense mans. AIN Shop està feta per a persones cegues o amb baixa visió. Converteix les compres en línia en una conversa senzilla i natural — en 42+ idiomes.
+
+Només toqueu el botó gran de Parlar i digueu el que necessiteu, com ara "sabatilles per córrer, talla 10, per menys de 80 dòlars" o "un abric d'hivern càlid per menys de 100 dòlars". AIN Shop busca botigues per tot el web i us llegeix les millors opcions: el nom del producte, el preu, la botiga i el que la botiga diu sobre l'estoc i el lliurament. Pregunteu més quan vulgueu — "explica'm més sobre el segon", "troba'n un de més barat" o "compara els dos primers" — o escriviu en comptes de parlar.
+
+Entén la manera de comprar de les persones de cultures diferents, en la vostra llengua, tal com ho dieu.
+
+FETA PER A L'ACCESSIBILITAT I LA INDEPENDÈNCIA
+
+- Compres per veu en 42+ idiomes: veu completa i suport de menú, inclosos English, Spanish, i molts més.
+- Escàner instantani de codis de barres: acosteu qualsevol producte a la càmera per sentir què és.
+- Càmera "Què és això?": feu una foto d'un article, una caixa o una etiqueta i escolteu una descripció parlada clara.
+- Alertes de baixada de preu: deseu un article i escolteu quan el seu preu baixi.
+- Compareu per veu: demaneu comparar dos articles i escolteu la diferència.
+- Ressenyes llegides en veu alta: escolteu un resum breu del que els va agradar i no els va agradar als compradors.
+- Cupons: demaneu un codi de descompte i escolteu-lo.
+- Truqueu a la botiga: digueu "truca a la botiga" i marca el número.
+- Historial de preus: escolteu si un article era més barat abans, segons els preus que ha vist l'aplicació.
+- Informació de la botiga: pregunteu sobre una botiga i escolteu la ubicació més propera, l'horari, el telèfon i el lliurament.
+- Recorda les vostres talles: l'aplicació recorda les talles de roba perquè no hàgiu de dir-les cada cop.
+- Terminis de devolució llegits en veu alta: escolteu quant temps teniu per tornar un article.
+- Alertes de tornada a l'estoc: escolteu quan torni a haver-hi un article que voleu.
+- Llistes de la compra i de Torna a comprar: deseu els productes preferits i feu la llista de la compra directament al telèfon, per tornar a demanar fàcilment.
+- Botigues a prop vostre, només quan ho demaneu.
+- Botons grans, alt contrast i suport complet de VoiceOver.
+
+PRIVADA, SEGURA I GRATUÏTA
+
+- Pagament directe a la botiga: quan trieu un article, AIN Shop obre la pàgina de la botiga a Safari. Pagueu al web de la botiga. AIN Shop no veu mai la vostra targeta.
+- No cal cap compte: comenceu a comprar de seguida, gratis.
+
+Tingueu en compte: AIN Shop és independent. No està gestionada per les botigues que mostra ni n'és sòcia. Alguns enllaços a botigues són enllaços d'afiliat. Si hi compreu, AIN Shop pot guanyar una petita comissió. El preu que pagueu és el mateix. Els preus, l'estoc i els terminis de lliurament vénen de les botigues i poden canviar. Comproveu la pàgina de la botiga abans de pagar. Les respostes de veu provenen d'IA i poden ser errònies.
+
+Heu trobat un error? Escriviu a ainshop.accessible@gmail.com.
+
+---
+
+## Kannada (kn)
+
+AIN Shop — 42+ ಭಾಷೆಗಳಲ್ಲಿ ಸುಲಭ ಧ್ವನಿ ಶಾಪಿಂಗ್
+
+ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ನಿಮ್ಮದೇ ಆಗಿ, ಸಂಪೂರ್ಣ ಹ್ಯಾಂಡ್ಸ್-ಫ್ರೀ ಆಗಿ ಶಾಪಿಂಗ್ ಮಾಡಿ. AIN Shop ಅಂಧರು ಅಥವಾ ಕಡಿಮೆ ದೃಷ್ಟಿ ಹೊಂದಿರುವ ಜನರಿಗಾಗಿ ಮಾಡಲ್ಪಟ್ಟಿದೆ. ಇದು ಆನ್‌ಲೈನ್ ಶಾಪಿಂಗ್ ಅನ್ನು ಸರಳ, ಸಹಜ ಸಂಭಾಷಣೆಯಾಗಿ ಪರಿವರ್ತಿಸುತ್ತದೆ — 42+ ಭಾಷೆಗಳಲ್ಲಿ.
+
+ದೊಡ್ಡ Talk ಬಟನ್ ಒತ್ತಿ, ನಿಮಗೆ ಬೇಕಾದುದನ್ನು ಹೇಳಿ, ಉದಾಹರಣೆಗೆ "ಓಟದ ಶೂಗಳು, ಸೈಜ್ 10, 80 ಡಾಲರ್‌ಗಿಂತ ಕಡಿಮೆ" ಅಥವಾ "100 ಡಾಲರ್‌ಗಿಂತ ಕಡಿಮೆ ಬೆಲೆಯ ಬೆಚ್ಚಗಿನ ಚಳಿಗಾಲದ ಕೋಟ್". AIN Shop ವೆಬ್‌ನಾದ್ಯಂತ ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕಿ ನಿಮ್ಮ ಅತ್ಯುತ್ತಮ ಆಯ್ಕೆಗಳನ್ನು ಓದಿ ಹೇಳುತ್ತದೆ: ಉತ್ಪನ್ನದ ಹೆಸರು, ಬೆಲೆ, ಅಂಗಡಿ, ಮತ್ತು ಸ್ಟಾಕ್ ಮತ್ತು ಡೆಲಿವರಿ ಬಗ್ಗೆ ಅಂಗಡಿ ಹೇಳುವುದೇನು. ಯಾವಾಗ ಬೇಕಾದರೂ ಹೆಚ್ಚು ಕೇಳಿ — "ಎರಡನೆಯದರ ಬಗ್ಗೆ ಇನ್ನಷ್ಟು ಹೇಳಿ", "ಅಗ್ಗವಾದದ್ದನ್ನು ಹುಡುಕಿ", ಅಥವಾ "ಮೊದಲ ಎರಡನ್ನು ಹೋಲಿಸಿ" — ಅಥವಾ ಮಾತನಾಡುವ ಬದಲು ಟೈಪ್ ಮಾಡಿ.
+
+ವಿಭಿನ್ನ ಸಂಸ್ಕೃತಿಗಳ ಜನರು ಶಾಪಿಂಗ್ ಮಾಡುವ ರೀತಿಯನ್ನು ಇದು ಅರ್ಥಮಾಡಿಕೊಳ್ಳುತ್ತದೆ, ನಿಮ್ಮದೇ ಭಾಷೆಯಲ್ಲಿ, ನೀವು ಹೇಳುವ ರೀತಿಯಲ್ಲಿಯೇ.
+
+ಸುಲಭ ಪ್ರವೇಶ ಮತ್ತು ಸ್ವಾತಂತ್ರ್ಯಕ್ಕಾಗಿ ನಿರ್ಮಿಸಲಾಗಿದೆ
+
+- 42+ ಭಾಷೆಗಳಲ್ಲಿ ಧ್ವನಿ ಶಾಪಿಂಗ್: English, Spanish, ಮತ್ತು ಇನ್ನೂ ಅನೇಕ ಸೇರಿದಂತೆ ಸಂಪೂರ್ಣ ಧ್ವನಿ ಮತ್ತು ಮೆನು ಬೆಂಬಲ.
+- ತಕ್ಷಣದ ಬಾರ್‌ಕೋಡ್ ಸ್ಕ್ಯಾನರ್: ಯಾವುದೇ ಉತ್ಪನ್ನವನ್ನು ನಿಮ್ಮ ಕ್ಯಾಮೆರಾ ಮುಂದೆ ಹಿಡಿದು ಅದು ಏನೆಂದು ಕೇಳಿ.
+- "ಇದು ಏನು?" ಕ್ಯಾಮೆರಾ: ವಸ್ತು, ಪೆಟ್ಟಿಗೆ ಅಥವಾ ಲೇಬಲ್‌ನ ಫೋಟೋ ತೆಗೆದು ಸ್ಪಷ್ಟವಾದ ಮಾತಿನ ವಿವರಣೆಯನ್ನು ಕೇಳಿ.
+- ಬೆಲೆ ಇಳಿಕೆ ಎಚ್ಚರಿಕೆಗಳು: ವಸ್ತುವನ್ನು ಉಳಿಸಿ ಅದರ ಬೆಲೆ ಕಡಿಮೆಯಾದಾಗ ಕೇಳಿ.
+- ಧ್ವನಿಯಿಂದ ಹೋಲಿಸಿ: ಎರಡು ವಸ್ತುಗಳನ್ನು ಹೋಲಿಸಲು ಕೇಳಿ ವ್ಯತ್ಯಾಸವನ್ನು ಕೇಳಿ.
+- ವಿಮರ್ಶೆಗಳನ್ನು ಗಟ್ಟಿಯಾಗಿ ಓದಲಾಗುತ್ತದೆ: ಖರೀದಿದಾರರಿಗೆ ಏನು ಇಷ್ಟವಾಯಿತು ಮತ್ತು ಏನು ಇಷ್ಟವಾಗಲಿಲ್ಲ ಎಂಬುದರ ಸಣ್ಣ ಸಾರಾಂಶವನ್ನು ಕೇಳಿ.
+- ಕೂಪನ್‌ಗಳು: ಡೀಲ್ ಕೋಡ್ ಕೇಳಿ ಅದನ್ನು ಓದಿ ಕೇಳಿ.
+- ಅಂಗಡಿಗೆ ಕರೆ ಮಾಡಿ: "ಅಂಗಡಿಗೆ ಕರೆ ಮಾಡಿ" ಎಂದು ಹೇಳಿ ಅದು ಸಂಖ್ಯೆಯನ್ನು ಡಯಲ್ ಮಾಡುತ್ತದೆ.
+- ಬೆಲೆ ಇತಿಹಾಸ: ಅಪ್ಲಿಕೇಶನ್ ನೋಡಿದ ಬೆಲೆಗಳಿಂದ, ವಸ್ತು ಮೊದಲು ಅಗ್ಗವಾಗಿತ್ತೇ ಎಂದು ಕೇಳಿ.
+- ಅಂಗಡಿ ಮಾಹಿತಿ: ಅಂಗಡಿಯ ಬಗ್ಗೆ ಕೇಳಿ ಹತ್ತಿರದ ಸ್ಥಳ, ಸಮಯ, ಫೋನ್ ಮತ್ತು ಡೆಲಿವರಿ ಕೇಳಿ.
+- ನಿಮ್ಮ ಸೈಜ್‌ಗಳನ್ನು ನೆನಪಿಟ್ಟುಕೊಳ್ಳುತ್ತದೆ: ಪ್ರತಿ ಬಾರಿ ಹೇಳಬೇಕಾಗದಂತೆ ಅಪ್ಲಿಕೇಶನ್ ನಿಮ್ಮ ಬಟ್ಟೆ ಸೈಜ್‌ಗಳನ್ನು ನೆನಪಿಟ್ಟುಕೊಳ್ಳುತ್ತದೆ.
+- ರಿಟರ್ನ್ ಅವಧಿಗಳನ್ನು ಗಟ್ಟಿಯಾಗಿ ಓದಲಾಗುತ್ತದೆ: ವಸ್ತುವನ್ನು ಹಿಂತಿರುಗಿಸಲು ನಿಮಗೆ ಎಷ್ಟು ಸಮಯವಿದೆ ಎಂದು ಕೇಳಿ.
+- ಮತ್ತೆ ಸ್ಟಾಕ್‌ನಲ್ಲಿರುವ ಎಚ್ಚರಿಕೆಗಳು: ನಿಮಗೆ ಬೇಕಾದ ವಸ್ತು ಮತ್ತೆ ಸ್ಟಾಕ್‌ನಲ್ಲಿದ್ದಾಗ ಕೇಳಿ.
+- ಶಾಪಿಂಗ್ ಮತ್ತು ಮತ್ತೆ ಖರೀದಿಸಿ ಪಟ್ಟಿಗಳು: ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿಯೇ ಇಷ್ಟದ ಉತ್ಪನ್ನಗಳನ್ನು ಉಳಿಸಿ ಮತ್ತು ನಿಮ್ಮ ಶಾಪಿಂಗ್ ಪಟ್ಟಿಯನ್ನು ಮಾಡಿ, ಸುಲಭವಾಗಿ ಮರು-ಆರ್ಡರ್ ಮಾಡಲು.
+- ನಿಮ್ಮ ಹತ್ತಿರದ ಅಂಗಡಿಗಳು, ನೀವು ಕೇಳಿದಾಗ ಮಾತ್ರ.
+- ದೊಡ್ಡ ಬಟನ್‌ಗಳು, ಹೆಚ್ಚಿನ ಕಾಂಟ್ರಾಸ್ಟ್ ಮತ್ತು ಸಂಪೂರ್ಣ VoiceOver ಬೆಂಬಲ.
+
+ಖಾಸಗಿ, ಸುರಕ್ಷಿತ ಮತ್ತು ಉಚಿತ ಬಳಕೆ
+
+- ನೇರ ಅಂಗಡಿ ಚೆಕ್‌ಔಟ್: ನೀವು ವಸ್ತುವನ್ನು ಆರಿಸಿದಾಗ, AIN Shop ಅಂಗಡಿಯದೇ ಪುಟವನ್ನು Safari ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ. ನೀವು ಅಂಗಡಿಯ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಪಾವತಿಸುತ್ತೀರಿ. AIN Shop ನಿಮ್ಮ ಕಾರ್ಡ್ ಅನ್ನು ಎಂದಿಗೂ ನೋಡುವುದಿಲ್ಲ.
+- ಖಾತೆ ಅಗತ್ಯವಿಲ್ಲ: ತಕ್ಷಣವೇ, ಉಚಿತವಾಗಿ ಶಾಪಿಂಗ್ ಆರಂಭಿಸಿ.
+
+ದಯವಿಟ್ಟು ತಿಳಿಯಿರಿ: AIN Shop ಸ್ವತಂತ್ರವಾಗಿದೆ. ಅದು ತೋರಿಸುವ ಅಂಗಡಿಗಳಿಂದ ನಡೆಸಲ್ಪಡುವುದಿಲ್ಲ, ಅವುಗಳ ಪಾಲುದಾರವೂ ಅಲ್ಲ. ಅಂಗಡಿಗಳಿಗೆ ಕೆಲವು ಲಿಂಕ್‌ಗಳು ಅಫಿಲಿಯೇಟ್ ಲಿಂಕ್‌ಗಳು. ನೀವು ಅವುಗಳ ಮೂಲಕ ಖರೀದಿಸಿದರೆ, AIN Shop ಸಣ್ಣ ಕಮಿಷನ್ ಪಡೆಯಬಹುದು. ನೀವು ಪಾವತಿಸುವ ಬೆಲೆ ಅದೇ ಇರುತ್ತದೆ. ಬೆಲೆಗಳು, ಸ್ಟಾಕ್ ಮತ್ತು ಡೆಲಿವರಿ ಸಮಯಗಳು ಅಂಗಡಿಗಳಿಂದ ಬರುತ್ತವೆ ಮತ್ತು ಬದಲಾಗಬಹುದು. ಪಾವತಿಸುವ ಮೊದಲು ಅಂಗಡಿಯ ಪುಟವನ್ನು ಪರಿಶೀಲಿಸಿ. ಧ್ವನಿ ಉತ್ತರಗಳು AI ನಿಂದ ಬರುತ್ತವೆ ಮತ್ತು ತಪ್ಪಾಗಿರಬಹುದು.
+
+ತಪ್ಪು ಕಂಡುಬಂದಿದೆಯೇ? ainshop.accessible@gmail.com ಗೆ ಇಮೇಲ್ ಮಾಡಿ.
+
+---
+
+## Malayalam (ml)
+
+AIN Shop — 42+ ഭാഷകളിൽ എളുപ്പമുള്ള വോയ്‌സ് ഷോപ്പിംഗ്
+
+ഓൺലൈനിൽ സ്വന്തമായി, പൂർണ്ണമായും ഹാൻഡ്‌സ്-ഫ്രീ ആയി ഷോപ്പിംഗ് നടത്തൂ. AIN Shop അന്ധരായ അല്ലെങ്കിൽ കാഴ്ച കുറഞ്ഞ ആളുകൾക്കായി നിർമ്മിച്ചതാണ്. ഇത് ഓൺലൈൻ ഷോപ്പിംഗിനെ ലളിതവും സ്വാഭാവികവുമായ സംഭാഷണമാക്കി മാറ്റുന്നു — 42+ ഭാഷകളിൽ.
+
+വലിയ Talk ബട്ടൺ അമർത്തി നിങ്ങൾക്ക് വേണ്ടത് പറയൂ, ഉദാഹരണത്തിന് "റണ്ണിംഗ് ഷൂസ്, സൈസ് 10, 80 ഡോളറിൽ താഴെ" അല്ലെങ്കിൽ "100 ഡോളറിൽ താഴെ വിലയുള്ള ചൂടുള്ള ശീതകാല കോട്ട്". AIN Shop വെബിലുടനീളം സ്റ്റോറുകൾ തിരഞ്ഞ് നിങ്ങളുടെ മികച്ച തിരഞ്ഞെടുപ്പുകൾ വായിച്ച് തരും: ഉൽപ്പന്നത്തിന്റെ പേര്, വില, സ്റ്റോർ, സ്റ്റോക്കിനെക്കുറിച്ചും ഡെലിവറിയെക്കുറിച്ചും സ്റ്റോർ പറയുന്നത്. എപ്പോൾ വേണമെങ്കിലും കൂടുതൽ ചോദിക്കൂ — "രണ്ടാമത്തേതിനെക്കുറിച്ച് കൂടുതൽ പറയൂ", "വില കുറഞ്ഞ ഒന്ന് കണ്ടെത്തൂ", അല്ലെങ്കിൽ "ആദ്യത്തെ രണ്ടെണ്ണം താരതമ്യം ചെയ്യൂ" — അല്ലെങ്കിൽ സംസാരിക്കുന്നതിന് പകരം ടൈപ്പ് ചെയ്യൂ.
+
+വ്യത്യസ്ത സംസ്കാരങ്ങളിൽ ആളുകൾ ഷോപ്പിംഗ് ചെയ്യുന്ന രീതി ഇത് മനസ്സിലാക്കുന്നു, നിങ്ങളുടെ സ്വന്തം ഭാഷയിൽ, നിങ്ങൾ പറയുന്ന രീതിയിൽ.
+
+പ്രവേശനക്ഷമതയ്ക്കും സ്വാതന്ത്ര്യത്തിനും വേണ്ടി നിർമ്മിച്ചത്
+
+- 42+ ഭാഷകളിൽ വോയ്‌സ് ഷോപ്പിംഗ്: English, Spanish, എന്നിവയും മറ്റു പലതും ഉൾപ്പെടെ പൂർണ്ണമായ വോയ്‌സ്, മെനു പിന്തുണ.
+- തൽക്ഷണ ബാർകോഡ് സ്കാനർ: ഏതൊരു ഉൽപ്പന്നവും നിങ്ങളുടെ ക്യാമറയ്ക്ക് മുന്നിൽ പിടിച്ച് അത് എന്താണെന്ന് കേൾക്കൂ.
+- "ഇത് എന്താണ്?" ക്യാമറ: ഒരു സാധനത്തിന്റെയോ പെട്ടിയുടെയോ ലേബലിന്റെയോ ഫോട്ടോ എടുത്ത് വ്യക്തമായ വാക്കാലുള്ള വിവരണം കേൾക്കൂ.
+- വില കുറയുമ്പോഴുള്ള അറിയിപ്പുകൾ: ഒരു സാധനം സേവ് ചെയ്ത് അതിന്റെ വില കുറയുമ്പോൾ കേൾക്കൂ.
+- വോയ്‌സ് വഴി താരതമ്യം ചെയ്യൂ: രണ്ട് സാധനങ്ങൾ താരതമ്യം ചെയ്യാൻ ആവശ്യപ്പെട്ട് വ്യത്യാസം കേൾക്കൂ.
+- അവലോകനങ്ങൾ ഉറക്കെ വായിക്കും: വാങ്ങുന്നവർക്ക് എന്താണ് ഇഷ്ടപ്പെട്ടതെന്നും ഇഷ്ടപ്പെടാത്തതെന്നും ചെറിയ സംഗ്രഹം കേൾക്കൂ.
+- കൂപ്പണുകൾ: ഒരു ഡീൽ കോഡ് ചോദിച്ച് അത് വായിച്ച് കേൾക്കൂ.
+- സ്റ്റോറിലേക്ക് വിളിക്കൂ: "സ്റ്റോറിലേക്ക് വിളിക്കൂ" എന്ന് പറയൂ, അത് നമ്പർ ഡയൽ ചെയ്യും.
+- വില ചരിത്രം: ആപ്പ് കണ്ട വിലകളിൽ നിന്ന് ഒരു സാധനം മുമ്പ് വില കുറഞ്ഞതായിരുന്നോ എന്ന് കേൾക്കൂ.
+- സ്റ്റോർ വിവരങ്ങൾ: ഒരു സ്റ്റോറിനെക്കുറിച്ച് ചോദിച്ച് അടുത്തുള്ള സ്ഥലം, സമയം, ഫോൺ, ഡെലിവറി എന്നിവ കേൾക്കൂ.
+- നിങ്ങളുടെ സൈസുകൾ ഓർക്കുന്നു: ഓരോ തവണയും പറയേണ്ടതില്ലാത്ത വിധം ആപ്പ് നിങ്ങളുടെ വസ്ത്ര സൈസുകൾ ഓർക്കുന്നു.
+- റിട്ടേൺ കാലയളവുകൾ ഉറക്കെ വായിക്കും: ഒരു സാധനം തിരികെ നൽകാൻ നിങ്ങൾക്ക് എത്ര സമയമുണ്ടെന്ന് കേൾക്കൂ.
+- വീണ്ടും സ്റ്റോക്കിൽ വരുമ്പോഴുള്ള അറിയിപ്പുകൾ: നിങ്ങൾക്ക് വേണ്ട സാധനം വീണ്ടും സ്റ്റോക്കിൽ വരുമ്പോൾ കേൾക്കൂ.
+- ഷോപ്പിംഗ്, വീണ്ടും വാങ്ങുക ലിസ്റ്റുകൾ: പ്രിയപ്പെട്ട ഉൽപ്പന്നങ്ങൾ സേവ് ചെയ്ത് നിങ്ങളുടെ ഫോണിൽ തന്നെ ഷോപ്പിംഗ് ലിസ്റ്റ് ഉണ്ടാക്കൂ, എളുപ്പത്തിൽ വീണ്ടും ഓർഡർ ചെയ്യാൻ.
+- നിങ്ങളുടെ അടുത്തുള്ള സ്റ്റോറുകൾ, നിങ്ങൾ ചോദിക്കുമ്പോൾ മാത്രം.
+- വലിയ ബട്ടണുകൾ, ഉയർന്ന കോൺട്രാസ്റ്റ്, പൂർണ്ണമായ VoiceOver പിന്തുണ.
+
+സ്വകാര്യവും സുരക്ഷിതവും സൗജന്യവുമായ ഉപയോഗം
+
+- നേരിട്ടുള്ള സ്റ്റോർ ചെക്ക്ഔട്ട്: നിങ്ങൾ ഒരു സാധനം തിരഞ്ഞെടുക്കുമ്പോൾ, AIN Shop സ്റ്റോറിന്റെ സ്വന്തം പേജ് Safari-യിൽ തുറക്കുന്നു. നിങ്ങൾ സ്റ്റോറിന്റെ വെബ്സൈറ്റിൽ പണം അടയ്ക്കുന്നു. AIN Shop നിങ്ങളുടെ കാർഡ് ഒരിക്കലും കാണില്ല.
+- അക്കൗണ്ട് ആവശ്യമില്ല: ഉടൻ തന്നെ, സൗജന്യമായി ഷോപ്പിംഗ് തുടങ്ങൂ.
+
+ദയവായി അറിയുക: AIN Shop സ്വതന്ത്രമാണ്. അത് കാണിക്കുന്ന സ്റ്റോറുകൾ നടത്തുന്നതല്ല, അവയുടെ പങ്കാളിയുമല്ല. സ്റ്റോറുകളിലേക്കുള്ള ചില ലിങ്കുകൾ അഫിലിയേറ്റ് ലിങ്കുകളാണ്. അവയിലൂടെ നിങ്ങൾ വാങ്ങിയാൽ, AIN Shop-ന് ചെറിയ കമ്മീഷൻ ലഭിച്ചേക്കാം. നിങ്ങൾ അടയ്ക്കുന്ന വില അതേപടി തന്നെ. വിലകൾ, സ്റ്റോക്ക്, ഡെലിവറി സമയങ്ങൾ എന്നിവ സ്റ്റോറുകളിൽ നിന്ന് വരുന്നവയാണ്, മാറാം. പണം അടയ്ക്കുന്നതിന് മുമ്പ് സ്റ്റോറിന്റെ പേജ് പരിശോധിക്കൂ. വോയ്‌സ് ഉത്തരങ്ങൾ AI-യിൽ നിന്ന് വരുന്നവയാണ്, തെറ്റായിരിക്കാം.
+
+ഒരു തെറ്റ് കണ്ടെത്തിയോ? ainshop.accessible@gmail.com-ലേക്ക് ഇമെയിൽ അയയ്ക്കൂ.
+
+---
+
+## Odia (or)
+
+AIN Shop — 42+ ଭାଷାରେ ସହଜ ଭଏସ୍ ସପିଂ
+
+ଅନଲାଇନରେ ନିଜେ, ସମ୍ପୂର୍ଣ୍ଣ ହ୍ୟାଣ୍ଡସ୍-ଫ୍ରି ଭାବେ ସପିଂ କରନ୍ତୁ। AIN Shop ଅନ୍ଧ କିମ୍ବା କମ୍ ଦୃଷ୍ଟି ଥିବା ଲୋକଙ୍କ ପାଇଁ ତିଆରି। ଏହା ଅନଲାଇନ୍ ସପିଂକୁ ଏକ ସରଳ, ସ୍ୱାଭାବିକ କଥାବାର୍ତ୍ତାରେ ବଦଳାଇଦିଏ — 42+ ଭାଷାରେ।
+
+ବଡ Talk ବଟନ୍ ଦବାନ୍ତୁ ଏବଂ ଆପଣଙ୍କୁ ଯାହା ଦରକାର କୁହନ୍ତୁ, ଯେପରି "ରନିଂ ଜୋତା, ସାଇଜ୍ 10, 80 ଡଲାରରୁ କମ୍" କିମ୍ବା "100 ଡଲାରରୁ କମ୍ ମୂଲ୍ୟର ଗରମ ଶୀତ କୋଟ୍"। AIN Shop ୱେବ୍ ସାରା ଦୋକାନ ଖୋଜି ଆପଣଙ୍କ ସର୍ବୋତ୍ତମ ପସନ୍ଦଗୁଡିକ ପଢି ଶୁଣାଏ: ଉତ୍ପାଦର ନାମ, ମୂଲ୍ୟ, ଦୋକାନ, ଏବଂ ଷ୍ଟକ୍ ଓ ଡେଲିଭରି ବିଷୟରେ ଦୋକାନ ଯାହା କହେ। ଯେତେବେଳେ ଚାହିଁବେ ଅଧିକ ପଚାରନ୍ତୁ — "ଦ୍ୱିତୀୟଟି ବିଷୟରେ ଅଧିକ କୁହ", "ଶସ୍ତା ଗୋଟିଏ ଖୋଜ", କିମ୍ବା "ପ୍ରଥମ ଦୁଇଟିକୁ ତୁଳନା କର" — କିମ୍ବା କଥା କହିବା ବଦଳରେ ଟାଇପ୍ କରନ୍ତୁ।
+
+ବିଭିନ୍ନ ସଂସ୍କୃତିର ଲୋକେ ଯେଉଁଭଳି ସପିଂ କରନ୍ତି ଏହା ତାହା ବୁଝେ, ଆପଣଙ୍କ ନିଜ ଭାଷାରେ, ଆପଣ ଯେଉଁଭଳି କୁହନ୍ତି ସେଇଭଳି।
+
+ସୁଲଭତା ଏବଂ ସ୍ୱାଧୀନତା ପାଇଁ ନିର୍ମିତ
+
+- 42+ ଭାଷାରେ ଭଏସ୍ ସପିଂ: English, Spanish, ଏବଂ ଆହୁରି ଅନେକ ସହିତ ସମ୍ପୂର୍ଣ୍ଣ ଭଏସ୍ ଏବଂ ମେନୁ ସମର୍ଥନ।
+- ତୁରନ୍ତ ବାରକୋଡ୍ ସ୍କାନର୍: ଯେକୌଣସି ଉତ୍ପାଦକୁ ଆପଣଙ୍କ କ୍ୟାମେରା ଆଗରେ ଧରି ଏହା କ’ଣ ଶୁଣନ୍ତୁ।
+- "ଏହା କ’ଣ?" କ୍ୟାମେରା: କୌଣସି ଜିନିଷ, ବାକ୍ସ କିମ୍ବା ଲେବଲ୍ ର ଫଟୋ ନିଅନ୍ତୁ ଏବଂ ସ୍ପଷ୍ଟ କଥିତ ବିବରଣୀ ଶୁଣନ୍ତୁ।
+- ମୂଲ୍ୟ କମିଲେ ସତର୍କତା: ଜିନିଷଟିକୁ ସେଭ୍ କରନ୍ତୁ ଏବଂ ଏହାର ମୂଲ୍ୟ କମିଲେ ଶୁଣନ୍ତୁ।
+- ଭଏସ୍ ଦ୍ୱାରା ତୁଳନା କରନ୍ତୁ: ଦୁଇଟି ଜିନିଷ ତୁଳନା କରିବାକୁ କୁହନ୍ତୁ ଏବଂ ପାର୍ଥକ୍ୟ ଶୁଣନ୍ତୁ।
+- ସମୀକ୍ଷା ଉଚ୍ଚସ୍ୱରରେ ପଢାଯାଏ: କ୍ରେତାମାନଙ୍କୁ କ’ଣ ଭଲ ଲାଗିଲା ଏବଂ କ’ଣ ଭଲ ଲାଗିଲା ନାହିଁ ତାହାର ସଂକ୍ଷିପ୍ତ ସାରାଂଶ ଶୁଣନ୍ତୁ।
+- କୁପନ୍: ଡିଲ୍ କୋଡ୍ ମାଗନ୍ତୁ ଏବଂ ତାହା ପଢି ଶୁଣନ୍ତୁ।
+- ଦୋକାନକୁ କଲ୍ କରନ୍ତୁ: "ଦୋକାନକୁ କଲ୍ କର" କୁହନ୍ତୁ ଏବଂ ଏହା ନମ୍ବର ଡାଏଲ୍ କରିବ।
+- ମୂଲ୍ୟ ଇତିହାସ: ଆପ୍ ଦେଖିଥିବା ମୂଲ୍ୟଗୁଡିକରୁ, ଜିନିଷଟି ଆଗରୁ ଶସ୍ତା ଥିଲା କି ଶୁଣନ୍ତୁ।
+- ଦୋକାନ ସୂଚନା: ଦୋକାନ ବିଷୟରେ ପଚାରନ୍ତୁ ଏବଂ ଏହାର ନିକଟତମ ସ୍ଥାନ, ସମୟ, ଫୋନ୍ ଏବଂ ଡେଲିଭରି ଶୁଣନ୍ତୁ।
+- ଆପଣଙ୍କ ସାଇଜ୍ ମନେ ରଖେ: ପ୍ରତିଥର କହିବାକୁ ନ ପଡିବା ପାଇଁ ଆପ୍ ଆପଣଙ୍କ ପୋଷାକ ସାଇଜ୍ ମନେ ରଖେ।
+- ଫେରସ୍ତ ସମୟ ଉଚ୍ଚସ୍ୱରରେ ପଢାଯାଏ: ଜିନିଷଟି ଫେରାଇବାକୁ ଆପଣଙ୍କ ପାଖରେ କେତେ ସମୟ ଅଛି ଶୁଣନ୍ତୁ।
+- ଆଉଥରେ ଷ୍ଟକ୍ ରେ ଆସିଲେ ସତର୍କତା: ଆପଣ ଚାହୁଁଥିବା ଜିନିଷ ଆଉଥରେ ଷ୍ଟକ୍ ରେ ଆସିଲେ ଶୁଣନ୍ତୁ।
+- ସପିଂ ଏବଂ ଆଉଥରେ କିଣନ୍ତୁ ତାଲିକା: ପସନ୍ଦ ଉତ୍ପାଦଗୁଡିକୁ ସେଭ୍ କରନ୍ତୁ ଏବଂ ଆପଣଙ୍କ ଫୋନ୍ ରେ ହିଁ ଆପଣଙ୍କ ସପିଂ ତାଲିକା ତିଆରି କରନ୍ତୁ, ସହଜରେ ପୁଣି ଅର୍ଡର କରିବା ପାଇଁ।
+- ଆପଣଙ୍କ ନିକଟରେ ଥିବା ଦୋକାନ, କେବଳ ଆପଣ ପଚାରିଲେ।
+- ବଡ ବଟନ୍, ଉଚ୍ଚ କଣ୍ଟ୍ରାଷ୍ଟ, ଏବଂ ସମ୍ପୂର୍ଣ୍ଣ VoiceOver ସମର୍ଥନ।
+
+ବ୍ୟକ୍ତିଗତ, ସୁରକ୍ଷିତ ଏବଂ ମାଗଣା ବ୍ୟବହାର
+
+- ସିଧା ଦୋକାନ ଚେକଆଉଟ୍: ଆପଣ ଜିନିଷଟି ବାଛିଲେ, AIN Shop ଦୋକାନର ନିଜ ପୃଷ୍ଠା Safari ରେ ଖୋଲେ। ଆପଣ ଦୋକାନର ୱେବସାଇଟ୍ ରେ ଟଙ୍କା ଦିଅନ୍ତି। AIN Shop ଆପଣଙ୍କ କାର୍ଡ କେବେ ଦେଖେ ନାହିଁ।
+- ଖାତା ଦରକାର ନାହିଁ: ତୁରନ୍ତ, ମାଗଣାରେ ସପିଂ ଆରମ୍ଭ କରନ୍ତୁ।
+
+ଦୟାକରି ଜାଣନ୍ତୁ: AIN Shop ସ୍ୱାଧୀନ। ଏହା ଦେଖାଉଥିବା ଦୋକାନଗୁଡିକ ଦ୍ୱାରା ପରିଚାଳିତ ନୁହେଁ କିମ୍ବା ସେମାନଙ୍କର ସହଭାଗୀ ନୁହେଁ। ଦୋକାନଗୁଡିକୁ କେତେକ ଲିଙ୍କ୍ ଆଫିଲିଏଟ୍ ଲିଙ୍କ୍ ଅଟେ। ସେଥିରୁ ଆପଣ କିଣିଲେ, AIN Shop ଛୋଟ କମିଶନ୍ ପାଇପାରେ। ଆପଣ ଦେଉଥିବା ମୂଲ୍ୟ ସେହି ରହେ। ମୂଲ୍ୟ, ଷ୍ଟକ୍ ଏବଂ ଡେଲିଭରି ସମୟ ଦୋକାନଗୁଡିକରୁ ଆସେ ଏବଂ ବଦଳିପାରେ। ଟଙ୍କା ଦେବା ପୂର୍ବରୁ ଦୋକାନର ପୃଷ୍ଠା ଯାଞ୍ଚ କରନ୍ତୁ। ଭଏସ୍ ଉତ୍ତର AI ରୁ ଆସେ ଏବଂ ଭୁଲ୍ ହୋଇପାରେ।
+
+ଭୁଲ୍ ପାଇଲେ କି? ainshop.accessible@gmail.com କୁ ଇମେଲ୍ କରନ୍ତୁ।
