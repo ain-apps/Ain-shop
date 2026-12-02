@@ -1,5 +1,5 @@
 /* AIN Shop — natural language in any language (TEST COPY ONLY, v32).
-   "The AI understands every voice command in all 50 languages, not just
+   "The AI understands every voice command in all 54 languages, not just
    exact phrasings" (Nati, Nov 17 2026). Standalone module: it NEVER edits
    vcmd.js / intent.js / i18n.js and NEVER runs a command itself — it only
    classifies what was said. Integration wiring (script tag + call site)
@@ -8,7 +8,7 @@
 
    How it works, in order (cheapest first, AI last):
      1. EXACT — AIN_VCMD.match() when present (the whole-sentence tables
-        in vcmd-i18n.js, ~13,000 phrasings in 50 languages). Confidence 1.
+        in vcmd-i18n.js, ~31,600 phrasings in 54 languages). Confidence 1.
      2. LOCAL — normalize(): strip politeness/fillers ("please", "could
         you", "I want to", "por favor", "בבקשה"...), expand a small
         synonym map, drop articles; then token-overlap scoring against
@@ -42,7 +42,7 @@
        voice — never throw.
      - No data leaves the phone except the one /api/ai/intent call, which
        sends only the utterance and the language code. No recording, no
-       account, nothing stored. The 47 non-English/Hebrew/Yiddish
+       account, nothing stored. The 51 non-English/Hebrew/Yiddish
        phrasing tables were machine-made and not checked by native
        speakers, so the AI layer matters most in those languages.
 */
@@ -84,7 +84,7 @@
   function LANGS() { return (root.BAIN_I18N && BAIN_I18N.LANGS) || {}; }
   function V(code) { var L = LANGS()[code]; return (L && L.v) || null; }
   function langNow(fallback) { return (root.BAIN_I18N && BAIN_I18N.lang) || fallback || 'en'; }
-  // Every command id, from the English table (all 50 languages share ids).
+  // Every command id, from the English table (all 54 languages share ids).
   function commandIds() {
     var en = V('en');
     if (en && en.w) return Object.keys(en.w);
@@ -118,7 +118,11 @@
     ar: ['من فضلك', 'أريد', 'اريد'],
     ru: ['пожалуйста', 'я хочу', 'можете'],
     pt: ['por favor', 'eu quero', 'pode'],
-    it: ['per favore', 'vorrei', 'voglio', 'puoi']
+    it: ['per favore', 'vorrei', 'voglio', 'puoi'],
+    ca: ['si us plau', 'vull que', 'm agradaria', 'pots si us plau', 'podries si us plau'],
+    kn: ['ದಯವಿಟ್ಟು', 'ನನಗೆ ಬೇಕು', 'ನೀವು ಮಾಡಬಹುದೇ', 'ದಯಮಾಡಿ'],
+    ml: ['ദയവായി', 'എനിക്ക് വേണം', 'നിങ്ങൾക്ക് കഴിയുമോ', 'ദയചെയ്ത്'],
+    or: ['ଦୟାକରି', 'ମୋତେ ଦରକାର', 'ତୁମେ କରିପାରିବ କି', 'ଦୟା କରି']
   };
   // Small synonym map: whole words only, applied after filler-stripping.
   // Kept deliberately small — a wrong synonym is worse than no synonym.

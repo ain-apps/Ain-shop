@@ -1,6 +1,6 @@
 /* AIN Shop v28 — a FULLY VOICE app (Nati, Nov 1 2026 12:23 AM: "I want every command that we have any button for to have an option by voice";
    12:25 AM: "not only in Hebrew and English"). Every button / link / setting has a whole-sentence command, in the app's language + English always
-   (words: vcmd-i18n.js, one block per language of the 50, merged into BAIN_I18N.LANGS[code].v). Shared by the typed box, the voice call (ai.js)
+   (words: vcmd-i18n.js, one block per language of the 54, merged into BAIN_I18N.LANGS[code].v). Shared by the typed box, the voice call (ai.js)
    and the Yes/No box's "Answer by voice" button.
    - match(): the WHOLE sentence must be a command (polite filler like "please" / "בבקשה" / "ביטע" around it is fine) — "fast shipping",
      "open box tv", "close up cream" or "camera" alone are never commands; a product search stays a product search.
