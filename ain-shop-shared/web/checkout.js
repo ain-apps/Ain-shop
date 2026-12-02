@@ -43,7 +43,7 @@
     });
   }
   function goLabel(info) { var s = info.store || ''; return info.path === 'checkout' ? t('coGo', { store: s }) : info.path === 'cart' ? t('coGoCart', { store: s }) : t('coGoPage', { store: s }); }
-  function remember(info) { try { localStorage.setItem('bain:lastco', JSON.stringify({ store: info.store, title: info.title, path: info.path, handoff: info.handoff || 'coHelpProduct', at: Date.now() })); } catch (e) {} }
+  function remember(info) { try { var at = Date.now(); localStorage.setItem('bain:lastco', JSON.stringify({ store: info.store, title: info.title, path: info.path, handoff: info.handoff || 'coHelpProduct', at: at })); localStorage.setItem('bain:leftForCheckout', String(at)); } catch (e) {} }   // v39: the left-flag marks that we left for a store checkout — returntop.js asks "Do you want to continue shopping?" once on the way back, never on a fresh open
   function lastCo() { try { var x = JSON.parse(localStorage.getItem('bain:lastco') || 'null'); return x && Date.now() - x.at < 6 * 3600 * 1000 ? x : null; } catch (e) { return null; } }
   // the "buy again" memory on this phone (history.js): the search listing's own name, link and photo, the checked price when there is one
   function picked(f, how, p) {

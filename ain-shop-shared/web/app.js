@@ -103,6 +103,32 @@
     return { cmd: k, speed: k === 'ask' ? speedOf() : k, msg: msg };
   }
   function speedTyped(v) { var r = speedCmd(v); if (!r) return false; setTimeout(function () { sayNative(r.msg); }, 400); return true; }
+  // v37: the answers mode by voice / typed words ("short answers", "long answers", "tell me more", "what are my answers?"). Outside a call the phone's own voice says it.
+  function answersTyped(v) {
+    var A = window.BAIN_ANSWERS; if (!A || !A.cmd) return false;
+    var r = A.cmd(v); if (!r) return false;
+    if (r.cmd === 'detail') { readFullDetail(); return true; }
+    setTimeout(function () { sayNative(r.msg); }, 400); return true;
+  }
+  // v40: the price limit by voice / typed words ("don't show me anything over fifty dollars", "no price limit", "what's my price limit?"). Outside a call the phone's own voice says it.
+  function pricelimitTyped(v) {
+    var P = window.BAIN_PRICELIMIT; if (!P || !P.cmd) return false;
+    var r = P.cmd(v); if (!r) return false;
+    setTimeout(function () { sayNative(r.msg); }, 400); return true;
+  }
+  function readFullDetail() {   // v37: "tell me more" typed outside a call — the phone reads the results on screen in full
+    var list = (S.results || []).slice(0, 3);
+    if (!list.length) { sayNative(t('noResults')); return; }
+    var lines = [t('resultsCount', { n: S.results.length })];
+    list.forEach(function (p, i) {
+      var bits = [(i + 1) + '. ' + shortName(p), money(p), p.store];
+      if (p.rating != null) bits.push(t('stars', { r: p.rating }));
+      if (p.in_stock === false) bits.push(t('outStock'));
+      else if (p.in_stock === true) bits.push(t('inStock'));
+      lines.push(bits.join(', '));
+    });
+    sayNative(lines.join(' '));
+  }
   function closeLang() {
     var d = $('langDlg'); if (!d) return;
     if (d.close && d.open) { try { d.close(); } catch (e) {} } d.removeAttribute('open'); d.setAttribute('data-open', '0');
@@ -118,7 +144,7 @@
 
   function ago(ts) { if (!ts) return ''; var m = Math.round((Date.now() - ts) / 60000); return m < 1 ? t('justNow') : m < 60 ? t('minAgo', { n: m }) : t('hAgo', { n: Math.round(m / 60) }); }
   function money(p) { if (p.price == null) return t('priceUnknown'); try { return new Intl.NumberFormat(I.speech(), { style: 'currency', currency: p.currency || 'USD' }).format(p.price); } catch (e) { return '$' + p.price; } }
-  function srcLine(p) { return p.price_source === 'store_page' ? t('priceChecked', { store: p.store, ago: ago(p.checked_at) }) : p.price_source === 'store_api' ? t('priceApi', { store: p.store }) : t('priceSearch'); }
+  function srcLine(p) { return p.price_source === 'store_page' ? t('priceChecked', { store: p.store, ago: ago(p.checked_at) }) : p.price_source === 'store_api' ? t('priceApi', { store: p.store }) : p.price_source === 'memory' ? t('priceMemory', { ago: ago(p.price_seen_at) }) : t('priceSearch'); }
 
   function shortName(p) { try { return window.AIN_TEXT ? AIN_TEXT.shortName(p) : String(p.title || ''); } catch (e) { return String(p.title || ''); } }
   function render() {
@@ -179,6 +205,10 @@
     // raw = a background check (price drops): no store move, no place change — the person stays where they are
     if (!raw && window.BAIN_STORES) args = BAIN_STORES.scope(Object.assign({}, args));   // v18: each store keeps its own place; a search made at a store stays in that store
     var body = { query: args.query, stores: args.stores || [], min_price: args.min_price, max_price: args.max_price, near: args.near || '', near_me: !!args.near_me, country: args.country || 'US', currency: args.currency || 'USD' };
+    // v40 (price limit): the saved limit applies to every search that does
+    // not name its own budget — never to a background price-drop check,
+    // which has its own target price.
+    if (!raw && window.BAIN_PRICELIMIT) { try { BAIN_PRICELIMIT.applyToArgs(body, false); } catch (e) {} }
     // v14: the saved ZIP (only the ZIP/town, from location.js) goes with a fastest-delivery / pickup / near-me search, and with every search once allowed
     if (args.fast) body.fast = args.fast === 'pickup' ? 'pickup' : 'delivery';
     // v32: a price-drop check asks for a genuinely fresh search — the server skips its cache read and write for it (never a cached answer)
@@ -282,6 +312,13 @@
     var run = sp && sp.site && !(args.stores && args.stores.length) ? storeOpen({ site: sp.site, query: args.query }) : search(args);
     return run.then(function (j) {
       if (j && j.error) { var m = j.error === 'off_topic' ? t('offTopic') : j.error === 'rate_limited' ? t('limit') : j.error === 'offline' ? t('offline') : t('noResults'); status(m); announce(m); return j; }
+      // v38: an empty typed search asks back once — "Do you mean you're looking for X?" — the phone
+      // voice asks it (BAIN_CONVO.askConfirm, so a typed yes/no answers it); yes searches the cleaned
+      // words, no asks them to say it in different words. The question state lives in askConfirm.
+      if (window.BAIN_EMPTY && window.BAIN_CONVO && !(S.results && S.results.length) && !S.partial) {
+        var eq = null; try { eq = BAIN_EMPTY.askIfEmpty(args, S.results.length, !!S.partial); } catch (e) {}
+        if (eq) { try { BAIN_EMPTY.clearPending(); } catch (e) {} BAIN_CONVO.askConfirm(eq.question, function () { typedSearch(eq.cleaned); }, function () { try { BAIN_CONVO.speak(BAIN_EMPTY.rephrasePrompt()); } catch (e) {} }); }
+      }
       var h = $('resultsH'); if (h) { try { h.focus({ preventScroll: false }); } catch (e) { h.focus(); } }
       return j;
     });
@@ -393,12 +430,18 @@
       // typing never switches the microphone on: during a voice conversation the words join it; otherwise they are a plain search
       if (window.BAIN_AI && BAIN_AI.active()) return BAIN_AI.sendText(v);
       if (speedTyped(v)) return;   // v27: "faster", "wait longer", "normal speed", "what's my speed?"
+      if (answersTyped(v)) return;   // v37: "short answers", "long answers", "tell me more", "what are my answers?"
+      if (pricelimitTyped(v)) return;   // v40: "don't show me anything over fifty dollars", "no price limit", "what's my price limit?"
+      if (window.BAIN_TOUR && BAIN_TOUR.command(v)) return;   // v40: "skip the tour", "replay the tour", "turn the tour off/on"
+      if (window.BAIN_REMIND && BAIN_REMIND.command(v)) return;   // v40: "remind me to buy milk tomorrow", "what are my reminders", "cancel the milk reminder"
       // v33: answer the question she just asked first — a yes/no confirmation, or an open question
       // ("how many?", "which one?"). Only consumes the words when something is actually waiting.
       if (window.BAIN_CONVO) { var _pr = BAIN_CONVO.handleReply(v); if (_pr) return; if (BAIN_CONVO.answerAsk && BAIN_CONVO.answerAsk(v)) return; }
       if (window.AIN_VCMD && AIN_VCMD.typed(v)) return;   // v28: every button by typing its whole-sentence command ("open settings", "what can I say", "go to checkout"…)
       if (window.AIN_LEGAL && AIN_LEGAL.command(v)) return;   // v23: "delete my data", "delete my account", "מחק את הנתונים שלי" → the yes/no box (never deletes by itself)
       if (window.BAIN_RETURNS && BAIN_RETURNS.command(v)) return;   // v36: "how long do I have to return this?" — before ORDERS, whose "return policy" is a different question
+      if (window.BAIN_TRACK && BAIN_TRACK.command(v)) return;   // v40: "track 1Z…" / "where is my order 9400…" — a tracking number is read aloud; plain "where is my order" falls through to ORDERS
+      if (window.BAIN_COSTEPS && BAIN_COSTEPS.command(v)) return;   // v40: "read the checkout steps"
       if (window.BAIN_ORDERS && BAIN_ORDERS.command(v)) return;   // v22: "track my Walmart order", "where is my order", "return an item"
       if (window.BAIN_LOC && BAIN_LOC.command(v)) return;   // "fastest delivery milk", "pickup near me", "what's open near me", "forget my location"
       if (window.BAIN_HIST && BAIN_HIST.command(v)) return;   // "what did I buy last time", "buy the same milk again", "clear my history"
@@ -418,6 +461,8 @@
       if (window.BAIN_LANGFALLBACK) { tryLangFallback(v); return; }   // v33: natural phrasing in any language; a product falls through to a search
       typedSearch(v);
     });
+    if (window.BAIN_TOUR) BAIN_TOUR.maybePlay();   // v40: the first-run voice tour, once, shortly after the app opens (skippable, Settings can turn it off)
+    if (window.BAIN_REMIND) BAIN_REMIND.speakDue();   // v40: reminders due now (waits for the tour when it is playing)
   }
   window.BAIN_APP = { S: S, t: t, shortName: shortName, typedSearch: typedSearch, status: status, announce: announce, search: search, searchRaw: searchRaw, noticeSeen: noticeSeen, markNotice: markNotice, storeOpen: storeOpen, partners: partners, details: details, open: open, where: where, render: render, setLang: setLang, langOrder: langOrder, openLang: openLang, closeLang: closeLang, langOpen: langOpen, sayNative: sayNative, setSpeed: setSpeed, speedOf: speedOf, speedCmd: speedCmd, money: money, srcLine: srcLine, ago: ago };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

@@ -89,6 +89,7 @@
       "describe": "Describe",
       "priceChecked": "Price checked on the {store} page {ago}.",
       "priceSearch": "Price from a web search; it may be out of date.",
+      "priceMemory": "Price remembered from {ago}; it may be out of date.",
       "priceApi": "Price from {store}.",
       "priceUnknown": "Price not shown",
       "stars": "{r} of 5 stars",

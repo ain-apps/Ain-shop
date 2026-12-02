@@ -18,6 +18,7 @@
   function C() { try { return root.BAIN_CONVO || null; } catch (e) { return null; } }
   function W() { try { return root.BAIN_WATCH || null; } catch (e) { return null; } }
   function F() { try { return root.BAIN_FEED || null; } catch (e) { return null; } }
+  function R() { try { return root.BAIN_REMIND || null; } catch (e) { return null; } }   // v40: reminders due now go first in the roundup
 
   function norm(s) {
     try { return String(s == null ? '' : s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
@@ -42,13 +43,22 @@
   // not read one by one, so a long list stays a short roundup.
   function roundup() {
     var w = W();
-    if (!w) return Promise.resolve({ text: "Price-drop alerts aren't available on this phone right now.", drops: 0, checked: 0, searches_used: 0 });
+    // v40: reminders due now go first — even when nothing is watched, and even when the watchlist is unavailable.
+    // They are marked spoken when the roundup text is composed (it is spoken right after).
+    var dueR = [], dueTxt = '';
+    try { var RR = R(); if (RR) { dueR = RR.due() || []; dueTxt = RR.dueLine() || ''; } } catch (e) {}
+    function withDue(text) {
+      try { if (dueR.length && R()) R().markSpoken(dueR); } catch (e) {}
+      return dueTxt ? dueTxt + ' ' + text : text;
+    }
+    if (!w) { var t0 = withDue("Price-drop alerts aren't available on this phone right now."); speak(t0); return Promise.resolve({ text: t0, drops: 0, checked: 0, searches_used: 0 }); }
     var list = [];
     try { list = w.all() || []; } catch (e) { list = []; }
     if (!list.length) {
       var none = "You're not watching any items yet. After a search, say “remember this item”, or say “remember I'm looking for shoes below 50 dollars”.";
-      speak(none);
-      return Promise.resolve({ text: none, drops: 0, checked: 0, searches_used: 0 });
+      var t1 = withDue(none);
+      speak(t1);
+      return Promise.resolve({ text: t1, drops: 0, checked: 0, searches_used: 0 });
     }
     return w.checkAll().then(function (res) {
       res = res || {};
@@ -97,7 +107,7 @@
           if (ev && ev.length) parts.push(f.summary());
         }
       } catch (e) {}
-      var text = parts.join(' ');
+      var text = withDue(parts.join(' '));
       speak(text);
       return { text: text, drops: drops.length, backs: backs.length, checked: res.checked || results.length, searches_used: res.searches_used || 0 };
     });
