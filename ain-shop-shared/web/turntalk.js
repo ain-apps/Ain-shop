@@ -72,7 +72,11 @@
   // isEchoOf) — 60%+ of the heard words are the words being read, in the
   // same order for 3+ words. A real interruption that reuses the app's
   // words out of order is NOT echo and still cuts in.
-  function cancelSpeech() { try { var ss = root.speechSynthesis; if (ss) ss.cancel(); } catch (e) {} }
+  // Dec 3 fix: cancel only while she is actually talking. An
+  // unconditional cancel can catch an utterance that never started,
+  // which poisons speechSynthesis on iOS — later answers are then
+  // silently dropped for the rest of the page session.
+  function cancelSpeech() { try { var ss = root.speechSynthesis; if (ss && ss.speaking) ss.cancel(); } catch (e) {} }
   function speakingNow() { try { var ss = root.speechSynthesis; return !!(ss && ss.speaking); } catch (e) { return false; } }
   function lastSpokenText() { try { var c = CONVO(); if (c && c.lastSpoken) { var ls = c.lastSpoken(); return ls && ls.text ? String(ls.text) : ''; } } catch (e) {} return ''; }
   function echoWords(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(function (w) { return w.length > 1; }); }
@@ -146,9 +150,13 @@
     cancelSpeech();   // a tap to talk stops any answer still reading
     // Prime speech in the tap itself (iOS: a later speak() with no gesture
     // unlock is silently dropped — test link fix #3).
+    // Dec 3 fix: the old prime spoke "." — a punctuation-only utterance
+    // can never complete on iOS, so it sits in the speech queue forever
+    // and every answer after it queues behind it and never sounds. A
+    // real word ("Ready") completes normally.
     try {
       var ss = root.speechSynthesis;
-      if (ss && root.SpeechSynthesisUtterance) { var u = new root.SpeechSynthesisUtterance('.'); u.volume = 0; ss.speak(u); }
+      if (ss && root.SpeechSynthesisUtterance) { var u = new root.SpeechSynthesisUtterance('Ready'); u.volume = 0; ss.speak(u); }
     } catch (e) {}
     try { var B = root.BAIN_BEEPS; if (B && B.prime) B.prime(); } catch (e2) {}
     var rec;

@@ -359,7 +359,7 @@
       sayNative(p.title + '. ' + txt);
     });
   }
-  function sayNative(txt) { try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(txt); u.lang = I.speech(); speechSynthesis.speak(u); } catch (e) {} }
+  function sayNative(txt) { try { if (!window.speechSynthesis) return; if (speechSynthesis.speaking) speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(txt); u.lang = I.speech(); speechSynthesis.speak(u); } catch (e) {} }   // Dec 3 fix: cancel only while actually talking — an unconditional cancel poisons speechSynthesis on iOS when it catches an utterance that never started.
 
   // ---- choosing: the store's own page opens; the person pays the store there ----
   function open(i, fromTap) {

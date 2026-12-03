@@ -165,6 +165,10 @@ struct AINShopWebView: UIViewRepresentable {
                 "window.BAIN_CALLPAUSE && BAIN_CALLPAUSE.onInterruption(\(began))",
                 completionHandler: nil
             )
+            // Dec 3 fix: an interruption can also drop the speaker
+            // override when the session reactivates — put it back when
+            // the call ends so the next answer still comes out loud.
+            if !began { AINShopWebView.routeToSpeakerIfOnReceiver() }
         }
 
         @objc private func audioRouteChanged(_ note: Notification) {
@@ -180,7 +184,15 @@ struct AINShopWebView: UIViewRepresentable {
         // The website reports voice activity: a tap is not needed for
         // the screen to stay on while the app talks.
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-            if message.name == "ainActive" { IdleGuard.shared.noteActivity() }
+            if message.name == "ainActive" {
+                IdleGuard.shared.noteActivity()
+                // Dec 3 fix: the page is talking (or was just tapped).
+                // The speaker override can drop when the web view's audio
+                // session reactivates for a call, without any route
+                // change firing — put it back here too, so spoken
+                // answers come out of the loud speaker, not the earpiece.
+                AINShopWebView.routeToSpeakerIfOnReceiver()
+            }
             if message.name == "ainNativeListen" { handleNativeListen(message.body) }
         }
 
