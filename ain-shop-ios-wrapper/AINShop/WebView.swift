@@ -54,9 +54,12 @@ struct AINShopWebView: UIViewRepresentable {
         // the page's call is a no-op.
         config.userContentController.add(context.coordinator, name: "ainActive")
         // Native listening, on request only (see AINNativeListener at the
-        // bottom of this file). The page never sends this today, so
-        // nothing changes until the page is wired to ask for it — the
-        // web voice path keeps working exactly as before.
+        // bottom of this file). The page asks for it FIRST when it runs
+        // inside the app — webkitSpeechRecognition in the web view starts
+        // but never delivers a word (WebKit bug 321436: after audio plays,
+        // the recognizer never gets a mic buffer), so the page uses the
+        // phone's own listener as its primary path and keeps the web
+        // listener as the fallback.
         config.userContentController.add(context.coordinator, name: "ainNativeListen")
 
         let webView = WKWebView(frame: .zero, configuration: config)
@@ -79,7 +82,7 @@ struct AINShopWebView: UIViewRepresentable {
         // switches apps, and a phone call interrupts it cleanly.
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth, .defaultToSpeaker])
+            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetoothHFP, .defaultToSpeaker])
             try session.setActive(true)
         } catch {
             // The voice still works in the foreground; background audio
@@ -416,12 +419,14 @@ struct AINShopWebView: UIViewRepresentable {
 // happened in the web page (Web Speech / OpenAI Realtime in the web
 // view). There was no SFSpeechRecognizer listener to swap. So this
 // class is dormant by default: it only runs when the page asks for it
-// through the "ainNativeListen" message handler (see Coordinator above),
-// and the page sends nothing today. The web voice path is untouched.
-// The page-side opt-in (sending "start" and handling onResult) is a
-// separate step for the parent — do not wire it here, and do not start
-// this listener at launch: native listening and the web voice call must
-// never hold the microphone at the same time.
+// through the "ainNativeListen" message handler (see Coordinator above).
+// The page asks FIRST whenever it runs inside the app (turntalk.js,
+// test copy Dec 3): webkitSpeechRecognition in the web view starts but
+// never delivers a word (WebKit bug 321436), so the phone's own listener
+// is the primary path and the web listener is only the fallback. The
+// page-side opt-in lives in turntalk.js, not here — do not wire it here,
+// and do not start this listener at launch: native listening and the
+// web voice call must never hold the microphone at the same time.
 //
 // NEVER A DEAD MIC — the order inside start():
 //   1. SpeechAnalyzer, but ONLY if the system model is already on the
@@ -560,7 +565,9 @@ final class AINNativeListener {
         }
         let (inputSequence, inputBuilder) = AsyncStream.makeStream(of: AnalyzerInput.self)
         let analyzer = SpeechAnalyzer(modules: [transcriber])
-        let audioFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
+        guard let audioFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
+            return false
+        }
         let converter = AnalyzerInputConverter(analyzerFormat: audioFormat)
 
         let engine = AVAudioEngine()
