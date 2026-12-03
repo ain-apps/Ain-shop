@@ -213,7 +213,52 @@
     if (/\bwhat\b|\bwhich\b|\blist\b|\bshow\b|\bchange\b|\bswitch\b|\bdifferent\b|\banother\b|\bpick\b|\bchoose\b/.test(u)) return { action: 'list' };
     return null;
   }
-  var api = { normalize: normalize, fix: fix, hit: hit, lead: lead, phraseIn: phraseIn, lev: lev, noise: noise, wordLike: wordLike, quick: quick, speed: speed, voice: voice };
+  // Voice-only (Dec 3): brief/detailed answers by voice → 'brief' |
+  // 'detailed' | 'ask' | null. This is a command about HOW the app
+  // answers, never a search: it needs an answer word (or 'mode') next
+  // to a brief/detailed word, so "a brief history book" (a product)
+  // and "what are the details" (about a product) never match.
+  var DETAIL = {
+    brief: ['brief answers', 'short answers', 'answer briefly', 'be brief', 'keep it brief', 'keep answers brief', 'shorter answers', 'less detail', 'give me less detail', 'brief mode', 'short mode', 'briefly please', 'answer short',
+      'תשובות קצרות', 'תענה בקצרה', 'תשובה קצרה', 'פחות פרטים', 'תן פחות פרטים', 'מצב קצר',
+      'respuestas breves', 'respuestas cortas', 'responde brevemente', 'menos detalles',
+      'réponses brèves', 'réponses courtes', 'réponds brièvement', 'moins de détails',
+      'kurze antworten', 'antworte kurz', 'weniger details', 'kurze antwort'],
+    detailed: ['detailed answers', 'long answers', 'answer in detail', 'more detail', 'give me more detail', 'detailed mode', 'full details', 'tell me everything', 'answer with more detail', 'longer answers', 'in detail please',
+      'תשובות מפורטות', 'תענה בפירוט', 'יותר פרטים', 'תן יותר פרטים', 'מצב מפורט',
+      'respuestas detalladas', 'responde con detalle', 'más detalles', 'más detalle',
+      'réponses détaillées', 'plus de détails', 'réponds en détail',
+      'ausführliche antworten', 'mehr details', 'antworte ausführlich', 'ausführliche antwort'],
+    ask: ['brief or detailed', 'what detail', 'am I on brief or detailed', 'what is my detail', 'brief or detailed answers', 'what detail level', 'which detail',
+      'קצר או מפורט', 'מה מצב הפירוט', 'קצרות או מפורטות',
+      'breve o detallado', 'bref ou détaillé', 'kurz oder ausführlich']
+  };
+  var DETAILSET = {};
+  Object.keys(DETAIL).forEach(function (k) { DETAIL[k].forEach(function (w) { DETAILSET[normalize(w)] = k; }); });
+  function detail(text, strict) {
+    var t = normalize(text); if (!t || t.length > 60) return null;
+    var u = (t.replace(QFILL, '').trim() || t);
+    var hit = DETAILSET[u] || null; if (hit) return hit;
+    var words = u.split(' ');
+    if (strict && words.length < 2) return null; // one word alone never flips the mode in a call
+    // A search ("search for brief answers book", "find detailed reviews")
+    // is never a mode command, even when it carries a brief/detailed word.
+    if (['search', 'find', 'buy', 'get', 'show', 'look', 'order', 'buscar', 'busca', 'חפש', 'chercher', 'suchen', 'kaufen', 'comprar', 'acheter'].indexOf(words[0]) >= 0) return null;
+    function has(list) { return words.some(function (w) { return list.indexOf(w) >= 0; }); }
+    // The forgiving branch stays narrow on purpose: 'tell me more' and
+    // 'how long is the battery' are product questions, not mode
+    // commands — they must never match. Only an answer word next to a
+    // brief/detailed word counts; the common forms are exact matches
+    // in the table above ('more detail', 'long answers', 'tell me
+    // everything').
+    var ansW = ['answer', 'answers', 'reply', 'respond', 'talk', 'speak', 'mode', 'תשובה', 'תשובות', 'תענה', 'respuesta', 'respuestas', 'réponse', 'réponses', 'antwort', 'antworten'];
+    if (!has(ansW)) return null;
+    if (has(['brief', 'briefly', 'short', 'shorter', 'less', 'קצר', 'קצרה', 'קצרות', 'breve', 'breves', 'cortas', 'brèves', 'courtes', 'kurz', 'kurze'])) return 'brief';
+    if (has(['detailed', 'detail', 'details', 'everything', 'מפורט', 'מפורטות', 'פירוט', 'פרטים', 'detalladas', 'detallado', 'detalles', 'detalle', 'détaillées', 'détaillé', 'détails', 'détail', 'ausführlich', 'ausführliche'])) return 'detailed';
+    if (has(['what', 'which', 'מה', 'qué', 'quelle', 'welche'])) return 'ask';
+    return null;
+  }
+  var api = { normalize: normalize, fix: fix, hit: hit, lead: lead, phraseIn: phraseIn, lev: lev, noise: noise, wordLike: wordLike, quick: quick, speed: speed, voice: voice, detail: detail };
   root.BAIN_INTENT = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

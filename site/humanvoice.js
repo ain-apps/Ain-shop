@@ -245,6 +245,30 @@
     if (!m) return null;
     return applyChoice(m);
   }
+  // Voice-only (Dec 3): brief/detailed answers by voice ("brief
+  // answers", "detailed answers", "what detail level?"). Matched by
+  // BAIN_INTENT.detail when present, else a small built-in match
+  // (English only — the intent matcher covers Hebrew, Spanish, French
+  // and German too). Applies + saves at once; returns the applied
+  // detail and the line to say, or null when the words are not a
+  // detail command.
+  function detailCmd(text, strict) {
+    var d = null;
+    try { if (root.BAIN_INTENT && BAIN_INTENT.detail) d = BAIN_INTENT.detail(text, strict); } catch (e) {}
+    if (!d) d = matchDetailBuiltIn(text);
+    if (!d) return null;
+    if (d === 'ask') return { cmd: 'ask', detail: verbosity(), line: 'Your answers are set to ' + verbosity() + ' right now.' };
+    setVerbosity(d); // setVerbosity returns a spoken line, not a boolean — d itself is the applied mode
+    return { cmd: d, detail: d, line: d === 'detailed' ? 'Done — answers will be detailed from now on.' : 'Done — answers will be brief from now on.' };
+  }
+  function matchDetailBuiltIn(text) {
+    var t = String(text || '').toLowerCase().replace(/[^a-z0-9 ']/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t) return null;
+    if (t === 'brief answers' || t === 'short answers' || t === 'answer briefly' || t === 'be brief' || t === 'keep it brief' || t === 'less detail' || t === 'brief mode') return 'brief';
+    if (t === 'detailed answers' || t === 'long answers' || t === 'answer in detail' || t === 'more detail' || t === 'detailed mode' || t === 'full details' || t === 'tell me everything') return 'detailed';
+    if (t === 'brief or detailed' || t === 'what detail' || t === 'what is my detail' || t === 'what detail level') return 'ask';
+    return null;
+  }
   function matchBuiltIn(text) {
     var t = String(text || '').toLowerCase().replace(/[^a-z0-9 ']/g, ' ').replace(/\s+/g, ' ').trim();
     if (!t) return null;
@@ -319,7 +343,7 @@
 
   // One short line for the AI's instructions (ai.js), like the other modules' forAI().
   function forAI() {
-    return 'VOICE: the person can change the voice any time ("change the voice", "use a woman\'s voice", "use a man\'s voice", "use a British accent", or a voice name like marin or coral) — use the set_voice tool. Current voice: ' + prefs.rt + ' (' + describeRT(prefs.rt) + '). In a call the voice is one of marin, coral, sage, shimmer, alloy, ash, ballad, cedar, echo, verse; outside a call it is the phone\'s own voice. Speaking speed: ' + (function () { try { return root.BAIN_APP ? root.BAIN_APP.speedOf() : 'normal'; } catch (e) { return 'normal'; } })() + '. Detail: ' + verbosity() + '.';
+    return 'VOICE: the person can change the voice any time ("change the voice", "use a woman\'s voice", "use a man\'s voice", "use a British accent", or a voice name like marin or coral) — use the set_voice tool. Current voice: ' + prefs.rt + ' (' + describeRT(prefs.rt) + '). In a call the voice is one of marin, coral, sage, shimmer, alloy, ash, ballad, cedar, echo, verse; outside a call it is the phone\'s own voice. Speaking speed: ' + (function () { try { return root.BAIN_APP ? root.BAIN_APP.speedOf() : 'normal'; } catch (e) { return 'normal'; } })() + '. Detail: ' + verbosity() + ' — change it any time ("brief answers", "detailed answers") with the set_detail tool.';
   }
 
   root.BAIN_HUMAN = {
@@ -328,7 +352,7 @@
     ttsRate: ttsRate, verbosity: verbosity, setVerbosity: setVerbosity,
     humanize: humanize,
     classifyDeviceVoices: classifyDeviceVoices, deviceVoices: deviceVoices, pickDeviceVoice: pickDeviceVoice, pickDeviceVoiceBy: pickDeviceVoiceBy,
-    currentLine: currentLine, listLine: listLine, applyChoice: applyChoice, voiceCmd: voiceCmd, command: command,
+    currentLine: currentLine, listLine: listLine, applyChoice: applyChoice, voiceCmd: voiceCmd, command: command, detailCmd: detailCmd,
     renderPicker: renderPicker, forAI: forAI,
     describeRT: describeRT
   };

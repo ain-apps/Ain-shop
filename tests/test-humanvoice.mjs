@@ -88,6 +88,44 @@ check('voiceCmd list names women and men', r && /Women's voices/.test(r.line) &&
 r = H.voiceCmd('what voice is this');
 check('voiceCmd ask names the current voice', r && r.line.indexOf('coral') >= 0, r && r.line);
 check('voiceCmd non-command returns null', H.voiceCmd('find me running shoes') === null);
+
+// ---------- 4b. detailCmd: brief/detailed answers by voice (Dec 3) ----------
+r = H.detailCmd('brief answers');
+check('detailCmd brief applies + persists', r && r.detail === 'brief' && r.cmd === 'brief' && H.verbosity() === 'brief' && H.prefs().verb === 'brief', r);
+check('detailCmd brief line sounds human', r && /Done/.test(r.line) && /brief/.test(r.line), r && r.line);
+r = H.detailCmd('detailed answers');
+check('detailCmd detailed applies + persists', r && r.detail === 'detailed' && r.cmd === 'detailed' && H.verbosity() === 'detailed' && H.prefs().verb === 'detailed', r);
+check('detailCmd detailed line sounds human', r && /Done/.test(r.line) && /detailed/.test(r.line), r && r.line);
+r = H.detailCmd('תשובות קצרות');
+check('detailCmd Hebrew brief', r && r.detail === 'brief', r);
+r = H.detailCmd('respuestas detalladas');
+check('detailCmd Spanish detailed', r && r.detail === 'detailed', r);
+r = H.detailCmd('réponses brèves');
+check('detailCmd French brief', r && r.detail === 'brief', r);
+r = H.detailCmd('ausführliche antworten');
+check('detailCmd German detailed', r && r.detail === 'detailed', r);
+r = H.detailCmd('brief or detailed');
+check('detailCmd ask reports current mode', r && r.cmd === 'ask' && r.detail === 'detailed' && /detailed/.test(r.line), r);
+r = H.detailCmd('more detail');
+check('detailCmd more detail', r && r.detail === 'detailed', r);
+check('detailCmd product search is not a command', H.detailCmd('a brief history book') === null);
+check('detailCmd product question is not a command', H.detailCmd('what are the details') === null);
+check('detailCmd tell me more is not a command', H.detailCmd('tell me more') === null);
+check('detailCmd speed is not a command', H.detailCmd('speak faster') === null);
+check('detailCmd search is not a command', H.detailCmd('search for brief answers book') === null);
+check('detailCmd single word in strict mode is not a command', H.detailCmd('brief', true) === null);
+// built-in fallback (English only) when BAIN_INTENT is absent
+sandbox.BAIN_INTENT = null;
+r = H.detailCmd('brief answers');
+check('detailCmd built-in fallback still works', r && r.detail === 'brief', r);
+check('detailCmd built-in fallback has no Hebrew', H.detailCmd('תשובות קצרות') === null);
+sandbox.BAIN_INTENT = sandbox.__INTENT;
+// intent matcher directly
+check('intent detail brief', I.detail('brief answers') === 'brief');
+check('intent detail detailed', I.detail('detailed answers') === 'detailed');
+check('intent detail ask', I.detail('what detail level') === 'ask');
+check('intent detail null on product', I.detail('a brief history book') === null);
+check('intent detail null on tell me more', I.detail('tell me more') === null);
 check('applyChoice unknown name returns null', H.applyChoice({ action: 'name', name: 'zelda' }) === null);
 
 // ---------- 5. persistence across reloads ----------

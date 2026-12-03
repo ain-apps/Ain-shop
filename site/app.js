@@ -118,6 +118,11 @@
   // "use a British accent", "use marin" — by typing, like speedTyped.
   var voiceListenerOn = false;
   function voiceTyped(v) { var r = window.BAIN_HUMAN && BAIN_HUMAN.voiceCmd ? BAIN_HUMAN.voiceCmd(v) : null; if (!r) return false; setTimeout(function () { sayNative(r.line); }, 400); return true; }
+  // Voice-only (Dec 3): brief/detailed answers by voice / typed words
+  // ("brief answers", "detailed answers", "what detail level?"). Saved
+  // on the phone at once, like the voice and the speed.
+  function detailCmd(v, strict) { var r = window.BAIN_HUMAN && BAIN_HUMAN.detailCmd ? BAIN_HUMAN.detailCmd(v, strict) : null; return r; }
+  function detailTyped(v) { var r = detailCmd(v); if (!r) return false; setTimeout(function () { sayNative(r.line); }, 400); return true; }
   // QUICK WIN (research 4.2): "cheaper?", "cheaper elsewhere" — a
   // one-word follow-up after results: the same item at the cheapest
   // other store already in the results, or an honest "didn't find it
@@ -495,6 +500,7 @@
       if (window.BAIN_AI && BAIN_AI.active()) return BAIN_AI.sendText(v);
       if (speedTyped(v)) return;   // v27: "faster", "wait longer", "normal speed", "what's my speed?"
       if (voiceTyped(v)) return;   // voice options (Dec 2): "change the voice", "use a woman's voice", "use marin"
+      if (detailTyped(v)) return;   // voice-only (Dec 3): "brief answers", "detailed answers", "what detail level?"
       if (cheaperTyped(v)) return;   // quick win (Dec 2): "cheaper?", "cheaper elsewhere" after results
       // v33: answer the question she just asked first — a yes/no confirmation, or an open question
       // ("how many?", "which one?"). Only consumes the words when something is actually waiting.
@@ -517,6 +523,6 @@
       typedSearch(v);
     });
   }
-  window.BAIN_APP = { S: S, t: t, shortName: shortName, typedSearch: typedSearch, status: status, announce: announce, search: search, searchRaw: searchRaw, noticeSeen: noticeSeen, markNotice: markNotice, storeOpen: storeOpen, partners: partners, details: details, open: open, where: where, render: render, setLang: setLang, langOrder: langOrder, openLang: openLang, closeLang: closeLang, langOpen: langOpen, sayNative: sayNative, setSpeed: setSpeed, speedOf: speedOf, speedCmd: speedCmd, money: money, srcLine: srcLine, ago: ago };
+  window.BAIN_APP = { S: S, t: t, shortName: shortName, typedSearch: typedSearch, status: status, announce: announce, search: search, searchRaw: searchRaw, noticeSeen: noticeSeen, markNotice: markNotice, storeOpen: storeOpen, partners: partners, details: details, open: open, where: where, render: render, setLang: setLang, langOrder: langOrder, openLang: openLang, closeLang: closeLang, langOpen: langOpen, sayNative: sayNative, setSpeed: setSpeed, speedOf: speedOf, speedCmd: speedCmd, detailCmd: detailCmd, money: money, srcLine: srcLine, ago: ago };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
