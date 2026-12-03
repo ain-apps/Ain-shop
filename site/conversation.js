@@ -52,7 +52,8 @@
     pending: null,           // { summary, onYes, onNo, at } or null
     pendingAsk: null,       // { onAnswer, at } — one open question waiting for words back
     lastQuestion: '',
-    lastSpoken: null         // { text, via, voice } — what speak() did last
+    lastSpoken: null,        // { text, via, voice } — what speak() did last
+    lastSpeak: null          // { at, started } — whether the last speechSynthesis line actually started (Dec 3: stuck-engine check)
   };
 
   // ---------------- helpers ----------------
@@ -308,7 +309,23 @@
     try {
       var ss = root.speechSynthesis;
       if (ss && root.SpeechSynthesisUtterance) {
-        try { ss.cancel(); } catch (e) {}
+        // Dec 3 fix: cancel only while she is actually talking.
+        // Cancelling an utterance that never started poisons
+        // speechSynthesis on iOS, and the new line is then silently
+        // dropped too.
+        try { if (ss.speaking) ss.cancel(); } catch (e) {}
+        // Dec 3 fix: if the previous line never started and the engine
+        // still claims to be speaking or pending, it is stuck behind a
+        // dead utterance — clear it once (guarded, as above) and wake
+        // the engine, or this line queues behind the dead one forever
+        // and never sounds.
+        try {
+          var prev = st.lastSpeak;
+          if (prev && !prev.started && Date.now() - prev.at > 1500 && (ss.speaking || ss.pending)) {
+            if (ss.speaking) ss.cancel();
+            try { ss.resume(); } catch (e2) {}
+          }
+        } catch (e3) {}
         var u = new root.SpeechSynthesisUtterance(text);
         u.lang = speechLang();
         try { if (root.BAIN_HUMAN && root.BAIN_HUMAN.ttsRate) u.rate = root.BAIN_HUMAN.ttsRate(); } catch (e) {}
@@ -316,6 +333,8 @@
         var v = pickVoice(ss.getVoices ? ss.getVoices() : [], speechLang());
         if (v) { try { u.voice = v; } catch (e) {} out.voice = v.name || null; }
         out.via = 'speechSynthesis';
+        st.lastSpeak = { at: Date.now(), started: false };
+        u.onstart = function () { if (st.lastSpeak) st.lastSpeak.started = true; };
         ss.speak(u);
         st.lastSpoken = out; return out;
       }

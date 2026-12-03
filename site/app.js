@@ -413,7 +413,7 @@
     // person picked (or the most natural one), at their own speed, at
     // its natural pitch — with the words humanized (number words).
     try {
-      if (!window.speechSynthesis) return; speechSynthesis.cancel();
+      if (!window.speechSynthesis) return; if (speechSynthesis.speaking) speechSynthesis.cancel();   // Dec 3 fix: cancel only while actually talking — an unconditional cancel poisons speechSynthesis on iOS when it catches an utterance that never started.
       var text = txt;
       try { if (window.BAIN_HUMAN && BAIN_HUMAN.humanize) text = BAIN_HUMAN.humanize(txt); } catch (e) {}
       var u = new SpeechSynthesisUtterance(text); u.lang = I.speech();

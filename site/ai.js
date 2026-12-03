@@ -761,9 +761,14 @@
   // or fails, so trying again never asks for the microphone a second time.
   var MIC_KEEP_MS = 45000;
   function tr(x) { trace(x + '@' + (st.t00 ? Date.now() - st.t00 : 0)); }
-  function primeSpeech() {   // iPhone: speechSynthesis only speaks later (after a network answer) if it was first used inside a tap
+  function primeSpeech() {   // iPhone: speechSynthesis only speaks later (after a network answer) if it was first used inside a tap.
+    // Dec 3 fix: the old prime spoke a space and cancelled it at once —
+    // cancelling an utterance that never started poisons speechSynthesis
+    // on iOS, so later spoken answers were silently dropped for the rest
+    // of the page session. Now it speaks a real word, quietly, and never
+    // cancels it.
     if (st.spPrimed || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-    try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); speechSynthesis.cancel(); st.spPrimed = true; } catch (e) {}
+    try { var u = new SpeechSynthesisUtterance('Ready'); u.volume = 0; speechSynthesis.speak(u); st.spPrimed = true; } catch (e) {}
   }
   function liveStream(s) { try { return !!(s && s.getAudioTracks && s.getAudioTracks().some(function (x) { return x.readyState === 'live'; })); } catch (e) { return false; } }
   function parkMic(s) {   // keep the microphone (tracks muted) so the next tap does not ask for it again
@@ -797,7 +802,11 @@
     st.state = 'connecting'; ui(); st.thenText = thenText || null;
     awakeOn();   // inside the tap: keep the screen on until the conversation ends
     // iPhone static (AIN hr-v27): no phone voice while the call opens, the session declared play-and-record, one plain <audio> element started in the tap
-    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    // Dec 3 fix: cancel only while she is actually talking. An
+    // unconditional cancel here poisoned speechSynthesis on iOS (it can
+    // cancel an utterance that never started), so later spoken answers
+    // were silently dropped.
+    try { if (window.speechSynthesis && speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) {}
     try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
     if (!st.audio) { st.audio = document.createElement('audio'); st.audio.autoplay = true; st.audio.setAttribute('playsinline', ''); st.audio.setAttribute('aria-hidden', 'true'); st.audio.style.display = 'none'; document.body.appendChild(st.audio); }
     try { st.audio.muted = false; st.audio.volume = 1; var pr = st.audio.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}

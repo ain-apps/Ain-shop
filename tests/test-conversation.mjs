@@ -20,12 +20,19 @@ let voices = [
   { name: 'Karen', lang: 'en-AU', default: false },
 ];
 let inCall = false;
-class FakeUtterance { constructor(t) { this.text = t; this.lang = ''; this.voice = null; } }
+let cancels = 0;          // speechSynthesis.cancel() calls (Dec 3: must stay 0 while idle)
+let synthSpeaking = false; // the mock engine is sounding right now
+let synthPending = false;  // an utterance is queued but never started
+let fireOnstart = true;    // the mock fires u.onstart when speaking (false = stuck engine)
+class FakeUtterance { constructor(t) { this.text = t; this.lang = ''; this.voice = null; this.onstart = null; this.onend = null; this.onerror = null; } }
 globalThis.SpeechSynthesisUtterance = FakeUtterance;
 globalThis.speechSynthesis = {
+  get speaking() { return synthSpeaking; },
+  get pending() { return synthPending; },
   getVoices: () => voices.slice(),
-  speak: (u) => { spoken.push({ text: u.text, voice: u.voice ? u.voice.name : null, lang: u.lang }); },
-  cancel: () => {},
+  speak: (u) => { spoken.push({ text: u.text, voice: u.voice ? u.voice.name : null, lang: u.lang }); if (fireOnstart && u.onstart) u.onstart(); },
+  cancel: () => { cancels++; synthSpeaking = false; synthPending = false; },
+  resume: () => {},
 };
 globalThis.BAIN_I18N = { speech: () => 'en-US', lang: 'en' };
 globalThis.BAIN_APP = {
@@ -172,6 +179,40 @@ check('log caps at 20 turns', (() => {
 })());
 check('module stores nothing in localStorage and makes no network calls', !/localStorage\s*[\.\[]/.test(src) && !/fetch\s*\(/.test(src) && !/XMLHttpRequest/.test(src));
 check('module never touches the live _worker.js voice constant', !/VOICE\s*=/.test(src.replace(/NOTE —[\s\S]*$/, '')));
+
+// ---- Dec 3: the voice-never-speaks bug — cancel guard + stuck-engine recovery ----
+check('speak never cancels an idle engine (no poison)', (() => {
+  synthSpeaking = false; synthPending = false; cancels = 0; spoken = [];
+  C.speak('Hello.');
+  return cancels === 0 && spoken.length === 1;
+})());
+check('speak still cancels when she is actually talking (barge-in works)', (() => {
+  synthSpeaking = true; synthPending = false; cancels = 0; spoken = [];
+  C.speak('New answer.');
+  const ok = cancels === 1 && spoken.length === 1;
+  synthSpeaking = false;
+  return ok;
+})());
+check('a line that never started does not silence the next answer', (() => {
+  // The engine claims to be speaking, but the previous line never fired
+  // onstart (a dead utterance is stuck in front of the queue). After
+  // 1.5 s the next line must still be handed to the engine, with the
+  // stuck engine cleared once — never silently dropped.
+  const realNow = Date.now;
+  let nowOffset = 0;
+  Date.now = () => realNow() + nowOffset;
+  try {
+    fireOnstart = false; synthSpeaking = true; synthPending = true;
+    cancels = 0; spoken = [];
+    C.speak('First line.');
+    nowOffset = 2000; // past the 1500 ms stuck check
+    C.speak('Second line.');
+    return cancels >= 1 && spoken.length === 2 && spoken[1].text.indexOf('Second line') === 0;
+  } finally {
+    Date.now = realNow;
+    fireOnstart = true; synthSpeaking = false; synthPending = false;
+  }
+})());
 
 // ---- summary ----
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
