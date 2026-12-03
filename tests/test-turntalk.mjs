@@ -231,16 +231,66 @@ await sleep(5500);
 check('session stops by itself after silence (idle_s from the turn)', T.active() === false);
 check('label goes back after the auto-stop', uiCalls >= 1);
 
-// ---- second listen, nothing said: it must also end by itself ----
-// No turn runs here, so the start-up idle default (18 s) governs — the
-// honest wait for a silent listen. It must end on its own, not run on.
+// ---- second listen, nothing said: the watchdog hands over, out loud ----
+// No turn runs here. The old code sat silent until the 18 s idle timer
+// (the Dec 3 11:48 video: "Listening…" the whole time, never a word).
+// Now the 10 s watchdog speaks a handover and switches to the live call
+// — there is no native bridge in this test, so there is nowhere else to go.
 spokenDirect = []; startedTexts = []; convoSaid = [];
+origToggleCalls = 0;
 turnResponse = { say: '', command: '', idle_s: 5, search: { products: [], total: 0, query: '' } };
 T.start();
 await sleep(60);
 check('second listen starts and primes again with a real word', T.active() === true && spokenDirect[0] === 'Ready');
-await sleep(18500);
-check('silent second listen stops by itself instead of running on', T.active() === false);
+await sleep(10500);   // past the 10 s watchdog
+check('silent listen is handed over out loud, not left silent', convoSaid.some((x) => x.indexOf("can't hear you") >= 0));
+check('silent listen ends instead of running on', T.active() === false);
+check('the dead web listener is remembered for this page session', T._webDead() === true);
+await sleep(2000);   // the delayed switch to the live call
+check('silent listen falls back to the live call', origToggleCalls >= 1);
+
+// ---- next tap goes straight to the phone's own listener ----
+// The web listener proved dead, so the next tap skips it entirely and
+// starts the wrapper's native listener instead — no 10 s wait, no new
+// web recognition session.
+let nativeMsgs = [];
+globalThis.webkit = { messageHandlers: {
+  ainActive: { postMessage: () => {} },
+  ainNativeListen: { postMessage: (m) => { nativeMsgs.push(m); } },
+} };
+turnResponse = {
+  say: 'Number one — IPlatinum Q6 Kosher 32GB MP3 Player, 179 dollars and 99 cents, in stock at Walmart.',
+  command: 'search',
+  idle_s: 5,
+  search: {
+    products: [{ name: 'IPlatinum Q6 Kosher 32GB MP3 Player', price: 179.99, store: 'Walmart', stock: 'In stock' }],
+    total: 1,
+    query: 'mp3 player',
+  },
+};
+convoSaid = []; nativeMsgs = [];
+const recogBefore = globalThis.__recog;
+appState.results = [];
+const okNative = T.start();
+check('next tap starts the native listener straight away', okNative === true && nativeMsgs.length === 1 && nativeMsgs[0].action === 'start');
+check('next tap does not start a new web recognition session', globalThis.__recog === recogBefore);
+check('native listen session is on', T.active() === true);
+globalThis.BAIN_NATIVE_LISTEN.onResult({ text: 'mp3 player', isFinal: true, engine: 'speech-recognizer' });
+await sleep(100);
+check('native transcript runs the search and renders it', appState.results.length === 1 &&
+  appState.results[0].name === 'IPlatinum Q6 Kosher 32GB MP3 Player');
+check('native transcript answer is spoken', convoSaid.some((x) => x.indexOf('IPlatinum Q6') >= 0));
+
+// ---- the native listener errors: hand over to the live call, out loud ----
+origToggleCalls = 0;
+convoSaid = [];
+globalThis.BAIN_NATIVE_LISTEN.onError({ code: 'denied' });
+await sleep(100);
+check('native error is handed over out loud', convoSaid.some((x) => x.indexOf('live voice call') >= 0));
+check('native error ends the session', T.active() === false);
+check('the dead native listener is remembered for this page session', T._nativeDead() === true);
+await sleep(2000);
+check('native error falls back to the live call', origToggleCalls >= 1);
 
 // ---- summary ----
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

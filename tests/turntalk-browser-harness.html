@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>turntalk browser harness</title>
+<style>body{background:#000;color:#fff;font-family:sans-serif}</style>
+</head>
+<body>
+<h1>AIN Shop</h1>
+<button id="talkBtn" type="button"><span id="talkLabel">Tap to talk</span></button>
+<p id="heard"></p>
+<div id="results"></div>
+<div id="turnSec"></div>
+<div id="langDlg"></div>
+<script>
+'use strict';
+// ---- observation logs ----
+window.__events = [];       // {kind, ...} in order
+window.__said = [];         // lines handed to BAIN_CONVO.speak
+window.__spoken = [];       // texts handed to speechSynthesis.speak
+window.__nativeMsgs = [];   // messages posted to webkit.messageHandlers.ainNativeListen
+window.__origToggleCalls = 0;
+window.__rendered = [];     // product names rendered by BAIN_APP.render
+window.__fetchLog = [];     // turn texts posted (mirrored server-side too)
+window.__recogLog = [];     // fake recognition lifecycle
+window.__recogMode = 'dead';// 'dead' | 'working' | 'abort-on-start'
+window.__nativeMode = 'working'; // 'working' | 'dead'
+
+// ---- fake speech recognition (controllable from the test) ----
+window.__fireResult = function (text, isFinal) {
+  var r = window.__recog; if (!r || !r.onresult) return false;
+  r.onresult({ resultIndex: 0, results: [{ isFinal: !!isFinal, 0: { transcript: text } }] });
+  return true;
+};
+window.__fireEnd = function () { var r = window.__recog; if (r && r.onend) r.onend(); };
+window.__fireError = function (code) { var r = window.__recog; if (r && r.onerror) r.onerror({ error: code }); };
+class FakeRecognition {
+  constructor() {
+    this.lang = ''; this.continuous = false; this.interimResults = false;
+    this.maxAlternatives = 1;
+    this.onresult = null; this.onend = null; this.onerror = null;
+    this.started = false;
+    window.__recog = this;
+    window.__recogLog.push('constructed');
+  }
+  start() {
+    this.started = true;
+    window.__recogLog.push('start');
+    if (window.__recogMode === 'abort-on-start') {
+      var self = this;
+      setTimeout(function () { if (self.onend) self.onend(); }, 300);
+    }
+  }
+  stop() {
+    this.started = false;
+    window.__recogLog.push('stop');
+    var self = this;
+    setTimeout(function () { if (self.onend) self.onend(); }, 10);
+  }
+  abort() { this.started = false; window.__recogLog.push('abort'); }
+}
+window.SpeechRecognition = FakeRecognition;
+window.webkitSpeechRecognition = undefined;
+
+// ---- fake speechSynthesis: records what the code hands it, simulates a normal engine ----
+class FakeUtterance {
+  constructor(t) { this.text = t; this.volume = 1; this.rate = 1; this.lang = ''; this.voice = null; this.onstart = null; this.onend = null; this.onerror = null; }
+}
+window.SpeechSynthesisUtterance = FakeUtterance;
+// In a real browser window.speechSynthesis is a getter-only property,
+// so a plain assignment throws in strict mode — define it instead.
+Object.defineProperty(window, 'speechSynthesis', { value: {
+  _speaking: false,
+  get speaking() { return this._speaking; },
+  get pending() { return false; },
+  getVoices: function () { return [{ name: 'Samantha', lang: 'en-US', default: true }]; },
+  speak: function (u) {
+    window.__spoken.push({ text: u.text, volume: u.volume });
+    var self = this;
+    self._speaking = true;
+    setTimeout(function () { if (u.onstart) u.onstart(); }, 15);
+    setTimeout(function () { self._speaking = false; if (u.onend) u.onend(); }, 120);
+  },
+  cancel: function () { window.__recogLog.push('synth-cancel'); this._speaking = false; },
+  resume: function () {}, pause: function () {}
+}, configurable: true });
+
+// ---- fake wrapper bridge (the iPhone app's native listener) ----
+window.__fireNativeResult = function (text, isFinal) {
+  var b = window.BAIN_NATIVE_LISTEN; if (b && b.onResult) { b.onResult({ text: text, isFinal: !!isFinal, engine: 'speech-recognizer' }); return true; }
+  return false;
+};
+window.__fireNativeError = function (code) {
+  var b = window.BAIN_NATIVE_LISTEN; if (b && b.onError) { b.onError({ code: code || 'denied' }); return true; }
+  return false;
+};
+window.webkit = { messageHandlers: {
+  ainActive: { postMessage: function () {} },
+  ainNativeListen: { postMessage: function (msg) {
+    window.__nativeMsgs.push(msg);
+    if (msg && msg.action === 'start' && window.__nativeMode === 'working') {
+      setTimeout(function () {
+        var b = window.BAIN_NATIVE_LISTEN; if (b && b.onStarted) b.onStarted({ engine: 'speech-recognizer' });
+      }, 50);
+    }
+    if (msg && msg.action === 'start' && window.__nativeMode === 'dead') {
+      // native starts but never delivers anything — same silence as dead web SR
+    }
+  } }
+} };
+
+// ---- app / conversation / AI stubs (the page's own objects) ----
+var appState = { results: [], total: 0, query: null, shown: 0, partial: false, lang: 'en' };
+window.BAIN_APP = {
+  S: appState,
+  status: function (t) { window.__events.push({ kind: 'status', text: t }); },
+  announce: function (t) { window.__events.push({ kind: 'announce', text: t }); },
+  render: function () {
+    window.__events.push({ kind: 'render', n: appState.results.length });
+    appState.results.forEach(function (p) { window.__rendered.push(p.name || p.title); });
+    document.getElementById('results').textContent = appState.results.map(function (p) { return p.name || p.title; }).join(' | ');
+  },
+  speedCmd: function (sp) { return { msg: 'Speaking ' + sp + '.' }; }
+};
+window.BAIN_CONVO = {
+  speak: function (t) { window.__said.push(t); },
+  lastSpoken: function () { return window.__said.length ? { text: window.__said[window.__said.length - 1], via: 'speechSynthesis', voice: null } : null; },
+  rememberSearch: function () {}
+};
+window.BAIN_AI = {
+  active: function () { return false; },
+  toggle: function () { window.__origToggleCalls++; window.__events.push({ kind: 'origToggle' }); },
+  ui: function () { document.getElementById('talkLabel').textContent = 'Tap to talk'; }
+};
+window.BAIN_BEEPS = { prime: function () {} };
+window.BAIN_AWAKE = { on: function () {}, poke: function () {}, state: function () { return { want: true }; } };
+window.BAIN_FAVORITES = { isFavorite: function () { return false; } };
+window.BAIN_LOC = { args: function () { return null; } };
+window.BAIN_PRICELIMIT = { getLimit: function () { return null; } };
+window.BAIN_PRICESPEECH = { speakList: function (chunk) { return chunk.map(function (p) { return p.name || p.title; }).join(', '); } };
+document.getElementById('talkBtn').addEventListener('click', function () { window.BAIN_AI.toggle(); });
+window.__state = function () {
+  var T = window.BAIN_TURNTALK;
+  return {
+    active: T ? T.active() : null,
+    label: document.getElementById('talkLabel').textContent,
+    heard: document.getElementById('heard').textContent,
+    said: window.__said.slice(),
+    spoken: window.__spoken.slice(),
+    nativeMsgs: window.__nativeMsgs.slice(),
+    origToggleCalls: window.__origToggleCalls,
+    rendered: window.__rendered.slice(),
+    recogLog: window.__recogLog.slice(),
+    events: window.__events.slice()
+  };
+};
+
+// ---- in-page fetch stub for /api/ai/turn ----
+// The runner loads this page from a data: URL (headless Chrome here blocks
+// navigation to local servers), so there is no HTTP server to answer the
+// turn endpoint. The stub answers with the same shape the live endpoint
+// returns (verified live with curl: HTTP 200, {say, command, idle_s});
+// __turnLog records the text sent, for the runner to read.
+window.__turnLog = [];
+window.fetch = async function (url, opts) {
+  var body = {};
+  try { body = JSON.parse(opts.body || '{}'); } catch (e) {}
+  var text = (body.text || '');
+  var t = text.toLowerCase();
+  window.__turnLog.push(text);
+  var r;
+  if (t.indexOf('help') !== -1) r = { say: 'Say what you want to buy, and I will find it. You can also say stop, or next for more results.', command: 'help', idle_s: 18 };
+  else if (t.indexOf('red shoes') !== -1) r = { say: 'Found 2 results for red shoes. 1. Red Wing Classic Moc, 250 dollars at eBay.', command: 'search', idle_s: 18, search: { query: 'red shoes', total: 2, products: [{ name: 'Red Wing Classic Moc', price: 250, store: 'eBay' }] } };
+  else r = { say: 'Found 1 result for ' + text + '. 1. IPlatinum Q6 Kosher 32GB MP3 Player, 179 dollars and 99 cents, in stock at Walmart.', command: 'search', idle_s: 18, search: { query: text, total: 1, products: [{ name: 'IPlatinum Q6 Kosher 32GB MP3 Player', price: 179.99, store: 'Walmart', stock: 'In stock' }] } };
+  return { json: async function () { return r; } };
+};
+</script>
+<script src="/site/intent.js"></script>
+<script src="/site/turntalk.js"></script>
+</body>
+</html>
