@@ -7,6 +7,7 @@
 // this file only wires it: lookup before the live search, remember after it.
 import { monthMemoryKey, monthMemoryRemember, monthMemoryLookup, monthMemoryRecheck, monthMemoryPrune } from './monthmemory.js';
 import { turnInput, parseTurnAnswer, composeSearchSpeech, popularKey, popularTtl, nanoCents } from './turnvoice.js';
+import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
 const MODEL = 'gpt-realtime-2.1-mini';
 const VOICE = 'marin';
 const SETUP_HASH = 'ded63fdf25efa2c8ec6483e4ad46bddf7719279746e4e55a4b46a4a5ddbb0fa3';
@@ -2868,20 +2869,51 @@ async function aiIntent(req, env, ctx, url) {
   if (!(await bump(env, `intent:${d}:${ipHash}`, 60))) return J({ error: 'rate_limited', scope: 'device' }, 429);
   if (!(await bump(env, `intent:${d}:all`, 1500))) return J({ error: 'rate_limited', scope: 'global' }, 429);
   if (!(await spend(env, L, 0.5, d))) return J({ error: 'rate_limited', scope: 'budget' }, 429);
-  const t = withTimeout(10000);
-  let r;
-  try {
-    r = await fetch(`${OA}/responses`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'content-type': 'application/json' }, signal: t.signal,
-      body: JSON.stringify({ model: L.quickSearchModel, max_output_tokens: 200, input: INTENT_PROMPT + '\nLanguage: ' + lang + '\nUtterance: ' + JSON.stringify(text) }) });
-  } catch (e) { t.done(); return J({ error: 'ai_failed' }, 502); }
-  t.done();
-  if (!r.ok) return J({ error: 'ai_failed' }, 502);
-  let j = null; try { j = await r.json(); } catch (e) {}
-  const out = (j && j.output || []).filter((o) => o.type === 'message').map((o) => (o.content || []).map((c) => c.text || '').join('')).join('');
-  let parsed = null;
-  try { const a = out.indexOf('{'), z = out.lastIndexOf('}'); if (a >= 0 && z > a) parsed = JSON.parse(out.slice(a, z + 1)); } catch (e) {}
-  const u = (j && j.usage) || {};
-  ctx.waitUntil(settle(env, d, 0.5, Math.round(((u.input_tokens || 0) * 0.4 + (u.output_tokens || 0) * 1.6) / 1e6 * 100 * 100) / 100).catch(() => {}));
+  // Cheaper-with-best-AI (Dec 3, item 1): route the narrow parse step.
+  // Clear short requests go to the small cheap model (gpt-5.4-nano);
+  // hard ones go straight to this step's best model (quickSearchModel).
+  // If the small model's answer is unusable or it was not sure, hand it
+  // up to the best model once. Ranking is untouched (oneSearch callers
+  // still use searchModel) — never route ALL traffic to the cheapest.
+  const R = globalThis.BAIN_CHEAPROUTE || null;
+  let pick = null;
+  try { pick = R ? R.routeParse(text, null) : null; } catch (e) {}
+  const smallModel = (R && R.SMALL_MODEL) || 'gpt-5.4-nano';
+  const model = (pick && pick.model === smallModel) ? smallModel : L.quickSearchModel;
+  async function callIntent(m) {
+    const t = withTimeout(10000);
+    let r;
+    try {
+      r = await fetch(`${OA}/responses`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'content-type': 'application/json' }, signal: t.signal,
+        body: JSON.stringify({ model: m, max_output_tokens: 200, input: INTENT_PROMPT + '\nLanguage: ' + lang + '\nUtterance: ' + JSON.stringify(text) }) });
+    } catch (e) { t.done(); return { ok: false, error: 'ai_failed' }; }
+    t.done();
+    if (!r.ok) return { ok: false, error: 'ai_failed' };
+    let j = null; try { j = await r.json(); } catch (e) {}
+    const out = (j && j.output || []).filter((o) => o.type === 'message').map((o) => (o.content || []).map((c) => c.text || '').join('')).join('');
+    let parsed = null;
+    try { const a = out.indexOf('{'), z = out.lastIndexOf('}'); if (a >= 0 && z > a) parsed = JSON.parse(out.slice(a, z + 1)); } catch (e) {}
+    const u = (j && j.usage) || {};
+    // Cost settle still uses the quick-model rates (0.4/1.6): the small
+    // model is cheaper, so this over-counts a nano call slightly — safe.
+    ctx.waitUntil(settle(env, d, 0.5, Math.round(((u.input_tokens || 0) * 0.4 + (u.output_tokens || 0) * 1.6) / 1e6 * 100 * 100) / 100).catch(() => {}));
+    return { ok: true, parsed };
+  }
+  let first = await callIntent(model);
+  if (!first.ok) return J({ error: first.error }, 502);
+  let parsed = first.parsed;
+  let conf = parsed && typeof parsed.confidence === 'number' ? parsed.confidence : null;
+  // Confidence escalation: the small model's answer was unusable or it
+  // was not sure — hand it up to the best model once, then take that
+  // answer (even if it is also unsure; never loop).
+  if (model === smallModel) {
+    const bad = !parsed || typeof parsed !== 'object';
+    const unsure = conf != null && R && conf < R.CONFIDENCE_THRESHOLD;
+    if (bad || unsure) {
+      const second = await callIntent(L.quickSearchModel);
+      if (second.ok && second.parsed && typeof second.parsed === 'object') { parsed = second.parsed; conf = typeof parsed.confidence === 'number' ? parsed.confidence : null; }
+    }
+  }
   if (!parsed || typeof parsed !== 'object') return J({ error: 'ai_bad_answer' }, 502);
   const cmd = String(parsed.command || '');
   if (cmd !== 'search' && cmd !== 'none' && INTENT_COMMANDS.indexOf(cmd) < 0) return J({ error: 'ai_bad_answer' }, 502);
@@ -2890,7 +2922,7 @@ async function aiIntent(req, env, ctx, url) {
   if (args.n != null) { const n = parseInt(args.n, 10); if (n >= 1 && n <= 60) clean.n = n; }
   if (args.lang && typeof args.lang === 'string' && /^[a-z]{2,3}$/.test(args.lang)) clean.lang = args.lang;
   if (args.store && typeof args.store === 'string') clean.store = args.store.slice(0, 60);
-  let conf = Number(parsed.confidence); if (isNaN(conf)) conf = 0;
+  if (conf == null || isNaN(conf)) conf = 0;
   return J({ command: cmd, args: clean, confidence: Math.max(0, Math.min(1, Math.round(conf * 100) / 100)) });
 }
 
