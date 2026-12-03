@@ -735,6 +735,29 @@
       var speechBusy = false;     // a chunk is speaking right now
       var speechSeq = 0;          // id of the chunk currently sounding
       var speechReprime = false;  // a guarded cancel ran; re-prime next time
+      var pendingFlushTimer = null; // forces a held answer out if the mic session never closes
+
+      // If words were held back while the mic was open and the session
+      // never closes (iOS can drop the recognition end event after
+      // stop()), the answer would sit held forever and never sound.
+      // After 4 seconds, ask the session to close; 2 seconds after
+      // that, say the held words anyway — a dead listen must never
+      // silence an answer that is already on the screen.
+      function armPendingFlush() {
+        if (pendingFlushTimer) return;
+        pendingFlushTimer = setTimeout(function () {
+          pendingFlushTimer = null;
+          if (!pendingSpeech || !recogActive) return;
+          try { if (typeof recog !== "undefined" && recog) recog.stop(); } catch (e) {}
+          setTimeout(function () {
+            if (!pendingSpeech) return;
+            var held = pendingSpeech;
+            pendingSpeech = "";
+            recogActive = false;
+            speak(held);
+          }, 2000);
+        }, 4000);
+      }
 
       // Stop her talking. Only cancels the engine when she is actually
       // talking right now (synth.speaking): cancelling an utterance that
@@ -765,14 +788,21 @@
           synth.getVoices();
           synth.resume();
           if (!speechPrimed) {
-            speechPrimed = true;
             // Unlock the engine for real: a silent utterance spoken
             // inside this tap. Volume 0, so the shopper hears nothing.
             // getVoices()/resume() alone do not unlock speech on iOS.
-            var p = new SpeechSynthesisUtterance(".");
+            // Dec 3 fix: the old prime spoke "." — a punctuation-only
+            // utterance can never complete on iOS, leaving the engine
+            // stuck "speaking" and every later answer queued behind it
+            // forever, never sounding. A real word ("Ready") completes
+            // normally. Primed counts only once it actually starts, so
+            // a dead prime is tried again on the next tap instead of
+            // assuming the engine is unlocked.
+            var p = new SpeechSynthesisUtterance("Ready");
             p.volume = 0;
             p.rate = 1.0;
             p.lang = "en-US";
+            p.onstart = function () { speechPrimed = true; };
             try { synth.speak(p); } catch (e) { /* priming is best-effort */ }
           }
         } catch (e) { /* speech is a bonus; the text is always on screen */ }
@@ -825,12 +855,52 @@
           var started = false;
           var finished = false;
           var watchdog = null;
+          var recovered = false; // one unstick attempt per chunk, never more
           var finish = function (ok) {
             if (finished) return;
             finished = true;
             if (watchdog) clearTimeout(watchdog);
             done(ok);
           };
+          // Dec 3 fix: if a chunk never starts even after the retry, the
+          // engine may be stuck behind an utterance that never completes
+          // (a dead prime, or a word the engine swallowed). Retrying with
+          // yet another queued utterance cannot help — it queues behind
+          // the stuck one too. One guarded recovery: cancel only while
+          // the engine claims to be speaking, re-prime with a real word,
+          // then try the chunk once more. If that still never starts,
+          // the chunk has genuinely failed.
+          function tryRecover() {
+            if (finished || recovered) { if (!finished) finish(false); return; }
+            recovered = true;
+            var synth2 = window.speechSynthesis;
+            var stuck = false;
+            try { stuck = !!(synth2 && (synth2.speaking || synth2.pending)); } catch (e) {}
+            if (!stuck) { finish(false); return; }
+            try { if (synth2.speaking) synth2.cancel(); } catch (e) {}
+            try { synth2.resume(); } catch (e) {}
+            try {
+              var rp = new SpeechSynthesisUtterance("Ready");
+              rp.volume = 0;
+              rp.rate = 1.0;
+              rp.lang = "en-US";
+              synth2.speak(rp);
+            } catch (e) {}
+            setTimeout(function () {
+              if (finished) return;
+              try {
+                synth2.resume();
+                var u3 = new SpeechSynthesisUtterance(chunk);
+                u3.rate = 1.0;
+                u3.lang = "en-US";
+                u3.onstart = function () { started = true; };
+                u3.onend = function () { finish(true); };
+                u3.onerror = function () { finish(false); };
+                synth2.speak(u3);
+                setTimeout(function () { if (!started && !finished) finish(false); }, 1500);
+              } catch (e3) { finish(false); }
+            }, 350);
+          }
           u.onstart = function () { started = true; };
           u.onend = function () { finish(true); };
           u.onerror = function () { finish(false); };
@@ -849,7 +919,7 @@
               u2.onerror = function () { finish(false); };
               synth.speak(u2);
               setTimeout(function () {
-                if (!started && !finished) finish(false);
+                if (!started && !finished) tryRecover();
               }, 1500);
             } catch (e2) { finish(false); }
           }, 1200);
@@ -891,7 +961,10 @@
           if (!text) return;
           // Never talk over the microphone: while she is listening, hold
           // the words and say them once the session has fully closed.
-          if (recogActive) { pendingSpeech = text; return; }
+          // If the session never closes (iOS can drop the end event),
+          // armPendingFlush forces the held words out instead of
+          // leaving the answer silent forever.
+          if (recogActive) { pendingSpeech = text; armPendingFlush(); return; }
           // Latest answer wins: clear chunks still waiting (never the
           // one already sounding) instead of cancelling the engine.
           speechQueue = [];
@@ -902,7 +975,7 @@
             try {
               var synth = window.speechSynthesis;
               synth.resume();
-              var rp = new SpeechSynthesisUtterance(".");
+              var rp = new SpeechSynthesisUtterance("Ready");
               rp.volume = 0;
               rp.rate = 1.0;
               rp.lang = "en-US";
@@ -2464,6 +2537,9 @@
         }
 
         function startRecog() {
+          // A restart timer armed before the search ran must never open
+          // a new session after the shopper already got an answer.
+          if (!wantListen) return;
           startSeen = false;
           startTries++;
           try {
@@ -2483,6 +2559,7 @@
         function finishListening() {
           wantListen = false;
           recogActive = false;
+          if (pendingFlushTimer) { clearTimeout(pendingFlushTimer); pendingFlushTimer = null; }
           if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
           if (interimTimer) { clearTimeout(interimTimer); interimTimer = null; }
           if (recogWatchdog) { clearTimeout(recogWatchdog); recogWatchdog = null; }
@@ -2550,6 +2627,10 @@
               if (!stable) return;
               gotResult = true;
               wantListen = false;
+              // The end handler may already have armed a restart while
+              // this timer waited — clear it, or a fresh listen opens
+              // right after the search and talks over the answer.
+              if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
               try { recog.stop(); } catch (err) { /* not running */ }
               queryInput.value = stable;
               doSearch(stable);
@@ -2576,6 +2657,21 @@
           if (recogWatchdog) { clearTimeout(recogWatchdog); recogWatchdog = null; }
           if (gotResult) { finishListening(); return; }
           if (wantListen && Date.now() < listenUntil) {
+            if (!heardText.trim() && Date.now() - listenStartedAt > 10000) {
+              // Dec 3 fix: nothing heard at all in the first ten seconds.
+              // Stop instead of restarting silently for the rest of the
+              // 45 seconds — a listen that never ends and never answers
+              // is what the shopper reported. The spoken prompt tells
+              // them to tap again when ready.
+              var hadWanted2 = wantListen;
+              finishListening();
+              if (hadWanted2) {
+                var msg2 = "I didn't hear anything that time. Tap the big yellow button and try again, or type your search in the box.";
+                statusEl.textContent = msg2;
+                speak(msg2);
+              }
+              return;
+            }
             if (heardText.trim()) {
               // Words were heard but never marked final: search them.
               gotResult = true;
