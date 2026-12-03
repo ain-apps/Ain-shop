@@ -548,7 +548,7 @@ final class AINNativeListener {
     // back to SFSpeechRecognizer.
     @available(iOS 26, *)
     private func startWithSpeechAnalyzer(locale: Locale, onEvent: @escaping (Event) -> Void) async -> Bool {
-        guard let supportedLocale = SpeechTranscriber.supportedLocale(equivalentTo: locale) else {
+        guard let supportedLocale = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else {
             return false
         }
         let transcriber = SpeechTranscriber(locale: supportedLocale, preset: .transcription)
