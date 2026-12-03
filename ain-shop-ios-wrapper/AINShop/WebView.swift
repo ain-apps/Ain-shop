@@ -14,6 +14,10 @@ import SwiftUI
 import WebKit
 import UIKit
 import AVFoundation
+import Speech
+// Speech: the native on-device listener (AINNativeListener, bottom of
+// this file). SpeechAnalyzer needs the iOS 26 SDK (Xcode 26) to compile;
+// the SFSpeechRecognizer fallback is the same framework on older iOS.
 
 struct AINShopWebView: UIViewRepresentable {
     /// The live site. This is the app — the wrapper adds nothing else.
@@ -49,6 +53,11 @@ struct AINShopWebView: UIViewRepresentable {
         // AINShopApp.swift). In a browser there is no such handler and
         // the page's call is a no-op.
         config.userContentController.add(context.coordinator, name: "ainActive")
+        // Native listening, on request only (see AINNativeListener at the
+        // bottom of this file). The page never sends this today, so
+        // nothing changes until the page is wired to ask for it — the
+        // web voice path keeps working exactly as before.
+        config.userContentController.add(context.coordinator, name: "ainNativeListen")
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.uiDelegate = context.coordinator
@@ -105,6 +114,10 @@ struct AINShopWebView: UIViewRepresentable {
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         weak var mainWebView: WKWebView?
+        // Native listener (SpeechAnalyzer on iOS 26+, SFSpeechRecognizer
+        // below that). Dormant until the page asks for it; see
+        // handleNativeListen below.
+        private let nativeListener = AINNativeListener()
         // Popup windows from window.open() / target="_blank" are kept
         // alive here so the page's window reference stays valid.
         private var popupWebViews: [WKWebView] = []
@@ -168,6 +181,67 @@ struct AINShopWebView: UIViewRepresentable {
         // the screen to stay on while the app talks.
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
             if message.name == "ainActive" { IdleGuard.shared.noteActivity() }
+            if message.name == "ainNativeListen" { handleNativeListen(message.body) }
+        }
+
+        // MARK: - Native listening (page asks, native transcribes)
+
+        // The page may ask the wrapper to listen with the phone's own
+        // speech recognition instead of the web voice path, by posting:
+        //   { action: "start", locale: "en-US" }   — start listening
+        //   { action: "stop" }                     — stop listening
+        //   { action: "status" }                   — which listener is available
+        // Answers come back by calling window.BAIN_NATIVE_LISTEN.onResult /
+        // .onError / .onStarted / .onStopped / .onStatus on the page. If
+        // the page never defines BAIN_NATIVE_LISTEN, the calls are no-ops.
+        // Nothing here starts on its own: the web voice path is untouched
+        // until the page is wired to send "start", so the microphone can
+        // never go dead because of this code. The page must stop its own
+        // capture before asking native to start — the two must not hold
+        // the microphone at the same time.
+        private func handleNativeListen(_ body: Any) {
+            guard let dict = body as? [String: Any] else { return }
+            let action = dict["action"] as? String ?? ""
+            switch action {
+            case "start":
+                let locale = dict["locale"] as? String
+                nativeListener.start(localeIdentifier: locale) { [weak self] event in
+                    self?.postNativeListenEvent(event)
+                }
+            case "stop":
+                nativeListener.stop()
+                postNativeListenJSON(function: "onStopped", payload: ["engine": nativeListener.lastEngineName])
+            case "status":
+                postNativeListenJSON(function: "onStatus", payload: [
+                    "engine": AINNativeListener.preferredEngineName,
+                    "running": nativeListener.isRunning,
+                    "speechAnalyzerAvailable": AINNativeListener.supportsSpeechAnalyzer
+                ])
+            default:
+                break
+            }
+        }
+
+        private func postNativeListenEvent(_ event: AINNativeListener.Event) {
+            switch event {
+            case .started(let engine):
+                postNativeListenJSON(function: "onStarted", payload: ["engine": engine])
+            case .result(let text, let isFinal, let engine):
+                postNativeListenJSON(function: "onResult", payload: ["text": text, "isFinal": isFinal, "engine": engine])
+            case .error(let code):
+                postNativeListenJSON(function: "onError", payload: ["code": code])
+            }
+        }
+
+        private func postNativeListenJSON(function: String, payload: [String: Any]) {
+            guard let data = try? JSONSerialization.data(withJSONObject: payload, options: []),
+                  let json = String(data: data, encoding: .utf8) else { return }
+            DispatchQueue.main.async { [weak self] in
+                self?.mainWebView?.evaluateJavaScript(
+                    "window.BAIN_NATIVE_LISTEN && BAIN_NATIVE_LISTEN.\(function)(\(json))",
+                    completionHandler: nil
+                )
+            }
         }
 
         @objc func noteUserActivity() { IdleGuard.shared.noteActivity() }
@@ -311,6 +385,267 @@ struct AINShopWebView: UIViewRepresentable {
             </body></html>
             """
             webView.loadHTMLString(message, baseURL: AINShopWebView.siteURL)
+        }
+    }
+}
+
+// MARK: - Native listening: SpeechAnalyzer (iOS 26+) with SFSpeechRecognizer fallback
+//
+// What this is (TEST COPY ONLY, Dec 2026, research report section 2.1):
+// the phone's own on-device speech recognition, run natively instead of
+// in the web page. Apple's SpeechAnalyzer (iOS 26+) replaces
+// SFSpeechRecognizer: entirely on-device, long-form, no duration cap,
+// system-managed models — nothing in the app bundle, no model download
+// by the app. The old SFSpeechRecognizer stays as the fallback for
+// iOS 15–25 and for any phone where the new path cannot run.
+//
+// HOW IT IS WIRED — READ BEFORE CHANGING:
+// The wrapper shipped with NO native speech code at all: listening
+// happened in the web page (Web Speech / OpenAI Realtime in the web
+// view). There was no SFSpeechRecognizer listener to swap. So this
+// class is dormant by default: it only runs when the page asks for it
+// through the "ainNativeListen" message handler (see Coordinator above),
+// and the page sends nothing today. The web voice path is untouched.
+// The page-side opt-in (sending "start" and handling onResult) is a
+// separate step for the parent — do not wire it here, and do not start
+// this listener at launch: native listening and the web voice call must
+// never hold the microphone at the same time.
+//
+// NEVER A DEAD MIC — the order inside start():
+//   1. SpeechAnalyzer, but ONLY if the system model is already on the
+//      phone. If AssetInventory says a download is needed, we do NOT
+//      download it (no model download, per the task) — fall through.
+//   2. SFSpeechRecognizer, the listener the wrapper already had
+//      permission for (Info.plist NSSpeechRecognitionUsageDescription).
+//   3. If both fail, an error goes back to the page and the page keeps
+//      its own web voice path. Nothing here disables that path.
+// No new permission: both paths use the microphone + speech-recognition
+// permissions the wrapper already declares. No bundle change, no bundle
+// ID change, no site URL change.
+//
+// UNCOMPILED — NO MAC HERE (Dec 2026): this code was written against
+// Apple's SpeechAnalyzer documentation (developer.apple.com/
+// documentation/speech/speechanalyzer, read 2026-12-03) and has NOT
+// been built. It needs Xcode 26 (iOS 26 SDK) to compile — the
+// SpeechAnalyzer symbols do not exist in older SDKs — and the project
+// also needs SWIFT_VERSION raised from 5.0 to at least 5.5, because
+// SpeechAnalyzer is async-only (AsyncStream / async sequences) and
+// Swift 5.0 language mode has no async/await. Do NOT claim it builds
+// until a Mac or Codemagic build says so.
+final class AINNativeListener {
+    enum Event {
+        case started(engine: String)
+        case result(text: String, isFinal: Bool, engine: String)
+        case error(code: String)
+    }
+
+    /// True on iOS 26+, where the SpeechAnalyzer path exists.
+    static var supportsSpeechAnalyzer: Bool {
+        if #available(iOS 26, *) { return true }
+        return false
+    }
+
+    /// Which listener a "start" would prefer on this phone.
+    static var preferredEngineName: String {
+        supportsSpeechAnalyzer ? "speech-analyzer" : "speech-recognizer"
+    }
+
+    private(set) var isRunning = false
+    /// Engine of the last session ("speech-analyzer" / "speech-recognizer" / "none").
+    private(set) var lastEngineName = "none"
+
+    private var audioEngine: AVAudioEngine?
+    private var resultsTask: Task<Void, Never>?
+    private var analyzeTask: Task<Void, Never>?
+    /// Set by the SpeechAnalyzer path: flushes the converter and ends
+    /// the input stream so the analyzer can finish on its own.
+    private var analyzerStop: (() -> Void)?
+    private var recognitionTask: SFSpeechRecognitionTask?
+    private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
+    private var onEvent: ((Event) -> Void)?
+
+    deinit { stop() }
+
+    /// Start listening. Results arrive through `onEvent`; the caller
+    /// (Coordinator) forwards them to the page. Safe to call when a
+    /// session is already running — the old one is stopped first.
+    func start(localeIdentifier: String?, onEvent: @escaping (Event) -> Void) {
+        stop()
+        self.onEvent = onEvent
+        Task {
+            // Permission first, through the same speech-recognition
+            // permission the wrapper already declares. Denied means the
+            // page keeps its own web voice path — never a dead mic.
+            let status = await Self.requestAuthorization()
+            guard status == .authorized else {
+                onEvent(.error(code: "speech-permission-denied"))
+                return
+            }
+            let locale = Locale(identifier: localeIdentifier ?? Locale.current.identifier)
+            if #available(iOS 26, *) {
+                if await self.startWithSpeechAnalyzer(locale: locale, onEvent: onEvent) {
+                    self.isRunning = true
+                    self.lastEngineName = "speech-analyzer"
+                    onEvent(.started(engine: "speech-analyzer"))
+                    return
+                }
+                // Analyzer unavailable (locale not supported, system
+                // model not on the phone, or it failed to start):
+                // fall through to the old listener.
+            }
+            if self.startWithSpeechRecognizer(locale: locale, onEvent: onEvent) {
+                self.isRunning = true
+                self.lastEngineName = "speech-recognizer"
+                onEvent(.started(engine: "speech-recognizer"))
+            } else {
+                onEvent(.error(code: "no-listener-available"))
+            }
+        }
+    }
+
+    /// Stop listening. The SpeechAnalyzer session is left to finish on
+    /// its own once its input stream ends; the old listener is ended
+    /// immediately. Safe to call when nothing is running.
+    func stop() {
+        isRunning = false
+        analyzerStop?()
+        analyzerStop = nil
+        resultsTask?.cancel()
+        resultsTask = nil
+        // analyzeTask is deliberately NOT cancelled: it finalizes the
+        // analyzer after the input stream ends, then ends by itself.
+        recognitionTask?.cancel()
+        recognitionTask = nil
+        recognitionRequest?.endAudio()
+        recognitionRequest = nil
+        if let engine = audioEngine {
+            engine.stop()
+            engine.inputNode.removeTap(onBus: 0)
+        }
+        audioEngine = nil
+        onEvent = nil
+    }
+
+    // MARK: - SpeechAnalyzer (iOS 26+)
+
+    // Follows Apple's SpeechAnalyzer documentation example:
+    // SpeechTranscriber module -> AssetInventory check -> AsyncStream of
+    // AnalyzerInput fed by AVAudioEngine through AnalyzerInputConverter
+    // -> analyzer.analyzeSequence -> results from transcriber.results.
+    // Returns false when the new path cannot run, so the caller falls
+    // back to SFSpeechRecognizer.
+    @available(iOS 26, *)
+    private func startWithSpeechAnalyzer(locale: Locale, onEvent: @escaping (Event) -> Void) async -> Bool {
+        guard let supportedLocale = SpeechTranscriber.supportedLocale(equivalentTo: locale) else {
+            return false
+        }
+        let transcriber = SpeechTranscriber(locale: supportedLocale, preset: .transcription)
+        // NO MODEL DOWNLOAD: if the system model is not already on the
+        // phone, assetInstallationRequest returns a request. We do NOT
+        // call downloadAndInstall() — the old listener is used instead.
+        if let _ = try? await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
+            return false
+        }
+        let (inputSequence, inputBuilder) = AsyncStream.makeStream(of: AnalyzerInput.self)
+        let analyzer = SpeechAnalyzer(modules: [transcriber])
+        let audioFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
+        let converter = AnalyzerInputConverter(analyzerFormat: audioFormat)
+
+        let engine = AVAudioEngine()
+        let inputNode = engine.inputNode
+        inputNode.installTap(onBus: 0, bufferSize: 4096, format: inputNode.outputFormat(forBus: 0)) { buffer, _ in
+            do {
+                let inputs = try converter.convert(buffer, at: nil)
+                for input in inputs { inputBuilder.yield(input) }
+            } catch {
+                // Skip this buffer; listening continues.
+            }
+        }
+        do {
+            try engine.start()
+        } catch {
+            inputNode.removeTap(onBus: 0)
+            return false
+        }
+        self.audioEngine = engine
+        self.analyzerStop = {
+            inputNode.removeTap(onBus: 0)
+            do {
+                let tail = try converter.flush()
+                for input in tail { inputBuilder.yield(input) }
+            } catch {
+                // Nothing left to flush; the stream still ends below.
+            }
+            inputBuilder.finish()
+        }
+        self.resultsTask = Task {
+            do {
+                for try await result in transcriber.results {
+                    let text = String(result.text.characters)
+                    onEvent(.result(text: text, isFinal: result.isFinal, engine: "speech-analyzer"))
+                }
+            } catch {
+                // Result stream ended with the session; nothing to do.
+            }
+        }
+        self.analyzeTask = Task {
+            do {
+                let lastSampleTime = try await analyzer.analyzeSequence(inputSequence)
+                if let lastSampleTime {
+                    try await analyzer.finalizeAndFinish(through: lastSampleTime)
+                } else {
+                    try analyzer.cancelAndFinishNow()
+                }
+            } catch {
+                // Analysis ended (stopped or failed); the fallback in
+                // start() already covers a failed start, and a stop in
+                // progress needs no error here.
+            }
+        }
+        return true
+    }
+
+    // MARK: - SFSpeechRecognizer fallback (iOS 15–25, and when the new path cannot run)
+
+    private func startWithSpeechRecognizer(locale: Locale, onEvent: @escaping (Event) -> Void) -> Bool {
+        guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.isAvailable else {
+            return false
+        }
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.shouldReportPartialResults = true
+        let engine = AVAudioEngine()
+        let inputNode = engine.inputNode
+        inputNode.installTap(onBus: 0, bufferSize: 1024, format: inputNode.outputFormat(forBus: 0)) { buffer, _ in
+            request.append(buffer)
+        }
+        do {
+            try engine.start()
+        } catch {
+            inputNode.removeTap(onBus: 0)
+            return false
+        }
+        self.audioEngine = engine
+        self.recognitionRequest = request
+        self.recognitionTask = recognizer.recognitionTask(with: request) { result, error in
+            if let result = result {
+                onEvent(.result(text: result.bestTranscription.formattedString, isFinal: result.isFinal, engine: "speech-recognizer"))
+            } else if error != nil {
+                // Ended without a result (including a normal stop):
+                // tell the page the native path ended so it can use
+                // its own web voice path. Never a dead mic.
+                onEvent(.error(code: "recognizer-ended"))
+            }
+        }
+        return true
+    }
+
+    // MARK: - Permission (existing, already declared in Info.plist)
+
+    private static func requestAuthorization() async -> SFSpeechRecognizerAuthorizationStatus {
+        await withCheckedContinuation { continuation in
+            SFSpeechRecognizer.requestAuthorization { status in
+                continuation.resume(returning: status)
+            }
         }
     }
 }
