@@ -20,10 +20,41 @@
 // v43 screen (Nati, Dec 1: the screen went dark mid-use): the screen stays
 // on while the app is being used — a turn session, the app talking, a tap —
 // and may go dark only after 20 seconds of no use (ai.js BAIN_AWAKE).
+// Dec 3 (the 11:48 AM video): the app can sit on "Listening…"
+// forever when the phone's built-in listening starts but never delivers
+// a word — no result, no error, no end — in the iPhone app's web view.
+// The Dec 3 speech fix did not cause this (listening was already dead
+// in the app before it), and the 18-second idle timer only ends the
+// session silently, with no word spoken and no fallback.
+// ROOT CAUSE (Dec 3, the user checked his own phone): it is NOT the
+// permission — Settings → Privacy & Security → Speech Recognition
+// lists AIN Shop and the switch is ON. The same code listens fine in
+// Safari on his iPhone. It is the web view itself: WebKit bug 321436
+// (iOS 26.6, reproduced on iOS 27.0 on an iPhone 17 — his exact phone)
+// — after any audio plays, webkitSpeechRecognition starts but never
+// delivers a word, no result, no error, no end, because WebKit fails
+// to hand the audio session back to PlayAndRecord and the recognizer
+// never gets a mic buffer. The app speaks constantly (and the wrapper
+// holds an active PlayAndRecord / voiceChat audio session from launch),
+// so the deadlock is near-certain here, while Safari manages its own
+// session and keeps working.
+// SO: inside the app the page no longer starts with the web listener
+// at all. When the iPhone wrapper bridge exists, the tap goes straight
+// to the phone's own listener (ainNativeListen — the wrapper's
+// SpeechAnalyzer / SFSpeechRecognizer, which owns its own audio engine
+// and never goes through WebKit). The web listener is only the fallback
+// if the native one errors, and the 10-second watchdog still stands
+// guard over any listener that starts but stays silent: a silent one
+// hands over out loud, first to the other listener, then to the live
+// voice call. Which backend is dead is remembered for the rest of the
+// page session, so the next tap goes straight to one that works. A
+// session that HAS heard a word is alive — the watchdog stands down and
+// the idle timer governs silence, as before.
 (function (root) {
   'use strict';
   var KEY = 'bain:turnvoice';   // 'off' = live Realtime call; anything else = turn-by-turn (default on)
   var IDLE_DEFAULT_S = 18;
+  var WATCHDOG_MS = 10000;      // a started listener that hears nothing for this long hands over
   var RESTART_MS = 1000;        // iOS Safari: a 250 ms restart gap was too fast (test link fix #2)
   var STOP_AFTER_GOODBYE_MS = 1500;
 
@@ -52,6 +83,8 @@
   var origToggle = null;   // the live-call toggle, saved by wrapAI: the fallback when built-in listening is blocked
   var srBlocked = false;   // this session the phone's built-in listening said "not allowed" — skip it and go straight to the live call
   var fallbackTimer = null;   // the delayed switch to the live call after a blocked error
+  var webDead = false;        // this page session proved the web listener starts but never delivers — skip it next tap
+  var nativeDead = false;     // this page session proved the wrapper's own listener stays silent or errors — skip it next tap
   function A() { return root.BAIN_AI || null; }
   function APP() { return root.BAIN_APP || null; }
   function CONVO() { return root.BAIN_CONVO || null; }
@@ -112,6 +145,27 @@
       if (m && m.postMessage) m.postMessage('active');
     } catch (e) {}
   }
+  // ---- the iPhone wrapper's own listener (Dec 3: now the FIRST choice) ----
+  // The wrapper exposes a native speech listener on the
+  // webkit.messageHandlers.ainNativeListen bridge: the page posts
+  // {action:'start', locale} / {action:'stop'}, and the wrapper answers
+  // by calling window.BAIN_NATIVE_LISTEN.onResult / .onError /
+  // .onStarted / .onStopped. The page used to rely entirely on
+  // webkitSpeechRecognition inside the web view, which starts but never
+  // delivers a word there (WebKit bug 321436 — see the header). So when
+  // the bridge exists, the tap goes to the phone's own listener first;
+  // the web listener is only the fallback if the native one errors, and
+  // the watchdog still guards any listener that starts but stays silent.
+  function nativeBridge() {
+    try {
+      var m = root.webkit && root.webkit.messageHandlers && root.webkit.messageHandlers.ainNativeListen;
+      return (m && typeof m.postMessage === 'function') ? m : null;
+    } catch (e) { return null; }
+  }
+  function nativePost(msg) {
+    var m = nativeBridge();
+    if (m) { try { m.postMessage(msg); } catch (e) {} }
+  }
   // Any use while a session is on holds the screen; any use after the
   // session ended restarts the 20-second countdown.
   function pokeUse() { noteNativeActivity(); if (sessionOn()) awakeHold(); }
@@ -143,32 +197,149 @@
     session.idleTimer = root.setTimeout(function () { stop(true, true); }, ms);   // ~18 s of silence ends the session (a long answer still reading is left to finish)
   }
 
-  function start() {
-    if (session) { stop(false); return; }
-    var SR = root.SpeechRecognition || root.webkitSpeechRecognition;
-    if (!SR) return false;
+  // ---- the started-but-silent watchdog (Dec 3 fix) ----
+  // Armed when a listener starts; the FIRST word heard disarms it for
+  // that session (the listener proved it can hear — silence after that
+  // is the idle timer's job). If nothing is ever heard, the session
+  // hands over instead of sitting silent until the idle timer: web ->
+  // the wrapper's own listener, native -> the live voice call. The
+  // handover is always spoken out loud, so the person is never left
+  // wondering why nothing happens.
+  function clearWatchdog() { if (session && session.watchdogTimer) { try { root.clearTimeout(session.watchdogTimer); } catch (e) {} session.watchdogTimer = null; } }
+  function armWatchdog() {
+    if (!session) return;
+    clearWatchdog();
+    session.watchdogTimer = root.setTimeout(function () {
+      if (!session || session.stopping) return;
+      if (session.heardAny) return;   // heard a word: alive — the idle timer governs
+      if (session.mode === 'native') { nativeDead = true; switchToLiveCall(); return; }
+      webDead = true;
+      if (!nativeDead && nativeBridge()) switchToNative();
+      else switchToLiveCall();
+    }, WATCHDOG_MS);
+  }
+  function switchToNative() {
+    if (!session) return;
+    // Stop the dead web listener without ending the session: the person
+    // is still talking to the app, just on the phone's own listener now.
+    clearWatchdog();
+    clearIdle();
+    if (session.restartTimer) { try { root.clearTimeout(session.restartTimer); } catch (e) {} session.restartTimer = null; }
+    try { if (session.rec) session.rec.stop(); } catch (e2) {}
+    session.rec = null;
+    session.mode = 'native';
+    session.heardAny = false;
+    speak("I can't hear you in the app. Trying the phone's own listening instead.");
+    nativePost({ action: 'start', locale: lang() });
+    setLabel(true);
+    status('Listening…');
+    awakeHold(); noteNativeActivity();
+    armIdle(session.idleS);
+    armWatchdog();   // the native listener gets the same 10 seconds to prove it hears
+  }
+  function switchToLiveCall() {
+    if (!session) return;
+    stop(true);   // ends the session (and tells the native listener to stop, if it was on)
+    speak("I can't hear you in the app, so I'll switch to the live voice call instead.");
+    if (origToggle) {
+      if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e) {} }
+      fallbackTimer = root.setTimeout(function () { fallbackTimer = null; try { origToggle(); } catch (e2) {} }, 1500);
+    } else {
+      speak('The microphone is blocked for this page. Allow the microphone in your browser settings, or type your search below.');
+    }
+  }
+  function startNative() {
+    // The phone's own listener, via the iPhone wrapper bridge — the
+    // FIRST choice inside the app (the web listener is dead there).
+    if (!nativeBridge()) return false;
+    primeSpeech();   // same tap-gesture unlock as the web path, so later answers are heard
+    session = { rec: null, mode: 'native', heardAny: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S };
+    try { root.document.body.classList.add('ai-on'); } catch (e) {}   // beeps.js fires the high beep on this
+    setLabel(true);
+    status('Listening…');
+    awakeHold(); noteNativeActivity();
+    nativePost({ action: 'start', locale: lang() });
+    armIdle(IDLE_DEFAULT_S);
+    armWatchdog();
+    return true;
+  }
+  // Answers from the wrapper's own listener — the same handling as the
+  // web listener's results: interim words show and can cut in, a final
+  // transcript runs the turn.
+  function nativeResult(r) {
+    if (!session || session.stopping || session.mode !== 'native') return;
+    pokeUse();
+    var text = r && typeof r.text === 'string' ? r.text : '';
+    if (!text) return;
+    if (!session.heardAny) { session.heardAny = true; clearWatchdog(); }
+    if (r.isFinal) { heard(text.trim()); bargeIn(text.trim()); if (text.trim()) handleFinal(text.trim()); }
+    else { heard(text); bargeIn(text); }
+  }
+  function nativeError(e) {
+    if (!session || session.stopping || session.mode !== 'native') return;
+    nativeDead = true;
+    // The phone's own listener failed. The web listener is still worth
+    // one try — it works in Safari, and it did deliver once in the app —
+    // and its watchdog still hands over to the live call if it stays
+    // silent. Only when the web listener has proved dead too does the
+    // tap go straight to the live call.
+    if (!webDead && supported()) { stop(true); startWeb(); return; }
+    switchToLiveCall();
+  }
+  function nativeStopped() {
+    if (!session || session.stopping || session.mode !== 'native') return;
+    // The phone's listener stopped on its own: start it again, as the
+    // web path does on onend — the watchdog still hands over to the live
+    // call if nothing is ever heard.
+    session.restartTimer = root.setTimeout(function () {
+      if (!session || session.stopping || session.mode !== 'native') return;
+      nativePost({ action: 'start', locale: lang() });
+    }, RESTART_MS);
+  }
+
+  // Prime speech in the tap itself (iOS: a later speak() with no gesture
+  // unlock is silently dropped — test link fix #3).
+  // Dec 3 fix: the old prime spoke "." — a punctuation-only utterance
+  // can never complete on iOS, so it sits in the speech queue forever
+  // and every answer after it queues behind it and never sounds. A
+  // real word ("Ready") completes normally. Both listeners prime the
+  // same way: whichever starts, the answers after it are heard.
+  function primeSpeech() {
     cancelSpeech();   // a tap to talk stops any answer still reading
-    // Prime speech in the tap itself (iOS: a later speak() with no gesture
-    // unlock is silently dropped — test link fix #3).
-    // Dec 3 fix: the old prime spoke "." — a punctuation-only utterance
-    // can never complete on iOS, so it sits in the speech queue forever
-    // and every answer after it queues behind it and never sounds. A
-    // real word ("Ready") completes normally.
     try {
       var ss = root.speechSynthesis;
       if (ss && root.SpeechSynthesisUtterance) { var u = new root.SpeechSynthesisUtterance('Ready'); u.volume = 0; ss.speak(u); }
     } catch (e) {}
     try { var B = root.BAIN_BEEPS; if (B && B.prime) B.prime(); } catch (e2) {}
+  }
+
+  function start() {
+    if (session) { stop(false); return; }
+    // Inside the app the phone's own listener goes first: the web
+    // listener starts but never delivers a word in the web view (WebKit
+    // bug 321436), so there is no reason to wait 10 seconds to find
+    // that out again. In a browser there is no bridge, so the web
+    // listener is the only choice, as before.
+    if (!nativeDead && nativeBridge()) return startNative();
+    if (webDead) return false;   // both proved dead: wrapAI falls through to the live call
+    return startWeb();
+  }
+
+  function startWeb() {
+    var SR = root.SpeechRecognition || root.webkitSpeechRecognition;
+    if (!SR) return false;
+    primeSpeech();
     var rec;
     try { rec = new SR(); } catch (e) { return false; }
-    session = { rec: rec, idleTimer: null, restartTimer: null, stopping: false, idleS: IDLE_DEFAULT_S };
+    session = { rec: rec, mode: 'web', heardAny: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S };
     rec.lang = lang();
     rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
     rec.onresult = function (ev) {
-      if (!session || session.stopping) return;
+      if (!session || session.stopping || session.mode !== 'web') return;
       pokeUse();   // heard something: that is use — hold the screen
+      if (!session.heardAny) { session.heardAny = true; clearWatchdog(); }   // the listener proved it can hear: the watchdog stands down
       var finalText = '';
       for (var i = ev.resultIndex; i < ev.results.length; i++) {
         var r = ev.results[i];
@@ -181,6 +352,7 @@
       if (finalText.trim()) { heard(finalText.trim()); bargeIn(finalText.trim()); handleFinal(finalText.trim()); }
     };
     rec.onerror = function (ev) {
+      if (!session || session.stopping || session.mode !== 'web') return;
       var err = ev && ev.error;
       if (err === 'not-allowed' || err === 'service-not-allowed') {
         // The phone's built-in listening is blocked inside this app
@@ -202,9 +374,12 @@
       // 'no-speech' / 'aborted' / 'network': onend restarts while the session is on
     };
     rec.onend = function () {
-      if (!session || session.stopping) return;
+      if (!session || session.stopping || session.mode !== 'web' || !session.rec) return;
       // The mic session ended on its own (a pause, a blip): start it again
-      // after 1 s, until the idle timer ends the session.
+      // after 1 s, until the idle timer ends the session. The watchdog
+      // keeps running from the session start — a listener that keeps
+      // ending without ever delivering a word still hands over at 10 s
+      // instead of restarting forever.
       session.restartTimer = root.setTimeout(function () {
         if (!session || session.stopping) return;
         try { session.rec.start(); } catch (e) {}
@@ -216,6 +391,7 @@
     status('Listening…');
     awakeHold(); noteNativeActivity();   // the screen stays on for the whole session
     armIdle(IDLE_DEFAULT_S);
+    armWatchdog();   // a started-but-silent listener hands over after 10 s (Dec 3 fix)
     return true;
   }
 
@@ -225,7 +401,9 @@
     s.stopping = true;
     if (s.idleTimer) { try { root.clearTimeout(s.idleTimer); } catch (e) {} }
     if (s.restartTimer) { try { root.clearTimeout(s.restartTimer); } catch (e) {} }
-    try { s.rec.stop(); } catch (e2) {}
+    if (s.watchdogTimer) { try { root.clearTimeout(s.watchdogTimer); } catch (e) {} }
+    if (s.mode === 'native') nativePost({ action: 'stop' });   // the phone's own listener stops too
+    try { if (s.rec) s.rec.stop(); } catch (e2) {}
     if (!keepTalking) cancelSpeech();   // tapping / hanging up stops the voice at once; the idle timeout lets a long answer finish
     try { root.document.body.classList.remove('ai-on'); } catch (e3) {}   // beeps.js fires the low beep on this
     setLabel(false);
@@ -379,9 +557,23 @@
     bindActivity();   // any tap / key counts as use for the 20-second screen rule
   }
 
+  // The wrapper calls these when its own listener answers — the page
+  // must define them, or the answers have nowhere to go (nothing defined
+  // them before, which is why the bridge was never usable).
+  root.BAIN_NATIVE_LISTEN = {
+    onResult: function (r) { nativeResult(r); },
+    onError: function (e) { nativeError(e); },
+    onStarted: function () {},
+    onStopped: function () { nativeStopped(); },
+    onStatus: function () { return session ? { mode: session.mode, active: true } : { active: false }; }
+  };
+
   var api = { on: on, setOn: setOn, supported: supported, idleMs: idleMs, handleTurn: handleTurn,
     start: start, stop: stop, active: sessionOn, _bind: bind, _wrapAI: wrapAI, _texts: texts,
     _srBlocked: function () { return srBlocked; },
+    _webDead: function () { return webDead; },
+    _nativeDead: function () { return nativeDead; },
+    _watchdogMs: WATCHDOG_MS,
     _isEchoOf: isEchoOf, _cancelSpeech: cancelSpeech, _speakingNow: speakingNow, _bargeIn: bargeIn,
     _awakeHold: awakeHold, _awakePoke: awakePoke, _pokeUse: pokeUse };
   root.BAIN_TURNTALK = api;
