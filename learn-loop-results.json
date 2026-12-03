@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-03T04:09:30.786Z",
+  "live_searches_run": 0,
+  "harness_509": {
+    "total": 509,
+    "passed": 496,
+    "failed": 13,
+    "bySection": {
+      "A-relevant": {
+        "total": 310,
+        "pass": 310
+      },
+      "B-sort": {
+        "total": 100,
+        "pass": 100
+      },
+      "C-intent": {
+        "total": 39,
+        "pass": 33
+      },
+      "C-intent-fix": {
+        "total": 20,
+        "pass": 20
+      },
+      "C-intent-hit": {
+        "total": 20,
+        "pass": 13
+      },
+      "C-intent-noise": {
+        "total": 20,
+        "pass": 20
+      }
+    }
+  },
+  "learn_cases": {
+    "total": 4,
+    "would_find": 2,
+    "needs_rule": 2
+  },
+  "cases": [
+    {
+      "id": "l-laptop-apple-macbook-pro-14-inch",
+      "query": "laptop",
+      "picked_title": "Apple MacBook Pro 14 inch",
+      "picked_store": "Best Buy",
+      "relevant": false,
+      "survives_filter": false,
+      "would_find": false,
+      "suggestion": {
+        "type": "word-form",
+        "file": "site/_worker.js",
+        "status": "pending-review",
+        "rule": "SYNONYM_GROUPS / word forms in _worker.js: \"Apple MacBook Pro 14 inch\" was picked for \"laptop\" but relevant() says no. Add the word form that makes this title count for this query (e.g. a brand/model word for the product kind), then verify with relevant() and re-run the 509 tests. Do NOT apply without the user's yes — it changes results for everyone."
+      }
+    },
+    {
+      "id": "l-cell-phone-apple-iphone-15-pro",
+      "query": "cell phone",
+      "picked_title": "Apple iPhone 15 Pro",
+      "picked_store": "Amazon",
+      "relevant": false,
+      "survives_filter": false,
+      "would_find": false,
+      "suggestion": {
+        "type": "word-form",
+        "file": "site/_worker.js",
+        "status": "pending-review",
+        "rule": "SYNONYM_GROUPS / word forms in _worker.js: \"Apple iPhone 15 Pro\" was picked for \"cell phone\" but relevant() says no. Add the word form that makes this title count for this query (e.g. a brand/model word for the product kind), then verify with relevant() and re-run the 509 tests. Do NOT apply without the user's yes — it changes results for everyone."
+      }
+    },
+    {
+      "id": "l-trainers-nike-running-sneakers-for-men",
+      "query": "trainers",
+      "picked_title": "Nike Running Sneakers for Men",
+      "picked_store": "Walmart",
+      "relevant": true,
+      "survives_filter": true,
+      "would_find": true,
+      "suggestion": {
+        "type": "already-understood",
+        "file": "site/_worker.js",
+        "status": "pending-review",
+        "rule": "No new rule needed: relevant(\"Nike Running Sneakers for Men\", \"trainers\") is true and the category filter keeps it, so the search already finds this pick. Keep this case as proof the wording works."
+      }
+    },
+    {
+      "id": "l-winter-coat-columbia-parka-jacket-for-men",
+      "query": "winter coat",
+      "picked_title": "Columbia Parka Jacket for Men",
+      "picked_store": "Target",
+      "relevant": true,
+      "survives_filter": true,
+      "would_find": true,
+      "suggestion": {
+        "type": "already-understood",
+        "file": "site/_worker.js",
+        "status": "pending-review",
+        "rule": "No new rule needed: relevant(\"Columbia Parka Jacket for Men\", \"winter coat\") is true and the category filter keeps it, so the search already finds this pick. Keep this case as proof the wording works."
+      }
+    }
+  ]
+}

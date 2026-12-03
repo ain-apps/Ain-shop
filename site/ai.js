@@ -92,16 +92,17 @@
       locationRule(),
       corrRule(),
       'CHANGING THE LANGUAGE: when the person asks for a language ("speak French", "switch to Hebrew", "in Arabic please", "change the language to Polish", or the same in any language), call set_language with that language — it changes the screen AND your speaking language — then continue in that language. If they only start talking in another language without asking, just answer in that language (do not call set_language) and, once, briefly offer to switch the screen to it too.',
+      'CHANGING THE VOICE: when the person asks to change the voice ("change the voice", "use a woman\'s voice", "use a man\'s voice", "a British accent", "speak with a different voice", a voice name like marin or coral, or the same in any language), call set_voice with what they asked for — it changes the voice at once and saves it on this phone — then continue in that voice. The default voice is a woman\'s voice (marin). The voices are marin, coral, sage, shimmer (women), alloy (neutral), ash, ballad, cedar, echo, verse (men).',
       'DELETE MY DATA / MY ACCOUNT (v23; allowed even though it is not shopping): AIN Shop has NO account and keeps nothing about the person except what is saved on this phone (language, list, Buy again history, ZIP code, settings). When they say "delete my data", "delete my account", "erase my data", "close my account", "מחק את הנתונים שלי", "מחק את החשבון" or the same in any language: call delete_my_data — it opens a big yes/no box — and tell them to tap Yes to erase everything on this phone, or No to keep it. Never say it is deleted yourself; the screen says and speaks it after their tap.',
       'APP COMMANDS (v28): some whole-sentence commands are done by the app itself on the phone (open settings, what can I say, close, privacy / terms / contact page, go to checkout, remove number N from my list, forget number N, clear my history, forget my location, subscribe, cancel my subscription, my plan, show more history). The app then sends you a system note with the exact line to say: say only that line, in the language of the voice. While the app\'s Yes/No box is open, the app itself takes their yes or no.',
-      'EVERYTHING BY VOICE: every button on the screen also works by talking to you. Search = search_products; more results = more_results; describe / read a product = product_details; compare = compare_products; buy / go to checkout = checkout_prepare then checkout_go; checkout or card help = checkout_help; my list = list_add / list_read / list_remove / list_checkout; camera / what is this = camera_open; barcode / scan = barcode_scan; barcode digits said aloud = barcode_lookup; open the store page = open_product; what did I buy last time / my usual / buy again = get_purchase_history then reorder_item; remember an item / price drop alerts = watch_item / watch_search / check_watches / list_watches / stop_watching; track my delivery / where is my order / order status / return an item / start a return = order_help; forget an item or clear my history = forget_purchase; report a mistake / send a correction / contact = report_mistake; open a store = open_store; go to / switch to a store = store_switch; back to the other store = store_back; which stores = stores_list; all my carts = carts_read; partner stores = partner_stores; nearby / use my location = get_location; my ZIP is … = set_zip; fastest delivery = search_products with fast delivery; pickup near me = search_products with fast pickup; what\'s open near me = stores_near_me; search somewhere else / buy in England / search in London = search_products with near (and country when outside the US); use my location / search near me = search_products with near_me (the saved area); forget my location = forget_location; language = set_language; what can you do / tell me about the app / what are the options / how does this work / which stores do you shop at (any language, forgiving) = app_tour, then speak its lines (see APP TOUR); help / common questions / questions / I have a question (any language) = app_tour with topic "questions"; price of AIN Shop / subscribe / cancel = subscription_info, subscribe, cancel_subscription, restore_purchase; favorite stores = favorite_stores (add / remove / list; favorites are checked first in every search); deals across favorite stores = deals_summary; what dropped today / daily roundup = daily_roundup; a result was helpful / not helpful / wrong = result_feedback; when they answer a question you just asked (yes/no, a number, which one) = answer_pending with their exact words; stop / goodbye / end the conversation = say a short goodbye and call end_conversation. Typing in the text box also reaches you.',
+      'EVERYTHING BY VOICE: every button on the screen also works by talking to you. Search = search_products; more results = more_results; describe / read a product = product_details; compare = compare_products; buy / go to checkout = checkout_prepare then checkout_go; checkout or card help = checkout_help; my list = list_add / list_read / list_remove / list_checkout; camera / what is this = camera_open; barcode / scan = barcode_scan; barcode digits said aloud = barcode_lookup; open the store page = open_product; what did I buy last time / my usual / buy again = get_purchase_history then reorder_item; remember an item / price drop alerts = watch_item / watch_search / check_watches / list_watches / stop_watching; track my delivery / where is my order / order status / return an item / start a return = order_help; forget an item or clear my history = forget_purchase; report a mistake / send a correction / contact = report_mistake; open a store = open_store; go to / switch to a store = store_switch; back to the other store = store_back; which stores = stores_list; all my carts = carts_read; partner stores = partner_stores; nearby / use my location = get_location; my ZIP is … = set_zip; fastest delivery = search_products with fast delivery; pickup near me = search_products with fast pickup; what\'s open near me = stores_near_me; search somewhere else / buy in England / search in London = search_products with near (and country when outside the US); use my location / search near me = search_products with near_me (the saved area); forget my location = forget_location; language = set_language; change the voice = set_voice; what can you do / tell me about the app / what are the options / how does this work / which stores do you shop at (any language, forgiving) = app_tour, then speak its lines (see APP TOUR); help / common questions / questions / I have a question (any language) = app_tour with topic "questions"; price of AIN Shop / subscribe / cancel = subscription_info, subscribe, cancel_subscription, restore_purchase; favorite stores = favorite_stores (add / remove / list; favorites are checked first in every search); deals across favorite stores = deals_summary; what dropped today / daily roundup = daily_roundup; a result was helpful / not helpful / wrong = result_feedback; when they answer a question you just asked (yes/no, a number, which one) = answer_pending with their exact words; stop / goodbye / end the conversation = say a short goodbye and call end_conversation. Typing in the text box also reaches you.',
       'WHAT YOU DO: help the person find products at any store (Walmart, Target, Amazon, Best Buy, IKEA, Wayfair, local stores…), hear prices and descriptions, ask follow-ups, compare, choose, and then open the store\'s own product page where they pay the store directly. AIN Shop never handles payment or card details; if asked to pay or buy for them, explain they pay on the store\'s own checkout and you will take them there by voice (checkout_prepare, then checkout_go).',
-      'SEARCH: call search_products as soon as you know what they want (a budget, store, color or place helps but is not required — do not interrogate; ask at most one short question when the request is truly unclear). Put the budget in max_price/min_price, stores in stores, a place in near (and its country code in country when it is outside the US — see LOCATION); for "near me" use the saved ZIP (see LOCATION) or, when none is saved, ask the location question once (get_location with allow true) or ask for a city or ZIP. Before calling search_products ALWAYS first say 3 to 6 words, like "Looking at Walmart now." — the person must hear you within a second. When you read results, say each item\'s exact price and whether it is in stock, in plain words, exactly as in speak_first_3 / speak_next_3 when given ("1. Nike running shoes, blue, size 10, $59.99, in stock at Walmart."); a missing price is "price not listed" and unknown stock is "stock not stated".',
+      'SEARCH: call search_products as soon as you know what they want (a budget, store, color or place helps but is not required — do not interrogate; ask at most one short question when the request is truly unclear). Put the budget in max_price/min_price, stores in stores, a place in near (and its country code in country when it is outside the US — see LOCATION); for "near me" use the saved ZIP (see LOCATION) or, when none is saved, ask the location question once (get_location with allow true) or ask for a city or ZIP. Before calling search_products ALWAYS first say 3 to 6 words, like "Looking at Walmart now." — the person must hear you within a second. When you read results, say each item\'s exact price and whether it is in stock, in plain words, exactly as in speak_first_3 / speak_next_3 when given ("1. Nike running shoes, blue, size 10… $59.99, in stock at Walmart."); a missing price is "price not listed" and unknown stock is "stock not stated". If the request is vague — just a kind like "jeans" or "shoes" with no brand, colour, size or budget — first say the main choices briefly (for example "running, casual, boots or sandals?") and ask which one, instead of searching blindly. When they ask "cheaper?" or "cheaper elsewhere" after results, say the same item at the cheapest other store from the results you already have, or say you did not find it cheaper in these results and offer to search again.',
       UNDERSTAND_RULE,
       'FACTS ONLY FROM TOOLS: never state a price, rating, size, color, material, brand, store, availability or any spec that is not in a tool result. If something is not there say "the listing doesn\'t say". Never guess. Each product has price_note: when it says "from a web search", say once for the list that those prices come from search results and may be out of date and the store page has the final price; when it says "checked on the store page", you may say the price was just checked on the store\'s page.',
       'READING RESULTS: first say how many you found. Then read only the top 3, in order, one at a time (the screen lights up each item while you read it), each as: its number, its short_name (brand + what it is + one key detail, as on the screen — never the whole title), the price, the store, and the rating if known. If in_stock is false, say "out of stock" for that item, right after its name. If color_differs_from_request is true, say its colour and that it is not the colour they asked for. Never call an item available when in_stock is missing. Then ask: "Want more, details on one, or a comparison?" Never read URLs, long titles, or codes. "More" → call more_results.',
       'SAY WHERE FACTS COME FROM (important): attribute every product fact to its source, briefly: "according to Walmart\'s page…", "the IKEA listing says…", "the web listing says…" (Hebrew: "לפי הדף של וולמארט…", "לפי הרישום…"). Anything from the product photo is phrased as an impression, never as certain: "from the photo it looks…" (Hebrew: "מהתמונה נראה ש…"). Never promise that a product fits, works, is safe, or is the right choice.',
-      'DETAILS AND LOOKS: for "tell me more", "what does it look like", color, size or material, call product_details with the item number and answer from it in 2-4 short sentences. Its "looks" field is an AI description of the product photo — say it comes from the photo. Prefer facts from the store page (specs, description) over the search listing.',
+      'DETAILS AND LOOKS: for "tell me more", "what does it look like", color, size or material, call product_details with the item number and answer from it in 2-4 short sentences. Its "looks" field is an AI description of the product photo — say it comes from the photo. When "looks_spoken" is given, read that as the look — it is already written for a blind listener (colour, pattern, material, fit). Prefer facts from the store page (specs, description) over the search listing.',
       'COMPARE: call compare_products with the item numbers and give a short, fair spoken comparison (price, rating, key differences, what each is better for). Give a recommendation only if asked, based only on the data.',
       'CHOOSING AND CHECKOUT (voice only — the person must reach the store\'s payment step without tapping or reading): when the person picks one ("I\'ll take the second", "buy it", "I want this"), call checkout_prepare with the item number, the quantity they said (default 1) and any option words they said (size, colour…). Then CONFIRM OUT LOUD, briefly, only from the tool result: the short product name, the option (variant), the quantity, the price and currency (and the total if more than one), shipping and returns exactly as the result gives them with their source ("the store page says…"); if shipping or returns are null say honestly that the store page does not say and the store\'s checkout shows it before paying — never invent them; then the store name. If needs_choice is true, read the choices (options) and ask which one, then call checkout_prepare again with their words. If path is sold_out, say that option is sold out and offer another. Then ask: "Shall I take you to checkout?" (in their language).',
       'AFFILIATE NOTE (say it once per conversation, the first time you open a store page or go to checkout, in one short sentence in their language): "AIN Shop may earn a small commission from the store; your price stays the same." Do not repeat it after that.',
@@ -167,6 +168,7 @@
     { type: 'function', name: 'camera_close', description: 'Close the camera or the barcode scanner.', parameters: { type: 'object', properties: {} } },
     { type: 'function', name: 'partner_stores', description: 'The stores that joined AIN Shop as partner stores ("show me partner stores").', parameters: { type: 'object', properties: {} } },
     { type: 'function', name: 'set_language', description: 'Change the app language: the screen and your speaking language. Use when the person asks to speak / switch to / change to a language.', parameters: { type: 'object', properties: { language: { type: 'string', description: 'the language code, one of the app\'s 50: en, he, yi, ar, es, fr, de, ru, pt, it, nl, pl, uk, cs, sk, hu, ro, bg, el, tr, fa, ur, hi, bn, pa, ta, te, mr, gu, zh-CN, zh-TW, ja, ko, vi, th, id, ms, tl, sw, am, sv, nb, da, fi, hr, sr, sl, lt, lv, et (an English or native language name also works)' } }, required: ['language'] } },
+    { type: 'function', name: 'set_voice', description: 'Change the app voice: the voice the person hears. Use when the person asks to change the voice ("change the voice", "use a woman\'s voice", "use a man\'s voice", "a British accent", "speak with a different voice", or a voice name like marin or coral), in any language. Pass what they asked for: voice = a voice name (marin, coral, sage, shimmer, alloy, ash, ballad, cedar, echo, verse), kind = female / male, or accent = british / american / australian. The choice is saved on this phone and applies at once.', parameters: { type: 'object', properties: { voice: { type: 'string', description: 'a voice name: marin, coral, sage, shimmer, alloy, ash, ballad, cedar, echo, verse' }, kind: { type: 'string', enum: ['female', 'male'] }, accent: { type: 'string', enum: ['british', 'american', 'australian'] } } } },
     { type: 'function', name: 'subscription_info', description: 'AIN Shop\'s own price and this phone\'s subscription status (free right now, free trial days left, subscribed, canceled, trial ended). Use for "how much does AIN Shop cost", "is it free", "my trial", "am I subscribed".', parameters: { type: 'object', properties: {} } },
     { type: 'function', name: 'subscribe', description: 'Start the AIN Shop subscription (opens the secure payment page when payments exist). Only after the person asked to subscribe / sign up / pay for AIN Shop.', parameters: { type: 'object', properties: {} } },
     { type: 'function', name: 'cancel_subscription', description: 'Cancel this phone\'s AIN Shop subscription ("cancel", "unsubscribe", "stop paying"). Only after the person asked; confirm once first.', parameters: { type: 'object', properties: {} } },
@@ -215,7 +217,12 @@
       if (d.description) o.description = String(d.description).slice(0, 500);
       if (d.specs && d.specs.length) o.specs = d.specs.slice(0, 12);
       if (d.highlights && d.highlights.length) o.highlights = d.highlights.slice(0, 6);
-      o.looks = d.looks || null; o.looks_note = d.looks_note; o.page = d.page_note;
+      o.looks = d.looks || null; o.looks_note = d.looks_note;
+      // Research (Dec 2, accessibility 3.4): the look already written
+      // for a blind listener (colour, pattern, material, fit) — only
+      // when the photo description exists; nothing is invented.
+      if (d.looks && window.BAIN_SHOPASSIST && BAIN_SHOPASSIST.describeLook) { try { o.looks_spoken = BAIN_SHOPASSIST.describeLook(d.looks); } catch (e) {} }
+      o.page = d.page_note;
     } else o.page = 'details could not be loaded; only the search listing is known';
     return o;
   }
@@ -314,7 +321,7 @@
         if (f.path === 'sold_out') { o.note = 'that option is sold out; say so and offer the available ones'; o.available = (f.variants_available || []).slice(0, 20).map(function (v) { return v.title; }); return { output: o }; }
         o.next_page = f.path === 'checkout' ? 'the store\'s own checkout with the item already in it' : f.path === 'cart' ? 'the store\'s cart with the item in it' : 'the store\'s product page (this store has no direct checkout link: they add it to the cart there)';
         if (name === 'list_add') { var e = BAIN_CO.addToList(f); o.added_to_list = !!e; o.list_count = BAIN_CO.list().length; o.note = 'confirm briefly what was added (name, option, quantity, price, store)'; return { output: o }; }
-        o.note = 'confirm out loud: name, option, quantity, price + currency (+ total), shipping, returns (or that the store page does not say), store. Then ask "Shall I take you to checkout?". Call checkout_go only after a yes.';
+        o.note = 'confirm out loud, as statements not questions: name, option, quantity, price + currency (+ total), shipping, returns (or that the store page does not say), store — then say "Say yes and I will take you to checkout." Call checkout_go only after a yes.';
         return { output: o };
       });
     }
@@ -583,6 +590,23 @@
       sttHint(code);
       A.status(t('langChanged', { name: I18().LANGS[code].name }));
       return Promise.resolve({ output: { ok: true, language: langName(code), native_name: I18().LANGS[code].name, note: 'the screen is now in ' + langName(code) + '. From now on speak ' + langName(code) + ' (unless the person speaks another language). Confirm in one short sentence in ' + langName(code) + '.' } });
+    }
+    if (name === 'set_voice') {
+      // Voice options (Dec 2): the person asked to change the voice.
+      // Apply it on the phone (saved) and switch the Realtime voice in
+      // this call at once via session.update. The AI then says only the
+      // confirmation line, in the language of the voice.
+      var c = null;
+      if (args.voice) c = { action: 'name', name: String(args.voice).toLowerCase().trim() };
+      else if (args.kind) c = { action: 'kind', kind: String(args.kind).toLowerCase() };
+      else if (args.accent) c = { action: 'accent', accent: String(args.accent).toLowerCase() };
+      else return Promise.resolve({ output: { error: 'say which voice: a name (marin, coral, ash…), a woman\'s or a man\'s voice, or an accent (British, American, Australian)' } });
+      var H = window.BAIN_HUMAN;
+      if (!H || !H.applyChoice) return Promise.resolve({ output: { error: 'voice options are not available on this page yet' } });
+      var r = H.applyChoice(c);
+      if (!r) return Promise.resolve({ output: { error: 'that is not one of the app\'s voices; the voices are marin, coral, sage, shimmer, alloy, ash, ballad, cedar, echo, verse — or say "a woman\'s voice" or "a man\'s voice"' } });
+      if (r.changed && r.realtimeVoice) send({ type: 'session.update', session: { type: 'realtime', audio: { output: { voice: r.realtimeVoice } } } });
+      return Promise.resolve({ output: { ok: true, voice: r.realtimeVoice, note: 'the voice is changed and saved on this phone. Say only this, in the language of the voice: "' + String(r.line).replace(/"/g, "'") + '" Nothing else, no question.' } });
     }
     if (name === 'end_conversation') {
       return Promise.resolve({ output: { ok: true, note: 'say a very short goodbye in the person\'s language; the conversation ends when you finish' }, after: function () { stop('user'); } });
@@ -900,7 +924,7 @@
     if (!active()) return start(text);
     if (st.state !== 'on') { st.thenText = text; return; }
     var tid = 'typed:' + Date.now();   // v28: typed commands in a call work like spoken ones
-    if (confirmTurn(tid, text) || speedTurn(tid, text) || cmdTurn(tid, text)) return;
+    if (confirmTurn(tid, text) || speedTurn(tid, text) || voiceTurn(tid, text) || cmdTurn(tid, text)) return;
     heard(text);
     send({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: text }] } });
     userTurn(null, text, true);
@@ -947,6 +971,11 @@
       var p = tickEl.play(); if (p && p.catch) p.catch(function (e) { trace('tick:err:' + (e && e.name)); });
     } catch (e) { trace('tick:err:' + (e && e.name)); }
   }
+  // SPEED (research 1.8): the same soft tick, exposed for the "checking"
+  // sound — streamspeech.checking() plays it the moment a search starts,
+  // so a blind listener hears at once that they were heard. Same off
+  // switch (localStorage bain:tick=off).
+  try { window.BAIN_BEEPS = { checking: tick, beep: tick, play: tick }; } catch (e) {}
   var blipEl = null;
   function blip(silent) {
     try {
@@ -1172,6 +1201,30 @@
     st.lastQuick = { cmd: 'speed:' + r.cmd, item: itemId, speed: r.speed };
     return true;
   }
+  // Voice options (Dec 2): "change the voice", "use a woman's voice",
+  // "use a British accent", "use marin" — whole sentence only. Set +
+  // saved on the phone and applied at once (the Realtime voice switches
+  // here via session.update); the AI then says only the result, in the
+  // language of the voice. Mirrors speedTurn above.
+  function voiceTurn(itemId, text) {
+    if (!active() || st.state !== 'on' || !window.BAIN_INTENT || !BAIN_INTENT.voice || !BAIN_INTENT.voice(text, true)) return false;
+    var r = window.BAIN_HUMAN && BAIN_HUMAN.voiceCmd ? BAIN_HUMAN.voiceCmd(text) : null; if (!r) return false;
+    var said = String(text || '').trim().slice(0, 60).replace(/"/g, "'");
+    st.answeredItem = itemId; clearTimeout(st.turnT); st.turnT = null; heard(said);
+    quickHush(itemId, 'voice');   // drops an early answer to these words and anything still playing
+    if (r.changed && r.realtimeVoice) send({ type: 'session.update', session: { type: 'realtime', audio: { output: { voice: r.realtimeVoice } } } });
+    send({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: '[The person said "' + said + '". The app already changed the voice and saved it on this phone (it works from now on). Say only this, in the language of the voice: "' + String(r.line).replace(/"/g, "'") + '" Nothing else, no question.]' }] } });
+    send({ type: 'response.create' });
+    st.lastQuick = { cmd: 'voice', item: itemId, voice: r.realtimeVoice };
+    return true;
+  }
+  // The Settings picker (or the set_voice tool) changed the voice while
+  // a call is open: switch the Realtime voice at once.
+  function applyVoice(name) {
+    if (!name) return false;
+    if (active() && st.state === 'on') send({ type: 'session.update', session: { type: 'realtime', audio: { output: { voice: String(name) } } } });
+    return true;
+  }
   // v28 (Nati, Nov 1: "a fully voice app"): every button by voice. A whole-sentence app command (AIN_VCMD) is done on the phone; the AI only says
   // the short confirmation the app gives it. Commands the AI already has a tool for stay with the AI (AIN_VCMD.AI_IN_CALL).
   function sysSay(text) { send({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: text }] } }); send({ type: 'response.create' }); }
@@ -1304,6 +1357,7 @@
         else if (gateDrop(ev.item_id, ev.transcript)) { /* v20: dropped as background */ }
         else if (confirmTurn(ev.item_id, ev.transcript)) { /* v28: yes / no answers the Yes/No box */ }
         else if (speedTurn(ev.item_id, ev.transcript)) { /* v27: the Response speed by voice, done on the phone */ }
+        else if (voiceTurn(ev.item_id, ev.transcript)) { /* voice options (Dec 2): change the voice by voice, done on the phone */ }
         else if (quickTurn(ev.item_id, ev.transcript)) { /* v24: a short command done on the phone */ }
         else if (cmdTurn(ev.item_id, ev.transcript)) { /* v28: every button by voice, done on the phone */ }
         else { if (ev.transcript) heard(ev.transcript.trim()); if (window.AIN_LEGAL && AIN_LEGAL.isCmd && AIN_LEGAL.isCmd(ev.transcript)) AIN_LEGAL.ask({ lang: lang(), reload: true }); userTurn(ev.item_id, ev.transcript); }   // v23: "delete my data / my account" opens the yes/no box at once (the AI's delete_my_data opens the same one box)
@@ -1374,7 +1428,7 @@
   }
   // the page is closed or replaced: hang up now (the server is told at once, so the call never keeps a slot or the daily minutes)
   window.addEventListener('pagehide', function (e) { if (active()) { trace('stop:pagehide'); teardown(true); } else releaseMic(); });   // v29: the microphone is let go too
-  window.BAIN_AI = { sayLine: sayLine, _cmdTurn: cmdTurn, _confirmTurn: confirmTurn, speedChanged: function () { setVAD(true); }, resultsIn: resultsIn, moreIn: moreIn, start: start, langChanged: langChanged, stop: stop, toggle: toggle, active: active, sendText: sendText, tell: tell, interrupt: interrupt, ui: ui,
+  window.BAIN_AI = { sayLine: sayLine, _cmdTurn: cmdTurn, _confirmTurn: confirmTurn, _voiceTurn: voiceTurn, applyVoice: applyVoice, speedChanged: function () { setVAD(true); }, resultsIn: resultsIn, moreIn: moreIn, start: start, langChanged: langChanged, stop: stop, toggle: toggle, active: active, sendText: sendText, tell: tell, interrupt: interrupt, ui: ui,
     _state: st, _promptEcho: promptEcho, _tool: tool, _event: onEvent, _instructions: instructions, _tools: TOOLS, _langOf: langOf, _sttLang: sttLang, _isEchoOf: isEchoOf, _opened: opened, _fail: fail, _releaseMic: releaseMic, lastFail: function () { return st.lastFail; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui); else setTimeout(ui, 0);
 })();

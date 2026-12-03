@@ -23,6 +23,15 @@
      - The Realtime voice itself cannot be changed from this file:
        it is the VOICE constant on the live server (see the note at
        the bottom of this file). Never a male voice, in either path.
+   Voice options (Dec 2, user requirement): the person can now pick
+   the voice — women's, men's, different accents — by voice ("change
+   the voice") or in Settings. site/humanvoice.js (BAIN_HUMAN) owns
+   the choice: it is saved on the phone and picked up here (pickVoice
+   delegates to it when loaded) and by ai.js for the Realtime voice.
+   The DEFAULT is unchanged — a warm woman's voice — the choice only
+   changes it when the person asks. All speech must sound human, not
+   like AI: natural phrasing, contractions, pauses before prices, the
+   voice's own natural pitch, the person's own speed setting.
    Other modules use it like this:
      BAIN_CONVO.rememberSearch(query, products)   // after every search
      BAIN_CONVO.resolveReference("the cheaper one") // -> {index, product}
@@ -244,6 +253,15 @@
     return score;
   }
   function pickVoice(voices, lang) {
+    // Voice options (Dec 2): BAIN_HUMAN owns the choice — the saved
+    // voice first, then the most natural one. Fall back to the scoring
+    // below when it is not loaded (old cached page).
+    try {
+      if (root.BAIN_HUMAN && root.BAIN_HUMAN.pickDeviceVoice) {
+        var hv = root.BAIN_HUMAN.pickDeviceVoice(voices, lang);
+        if (hv) return hv;
+      }
+    } catch (e) {}
     voices = Array.isArray(voices) ? voices.filter(Boolean) : [];
     if (!voices.length) return null;
     var best = null, bs = -Infinity;
@@ -271,7 +289,11 @@
     try { return !!(root.BAIN_AI && root.BAIN_AI.active && root.BAIN_AI.active()); } catch (e) { return false; }
   }
   function speak(text) {
+    // Human-sounding rule (Dec 2): the words go through humanize()
+    // (number words, spacing) and the phone voice speaks at the user's
+    // own speed setting, at its natural pitch — never flattened.
     text = clean(text); if (!text) return null;
+    try { if (root.BAIN_HUMAN && root.BAIN_HUMAN.humanize) text = root.BAIN_HUMAN.humanize(text); } catch (e) {}
     logTurn('app', text);
     var out = { text: text, via: 'none', voice: null };
     try { if (root.BAIN_APP && root.BAIN_APP.status) root.BAIN_APP.status(text); } catch (e) {}
@@ -289,6 +311,8 @@
         try { ss.cancel(); } catch (e) {}
         var u = new root.SpeechSynthesisUtterance(text);
         u.lang = speechLang();
+        try { if (root.BAIN_HUMAN && root.BAIN_HUMAN.ttsRate) u.rate = root.BAIN_HUMAN.ttsRate(); } catch (e) {}
+        u.pitch = 1.0; // the voice's own natural pitch, never flattened
         var v = pickVoice(ss.getVoices ? ss.getVoices() : [], speechLang());
         if (v) { try { u.voice = v; } catch (e) {} out.voice = v.name || null; }
         out.via = 'speechSynthesis';

@@ -1,4 +1,5 @@
 // AIN Shop — server side (Cloudflare Worker). Static files come from ASSETS; this module answers /api/* only.
+import { parseFeedText, normalizeItems, searchFeedItems, fetchFeedText } from './feedreader.js'; // store product feeds: /api/shop/feed-search
 // The OpenAI key lives in the site's own D1 store (binding BAIN_DB, key "openai_key"), written once through /api/admin/key with the
 // setup token (checked by its SHA-256 below). It never reaches a browser: the AI voice call is opened here (the phone's WebRTC offer
 // goes through this Worker), and product search / product details / picture descriptions run here too.
@@ -1144,14 +1145,24 @@ export function relevanceScore(title, query) {
 export function filterSearchResults(list, query) {
   return (list || []).filter(p => p && p.title && relevant(p.title, query) && categoryMatches(p.title, query));
 }
-// relevance first, then stock/colour, then a verified price, then popularity
+// relevance first, then stock/colour, then a verified price, then popularity.
+// SPEED FIX (2026-12-02, from the Nov 30 load test): the old comparator
+// called relevanceScore() — which runs relevant() and its word/category
+// checks — and fitScore() on EVERY comparison, i.e. O(n log n) expensive
+// calls for a list of n. Each item is now scored ONCE, the numbers are
+// stored, and the sort compares numbers only. The comparator returns the
+// exact same values for every pair, so the order is identical to before
+// (proved by tests/test-sort-once.mjs: same order on 200 random lists).
 export function sortSearchResults(list, query) {
-  return (list || []).slice().sort((a, b2) =>
-    (relevanceScore(b2.title, query) - relevanceScore(a.title, query)) ||
-    (fitScore(b2, query) - fitScore(a, query)) ||
-    ((b2.price != null) - (a.price != null)) ||
-    ((b2.price_source !== 'search') - (a.price_source !== 'search')) ||
-    (((b2.rating || 0) * Math.log10(10 + (b2.reviews || 0))) - ((a.rating || 0) * Math.log10(10 + (a.reviews || 0)))));
+  const scored = (list || []).map(p => [p,
+    relevanceScore(p.title, query),
+    fitScore(p, query),
+    p.price != null ? 1 : 0,
+    p.price_source !== 'search' ? 1 : 0,
+    (p.rating || 0) * Math.log10(10 + (p.reviews || 0))]);
+  scored.sort((a, b2) =>
+    (b2[1] - a[1]) || (b2[2] - a[2]) || (b2[3] - a[3]) || (b2[4] - a[4]) || (b2[5] - a[5]));
+  return scored.map(x => x[0]);
 }
 async function harvestWalmart(env, urls, q, L) {
   const pages = walmartListingUrls(urls, 2), now = Date.now(); const out = [];
@@ -1280,8 +1291,14 @@ export async function processSearchResults(env, web, wm, q, L) {
   // relevance first, then stock/colour, then a verified price, then best rated
   list = sortSearchResults(list, q.query);
   // v14: when the person asked for the fastest way, items whose store page states a delivery / pickup time come first (relevance still wins)
+  // SPEED FIX (2026-12-02, same as sortSearchResults above): score each item
+  // once (relevance, fit, delivery speed) and sort the stored numbers, instead
+  // of calling relevanceScore()/fitScore() on every comparison. Same comparator
+  // values for every pair, so the order is identical to before.
   if (q.fast) { const sp = p => p.delivery ? (q.fast === 'pickup' && deliveryKind(p.delivery) === 'pickup' ? 3 : 2) + (p.delivery_source === 'store_page' ? 1 : 0) : (q.fast === 'pickup' && p.local ? 1 : 0);
-    list = list.map((p, i) => [p, i]).sort((a, b2) => (relevanceScore(b2[0].title, q.query) - relevanceScore(a[0].title, q.query)) || (fitScore(b2[0], q.query) - fitScore(a[0], q.query)) || (sp(b2[0]) - sp(a[0])) || (a[1] - b2[1])).map(x => x[0]); }
+    const scored = list.map((p, i) => [p, i, relevanceScore(p.title, q.query), fitScore(p, q.query), sp(p)]);
+    scored.sort((a, b2) => (b2[2] - a[2]) || (b2[3] - a[3]) || (b2[4] - a[4]) || (a[1] - b2[1]));
+    list = scored.map(x => x[0]); }
   // v34: total = the good matches after every filter, BEFORE the top-3 cut the
   // app reads first — so the voice can say "We found N results. Here are the
   // top three." and the count is always true. The list keeps every good match
@@ -1400,6 +1417,34 @@ export function parseNearby(txt) {
     name: clip(deent(x.name), 80), address: clip(deent(x.address || ''), 140), hours_today: clip(deent(x.hours_today || ''), 80),
     pickup: yn(x.pickup), same_day_delivery: yn(x.same_day_delivery), url: /^https:\/\//.test(String(x.url || '')) ? String(x.url).slice(0, 400) : null }));
 }
+// ---- store product feeds: search a feed directly (no whole-web search, no AI cost) ----
+// POST /api/shop/feed-search { query, store?, feedUrl? | feedText? | items? }
+// feedUrl: a public feed file (JSON/CSV/XML). feedText: the feed pasted in.
+// items: already-parsed rows. One of the three is required. The feed is
+// ranked inside itself, then every result passes the SAME relevant()
+// gate as whole-web search — a feed row that does not match the query
+// is never spoken. Prices come only from the feed, never invented.
+// No OpenAI key is needed (no AI call), so no rate-limit bump: reading
+// a store's own feed costs nothing.
+async function feedSearch(req, env, url) {
+  if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
+  let b = {}; try { b = await req.json(); } catch (e) {}
+  const query = clip(String(b.query || ''), 200);
+  if (!query) return J({ error: 'no_query' }, 400);
+  const storeName = clip(String(b.store || ''), 60);
+  let products = [], format = '';
+  try {
+    if (Array.isArray(b.items) && b.items.length) { products = normalizeItems(b.items, storeName); format = 'json'; }
+    else if (b.feedUrl) { const text = await fetchFeedText(String(b.feedUrl)); const parsed = parseFeedText(text, storeName); products = parsed.products; format = parsed.format; }
+    else if (typeof b.feedText === 'string' && b.feedText) { const parsed = parseFeedText(b.feedText, storeName); products = parsed.products; format = parsed.format; }
+    else return J({ error: 'no_feed' }, 400);
+  } catch (e) { return J({ error: 'bad_feed' }, 400); }
+  const ranked = searchFeedItems(query, products, 24);
+  const kept = ranked.filter((p) => relevant(p.title, query));
+  const top = sortSearchResults(kept.slice(0, 24), query).slice(0, 8);
+  return J({ query, store: storeName || null, format, total: products.length, kept: kept.length, results: top });
+}
+
 async function nearbyStores(req, env, ctx, url) {
   if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
   let b = {}; try { b = await req.json(); } catch (e) {}
@@ -2167,7 +2212,7 @@ export const PAY_PROVIDERS = {
 async function providerFor(env, L, name) { const p = PAY_PROVIDERS[name || L.payProvider]; return p && (await p.ready(env, L)) ? p : null; }
 export async function providersReady(env, L) { const out = []; for (const n of Object.keys(PAY_PROVIDERS)) if (await PAY_PROVIDERS[n].ready(env, L)) out.push(n); return out; }
 // the paid features (AI voice, AI product search, store mode, camera) ask this first; null = go ahead. OFF → returns at once, no database read beyond the config.
-export const GATED = new Set(['/api/ai/session', '/api/ai/intent', '/api/shop/search', '/api/shop/store', '/api/shop/identify', '/api/shop/nearby']);
+export const GATED = new Set(['/api/ai/session', '/api/ai/intent', '/api/shop/search', '/api/shop/store', '/api/shop/identify', '/api/shop/nearby', '/api/shop/feed-search']);
 async function gate(req, env) {
   const L = await limits(env); if (!Number(L.paywallOn)) return null;
   if (await isOwner(req, env)) return null;
@@ -2351,6 +2396,7 @@ async function api(req, env, ctx, url) {
     if (url.pathname === '/api/ai/fail') return await clientFail(req, env, url);
     if (url.pathname === '/api/ai/intent') return await aiIntent(req, env, ctx, url);
     if (url.pathname === '/api/shop/search') return await shopSearch(req, env, ctx, url);
+    if (url.pathname === '/api/shop/feed-search') return await feedSearch(req, env, url);
     if (url.pathname === '/api/shop/nearby') return await nearbyStores(req, env, ctx, url);
     if (url.pathname === '/api/shop/details') return await shopDetails(req, env, ctx, url);
     if (url.pathname === '/api/shop/store') return await storeMode(req, env, ctx, url);

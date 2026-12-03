@@ -157,7 +157,63 @@
     for (var i = 0; i < rs.length; i++) { var m = /^speed_(fast|normal|slow|ask)$/.exec(rs[i].id); if (!m) continue; if (strict && m[1] === 'normal' && u.split(' ').length < 2) continue; return m[1]; }
     return null;
   }
-  var api = { normalize: normalize, fix: fix, hit: hit, lead: lead, phraseIn: phraseIn, lev: lev, noise: noise, wordLike: wordLike, quick: quick, speed: speed };
+  // v33 (Dec 2: voice options): the voice by voice → {action} | null.
+  // "change the voice" (bare) = list the voices, so the person picks
+  // instead of the app guessing. "speak faster" is speed, never this:
+  // a voice command needs the word voice / accent / קול / voz / voix /
+  // stimme, or a voice name ("use marin"). Names are the 10 OpenAI
+  // Realtime voices (see site/humanvoice.js, the source of truth).
+  var VOICE_NAMES = ['marin', 'coral', 'sage', 'shimmer', 'alloy', 'ash', 'ballad', 'cedar', 'echo', 'verse'];
+  var VOICE = {
+    female: ['use a woman\'s voice', 'use a womans voice', 'woman\'s voice', 'womans voice', 'female voice', 'a woman voice', 'use a female voice', 'change to a woman\'s voice', 'speak like a woman', 'use a girl\'s voice', 'a female voice please',
+      'קול של אישה', 'קול נשי', 'דברי בקול של אישה', 'תדברי בקול של אישה', 'אני רוצה קול של אישה',
+      'voz de mujer', 'voz femenina', 'quiero una voz de mujer', 'une voix de femme', 'voix féminine', 'voix feminine', 'je veux une voix de femme', 'weibliche stimme', 'frauenstimme', 'ich will eine frauenstimme'],
+    male: ['use a man\'s voice', 'use a mans voice', 'man\'s voice', 'mans voice', 'male voice', 'a man voice', 'use a male voice', 'change to a man\'s voice', 'speak like a man', 'use a boy\'s voice',
+      'קול של גבר', 'קול גברי', 'דבר בקול של גבר', 'תדבר בקול של גבר', 'אני רוצה קול של גבר',
+      'voz de hombre', 'voz masculina', 'quiero una voz de hombre', 'une voix d\'homme', 'voix masculine', 'je veux une voix d\'homme', 'männliche stimme', 'männerstimme', 'ich will eine männerstimme'],
+    british: ['british accent', 'british voice', 'speak british', 'use a british accent', 'a british accent please',
+      'מבטא בריטי', 'במבטא בריטי', 'דבר במבטא בריטי', 'acento británico', 'con acento británico', 'accent britannique', 'avec un accent britannique', 'britischer akzent', 'mit britischem akzent'],
+    american: ['american accent', 'american voice', 'speak american', 'use an american accent', 'an american accent please',
+      'מבטא אמריקאי', 'במבטא אמריקאי', 'acento americano', 'con acento americano', 'accent américain', 'avec un accent américain', 'amerikanischer akzent', 'mit amerikanischem akzent'],
+    australian: ['australian accent', 'australian voice', 'use an australian accent',
+      'מבטא אוסטרלי', 'acento australiano', 'accent australien', 'australischer akzent'],
+    list: ['change the voice', 'change voice', 'different voice', 'another voice', 'switch the voice', 'what voices', 'what voices are there', 'list the voices', 'show me the voices', 'change my voice', 'switch voice', 'pick a voice', 'choose a voice', 'choose the voice', 'a different voice please',
+      'החלף קול', 'שנה את הקול', 'איזה קולות יש', 'החלף את הקול', 'קול אחר', 'קול שונה',
+      'cambiar la voz', 'cambia la voz', 'otra voz', 'qué voces hay', 'changer de voix', 'change de voix', 'une autre voix', 'quelles voix', 'stimme ändern', 'andere stimme', 'stimme wechseln'],
+    ask: ['what voice is this', 'what voice', 'which voice', 'whose voice is this', 'what is my voice', 'what voice am i hearing', 'which voice is this',
+      'איזה קול זה', 'איזה קול', 'מה הקול', 'qué voz es esta', 'qué voz', 'quelle voix', 'quelle est cette voix', 'welche stimme', 'was für eine stimme']
+  };
+  var VOICESET = {};
+  Object.keys(VOICE).forEach(function (k) { VOICE[k].forEach(function (w) { VOICESET[normalize(w)] = k; }); });
+  function voice(text, strict) {
+    var t = normalize(text); if (!t || t.length > 60) return null;
+    var u = (t.replace(QFILL, '').trim() || t);
+    // a Realtime voice name ("use marin", "marin voice") — no 'voice' word needed
+    for (var i = 0; i < VOICE_NAMES.length; i++) {
+      var n = VOICE_NAMES[i];
+      if (u === 'use ' + n || u === n + ' voice' || u === 'voice ' + n || u === 'switch to ' + n || u === 'change to ' + n || u === n) return { action: 'name', name: n };
+    }
+    // \b does not work on Hebrew/Arabic letters (JS word boundaries are
+    // ASCII-only), so test whole words instead of a \b regex.
+    var hasVoiceWord = u.split(' ').some(function (w) { return w === 'voice' || w === 'accent' || w === 'קול' || w === 'voz' || w === 'voix' || w === 'stimme' || w === 'voices' || w === 'accents'; });
+    if (!hasVoiceWord) return null;
+    if (strict && u.split(' ').length < 2 && u !== 'voice') return null; // bare "voice" alone is not a command in a call
+    var hitv = VOICESET[u] || null;
+    if (hitv) {
+      if (hitv === 'female' || hitv === 'male') return { action: 'kind', kind: hitv };
+      if (hitv === 'british' || hitv === 'american' || hitv === 'australian') return { action: 'accent', accent: hitv };
+      return { action: hitv };
+    }
+    // forgiving: the kind/accent words inside a longer voice sentence
+    if (/\bwoman|female|girl\b/.test(u)) return { action: 'kind', kind: 'female' };
+    if (/\bman|male|boy\b/.test(u)) return { action: 'kind', kind: 'male' };
+    if (/\bbritish\b/.test(u)) return { action: 'accent', accent: 'british' };
+    if (/\bamerican\b/.test(u)) return { action: 'accent', accent: 'american' };
+    if (/\baustralian\b/.test(u)) return { action: 'accent', accent: 'australian' };
+    if (/\bwhat\b|\bwhich\b|\blist\b|\bshow\b|\bchange\b|\bswitch\b|\bdifferent\b|\banother\b|\bpick\b|\bchoose\b/.test(u)) return { action: 'list' };
+    return null;
+  }
+  var api = { normalize: normalize, fix: fix, hit: hit, lead: lead, phraseIn: phraseIn, lev: lev, noise: noise, wordLike: wordLike, quick: quick, speed: speed, voice: voice };
   root.BAIN_INTENT = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

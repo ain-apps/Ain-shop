@@ -75,6 +75,17 @@
     b.textContent = t('clearBtn');
     if (n) { n.hidden = !(own && own.clearNoAcct); n.textContent = t('clearNoAcct'); }
     speedTexts();   // v25
+    // Voice options (Dec 2): the picker in Settings — Realtime voices
+    // + this phone's voices. Rendered fresh each time the dialog opens,
+    // because the phone's voice list loads late; re-rendered again when
+    // the list arrives.
+    if (window.BAIN_HUMAN && BAIN_HUMAN.renderPicker) { try { BAIN_HUMAN.renderPicker($('voicePick')); } catch (e) {} }
+    if (!voiceListenerOn && window.speechSynthesis && speechSynthesis.addEventListener) {
+      voiceListenerOn = true;
+      speechSynthesis.addEventListener('voiceschanged', function () {
+        try { var d = $('langDlg'); if (d && d.getAttribute('data-open') === '1' && window.BAIN_HUMAN && BAIN_HUMAN.renderPicker) BAIN_HUMAN.renderPicker($('voicePick')); } catch (e) {}
+      });
+    }
     var sec = $('setSec'); if (sec) { sec.setAttribute('lang', S.lang); if (h && h.hidden) sec.setAttribute('aria-label', t('clearBtn')); else sec.removeAttribute('aria-label'); }
   }
   // v25 (Nati, Nov 1): Response speed — how long a voice call waits after he stops talking (Fast ~300 ms, Normal ~450 ms = default, Slow ~800 ms).
@@ -103,6 +114,24 @@
     return { cmd: k, speed: k === 'ask' ? speedOf() : k, msg: msg };
   }
   function speedTyped(v) { var r = speedCmd(v); if (!r) return false; setTimeout(function () { sayNative(r.msg); }, 400); return true; }
+  // Voice options (Dec 2): "change the voice", "use a woman's voice",
+  // "use a British accent", "use marin" — by typing, like speedTyped.
+  var voiceListenerOn = false;
+  function voiceTyped(v) { var r = window.BAIN_HUMAN && BAIN_HUMAN.voiceCmd ? BAIN_HUMAN.voiceCmd(v) : null; if (!r) return false; setTimeout(function () { sayNative(r.line); }, 400); return true; }
+  // QUICK WIN (research 4.2): "cheaper?", "cheaper elsewhere" — a
+  // one-word follow-up after results: the same item at the cheapest
+  // other store already in the results, or an honest "didn't find it
+  // cheaper". Never searches again, never invents a price.
+  function cheaperTyped(v) {
+    var qw = window.BAIN_QUICKWINS;
+    if (!qw || !qw.isCheaperElsewhereCommand || !qw.cheaperElsewhere) return false;
+    if (!qw.isCheaperElsewhereCommand(v)) return false;
+    if (!S.results || !S.results.length) { setTimeout(function () { sayNative('No results yet — search for something first, then ask me if it is cheaper elsewhere.'); }, 400); return true; }
+    var chosen = S.results[(S.chosen >= 0 && S.chosen < S.results.length) ? S.chosen : 0];
+    var line = null; try { line = qw.cheaperElsewhere(chosen, S.results); } catch (e) {}
+    setTimeout(function () { sayNative(line || 'I did not find the same item cheaper at another store in these results.'); }, 400);
+    return true;
+  }
   function closeLang() {
     var d = $('langDlg'); if (!d) return;
     if (d.close && d.open) { try { d.close(); } catch (e) {} } d.removeAttribute('open'); d.setAttribute('data-open', '0');
@@ -159,7 +188,7 @@
       if (d.looks) { var lk = document.createElement('p'); lk.className = 'p-look'; lk.textContent = d.looks; box.appendChild(lk); }
       var act = document.createElement('div'); act.className = 'p-actions';
       var a = document.createElement('a'); a.className = 'btn'; a.href = p.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = t('openAt', { store: p.store }); a.setAttribute('aria-describedby', 'newTabNote');   // v21: says the store opens in a new tab
-      a.addEventListener('click', function () { S.chosen = i; li.classList.add('chosen'); if (window.BAIN_HIST) BAIN_HIST.record(p, 'open'); });
+      a.addEventListener('click', function () { S.chosen = i; li.classList.add('chosen'); if (window.BAIN_HIST) BAIN_HIST.record(p, 'open'); if (window.BAIN_LEARN) BAIN_LEARN.recordPick(S.query && S.query.query, p); });   // "set to learn": what was searched + what was picked, this phone only
       var dbtn = document.createElement('button'); dbtn.type = 'button'; dbtn.textContent = t('describe'); dbtn.setAttribute('aria-label', t('describe') + ': ' + name);
       dbtn.addEventListener('click', function () { describeOut(i); });
       act.appendChild(a); if (window.BAIN_CO) act.appendChild(BAIN_CO.buyButton(i)); act.appendChild(dbtn);
@@ -213,16 +242,71 @@
           S.results = rankResults(j2.products || []);
           S.total = (typeof j2.total === 'number' && j2.total >= 0) ? j2.total : S.results.length;
           S.partial = false;
+          try { priceHistRecord(S.results); } catch (e) {}   // QUICK WIN 4.1: remember prices actually seen
           try { if (window.BAIN_CONVO && BAIN_CONVO.rememberSearch) BAIN_CONVO.rememberSearch(S.query.query || body.query, S.results); } catch (e) {}
           render(); status(t('resultsCount', { n: S.total || S.results.length }));
           if (window.BAIN_AI && BAIN_AI.resultsIn) try { BAIN_AI.resultsIn(); } catch (e) {}
+          setTimeout(function () { if (seq === fillSeq) prefetchTop3(); }, 4000);   // SPEED: details for the top 3, in the background
           if (window.BAIN_AI && BAIN_AI.moreIn) try { BAIN_AI.moreIn(S.total); } catch (e) {}   // the voice hears the rest arrived, next time they ask for more
         });
       }, 4000);
     })();
   }
+  // QUICK WIN (research 4.1): prices actually seen, on this phone only —
+  // the source for the "lowest in the last 90 days" verdict. Only the
+  // price + date per product URL, never invented: a verdict only speaks
+  // once two different prices have been seen for the same item. A price
+  // seen again at the same value adds no new point; points older than a
+  // year (the search-memory window) are dropped.
+  var PRICEHIST_KEY = 'ainshop.pricehist.v1', PRICEHIST_MAX_URLS = 200, PRICEHIST_MAX_PTS = 10, PRICEHIST_DAYS = 365;
+  function priceHistKey(u) { try { var s = String(u || '').toLowerCase().split('?')[0].split('#')[0].replace(/\/+$/, ''); return s && s.indexOf('http') === 0 ? s : ''; } catch (e) { return ''; } }
+  function priceHistLoad() { try { var a = JSON.parse(localStorage.getItem(PRICEHIST_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function priceHistSave(a) { try { localStorage.setItem(PRICEHIST_KEY, JSON.stringify(a)); } catch (e) {} }
+  function priceHistRecord(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    var now = Date.now(), cutoff = now - PRICEHIST_DAYS * 86400000, a = priceHistLoad(), changed = false;
+    list.forEach(function (p) {
+      var k = p ? priceHistKey(p.url) : ''; if (!k) return;
+      var pr = null; try { pr = window.BAIN_PRICESPEECH && BAIN_PRICESPEECH.parsePrice ? BAIN_PRICESPEECH.parsePrice(p.price) : (typeof p.price === 'number' && p.price > 0 ? p.price : null); } catch (e) {}
+      if (pr == null) return;
+      var e = null; for (var i = 0; i < a.length; i++) if (a[i].url === k) { e = a[i]; break; }
+      if (!e) { e = { url: k, pts: [] }; a.unshift(e); }
+      e.pts = (e.pts || []).filter(function (x) { return x && x.at && x.at >= cutoff && typeof x.price === 'number'; });
+      var last = e.pts[e.pts.length - 1];
+      if (!last || last.price !== pr) { e.pts.push({ price: pr, at: now }); changed = true; }
+      if (e.pts.length > PRICEHIST_MAX_PTS) e.pts = e.pts.slice(-PRICEHIST_MAX_PTS);
+    });
+    while (a.length > PRICEHIST_MAX_URLS) a.pop();
+    if (changed) priceHistSave(a);
+  }
+  function priceHistFor(u) {
+    var k = priceHistKey(u); if (!k) return null;
+    var a = priceHistLoad(), cutoff = Date.now() - PRICEHIST_DAYS * 86400000;
+    for (var i = 0; i < a.length; i++) if (a[i].url === k) {
+      var pts = (a[i].pts || []).filter(function (x) { return x && x.at && x.at >= cutoff && typeof x.price === 'number'; });
+      return pts.length ? pts : null;
+    }
+    return null;
+  }
+  window.BAIN_PRICEHIST = { record: priceHistRecord, historyFor: priceHistFor };
+  // SPEED (research 1.6): details for the top 3 in the background, so
+  // "tell me more about number 2" is instant. Started 4 seconds after
+  // the results land (only if no newer search began) — the details call
+  // reads the store page + describes the photo, and the server caches
+  // it for 6 hours, so a popular item costs nothing the second time.
+  // A prefetch that fails (or hits the daily details cap) is silent:
+  // details are then fetched on demand exactly as today.
+  function prefetchTop3() {
+    try {
+      var SS = window.BAIN_STREAMSPEECH; if (!SS || !SS.prefetchDetails || !S.results || !S.results.length) return;
+      SS.prefetchDetails(S.results.slice(0, 3), function (p) { var i = S.results.indexOf(p); return i >= 0 ? details(i) : Promise.resolve(null); });
+    } catch (e) {}
+  }
   function search(args) {
     status(t('searching'));
+    // SPEED (research 1.8): the "checking" sound the moment the search
+    // starts — a blind listener hears at once that they were heard.
+    try { if (window.BAIN_STREAMSPEECH && BAIN_STREAMSPEECH.checking) BAIN_STREAMSPEECH.checking(); } catch (e) {}
     var body = searchBody(args);
     return postJSON('/api/shop/search', body, 50000).then(function (j) {
       if (j.error) { status(''); return j; }
@@ -232,11 +316,13 @@
       // v33: favorite stores first (stable — nothing is removed, the broad search stays broad), then the
       // feedback ranking (at most a small nudge), then the conversation remembers what was found
       S.results = rankResults(S.results);
+      try { priceHistRecord(S.results); } catch (e) {}   // QUICK WIN 4.1: remember prices actually seen
       try { if (window.BAIN_CONVO && BAIN_CONVO.rememberSearch) BAIN_CONVO.rememberSearch(S.query.query || body.query, S.results); } catch (e) {}
       render(); status(t('resultsCount', { n: S.total || S.results.length }));
       try { var rs = $('resultsSec'); if (rs && !rs.hidden && S.results.length && rs.scrollIntoView) rs.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}   // v21: the results come into view (the focus is not moved, so a talking screen reader is not cut off)
       if (window.BAIN_STORES) BAIN_STORES.landed();
       if (window.BAIN_AI && BAIN_AI.resultsIn) try { BAIN_AI.resultsIn(); } catch (e) {}   // no stale "Still checking the stores…" / "Connecting…" once results are here
+      var seq = fillSeq; setTimeout(function () { if (seq === fillSeq) prefetchTop3(); }, 4000);   // SPEED: details for the top 3, in the background
       if (j.partial) fillIn(body);   // v34: the rest are still being checked — they fill in by themselves
       return j;
     });
@@ -317,13 +403,33 @@
       sayNative(p.title + '. ' + txt);
     });
   }
-  function sayNative(txt) { try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(txt); u.lang = I.speech(); speechSynthesis.speak(u); } catch (e) {} }
+  function sayNative(txt) {
+    // Human-sounding rule (Dec 2): the phone's own voice, the voice the
+    // person picked (or the most natural one), at their own speed, at
+    // its natural pitch — with the words humanized (number words).
+    try {
+      if (!window.speechSynthesis) return; speechSynthesis.cancel();
+      var text = txt;
+      try { if (window.BAIN_HUMAN && BAIN_HUMAN.humanize) text = BAIN_HUMAN.humanize(txt); } catch (e) {}
+      var u = new SpeechSynthesisUtterance(text); u.lang = I.speech();
+      try { if (window.BAIN_HUMAN && BAIN_HUMAN.ttsRate) u.rate = BAIN_HUMAN.ttsRate(); } catch (e) {}
+      u.pitch = 1.0;
+      try {
+        if (window.BAIN_HUMAN && BAIN_HUMAN.pickDeviceVoice) {
+          var v = BAIN_HUMAN.pickDeviceVoice(speechSynthesis.getVoices ? speechSynthesis.getVoices() : [], I.speech());
+          if (v) u.voice = v;
+        }
+      } catch (e) {}
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
 
   // ---- choosing: the store's own page opens; the person pays the store there ----
   function open(i, fromTap) {
     var p = S.results[i]; if (!p) return false;
     S.chosen = i; render();
     if (window.BAIN_HIST) BAIN_HIST.record(p, 'open');   // "buy again" memory, this phone only
+    if (window.BAIN_LEARN) BAIN_LEARN.recordPick(S.query && S.query.query, p);   // "set to learn": what was searched + what was picked, this phone only
     var w = null; try { w = window.open(p.url, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } } catch (e) { w = null; }
     if (w) { status(t('opening', { store: p.store })); S.pendingOpen = null; return true; }
     // iPhone blocks a page opened without a tap: the next tap anywhere opens it
@@ -388,6 +494,8 @@
       // typing never switches the microphone on: during a voice conversation the words join it; otherwise they are a plain search
       if (window.BAIN_AI && BAIN_AI.active()) return BAIN_AI.sendText(v);
       if (speedTyped(v)) return;   // v27: "faster", "wait longer", "normal speed", "what's my speed?"
+      if (voiceTyped(v)) return;   // voice options (Dec 2): "change the voice", "use a woman's voice", "use marin"
+      if (cheaperTyped(v)) return;   // quick win (Dec 2): "cheaper?", "cheaper elsewhere" after results
       // v33: answer the question she just asked first — a yes/no confirmation, or an open question
       // ("how many?", "which one?"). Only consumes the words when something is actually waiting.
       if (window.BAIN_CONVO) { var _pr = BAIN_CONVO.handleReply(v); if (_pr) return; if (BAIN_CONVO.answerAsk && BAIN_CONVO.answerAsk(v)) return; }

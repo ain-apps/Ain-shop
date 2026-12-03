@@ -1,0 +1,82 @@
+[
+  {
+    "id": "l-laptop-apple-macbook-pro-14-inch",
+    "date": "2026-12-02",
+    "query": "laptop",
+    "picked_title": "Apple MacBook Pro 14 inch",
+    "picked_store": "Best Buy",
+    "bring_to_user": {
+      "said": "laptop",
+      "picked": "\"Apple MacBook Pro 14 inch\" was picked for \"laptop\"",
+      "rule": "SYNONYM_GROUPS / word forms in _worker.js: \"Apple MacBook Pro 14 inch\" was picked for \"laptop\" but relevant() says no. Add the word form that makes this title count for this query (e.g. a brand/model word for the product kind), then verify with relevant() and re-run the 509 tests. Do NOT apply without the user's yes — it changes results for everyone.",
+      "question": "Yes or no — apply this rule for everyone?"
+    },
+    "suggestion": {
+      "type": "word-form",
+      "file": "site/_worker.js",
+      "status": "pending-review",
+      "rule": "SYNONYM_GROUPS / word forms in _worker.js: \"Apple MacBook Pro 14 inch\" was picked for \"laptop\" but relevant() says no. Add the word form that makes this title count for this query (e.g. a brand/model word for the product kind), then verify with relevant() and re-run the 509 tests. Do NOT apply without the user's yes — it changes results for everyone."
+    },
+    "status": "pending-review"
+  },
+  {
+    "id": "l-cell-phone-apple-iphone-15-pro",
+    "date": "2026-12-02",
+    "query": "cell phone",
+    "picked_title": "Apple iPhone 15 Pro",
+    "picked_store": "Amazon",
+    "bring_to_user": {
+      "said": "cell phone",
+      "picked": "\"Apple iPhone 15 Pro\" was picked for \"cell phone\"",
+      "rule": "SYNONYM_GROUPS / word forms in _worker.js: \"Apple iPhone 15 Pro\" was picked for \"cell phone\" but relevant() says no. Add the word form that makes this title count for this query (e.g. a brand/model word for the product kind), then verify with relevant() and re-run the 509 tests. Do NOT apply without the user's yes — it changes results for everyone.",
+      "question": "Yes or no — apply this rule for everyone?"
+    },
+    "suggestion": {
+      "type": "word-form",
+      "file": "site/_worker.js",
+      "status": "pending-review",
+      "rule": "SYNONYM_GROUPS / word forms in _worker.js: \"Apple iPhone 15 Pro\" was picked for \"cell phone\" but relevant() says no. Add the word form that makes this title count for this query (e.g. a brand/model word for the product kind), then verify with relevant() and re-run the 509 tests. Do NOT apply without the user's yes — it changes results for everyone."
+    },
+    "status": "pending-review"
+  },
+  {
+    "id": "l-trainers-nike-running-sneakers-for-men",
+    "date": "2026-12-02",
+    "query": "trainers",
+    "picked_title": "Nike Running Sneakers for Men",
+    "picked_store": "Walmart",
+    "bring_to_user": {
+      "said": "trainers",
+      "picked": "\"Nike Running Sneakers for Men\" was picked for \"trainers\"",
+      "rule": "No new rule needed: relevant(\"Nike Running Sneakers for Men\", \"trainers\") is true and the category filter keeps it, so the search already finds this pick. Keep this case as proof the wording works.",
+      "question": "Yes or no — apply this rule for everyone?"
+    },
+    "suggestion": {
+      "type": "already-understood",
+      "file": "site/_worker.js",
+      "status": "pending-review",
+      "rule": "No new rule needed: relevant(\"Nike Running Sneakers for Men\", \"trainers\") is true and the category filter keeps it, so the search already finds this pick. Keep this case as proof the wording works."
+    },
+    "status": "pending-review"
+  },
+  {
+    "id": "l-winter-coat-columbia-parka-jacket-for-men",
+    "date": "2026-12-02",
+    "query": "winter coat",
+    "picked_title": "Columbia Parka Jacket for Men",
+    "picked_store": "Target",
+    "bring_to_user": {
+      "said": "winter coat",
+      "picked": "\"Columbia Parka Jacket for Men\" was picked for \"winter coat\"",
+      "rule": "No new rule needed: relevant(\"Columbia Parka Jacket for Men\", \"winter coat\") is true and the category filter keeps it, so the search already finds this pick. Keep this case as proof the wording works.",
+      "question": "Yes or no — apply this rule for everyone?"
+    },
+    "suggestion": {
+      "type": "already-understood",
+      "file": "site/_worker.js",
+      "status": "pending-review",
+      "rule": "No new rule needed: relevant(\"Columbia Parka Jacket for Men\", \"winter coat\") is true and the category filter keeps it, so the search already finds this pick. Keep this case as proof the wording works."
+    },
+    "status": "pending-review"
+  }
+]
