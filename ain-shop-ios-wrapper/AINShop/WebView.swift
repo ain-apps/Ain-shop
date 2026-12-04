@@ -456,9 +456,11 @@ final class AINNativeListener {
         case error(code: String)
     }
 
-    /// True on iOS 26+, where the SpeechAnalyzer path exists.
+    /// True on iOS 27+, where the SpeechAnalyzer path exists.
+    /// (The path needs iOS 27, not 26: AnalyzerInputConverter, which
+    /// feeds the engine's audio into the analyzer, is iOS 27+.)
     static var supportsSpeechAnalyzer: Bool {
-        if #available(iOS 26, *) { return true }
+        if #available(iOS 27, *) { return true }
         return false
     }
 
@@ -499,7 +501,7 @@ final class AINNativeListener {
                 return
             }
             let locale = Locale(identifier: localeIdentifier ?? Locale.current.identifier)
-            if #available(iOS 26, *) {
+            if #available(iOS 27, *) {
                 if await self.startWithSpeechAnalyzer(locale: locale, onEvent: onEvent) {
                     self.isRunning = true
                     self.lastEngineName = "speech-analyzer"
@@ -549,9 +551,11 @@ final class AINNativeListener {
     // SpeechTranscriber module -> AssetInventory check -> AsyncStream of
     // AnalyzerInput fed by AVAudioEngine through AnalyzerInputConverter
     // -> analyzer.analyzeSequence -> results from transcriber.results.
-    // Returns false when the new path cannot run, so the caller falls
-    // back to SFSpeechRecognizer.
-    @available(iOS 26, *)
+    // Requires iOS 27: AnalyzerInputConverter is iOS 27+, so on iOS 26
+    // this function is never called and the caller falls back to
+    // SFSpeechRecognizer. Returns false when the new path cannot run,
+    // so the caller falls back to SFSpeechRecognizer.
+    @available(iOS 27, *)
     private func startWithSpeechAnalyzer(locale: Locale, onEvent: @escaping (Event) -> Void) async -> Bool {
         guard let supportedLocale = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else {
             return false
@@ -613,7 +617,7 @@ final class AINNativeListener {
                 if let lastSampleTime {
                     try await analyzer.finalizeAndFinish(through: lastSampleTime)
                 } else {
-                    try analyzer.cancelAndFinishNow()
+                    await analyzer.cancelAndFinishNow()
                 }
             } catch {
                 // Analysis ended (stopped or failed); the fallback in
