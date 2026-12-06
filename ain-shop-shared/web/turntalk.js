@@ -131,7 +131,21 @@
   }
   function isEcho(text) { return isEchoOf(text, lastSpokenText()); }
   // Cut the reading off when the person starts talking (not on echo).
-  function bargeIn(text) { if (speakingNow() && text && !isEcho(text)) { cancelSpeech(); return true; } return false; }
+  // Dec 6 fix 3 (cut off mid-sentence): only a FINAL result can cut the
+  // reading off, and only when it is clearly the person — three words
+  // or more, and not her own voice coming back through the speaker.
+  // Interim results are partial and often wrong, and the mic hearing
+  // her own words back and mishearing them used to cancel her
+  // mid-word, then she went quiet. A one- or two-word fragment never
+  // cuts in on its own: a real "stop" still works — it reaches
+  // handleFinal and stops the turn there. Callers only pass final
+  // results here; interim results only update the heard-words line.
+  function bargeIn(text) {
+    if (!speakingNow() || !text) return false;
+    if (echoWords(text).length < 3) return false;
+    if (isEcho(text)) return false;
+    cancelSpeech(); return true;
+  }
 
   // ---- screen awake: the 20-second rule (v43) ----
   // The screen stays on while the app is being used — a turn session, the
@@ -201,7 +215,20 @@
     if (!session) return;
     clearIdle();
     var ms = idleMs(idleS);
-    session.idleTimer = root.setTimeout(function () { stop(true, true); }, ms);   // ~18 s of silence ends the session (a long answer still reading is left to finish)
+    session.idleTimer = root.setTimeout(function () {
+      if (!session) return;
+      // Dec 6 fix 3 (cut off mid-sentence): the turn ends only after a
+      // real gap of silence. While she is still reading an answer, the
+      // silence clock has not started — wait and check again instead of
+      // ending the session under her, or she goes quiet and nothing
+      // restarts the listening. Capped at 3 waits, so a stuck voice
+      // cannot hold the session open forever.
+      if (speakingNow()) {
+        session.idleDefers = (session.idleDefers || 0) + 1;
+        if (session.idleDefers <= 3) { armIdle(session.idleS); return; }
+      }
+      stop(true, true);
+    }, ms);   // ~18 s of silence ends the session (a long answer still reading is left to finish)
   }
 
   // ---- the started-but-silent watchdog (Dec 3 fix) ----
@@ -236,6 +263,7 @@
     session.rec = null;
     session.mode = 'native';
     session.heardAny = false;
+    session.idleDefers = 0;
     speak("I can't hear you in the app. Trying the phone's own listening instead.");
     nativePost({ action: 'start', locale: lang() });
     setLabel(true);
@@ -246,7 +274,7 @@
   }
   function switchToLiveCall() {
     if (!session) return;
-    stop(true);   // ends the session (and tells the native listener to stop, if it was on)
+    stop(true, true);   // ends the session (and tells the native listener to stop, if it was on); the answer still reading finishes instead of being cut off mid-word (Dec 6 fix 3)
     speak("I can't hear you in the app, so I'll switch to the live voice call instead.");
     if (origToggle) {
       if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e) {} }
@@ -260,7 +288,7 @@
     // FIRST choice inside the app (the web listener is dead there).
     if (!nativeBridge()) return false;
     primeSpeech();   // same tap-gesture unlock as the web path, so later answers are heard
-    session = { rec: null, mode: 'native', heardAny: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S };
+    session = { rec: null, mode: 'native', heardAny: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
     try { root.document.body.classList.add('ai-on'); } catch (e) {}   // beeps.js fires the high beep on this
     setLabel(true);
     status('Listening…');
@@ -280,7 +308,7 @@
     if (!text) return;
     if (!session.heardAny) { session.heardAny = true; clearWatchdog(); }
     if (r.isFinal) { heard(text.trim()); bargeIn(text.trim()); if (text.trim()) handleFinal(text.trim()); }
-    else { heard(text); bargeIn(text); }
+    else { heard(text); }   // interim words only show on screen — they never cut the reading off (Dec 6 fix 3)
   }
   function nativeError(e) {
     if (!session || session.stopping || session.mode !== 'native') return;
@@ -296,7 +324,7 @@
     // and its watchdog still hands over to the live call if it stays
     // silent. Only when the web listener has proved dead too does the
     // tap go straight to the live call.
-    if (!webDead && supported()) { stop(true); startWeb(); return; }
+    if (!webDead && supported()) { stop(true, true); startWeb(); return; }   // keepTalking: the answer still reading is not cut off mid-word (Dec 6 fix 3)
     switchToLiveCall();
   }
   function nativeStopped() {
@@ -342,9 +370,14 @@
     var SR = root.SpeechRecognition || root.webkitSpeechRecognition;
     if (!SR) return false;
     primeSpeech();
+    // Dec 6 fix 2 (quiet mic): ask the wrapper for the recognition
+    // mode before the web listener starts — the wrapper's voiceChat
+    // mode can starve the web listener of a clean mic feed. No-op in
+    // a browser (no bridge); ignored while the native listener runs.
+    nativePost({ action: 'prepare' });
     var rec;
     try { rec = new SR(); } catch (e) { return false; }
-    session = { rec: rec, mode: 'web', heardAny: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S };
+    session = { rec: rec, mode: 'web', heardAny: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
     rec.lang = lang();
     rec.continuous = true;
     rec.interimResults = true;
@@ -358,8 +391,7 @@
         var r = ev.results[i];
         if (r.isFinal) finalText += r[0].transcript;
         else {
-          heard(r[0].transcript);
-          bargeIn(r[0].transcript);   // the person started talking while the app was reading: stop it at once
+          heard(r[0].transcript);   // interim words only show on screen — they never cut the reading off (Dec 6 fix 3)
         }
       }
       if (finalText.trim()) { heard(finalText.trim()); bargeIn(finalText.trim()); handleFinal(finalText.trim()); }
@@ -416,6 +448,7 @@
     if (s.restartTimer) { try { root.clearTimeout(s.restartTimer); } catch (e) {} }
     if (s.watchdogTimer) { try { root.clearTimeout(s.watchdogTimer); } catch (e) {} }
     if (s.mode === 'native') nativePost({ action: 'stop' });   // the phone's own listener stops too
+    else if (s.mode === 'web') nativePost({ action: 'unprepare' });   // voice-chat mode back for spoken answers (Dec 6 fix 2)
     try { if (s.rec) s.rec.stop(); } catch (e2) {}
     if (!keepTalking) cancelSpeech();   // tapping / hanging up stops the voice at once; the idle timeout lets a long answer finish
     try { root.document.body.classList.remove('ai-on'); } catch (e3) {}   // beeps.js fires the low beep on this
@@ -426,6 +459,7 @@
 
   function handleFinal(text) {
     if (!session) return;
+    session.idleDefers = 0;   // a word was heard: the silence clock restarts fresh (Dec 6 fix 3)
     armIdle(session.idleS);   // something was heard: the silence clock restarts
     var I = root.BAIN_INTENT;
     if (I && I.noise && I.noise(text)) return;   // a cough, a name, background talk — keep listening
@@ -471,19 +505,24 @@
     root.fetch('/api/ai/turn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        if (!session) return;
         var d = handleTurn(j);
-        session.idleS = (j && typeof j.idle_s === 'number') ? j.idle_s : IDLE_DEFAULT_S;
+        // Dec 6 fix 4 (empty screen): a slow search can outlast the
+        // session — the idle timer ends it while the answer is still on
+        // its way. The answer is still good: show the results and read
+        // them even though the session is over. Only the silence clock
+        // needs a live session.
+        if (session) session.idleS = (j && typeof j.idle_s === 'number') ? j.idle_s : IDLE_DEFAULT_S;
         if (d.results) renderResults(d.results);
         if (d.speak) speak(d.speak);
         if (d.error) status(d.speak || '');
+        if (!session) return;
+        session.idleDefers = 0;
         if (d.stop) root.setTimeout(function () { stop(false); }, STOP_AFTER_GOODBYE_MS);
         else armIdle(session.idleS);
       })
       .catch(function () {
-        if (!session) return;
         speak('The search didn\'t work right now. Please try again.');
-        armIdle(session.idleS);
+        if (session) armIdle(session.idleS);
       });
   }
 
@@ -498,6 +537,9 @@
     s.partial = false;
     try { var C = CONVO(); if (C && C.rememberSearch) C.rememberSearch(r.query, list); } catch (e2) {}
     try { var a = APP(); if (a && a.render) a.render(); } catch (e3) {}
+    // Dec 6 fix 4: the results must be ON the screen, not below it —
+    // bring them into view, the same as a typed search does.
+    try { var rs = root.document && root.document.getElementById('resultsSec'); if (rs && !rs.hidden && rs.scrollIntoView) rs.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e4) {}
   }
 
   // ---------- the Talk button ----------

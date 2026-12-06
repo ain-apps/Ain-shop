@@ -124,7 +124,7 @@ check('tap stops the talking at once', cancels > cancelsBeforeTap && T._speaking
 check('tap ends the session', T.active() === false);
 check('wake poke after session ends (20 s countdown)', awakeCalls.poke >= 1);
 
-// ---- 3. speaking mid-answer cuts it off, new turn processed ----
+// ---- 3. speaking mid-answer cuts it off — on the FINAL result only (Dec 6 fix 3) ----
 AI.toggle();   // tap to listen again
 check('second session starts', T.active() === true);
 recInstance.fire('running shoes', true);
@@ -132,8 +132,9 @@ await tick(80);
 check('second answer is being read', T._speakingNow() === true);
 const cancelsBeforeBarge = cancels;
 recInstance.fire('no, the cheaper ones', false);   // interim, mid-answer
-check('speaking mid-answer stops the reading', cancels > cancelsBeforeBarge && T._speakingNow() === false);
+check('an interim result does NOT stop the reading', cancels === cancelsBeforeBarge && T._speakingNow() === true);
 recInstance.fire('no, the cheaper ones', true);    // final
+check('the final interruption stops the reading', cancels > cancelsBeforeBarge && T._speakingNow() === false);
 await tick(80);
 check('interruption turn reaches the server', fetchTexts[fetchTexts.length - 1] === 'no, the cheaper ones');
 check('new answer is read after the interruption', T._speakingNow() === true);
@@ -142,6 +143,12 @@ check('new answer is read after the interruption', T._speakingNow() === true);
 const cancelsBeforeEcho = cancels;
 recInstance.fire('I found 12 running shoes', false);   // interim echo of the words being read
 check('echo does not stop the reading', cancels === cancelsBeforeEcho && T._speakingNow() === true);
+
+// ---- 4b. the barge-in bar (Dec 6 fix 3): short fragments and her own words never cut in ----
+// (the true case — a real interruption still cuts in — is covered in section 3, on the final result)
+check('barge-in: one word never cuts in', T._bargeIn('stop') === false);
+check('barge-in: two words never cut in', T._bargeIn('no wait') === false);
+check('barge-in: her own words never cut in', T._bargeIn('I found 12 running shoes for you') === false);
 
 // ---- 5. idle timeout lets a long answer finish; a real stop cuts it ----
 T.stop(true, true);   // idle timeout
@@ -184,6 +191,16 @@ check('no lock held: taps do nothing', awakeCalls.poke === pokeBefore2 && awakeC
 // ---- 8. handleTurn unchanged ----
 const d = T.handleTurn({ say: 'hi', command: 'search', search: { products: [{ title: 'x' }], total: 1, query: 'q' } });
 check('handleTurn still parses a search turn', d.speak === 'hi' && d.results && d.results.total === 1);
+
+// ---- 9. a slow search that outlasts the session still shows and reads (Dec 6 fix 4) ----
+AI.toggle();   // tap to listen again
+check('late-turn session starts', T.active() === true);
+const longBefore = spoken.filter((x) => x === LONG_ANSWER).length;
+recInstance.fire('running shoes', true);   // final: the turn goes to the server
+T.stop(true, true);   // the idle timer ends the session while the search is still on its way
+await tick(80);
+const longAfter = spoken.filter((x) => x === LONG_ANSWER).length;
+check('a turn that finishes after the session ended is still read', longAfter === longBefore + 1);
 
 // ---- cleanup: no timers left running ----
 if (T.active()) T.stop(false);

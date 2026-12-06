@@ -104,6 +104,12 @@ struct AINShopWebView: UIViewRepresentable {
             // The voice still works in the foreground; background audio
             // just will not continue. Nothing else changes.
         }
+        // Dec 6 fix 1 (slow start): warm the phone's own listener up at
+        // launch — authorization, locale and model check in the
+        // background — so the first tap starts listening at once. This
+        // never holds the microphone and never starts listening on its
+        // own.
+        AINNativeListener.warmUp()
         // The answers must come out of the loud speaker, not the earpiece:
         // .voiceChat mode routes to the receiver by default, and
         // .defaultToSpeaker alone did not move it on the user's phone.
@@ -230,10 +236,25 @@ struct AINShopWebView: UIViewRepresentable {
         // never go dead because of this code. The page must stop its own
         // capture before asking native to start — the two must not hold
         // the microphone at the same time.
+        // The page may also send "prepare" / "unprepare" around its web
+        // listener (Dec 6 fix 2, quiet mic): the wrapper gives the web
+        // listener the same recognition audio mode the native listener
+        // gets, and puts the voice-chat mode back when it ends.
         private func handleNativeListen(_ body: Any) {
             guard let dict = body as? [String: Any] else { return }
             let action = dict["action"] as? String ?? ""
             switch action {
+            case "prepare":
+                // The page is about to start its web listener: give it
+                // the same recognition mode the native listener gets, so
+                // the web listener gets a clean mic feed too. Ignored
+                // while the native listener runs — it owns the session
+                // then. The live voice call never sends this.
+                if !nativeListener.isRunning { AINNativeListener.prepareForWebListening() }
+            case "unprepare":
+                // The web session ended: voice-chat mode back for spoken
+                // answers. Ignored while the native listener runs.
+                if !nativeListener.isRunning { AINNativeListener.restoreVoiceChat() }
             case "start":
                 let locale = dict["locale"] as? String
                 nativeListener.start(localeIdentifier: locale) { [weak self] event in
@@ -489,6 +510,48 @@ final class AINNativeListener {
     /// Engine of the last session ("speech-analyzer" / "speech-recognizer" / "none").
     private(set) var lastEngineName = "none"
 
+    /// Launch warm-up (Dec 6 fix 1: slow start). The first tap was slow
+    /// because everything happened on tap: authorization, the locale
+    /// lookup, the system-model check. warmUp() does them once at
+    /// launch, in the background, and remembers the answers, so the
+    /// first tap only has to start the engine. It never holds the
+    /// microphone and never starts listening on its own.
+    private static var warmUpStarted = false
+    private static var warmedLocale: Locale?
+    private static var modelReady = false
+
+    /// Warm the listener up at app launch. Safe to call more than once.
+    static func warmUp() {
+        guard !warmUpStarted else { return }
+        warmUpStarted = true
+        Task {
+            let status = await Self.requestAuthorization()
+            guard status == .authorized else { return }
+            if #available(iOS 27, *) {
+                let locale = Locale(identifier: Locale.current.identifier)
+                guard let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else { return }
+                warmedLocale = supported
+                let transcriber = SpeechTranscriber(locale: supported, preset: .progressiveTranscription)
+                if let request = try? await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
+                    // The system model is not on the phone yet: fetch it
+                    // now, in the background, so it is ready (or on its
+                    // way) by the first tap. A failure here is not an
+                    // error — the tap simply uses the old listener,
+                    // exactly as before.
+                    do { try await request.downloadAndInstall() } catch { return }
+                }
+                modelReady = true
+            }
+        }
+    }
+
+    /// Web-listener path only (Dec 6 fix 2): the page's web listener is
+    /// about to start — recognition mode for it, same as the native
+    /// listener gets.
+    static func prepareForWebListening() { setRecognitionSession() }
+    /// Web-listener path only: the web session ended — voice-chat mode back for spoken answers.
+    static func restoreVoiceChat() { setVoiceChatSession() }
+
     private var audioEngine: AVAudioEngine?
     private var resultsTask: Task<Void, Never>?
     private var analyzeTask: Task<Void, Never>?
@@ -530,7 +593,7 @@ final class AINNativeListener {
     /// (Coordinator) forwards them to the page. Safe to call when a
     /// session is already running — the old one is stopped first.
     func start(localeIdentifier: String?, onEvent: @escaping (Event) -> Void) {
-        stop()
+        resetForRestart()
         self.onEvent = onEvent
         Task {
             // Permission first, through the same speech-recognition
@@ -570,6 +633,20 @@ final class AINNativeListener {
     /// its own once its input stream ends; the old listener is ended
     /// immediately. Safe to call when nothing is running.
     func stop() {
+        resetForRestart()
+        // The listen is over: put the voice-chat mode back for spoken
+        // answers (loud speaker), and re-apply the speaker override.
+        Self.setVoiceChatSession()
+    }
+
+    /// End the old engine and tasks WITHOUT touching the audio session.
+    /// start() uses this instead of stop(): the new session sets the
+    /// recognition mode itself, so the session never flips to voiceChat
+    /// and straight back while an answer may still be reading — that
+    /// double flip cut her voice off mid-sentence (Dec 6 fix 3). The
+    /// full stop() above (voiceChat restored) is only for a real end
+    /// of listening.
+    private func resetForRestart() {
         isRunning = false
         analyzerStop?()
         analyzerStop = nil
@@ -587,9 +664,6 @@ final class AINNativeListener {
         }
         audioEngine = nil
         onEvent = nil
-        // The listen is over: put the voice-chat mode back for spoken
-        // answers (loud speaker), and re-apply the speaker override.
-        Self.setVoiceChatSession()
     }
 
     // MARK: - SpeechAnalyzer (iOS 26+)
@@ -604,7 +678,17 @@ final class AINNativeListener {
     // so the caller falls back to SFSpeechRecognizer.
     @available(iOS 27, *)
     private func startWithSpeechAnalyzer(locale: Locale, onEvent: @escaping (Event) -> Void) async -> Bool {
-        guard let supportedLocale = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else {
+        // The launch warm-up (warmUp()) already resolved the locale and
+        // confirmed the model is on the phone for the phone's own
+        // language: skip both slow checks and start at once (Dec 6
+        // fix 1). Any other language takes the normal path below.
+        let warmed = (Self.warmedLocale?.identifier == locale.identifier)
+        let supportedLocale: Locale
+        if warmed, let w = Self.warmedLocale {
+            supportedLocale = w
+        } else if let s = await SpeechTranscriber.supportedLocale(equivalentTo: locale) {
+            supportedLocale = s
+        } else {
             return false
         }
         // LIVE transcription, not file transcription: .transcription only
@@ -615,10 +699,13 @@ final class AINNativeListener {
         // and fast results): partial words stream while he speaks, so
         // the watchdog stands down at the first word.
         let transcriber = SpeechTranscriber(locale: supportedLocale, preset: .progressiveTranscription)
-        // NO MODEL DOWNLOAD: if the system model is not already on the
-        // phone, assetInstallationRequest returns a request. We do NOT
-        // call downloadAndInstall() — the old listener is used instead.
-        if let _ = try? await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
+        // If the warm-up already confirmed the model is on the phone for
+        // this language, skip the check. Otherwise: if the system model
+        // is not on the phone, assetInstallationRequest returns a
+        // request — the old listener runs instead, and the warm-up
+        // downloads the model in the background for next time.
+        let modelOnPhone = Self.modelReady && warmed
+        if !modelOnPhone, let _ = try? await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
             return false
         }
         let (inputSequence, inputBuilder) = AsyncStream.makeStream(of: AnalyzerInput.self)
@@ -645,6 +732,12 @@ final class AINNativeListener {
                 if convertFailures == 25 { onEvent(.error(code: "converter-failed")) }
             }
         }
+        // Dec 6 fix 2 (quiet mic): set the recognition mode again right
+        // here, after every await and after anything the page played
+        // (the "Ready" prime, the beep) — the session must be in
+        // recognition mode at the exact moment the engine starts taking
+        // the mic, or the words come through quiet and wrong.
+        Self.setRecognitionSession()
         do {
             try engine.start()
         } catch {
@@ -702,6 +795,10 @@ final class AINNativeListener {
         inputNode.installTap(onBus: 0, bufferSize: 1024, format: inputNode.outputFormat(forBus: 0)) { buffer, _ in
             request.append(buffer)
         }
+        // Dec 6 fix 2 (quiet mic): same as the analyzer path — the
+        // recognition mode must hold at the exact moment the engine
+        // starts taking the mic.
+        Self.setRecognitionSession()
         do {
             try engine.start()
         } catch {

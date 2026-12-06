@@ -162,6 +162,8 @@
     ol.innerHTML = '';
     if (S.query && !S.results.length) { var li0 = document.createElement('li'); li0.textContent = t('noResults'); ol.appendChild(li0); return; }
     S.results.forEach(function (p, i) {
+      // Dec 6 fix 4 (empty screen): one bad item must never blank the whole list — skip it and show the rest.
+      try {
       var li = document.createElement('li'); li.id = 'p' + i; if (i === S.chosen) li.classList.add('chosen'); if (i === S.spot) { li.classList.add('spot'); li.setAttribute('data-spot', 'kept'); }   // v30: the item being read stays lit
       var d = S.details[i] || {};
       var name = shortName(p), img = null;
@@ -190,6 +192,7 @@
       dbtn.addEventListener('click', function () { describeOut(i); });
       act.appendChild(a); if (window.BAIN_CO) act.appendChild(BAIN_CO.buyButton(i)); act.appendChild(dbtn);
       li.appendChild(box); if (img) li.appendChild(img); li.appendChild(act); ol.appendChild(li);
+      } catch (e) {}
     });
   }
 
