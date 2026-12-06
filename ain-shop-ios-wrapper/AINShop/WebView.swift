@@ -27,6 +27,22 @@ struct AINShopWebView: UIViewRepresentable {
     /// the iPhone app on the next deploy — no wrapper rebuild needed.
     static let siteHost = "ain-shop.natimedwed.workers.dev"
     static let siteURL = URL(string: "https://ain-shop.natimedwed.workers.dev/")!
+    // TestFlight only: the sandbox receipt marks a TestFlight build.
+    // Test builds load the site with ?diag=1, so the page shows
+    // testing details (which listener ran, error codes) while he
+    // tests. App Store builds never get it — regular users only ever
+    // see the simple message. The flag lives here, in the build type,
+    // not in a setting anyone could forget to flip at release time.
+    static var isTestFlight: Bool {
+        guard let url = Bundle.main.appStoreReceiptURL else { return false }
+        return url.lastPathComponent == "sandboxReceipt"
+    }
+    static var loadURL: URL {
+        guard isTestFlight else { return siteURL }
+        var c = URLComponents(url: siteURL, resolvingAgainstBaseURL: false)!
+        c.queryItems = [URLQueryItem(name: "diag", value: "1")]
+        return c.url ?? siteURL
+    }
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
@@ -93,7 +109,7 @@ struct AINShopWebView: UIViewRepresentable {
         // .defaultToSpeaker alone did not move it on the user's phone.
         AINShopWebView.routeToSpeakerIfOnReceiver()
         context.coordinator.mainWebView = webView
-        webView.load(URLRequest(url: Self.siteURL))
+        webView.load(URLRequest(url: Self.loadURL))
         return webView
     }
 
@@ -382,7 +398,7 @@ struct AINShopWebView: UIViewRepresentable {
 
         // If the web page crashes, load the site again.
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-            webView.load(URLRequest(url: AINShopWebView.siteURL))
+            webView.load(URLRequest(url: AINShopWebView.loadURL))
         }
 
         // If the site cannot be reached at all (no internet), show a

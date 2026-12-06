@@ -55,6 +55,12 @@
   var KEY = 'bain:turnvoice';   // 'off' = live Realtime call; anything else = turn-by-turn (default on)
   var IDLE_DEFAULT_S = 18;
   var WATCHDOG_MS = 10000;      // a started listener that hears nothing for this long hands over
+  // Testing details are OFF for regular users: the page only shows
+  // which listener ran and error codes when the app was opened for
+  // testing (?diag=1, added by the TestFlight wrapper) or the tester
+  // turned it on (localStorage bain:diag = 'on'). Everyone else only
+  // ever sees the simple message.
+  var DIAG = (function () { try { if (/[?&]diag=1/.test(root.location.search)) return true; } catch (e) {} try { return root.localStorage.getItem('bain:diag') === 'on'; } catch (e2) {} return false; })();
   var RESTART_MS = 1000;        // iOS Safari: a 250 ms restart gap was too fast (test link fix #2)
   var STOP_AFTER_GOODBYE_MS = 1500;
 
@@ -279,13 +285,12 @@
   function nativeError(e) {
     if (!session || session.stopping || session.mode !== 'native') return;
     nativeDead = true;
-    // Show the failure on screen so the next test can say why the
-    // phone's own listener stopped (e.g. converter-failed,
-    // no-listener-available, recognizer-ended). The code is kept on
-    // the page for the next test, and the fallback below still runs.
+    // The code is kept on the page for the next test, and the fallback
+    // below still runs. On screen, testing builds show the code; regular
+    // users only ever see the simple message — never tech talk.
     var code = e && e.code ? e.code : 'unknown';
     lastNativeError = code;
-    status('Native listener stopped: ' + code);
+    status(DIAG ? 'Native listener stopped: ' + code : "Couldn't hear — trying again…");
     // The phone's own listener failed. The web listener is still worth
     // one try — it works in Safari, and it did deliver once in the app —
     // and its watchdog still hands over to the live call if it stays
@@ -571,11 +576,13 @@
   root.BAIN_NATIVE_LISTEN = {
     onResult: function (r) { nativeResult(r); },
     onError: function (e) { nativeError(e); },
-    // Say which listener is running, on screen: speech-analyzer means
-    // the new one started, speech-recognizer means it fell back to the
-    // old one (the speech model is not on the phone). If nothing ever
-    // shows here, the start message never reached the wrapper.
-    onStarted: function (e) { var eng = e && e.engine ? e.engine : 'phone'; if (session) { session.engine = eng; } status('Listening (' + eng + ')…'); },
+    // Testing only: say which listener is running, on screen — but
+    // only when the app was opened for testing (DIAG). speech-analyzer
+    // means the new one started, speech-recognizer means it fell back
+    // to the old one (the speech model is not on the phone). If nothing
+    // ever shows here on a test build, the start message never reached
+    // the wrapper. Regular users only ever see plain 'Listening…'.
+    onStarted: function (e) { var eng = e && e.engine ? e.engine : 'phone'; if (session) { session.engine = eng; } status(DIAG ? 'Listening (' + eng + ')…' : 'Listening…'); },
     onStopped: function () { nativeStopped(); },
     onStatus: function () { return session ? { mode: session.mode, active: true } : { active: false }; }
   };
