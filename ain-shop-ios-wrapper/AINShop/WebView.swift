@@ -485,6 +485,31 @@ final class AINNativeListener {
 
     deinit { stop() }
 
+    /// Recognition mode for the listen: the wrapper runs .voiceChat at
+    /// launch (for spoken answers), and that mode can hand the input
+    /// node a format the analyzer's converter rejects — every buffer
+    /// is then dropped silently. .measurement is Apple's mode for
+    /// speech recognition: a clean, unprocessed mic feed. The voice-chat
+    /// mode is put back in stop(), so spoken answers still come out of
+    /// the loud speaker.
+    private static func setRecognitionSession() {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playAndRecord, mode: .measurement, options: [.allowBluetoothHFP, .defaultToSpeaker])
+            try session.setActive(true)
+        } catch { }
+    }
+
+    /// Put the voice-chat mode back for spoken answers (loud speaker).
+    private static func setVoiceChatSession() {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetoothHFP, .defaultToSpeaker])
+            try session.setActive(true)
+        } catch { }
+        AINShopWebView.routeToSpeakerIfOnReceiver()
+    }
+
     /// Start listening. Results arrive through `onEvent`; the caller
     /// (Coordinator) forwards them to the page. Safe to call when a
     /// session is already running — the old one is stopped first.
@@ -500,6 +525,8 @@ final class AINNativeListener {
                 onEvent(.error(code: "speech-permission-denied"))
                 return
             }
+            // Recognition mode for this listen (see setRecognitionSession).
+            Self.setRecognitionSession()
             let locale = Locale(identifier: localeIdentifier ?? Locale.current.identifier)
             if #available(iOS 27, *) {
                 if await self.startWithSpeechAnalyzer(locale: locale, onEvent: onEvent) {
@@ -517,6 +544,7 @@ final class AINNativeListener {
                 self.lastEngineName = "speech-recognizer"
                 onEvent(.started(engine: "speech-recognizer"))
             } else {
+                Self.setVoiceChatSession()
                 onEvent(.error(code: "no-listener-available"))
             }
         }
@@ -543,6 +571,9 @@ final class AINNativeListener {
         }
         audioEngine = nil
         onEvent = nil
+        // The listen is over: put the voice-chat mode back for spoken
+        // answers (loud speaker), and re-apply the speaker override.
+        Self.setVoiceChatSession()
     }
 
     // MARK: - SpeechAnalyzer (iOS 26+)
@@ -560,7 +591,14 @@ final class AINNativeListener {
         guard let supportedLocale = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else {
             return false
         }
-        let transcriber = SpeechTranscriber(locale: supportedLocale, preset: .transcription)
+        // LIVE transcription, not file transcription: .transcription only
+        // delivers a result when a segment finalizes, so while the person
+        // speaks nothing streams back and the page's watchdog kills the
+        // listener at 10 seconds. .progressiveTranscription is Apple's
+        // preset "for immediate transcription of live audio" (volatile
+        // and fast results): partial words stream while he speaks, so
+        // the watchdog stands down at the first word.
+        let transcriber = SpeechTranscriber(locale: supportedLocale, preset: .progressiveTranscription)
         // NO MODEL DOWNLOAD: if the system model is not already on the
         // phone, assetInstallationRequest returns a request. We do NOT
         // call downloadAndInstall() — the old listener is used instead.
@@ -576,12 +614,19 @@ final class AINNativeListener {
 
         let engine = AVAudioEngine()
         let inputNode = engine.inputNode
+        // Count buffers the converter refuses instead of dropping them
+        // silently: if the tap's format is not what the converter
+        // accepts, every buffer is skipped, the analyzer gets nothing
+        // and emits nothing — a clean compile and zero transcription,
+        // with no error anywhere. After 25 refused buffers, say so.
+        var convertFailures = 0
         inputNode.installTap(onBus: 0, bufferSize: 4096, format: inputNode.outputFormat(forBus: 0)) { buffer, _ in
             do {
                 let inputs = try converter.convert(buffer, at: nil)
                 for input in inputs { inputBuilder.yield(input) }
             } catch {
-                // Skip this buffer; listening continues.
+                convertFailures += 1
+                if convertFailures == 25 { onEvent(.error(code: "converter-failed")) }
             }
         }
         do {

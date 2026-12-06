@@ -85,6 +85,7 @@
   var fallbackTimer = null;   // the delayed switch to the live call after a blocked error
   var webDead = false;        // this page session proved the web listener starts but never delivers — skip it next tap
   var nativeDead = false;     // this page session proved the wrapper's own listener stays silent or errors — skip it next tap
+  var lastNativeError = '';   // last error code the phone's own listener reported (e.g. converter-failed) — shown on screen, kept for the next test
   function A() { return root.BAIN_AI || null; }
   function APP() { return root.BAIN_APP || null; }
   function CONVO() { return root.BAIN_CONVO || null; }
@@ -278,6 +279,13 @@
   function nativeError(e) {
     if (!session || session.stopping || session.mode !== 'native') return;
     nativeDead = true;
+    // Show the failure on screen so the next test can say why the
+    // phone's own listener stopped (e.g. converter-failed,
+    // no-listener-available, recognizer-ended). The code is kept on
+    // the page for the next test, and the fallback below still runs.
+    var code = e && e.code ? e.code : 'unknown';
+    lastNativeError = code;
+    status('Native listener stopped: ' + code);
     // The phone's own listener failed. The web listener is still worth
     // one try — it works in Safari, and it did deliver once in the app —
     // and its watchdog still hands over to the live call if it stays
@@ -563,7 +571,11 @@
   root.BAIN_NATIVE_LISTEN = {
     onResult: function (r) { nativeResult(r); },
     onError: function (e) { nativeError(e); },
-    onStarted: function () {},
+    // Say which listener is running, on screen: speech-analyzer means
+    // the new one started, speech-recognizer means it fell back to the
+    // old one (the speech model is not on the phone). If nothing ever
+    // shows here, the start message never reached the wrapper.
+    onStarted: function (e) { var eng = e && e.engine ? e.engine : 'phone'; if (session) { session.engine = eng; } status('Listening (' + eng + ')…'); },
     onStopped: function () { nativeStopped(); },
     onStatus: function () { return session ? { mode: session.mode, active: true } : { active: false }; }
   };
@@ -573,6 +585,7 @@
     _srBlocked: function () { return srBlocked; },
     _webDead: function () { return webDead; },
     _nativeDead: function () { return nativeDead; },
+    _lastNativeError: function () { return lastNativeError; },
     _watchdogMs: WATCHDOG_MS,
     _isEchoOf: isEchoOf, _cancelSpeech: cancelSpeech, _speakingNow: speakingNow, _bargeIn: bargeIn,
     _awakeHold: awakeHold, _awakePoke: awakePoke, _pokeUse: pokeUse };
