@@ -15,7 +15,7 @@
 // away, no code change. See the build report for the full cost note.
 
 // The answer the nano model must give back: one JSON object only.
-export const TURN_COMMANDS = ['search', 'help', 'greeting', 'stop', 'none'];
+export const TURN_COMMANDS = ['search', 'clarify', 'recipe', 'help', 'greeting', 'stop', 'none'];
 
 // The prompt sent to the nano model for one turn of talk.
 export function turnInput(lang, text) {
@@ -24,17 +24,88 @@ export function turnInput(lang, text) {
     'visually impaired shoppers. The shopper speaks ' + L + '; answer in ' +
     'the same language. Reply with ONE JSON object only, no other text: ' +
     '{"say":"what to speak aloud, one or two short sentences, max 400 characters", ' +
-    '"command":"search|help|greeting|stop|none", ' +
+    '"command":"search|clarify|help|greeting|stop|none", ' +
     '"args":{"query":"the exact product to search for, when command is search", ' +
+    '"clarify":{"item":"the vague item in their own words, when command is clarify", "options":["one full search phrase per real common type, 2 to 4, e.g. \\"wood screws\\", \\"drywall screws\\", \\"machine screws\\""]}, ' +
+    '"queries":["one product query per item, when the shopper lists several items — up to 3, each with its own details, e.g. \\"belt for 8 year old boy\\"; use instead of query when several items are asked for", "..."], ' +
+    '"recipe":{"dish":"the dish they want to make, when they ask for a recipe", "ingredients":["one ingredient per item, up to 8, plain product words, e.g. \\"chicken\\", \\"carrots\\""]}, ' +
     '"max_price":null, "near":null, "stores":[]}}. ' +
     'Rules: only help with shopping (finding products, prices, stores, ' +
     'checkout help, the shopping list, help with this app). Anything else ' +
     '— news, weather, trivia, advice, chat — answer with command "none" and ' +
     'say, in their language, that you can only help with shopping. ' +
+    'If the shopper lists several items (two or three things at once), ' +
+    'put one query per item in args.queries — up to 3, each with its own ' +
+    'details (size, age, colour) — and leave args.query empty. If they ask ' +
+    'for one thing only, use args.query exactly as before. ' +
+    // Ask-to-identify (Dec 8, Job 8): a broad or vague item with no type
+    // gets ONE short question naming the real common types — then the
+    // person answers by voice and the search runs for the type they
+    // picked. Only when the request is genuinely vague AND the type
+    // changes what to search for. Never ask when the request already
+    // names the type. With several items, clarify the vague one first
+    // and keep the others in args.queries.
+    'If they ask for a broad or vague item with no type — "screws", ' +
+    '"faucets", "concrete", "drywall" — and the type changes what to ' +
+    'search for, command "clarify": args.clarify.item is the vague item ' +
+    'in their own words, args.clarify.options is 2 to 4 real common ' +
+    'types as full search phrases ("wood screws", "drywall screws", ' +
+    '"machine screws" for screws; "kitchen faucet", "bathroom faucet" ' +
+    'for faucets; "concrete mix", "concrete patch" for concrete; ' +
+    '"half inch drywall", "5/8 inch drywall" for drywall). Never invent ' +
+    'a type. If the request already names the type ("wood screws", ' +
+    '"kitchen faucet", "half inch drywall"), search at once — never ask. ' +
+    'With several items, if one is vague, clarify that one first and ' +
+    'keep the others in args.queries. ' +
+    'If they ask to make a dish ("I want to make chicken soup"), command ' +
+    '"recipe": args.recipe.dish is the dish, args.recipe.ingredients is ' +
+    'one plain product word per ingredient, up to 8, no quantities, no ' +
+    'recipe steps — the app searches for each ingredient and offers to ' +
+    'add them all to the list. ' +
+    'If they ask for a gift for someone ("find a gift for my 8-year-old ' +
+    'under 20 dollars"), command "search": args.query keeps "gift" and ' +
+    'the age ("gift for 8 year old boy"), and args.max_price is the budget. ' +
     'Never invent a price, a store, a product or a fact. If they ask what ' +
     'the app can do, command "help" and say it briefly. If they say stop, ' +
     'goodbye or end, command "stop" and say a short goodbye. ' +
     'The shopper said: "' + String(text || '').slice(0, 200) + '"';
+}
+
+// Multi-item search (Dec 8): when the shopper lists several items at
+// once, the model may answer with args.queries — one query per item.
+// Cleaned the same way every time: trimmed, de-duplicated (case-insensitive),
+// empty entries dropped, capped at max (3 for a search, 8 for a recipe's
+// ingredients — the first max win).
+export function cleanQueries(queries, max) {
+  if (!Array.isArray(queries)) return [];
+  var cap = (typeof max === 'number' && max >= 1) ? max : 3;
+  var seen = {};
+  var out = [];
+  queries.forEach(function (x) {
+    var q = typeof x === 'string' ? x.trim().slice(0, 200) : '';
+    if (!q) return;
+    var k = q.toLowerCase();
+    if (seen[k]) return;
+    seen[k] = true;
+    out.push(q);
+  });
+  return out.slice(0, cap);
+}
+
+// Ask-to-identify (Dec 8, Job 8): the one short spoken question for a
+// vague item — the item, then its real common types, so the person can
+// answer with a type word ("wood"), an ordinal ("the second one") or
+// "any". Composed here from the validated item + options, never from
+// the model's free words, so the question always names exactly the
+// options the phone matches the answer against. Returns '' when there
+// is no real question to ask (fewer than 2 options).
+export function clarifyQuestion(item, options) {
+  const it = String(item || '').trim();
+  const opts = (Array.isArray(options) ? options : []).map(function (o) { return String(o || '').trim(); }).filter(Boolean);
+  if (!it || opts.length < 2) return '';
+  const last = opts[opts.length - 1];
+  const rest = opts.slice(0, -1).join(', ');
+  return 'What kind of ' + it + ' — ' + rest + ', or ' + last + '?';
 }
 
 // Parse the nano model's answer. Returns {say, command, args} or null
@@ -52,10 +123,47 @@ export function parseTurnAnswer(txt, rawText) {
   if (!say) return null;
   const command = TURN_COMMANDS.indexOf(j.command) >= 0 ? j.command : 'none';
   const args = (j.args && typeof j.args === 'object') ? j.args : {};
+  // Multi-item: args.queries (up to 3) wins when present; a single
+  // query keeps working exactly as before.
+  const queries = cleanQueries(args.queries);
+  if (queries.length) args.queries = queries; else delete args.queries;
+  // Ask-to-identify (Dec 8, Job 8): a vague item gets one short question
+  // naming the real common types. A question with fewer than 2 options
+  // is no question — fall back to a plain search for the item (or the
+  // listed items) instead of asking, so the turn never dead-ends.
+  if (command === 'clarify') {
+    const c = (args.clarify && typeof args.clarify === 'object') ? args.clarify : {};
+    const item = typeof c.item === 'string' ? c.item.trim().slice(0, 200) : '';
+    const options = cleanQueries(c.options, 4);
+    if (item && options.length >= 2) {
+      args.clarify = { item: item, options: options };
+      return { say, command, args };
+    }
+    delete args.clarify;
+    if (queries.length) return { say, command: 'search', args };
+    const q = item || (typeof args.query === 'string' ? args.query.trim() : '') || String(rawText || '').trim().slice(0, 200);
+    if (!q) return null;
+    return { say, command: 'search', args: Object.assign({}, args, { query: q }) };
+  }
+  // Recipe to cart (Dec 8, Job 5): a dish becomes one search per
+  // ingredient, up to 8. With no ingredients to search for, the dish
+  // itself is the search — a plain search never fails the turn.
+  if (command === 'recipe') {
+    const r = (args.recipe && typeof args.recipe === 'object') ? args.recipe : {};
+    const dish = typeof r.dish === 'string' ? r.dish.trim().slice(0, 200) : '';
+    const ingredients = cleanQueries(r.ingredients, 8);
+    if (ingredients.length) { args.recipe = { dish: dish, ingredients: ingredients }; }
+    else {
+      return { say, command: 'search', args: Object.assign({}, args, { query: dish || String(rawText || '').trim().slice(0, 200) }) };
+    }
+    return { say, command, args };
+  }
   if (command === 'search') {
-    const q = typeof args.query === 'string' ? args.query.trim() : '';
-    args.query = q || String(rawText || '').trim().slice(0, 200);
-    if (!args.query) return null;
+    if (!args.queries) {
+      const q = typeof args.query === 'string' ? args.query.trim() : '';
+      args.query = q || String(rawText || '').trim().slice(0, 200);
+      if (!args.query) return null;
+    }
   }
   return { say, command, args };
 }
@@ -83,6 +191,37 @@ export function composeSearchSpeech(products, total, query, partial) {
     out += ' ' + (i + 1) + '. ' + name + (price ? ', ' + price : '') + store + stock + '.';
   });
   return out;
+}
+
+// The spoken answer for a multi-item search: one short section per
+// item — the item's name, then its top results (name, price, store),
+// topN per item (2 for a shopping list, 1 for a recipe — eight
+// ingredients at two lines each would talk far too long).
+// No combined count across items (the counts belong to different
+// searches, and speaking one total would be wrong the way the old
+// double count was). An item with nothing found says so briefly and
+// the rest still go on. Prices come from the products handed in, as
+// with composeSearchSpeech; nothing is invented here.
+export function composeMultiSearchSpeech(results, topN) {
+  const groups = Array.isArray(results) ? results : [];
+  if (!groups.length) return 'I couldn\'t find anything.';
+  const n = (typeof topN === 'number' && topN >= 1) ? topN : 2;
+  const parts = [];
+  groups.forEach(function (g) {
+    const q = String((g && g.query) || '').trim();
+    const list = Array.isArray(g && g.products) ? g.products : [];
+    if (!list.length) { parts.push('Nothing found' + (q ? ' for ' + q : '') + '.'); return; }
+    let line = 'For ' + (q || 'that') + ':';
+    list.slice(0, n).forEach(function (p, i) {
+      const name = String(p.short_name || p.title || '').trim().slice(0, 60) || 'item';
+      const price = p.price_text ? String(p.price_text).trim() : (p.price != null ? '$' + p.price : '');
+      const store = p.store ? ' at ' + String(p.store).trim() : '';
+      const stock = p.in_stock === false ? ', out of stock' : '';
+      line += ' ' + (i + 1) + '. ' + name + (price ? ', ' + price : '') + store + stock + '.';
+    });
+    parts.push(line);
+  });
+  return parts.join(' ');
 }
 
 // Popular searches: a search asked for again and again by anyone is

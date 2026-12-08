@@ -39,7 +39,7 @@
   {
    "method": "POST",
    "path": "/api/hit",
-   "purpose": "Usage-counting beacon (visits, platform, language \u2014 counts only).",
+   "purpose": "Usage-counting beacon (visits, platform, language — counts only).",
    "status": "live",
    "used_by": [
     "website"
@@ -133,7 +133,7 @@
   {
    "method": "POST",
    "path": "/api/shop/identify",
-   "purpose": "Camera 'what is this?' \u2014 a photo in, a description out. The photo is never stored.",
+   "purpose": "Camera 'what is this?' — a photo in, a description out. The photo is never stored.",
    "status": "live",
    "used_by": [
     "website",
@@ -234,6 +234,60 @@
   },
   {
    "method": "POST",
+   "path": "/api/share/create",
+   "purpose": "Family shared list (v44, Job 6): create a shared list; returns the invite code. Only invited people can join.",
+   "status": "live",
+   "used_by": [
+    "website"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/share/join",
+   "purpose": "Family shared list (v44, Job 6): join a shared list with the invite code and a name.",
+   "status": "live",
+   "used_by": [
+    "website"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/share/list",
+   "purpose": "Family shared list (v44, Job 6): list a shared list's members and items. Invite code is the secret.",
+   "status": "live",
+   "used_by": [
+    "website"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/share/add",
+   "purpose": "Family shared list (v44, Job 6): add an item to a shared list; spoken with who added it.",
+   "status": "live",
+   "used_by": [
+    "website"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/share/remove",
+   "purpose": "Family shared list (v44, Job 6): remove an item from a shared list.",
+   "status": "live",
+   "used_by": [
+    "website"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/share/revoke",
+   "purpose": "Family shared list (v44, Job 6): owner removes a member from a shared list.",
+   "status": "live",
+   "used_by": [
+    "website"
+   ]
+  },
+  {
+   "method": "POST",
    "path": "/api/owner/login",
    "purpose": "Owner PIN login. Sets a 30-day session cookie. PIN is never stored on the phone.",
    "status": "live",
@@ -283,7 +337,7 @@
   {
    "method": "GET",
    "path": "/api/memory/lookup",
-   "purpose": "DRIFT: Android's shared-memory lookup. The server does NOT have this path \u2014 it has /api/shop/memory instead. Android treats the 404 as 'no shared memory yet' and falls back to live search, so nothing breaks, but shared memory never switches on for Android until the paths are lined up (either the server adds these two routes, or the Android client is pointed at /api/shop/memory and /api/shop/memory/share).",
+   "purpose": "DRIFT: Android's shared-memory lookup. The server does NOT have this path — it has /api/shop/memory instead. Android treats the 404 as 'no shared memory yet' and falls back to live search, so nothing breaks, but shared memory never switches on for Android until the paths are lined up (either the server adds these two routes, or the Android client is pointed at /api/shop/memory and /api/shop/memory/share).",
    "status": "drift",
    "used_by": [
     "android"
@@ -292,7 +346,7 @@
   {
    "method": "POST",
    "path": "/api/memory/teach",
-   "purpose": "DRIFT: Android's shared-memory teach. Same as /api/memory/lookup \u2014 the server has /api/shop/memory/share instead. Same 404 fallback, same fix needed.",
+   "purpose": "DRIFT: Android's shared-memory teach. Same as /api/memory/lookup — the server has /api/shop/memory/share instead. Same 404 fallback, same fix needed.",
    "status": "drift",
    "used_by": [
     "android"
@@ -310,7 +364,7 @@
   {
    "method": "POST",
    "path": "/api/sub/subscribe",
-   "purpose": "Subscribe. Switched off \u2014 returns paywall_off.",
+   "purpose": "Subscribe. Switched off — returns paywall_off.",
    "status": "off",
    "used_by": [
     "website"
@@ -465,6 +519,6 @@
   }
  ],
  "generated_from": "ain-shop-shared/web/_worker.js (verified by tools/extract-contract.mjs)",
- "note": "Every API route the server answers. 'used_by' says which platform calls it. 'status' is live (works now), off (the route exists but the feature is switched off), or drift (a client calls a path the server does not have \u2014 see the note on that entry). Change a route here AND in web/_worker.js together; run tools/verify-shared.mjs to check they match.",
+ "note": "Every API route the server answers. 'used_by' says which platform calls it. 'status' is live (works now), off (the route exists but the feature is switched off), or drift (a client calls a path the server does not have — see the note on that entry). Change a route here AND in web/_worker.js together; run tools/verify-shared.mjs to check they match.",
  "version": "v36"
 }

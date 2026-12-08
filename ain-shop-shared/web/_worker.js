@@ -6,7 +6,7 @@
 // Year-long search memory lives in its own module (monthmemory.js, v41) so
 // this file only wires it: lookup before the live search, remember after it.
 import { monthMemoryKey, monthMemoryRemember, monthMemoryLookup, monthMemoryRecheck, monthMemoryPrune } from './monthmemory.js';
-import { turnInput, parseTurnAnswer, composeSearchSpeech, popularKey, popularTtl, nanoCents } from './turnvoice.js';
+import { turnInput, parseTurnAnswer, composeSearchSpeech, composeMultiSearchSpeech, clarifyQuestion, popularKey, popularTtl, nanoCents } from './turnvoice.js';
 import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
 const MODEL = 'gpt-realtime-2.1-mini';
 const VOICE = 'marin';
@@ -610,12 +610,14 @@ export function searchPrompt(q, store, variant) {
     const dom = domainFor(store) || store;
     const how = variant ? `queries like "${q.query} ${dom}/ip" and "${q.query} price ${store}"` : `queries like "site:${dom} ${q.query}"`;
     return `Use web search with ${how} to find real product pages on ${store} (${dom}) for: "${q.query}".${price}${fastNote(q)} Country: ${q.country || 'US'}.
+A size or type in the request is a preference, not a strict requirement — include the closest real products even when the size is phrased differently (for example 1/2 in. panels for half inch).
 Return ONLY JSON, no prose: ${JSON_SHAPE}
 Each url must be ONE product's own page on ${dom} (${PATTERNS[dom] || 'a single product page'}), copied exactly from the search results — never a search, category, brand or deals page, and never a made-up link. Up to 10 products. Never invent prices; leave unknown fields empty. Shopping only: if the request is not for a product someone can buy, return {"products":[],"off_topic":true}.`;
   }
   const stores = q.stores && q.stores.length ? ` Only these stores: ${q.stores.join(', ')}.` : ' Any well-known store or local store.';
   const near = q.near ? ` The shopper is near ${q.near}; include local stores there that sell it, and the store location if the page says.` : '';
   return `Find real products for sale that match: "${q.query}".${stores}${price}${near}${fastNote(q)} Country: ${q.country || 'US'}.
+A size or type in the request is a preference, not a strict requirement — include the closest real products even when the size is phrased differently (for example 1/2 in. panels for half inch).
 Return ONLY JSON, no prose: ${JSON_SHAPE}
 Each url must be ONE product's own page (e.g. ${Object.values(PATTERNS).slice(0, 5).join(', ')}), copied exactly from the search results — never a search, category, brand or deals page, and never a made-up link. 12 to 15 products, from as many different stores as possible when none is named — never all from one store. Never invent prices; leave unknown fields empty. Shopping only: if the request is not for a product someone can buy (a question, news, facts, advice), return {"products":[],"off_topic":true} and nothing else.`;
 }
@@ -628,6 +630,7 @@ export function deepPrompt(q, dom, exclude) {
   const ex = (exclude || []).map(p => String(p.title || p.url || '')).filter(Boolean).slice(0, 12);
   const exNote = ex.length ? ` Do not repeat these products already found: ${ex.map(t => '"' + t.slice(0, 60) + '"').join('; ')}.` : '';
   return `Find real products for sale matching "${q.query}"${dom ? ' on ' + dom : ''}.${price}${fastNote(q)} Search for individual product pages.${exNote}
+A size or type in the request is a preference, not a strict requirement — include the closest real products even when the size is phrased differently (for example 1/2 in. panels for half inch).
 Return ONLY JSON, no prose: ${JSON_SHAPE}
 Give up to 10 products; each url copied exactly from your search results and a single product page (not search, category or brand pages). Never invent prices or facts; leave unknown fields empty. Shopping only: if the request is not for a product someone can buy, return {"products":[],"off_topic":true}.`;
 }
@@ -1150,7 +1153,7 @@ function sizeNameNorm(w) { const s = String(w || '').toLowerCase(); if (s === 'x
 export function extractModifiers(query) {
   const q = String(query || '').toLowerCase();
   const modWords = new Set();
-  const mods = { sizeNum: null, sizeLo: null, sizeHi: null, sizeName: null, countNum: null, countUnit: '', gender: null, words: modWords };
+  const mods = { sizeNum: null, sizeLo: null, sizeHi: null, sizeName: null, dimIn: null, dimPair: null, countNum: null, countUnit: '', gender: null, words: modWords };
   // size: "size 10", "size 10-13", "size 10.5", "size large", "size xl", "size s"
   let m = q.match(/size\s+(\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?)?)/);
   if (m) {
@@ -1162,6 +1165,36 @@ export function extractModifiers(query) {
   } else {
     const mn = q.match(/size\s+(xxxs|xxs|xs|s|m|l|xl|xxl|xxxl|xxxxl|small|medium|large|x-large|xlarge|xx-large|xxlarge)\b/);
     if (mn) { modWords.add('size'); modWords.add(mn[1]); mods.sizeName = sizeNameNorm(mn[1]); }
+  }
+  // dimensions (Dec 8, Job 8 — Gap 5): a size phrase is a wish, not a
+  // hard word. "half inch", "1/2 inch", "5/8 in", "12 inch", "8 foot",
+  // "4 by 8", "4x8" — the words join modWords so the coverage check
+  // drops them (a "1/2 in." panel must survive a "half inch" query),
+  // and the number is kept for ranking only (modifierFit). A sheet
+  // size ("4 by 8") is a pair, never a thickness — it never becomes
+  // dimIn. Fractions only count with a standard fractional-inch
+  // denominator (2, 4, 8, 16), so a date or a ratio is never read as
+  // a size.
+  const addDimWords = function (phrase) { String(phrase || '').toLowerCase().split(/[^a-z0-9/]+/).filter(Boolean).forEach(function (w) { modWords.add(w); }); };
+  const pairM = q.match(/(\d+(?:\.\d+)?)\s*(?:x|by)\s*(\d+(?:\.\d+)?)\s*(?:foot|feet|ft\.?)?/);
+  if (pairM) {
+    mods.dimPair = [parseFloat(pairM[1]), parseFloat(pairM[2])];
+    addDimWords(pairM[0]);
+  } else {
+    const wf = q.match(/\b(half|quarter|three[ -]quarter)[ -]inch(?:es)?\b/);
+    const nf = q.match(/(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)\s*(?:inch(?:es)?|in\.?|")?/);
+    const nu = q.match(/(\d+(?:\.\d+)?)\s*(inch(?:es)?|in\.?|foot|feet|ft\.?)\b/);
+    if (wf) {
+      mods.dimIn = wf[1].indexOf('quarter') >= 0 ? (wf[1].indexOf('three') >= 0 ? 0.75 : 0.25) : 0.5;
+      addDimWords(wf[0]);
+    } else if (nf && [2, 4, 8, 16].indexOf(parseInt(nf[3], 10)) >= 0 && parseInt(nf[2], 10) < parseInt(nf[3], 10)) {
+      mods.dimIn = (parseInt(nf[1] || '0', 10) + parseInt(nf[2], 10) / parseInt(nf[3], 10));
+      addDimWords(nf[0]);
+    } else if (nu) {
+      const v = parseFloat(nu[1]);
+      mods.dimIn = /^(foot|feet|ft)/.test(nu[2]) ? v * 12 : v;
+      addDimWords(nu[0]);
+    }
   }
   // count: "2 pack", "6 pair", "12 pairs", "pack of 12"; a bare "pack"/"pair"
   // with no number is still a modifier word (soft), just with no number to fit.
@@ -1197,9 +1230,11 @@ function coreQueryWords(query) {
 // counts when both ends look like a size (<= 60), so a year ("2025-2026")
 // is never read as a size.
 export function titleSizeInfo(title) {
-  // keep "-" and "()" — the range ("10-13") and "(10)" patterns below need
-  // them; stripping them (as before) made every range invisible.
-  const t = ' ' + String(title || '').toLowerCase().replace(/[^a-z0-9.\-()]+/g, ' ') + ' ';
+  // keep "-", "()" and "/" — the range ("10-13") and "(10)" patterns
+  // below need them, and the fraction pattern ("1/2") needs the slash;
+  // stripping it (as before) made every fraction invisible, so a
+  // "1/2 in." panel never read as half an inch.
+  const t = ' ' + String(title || '').toLowerCase().replace(/[^a-z0-9.\-()/]+/g, ' ') + ' ';
   const info = { ranges: [], singles: [], names: new Set(), oneSize: false };
   if (/\bone size\b/.test(t)) info.oneSize = true;
   let m;
@@ -1209,6 +1244,17 @@ export function titleSizeInfo(title) {
   while ((m = singleRe.exec(t))) { const v = parseFloat(m[1]); if (v <= 60) info.singles.push(v); }
   const parenRe = /\((\d+(?:\.\d+)?)\)/g;
   while ((m = parenRe.exec(t))) { const v = parseFloat(m[1]); if (v <= 60) info.singles.push(v); }
+  // dimensions (Dec 8, Job 8 — Gap 5): titles state thickness as a
+  // fraction ("1/2 in.", "5/8 in") or a decimal ("0.5 in"), and feet
+  // as "4 ft." — all read as inches so a "half inch" query can rank
+  // the 1/2 in. panel first. Fractions only count with a standard
+  // fractional-inch denominator (2, 4, 8, 16).
+  const fracRe = /(\d+)\s*\/\s*(\d+)/g;
+  while ((m = fracRe.exec(t))) { const a = parseInt(m[1], 10), b = parseInt(m[2], 10); if ([2, 4, 8, 16].indexOf(b) >= 0 && a < b) { const v = a / b; if (v <= 60) info.singles.push(v); } }
+  const inchRe = /(?<!\/)(\d+(?:\.\d+)?)\s*(?:in\.|inch|inches)/g;
+  while ((m = inchRe.exec(t))) { const v = parseFloat(m[1]); if (v <= 60) info.singles.push(v); }
+  const ftRe = /(?<!\/)(\d+(?:\.\d+)?)\s*(?:ft\.|foot|feet)/g;
+  while ((m = ftRe.exec(t))) { const v = parseFloat(m[1]) * 12; if (v <= 720) info.singles.push(v); }
   for (const n of SIZE_NAME_WORDS) { if (new RegExp('\\b' + n + '\\b').test(t)) info.names.add(sizeNameNorm(n)); }
   const lm = t.match(/size\s+([sml])\b/); if (lm) info.names.add(lm[1]);   // single letters only after "size": the "s" in "men's" is not a size
   info.hasSize = info.oneSize || info.ranges.length > 0 || info.singles.length > 0 || info.names.size > 0;
@@ -1243,11 +1289,31 @@ export function titleGenders(title) {
 // in the title is 0, never a rejection — the title stays, just lower.
 export function modifierFit(p, query) {
   const mods = extractModifiers(query);
-  if (mods.sizeNum == null && !mods.sizeName && mods.countNum == null && !mods.gender) return 0;
+  if (mods.sizeNum == null && !mods.sizeName && mods.dimIn == null && !mods.dimPair && mods.countNum == null && !mods.gender) return 0;
   const title = String(p.title || '');
   let s = 0;
-  if (mods.sizeNum != null || mods.sizeName) {
+  if (mods.sizeNum != null || mods.sizeName || mods.dimIn != null || mods.dimPair) {
     const si = titleSizeInfo(title);
+    // dimensions (Dec 8, Job 8 — Gap 5): a title stating the asked size
+    // ranks first (+2); a title stating a different size ranks lower
+    // (-1); a title stating no size is 0, never a rejection. A sheet
+    // size ("4 by 8") matches the title's own "4 x 8" phrasing.
+    if (mods.dimIn != null) {
+      if (si.singles.some(function (v) { return Math.abs(v - mods.dimIn) < 0.001; })) s += 2;
+      else if (si.hasSize) s -= 1;
+    }
+    if (mods.dimPair) {
+      // a sheet size ("4 by 8") matches the title's own phrasing —
+      // "4 ft. x 8 ft.", "4x8", "4 by 8", or inches ("48 x 96").
+      // Unit words are stripped first, so "4 ft. x 8 ft." reads as
+      // "4 x 8".
+      var tt = ' ' + title.toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ';
+      tt = tt.replace(/\b(ft|feet|foot|in|inch|inches)\b/g, ' ');
+      var esc = function (n) { return String(n).replace('.', '\\.'); };
+      var a = mods.dimPair[0], b = mods.dimPair[1];
+      if (new RegExp('\\b' + esc(a) + '\\s*(?:x|by)\\s*' + esc(b) + '\\b').test(tt) ||
+          new RegExp('\\b' + esc(a * 12) + '\\s*(?:x|by)\\s*' + esc(b * 12) + '\\b').test(tt)) s += 2;
+    }
     if (si.oneSize) s += 1;
     else if (mods.sizeNum != null) {
       const n = mods.sizeNum, lo = mods.sizeLo, hi = mods.sizeHi;
@@ -1737,7 +1803,11 @@ async function shopSearch(req, env, ctx, url) {
   // v31n: bumped again for the build 111 wantsStore fix — a named store
   // with an apostrophe (Lowe's, BJ's, Sam's Club) used to drop every one
   // of its own items, so no answer saved under that filter is ever served.
-  const ck = 'sc:v31n:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);
+  // v31o: bumped again for the Job 8 dimension fix — a size phrase
+  // ("half inch", "1/2 in", "4 by 8") is a soft ranking wish now, not a
+  // hard word, so no answer saved under the old hard-word rule (which
+  // returned 0 for "half inch drywall") is ever served again.
+  const ck = 'sc:v31o:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
   // anyone is "popular" — its answer stays in the shared cache for up to 60
@@ -2246,14 +2316,42 @@ async function shopCheckout(req, env, ctx, url) {
 }
 
 // ---------------- camera: "what is this / where can I buy it" — one photo → what it shows + a search query (photo never stored) ----------------
-const IDENTIFY_PROMPT = 'A blind shopper is holding an item up to the phone camera and wants to know what it is and where to buy it. Look only at what is visible. Answer ONLY with JSON: {"identified":true|false,"description":"one short sentence of what you see, e.g. a blue 1-litre Nalgene water bottle","brand":"","product":"","model_or_size":"","color":"","barcode_digits":"digits of a UPC/EAN barcode only if fully readable, else empty","search_query":"a short English shopping query for this exact product (brand + product + size), empty if not identified","confidence":"high|medium|low","tip":"if not identified or blurry: one short tip, e.g. move closer, turn the label toward the camera, more light"}. Never guess a brand you cannot read or clearly recognize; identified=false if it is too blurry, dark or not a product.';
+const IDENTIFY_PROMPT = 'A blind shopper is holding an item up to the phone camera and wants to know what it is and where to buy it. Look only at what is visible. Answer ONLY with JSON: {"identified":true|false,"description":"one short sentence of what you see, e.g. a blue 1-litre Nalgene water bottle","brand":"","product":"","model_or_size":"","color":"","barcode_digits":"digits of a UPC/EAN barcode only if fully readable, else empty","search_query":"a short English shopping query for this exact product (brand + product + size), empty if not identified","confidence":"high|medium|low","tip":"if not identified or blurry: one short tip, e.g. move closer, turn the label toward the camera, more light","list_lines":["each line of a handwritten or printed shopping list, as a short item name — only when the photo clearly shows a list; otherwise empty"],"label":{"ingredients":["each ingredient as printed, in order — only when the photo clearly shows a product label with an ingredients list; otherwise empty"],"allergens":["each allergen warning as printed, e.g. contains milk, may contain nuts — only when the label shows one; otherwise empty"],"expiry":"the best-before or expiry date as printed, e.g. best before 12 March 2027, else empty"},"receipt":{"store":"the store name printed on the receipt, else empty","items":[{"name":"each line item as printed","price":0}],"total":0,"total_read":true|false} — the receipt fields only when the photo clearly shows a receipt; otherwise "receipt":null}. Never guess a brand you cannot read or clearly recognize; identified=false if it is too blurry, dark or not a product.';
 const BARCODE_PROMPT = 'This photo shows a product, ideally its barcode. Read the digits printed under the barcode (UPC/EAN: usually 12 or 13 digits, sometimes 8), exactly, left to right, including the small first and last digits. If a digit is not clearly readable, do not guess it. Also say what product it is if the label shows it. Answer ONLY with JSON: {"identified":true|false,"description":"one short sentence of what you see","brand":"","product":"","model_or_size":"","color":"","barcode_digits":"all digits if fully readable, else empty","search_query":"short English shopping query for this product, empty if unknown","confidence":"high|medium|low","tip":"if the digits are not readable: one short tip, e.g. move closer to the barcode, more light"}.';
 export function parseIdentify(txt) {
   const s = String(txt || ''); const a = s.indexOf('{'), z = s.lastIndexOf('}'); if (a < 0 || z < a) return null;
   let j; try { j = JSON.parse(s.slice(a, z + 1)); } catch (e) { return null; }
   const c = (x, n) => clip(typeof x === 'string' ? x : '', n);
   const bc = c(j.barcode_digits, 20).replace(/\D/g, '');
-  return { identified: !!j.identified && !!c(j.search_query, 120), barcode_ok: /^\d{8,14}$/.test(bc) && gtinCheckOk(bc), description: c(j.description, 220), brand: c(j.brand, 60), product: c(j.product, 100), model_or_size: c(j.model_or_size, 60), color: c(j.color, 40), barcode: /^\d{8,14}$/.test(bc) ? bc : '', search_query: c(j.search_query, 120), confidence: /^(high|medium|low)$/.test(j.confidence) ? j.confidence : 'low', tip: c(j.tip, 160) };
+  // v44 (Job 6, "read my paper list"): the lines of a handwritten or
+  // printed shopping list, when the photo clearly shows one — otherwise
+  // empty. The client searches each line and reads them back for a yes
+  // before adding anything; a line is never added on its own.
+  const listLines = (Array.isArray(j.list_lines) ? j.list_lines : []).map(function (x) { return c(x, 60); }).filter(Boolean).slice(0, 12);
+  // Job 7: "read the label" — ingredients, allergens and the expiry
+  // date, only when the photo clearly shows a label; "read my receipt"
+  // — the store, each line item with its price, and the total, only
+  // when the photo clearly shows a receipt. Both are null otherwise,
+  // and the client says plainly when it could not read one.
+  let label = null;
+  if (j.label && typeof j.label === 'object') {
+    const ing = (Array.isArray(j.label.ingredients) ? j.label.ingredients : []).map(function (x) { return c(x, 80); }).filter(Boolean).slice(0, 30);
+    const alg = (Array.isArray(j.label.allergens) ? j.label.allergens : []).map(function (x) { return c(x, 80); }).filter(Boolean).slice(0, 10);
+    const exp = c(j.label.expiry, 60);
+    if (ing.length || alg.length || exp) label = { ingredients: ing, allergens: alg, expiry: exp };
+  }
+  let receipt = null;
+  if (j.receipt && typeof j.receipt === 'object') {
+    const items = (Array.isArray(j.receipt.items) ? j.receipt.items : []).map(function (x) {
+      if (!x || typeof x !== 'object') return null;
+      const nm = c(x.name, 80); const pr = (typeof x.price === 'number' && isFinite(x.price)) ? x.price : null;
+      return (nm || pr != null) ? { name: nm, price: pr } : null;
+    }).filter(Boolean).slice(0, 40);
+    const total = (typeof j.receipt.total === 'number' && isFinite(j.receipt.total)) ? j.receipt.total : null;
+    const storeName = c(j.receipt.store, 60);
+    if (items.length || total != null || storeName) receipt = { store: storeName, items: items, total: total, total_read: !!j.receipt.total_read && total != null };
+  }
+  return { identified: !!j.identified && !!c(j.search_query, 120), barcode_ok: /^\d{8,14}$/.test(bc) && gtinCheckOk(bc), description: c(j.description, 220), brand: c(j.brand, 60), product: c(j.product, 100), model_or_size: c(j.model_or_size, 60), color: c(j.color, 40), barcode: /^\d{8,14}$/.test(bc) ? bc : '', search_query: c(j.search_query, 120), confidence: /^(high|medium|low)$/.test(j.confidence) ? j.confidence : 'low', tip: c(j.tip, 160), list_lines: listLines, label: label, receipt: receipt };
 }
 export const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
 export function photoFromBody(b) {
@@ -2347,6 +2445,89 @@ async function shopIdentify(req, env, ctx, url) {
   if (!out) return J({ error: 'not_identified_now', note: 'the picture could not be analysed right now' }, 502);
   ctx.waitUntil(memoryRememberPhoto(env, out).catch(() => {}));   // v36 (shared pure memory): remember the facts the photo revealed — never the photo
   return J(Object.assign(out, { cents, note: 'from the photo, by AI; the photo was not stored' }));
+}
+
+// ---- family shared list (v44, Dec 8 Job 6): one list, many phones.
+// The invite code IS the secret — only people the owner invites ever
+// learn it, and only the owner (by owner token) can remove someone.
+// Nothing is shared by default. Tables are created lazily (same pattern
+// as kv). A member is known by the name they joined with; the owner is
+// known by the owner token their phone generated when the share was made.
+let shareReadyOK = false;
+async function shareReady_(db) {
+  if (shareReadyOK) return;
+  await db.prepare('CREATE TABLE IF NOT EXISTS shared_lists (code TEXT PRIMARY KEY, owner TEXT NOT NULL, created_at INTEGER NOT NULL)').run();
+  await db.prepare('CREATE TABLE IF NOT EXISTS shared_members (code TEXT NOT NULL, name TEXT NOT NULL, status TEXT NOT NULL, joined_at INTEGER NOT NULL, PRIMARY KEY (code, name))').run();
+  await db.prepare('CREATE TABLE IF NOT EXISTS shared_items (code TEXT NOT NULL, url TEXT NOT NULL, title TEXT NOT NULL, price REAL, store TEXT, added_by TEXT, added_at INTEGER NOT NULL, PRIMARY KEY (code, url))').run();
+  shareReadyOK = true;
+}
+export function shareCode() {
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let s = '';
+  const a = new Uint8Array(10);
+  try { crypto.getRandomValues(a); for (let i = 0; i < 10; i++) s += chars[a[i] % chars.length]; }
+  catch (e) { for (let i = 0; i < 10; i++) s += chars[Math.floor(Math.random() * chars.length)]; }
+  return s;
+}
+async function shareAccess(db, list, name, ownerToken) {
+  if (ownerToken && list.owner === ownerToken) return 'owner';
+  if (name) {
+    const m = await db.prepare('SELECT status FROM shared_members WHERE code = ? AND name = ?').bind(list.code, name).first();
+    if (m && m.status === 'joined') return 'member';
+  }
+  return null;
+}
+export async function shareApi(req, env, url) {
+  const db = env.BAIN_DB;
+  if (!db) return J({ error: 'not_configured' }, 503);
+  let b = {};
+  try { b = await req.json(); } catch (e) {}
+  const code = String(b.code || '').trim().toUpperCase().slice(0, 16);
+  const name = String(b.name || '').trim().slice(0, 60);
+  const ownerToken = String(b.owner || '').trim().slice(0, 80);
+  await shareReady_(db);
+  if (url.pathname === '/api/share/create') {
+    if (!ownerToken) return J({ error: 'bad_request' }, 400);
+    const c = shareCode();
+    await db.prepare('INSERT INTO shared_lists (code, owner, created_at) VALUES (?, ?, ?)').bind(c, ownerToken, Date.now()).run();
+    return J({ ok: true, code: c, link: new URL('/share?code=' + c, url).toString() });
+  }
+  if (!code) return J({ error: 'bad_request' }, 400);
+  const list = await db.prepare('SELECT code, owner FROM shared_lists WHERE code = ?').bind(code).first();
+  if (!list) return J({ error: 'not_found' }, 404);
+  if (url.pathname === '/api/share/join') {
+    if (!name) return J({ error: 'bad_request' }, 400);
+    await db.prepare('INSERT INTO shared_members (code, name, status, joined_at) VALUES (?, ?, ?, ?) ON CONFLICT(code, name) DO UPDATE SET status = excluded.status, joined_at = excluded.joined_at').bind(code, name, 'joined', Date.now()).run();
+    return J({ ok: true });
+  }
+  const role = await shareAccess(db, list, name, ownerToken);
+  if (!role) return J({ error: 'forbidden' }, 403);
+  if (url.pathname === '/api/share/list') {
+    const members = (await db.prepare('SELECT name, status FROM shared_members WHERE code = ? ORDER BY joined_at ASC').bind(code).all()).results || [];
+    const items = (await db.prepare('SELECT url, title, price, store, added_by, added_at FROM shared_items WHERE code = ? ORDER BY added_at ASC').bind(code).all()).results || [];
+    return J({ ok: true, role, members, items });
+  }
+  if (url.pathname === '/api/share/add') {
+    const item = b.item || {};
+    const itUrl = String(item.url || '').trim().slice(0, 500);
+    const itTitle = String(item.title || '').trim().slice(0, 200);
+    if (!itUrl || !itTitle) return J({ error: 'bad_request' }, 400);
+    await db.prepare('INSERT INTO shared_items (code, url, title, price, store, added_by, added_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(code, url) DO UPDATE SET title = excluded.title, price = excluded.price, store = excluded.store, added_by = excluded.added_by, added_at = excluded.added_at').bind(code, itUrl, itTitle, (typeof item.price === 'number' && isFinite(item.price)) ? item.price : null, String(item.store || '').slice(0, 60), name || 'Nati', Date.now()).run();
+    return J({ ok: true });
+  }
+  if (url.pathname === '/api/share/remove') {
+    const itUrl = String(b.url || '').trim().slice(0, 500);
+    if (!itUrl) return J({ error: 'bad_request' }, 400);
+    await db.prepare('DELETE FROM shared_items WHERE code = ? AND url = ?').bind(code, itUrl).run();
+    return J({ ok: true });
+  }
+  if (url.pathname === '/api/share/revoke') {
+    if (role !== 'owner') return J({ error: 'forbidden' }, 403);
+    if (!name) return J({ error: 'bad_request' }, 400);
+    await db.prepare('UPDATE shared_members SET status = ? WHERE code = ? AND name = ?').bind('revoked', code, name).run();
+    return J({ ok: true });
+  }
+  return J({ error: 'not_found' }, 404);
 }
 
 // ---------------- shared pure memory (v36): one entry per item, item facts only ----------------
@@ -3203,7 +3384,29 @@ export async function aiTurn(req, env, ctx, url) {
   const parsed = parseTurnAnswer(out, text);
   if (!parsed) return J({ error: 'ai_bad_answer' }, 502);
   const idleS = Number(L.turnIdleS) || 18;
-  if (parsed.command !== 'search') return J({ say: parsed.say, command: parsed.command, idle_s: idleS, turn_model: L.turnModel });
+  // Ask-to-identify (Dec 8, Job 8): a vague item gets one short spoken
+  // question naming the real common types — no search runs until the
+  // person answers. The question is composed here from the validated
+  // item + options, so it always names exactly the options the phone
+  // matches the answer against. With several items, the full list rides
+  // along so the phone can resolve one vague item at a time and then
+  // search the rest.
+  if (parsed.command === 'clarify' && parsed.args.clarify) {
+    const c = parsed.args.clarify;
+    const q = clarifyQuestion(c.item, c.options);
+    if (q) {
+      const clar = { item: c.item, options: c.options };
+      if (Array.isArray(parsed.args.queries) && parsed.args.queries.length > 1) clar.queries = parsed.args.queries;
+      return J({ say: q, command: 'clarify', clarify: clar, idle_s: idleS, turn_model: L.turnModel });
+    }
+    // No real question to ask (should not happen — parseTurnAnswer
+    // already validated 2+ options): search the item instead of
+    // dead-ending the turn.
+    parsed.command = 'search';
+    if (!Array.isArray(parsed.args.queries) || !parsed.args.queries.length) parsed.args.query = c.item;
+    delete parsed.args.clarify;
+  }
+  if (parsed.command !== 'search' && parsed.command !== 'recipe') return J({ say: parsed.say, command: parsed.command, idle_s: idleS, turn_model: L.turnModel });
   // a search: run the same search the Realtime path runs (same cache, same
   // 60/day per-phone search cap inside shopSearch), then speak the top 3
   // from the products that came back — never from the model's words.
@@ -3217,6 +3420,50 @@ export async function aiTurn(req, env, ctx, url) {
   if (b.zip) sb.zip = b.zip;
   if (b.loc) sb.loc = b.loc;
   if (b.fast) sb.fast = true;
+  // One shopSearch per query, in parallel — wall time stays about one
+  // search, not one per item. Same cache, same per-phone caps, same
+  // max_price/stores/near handling per item as the single path. One
+  // item failing never drops the others. Shared by the multi-item
+  // search and the recipe-to-cart search below.
+  const runSearches = async (qs) => {
+    const runOne = async (q) => {
+      try {
+        const sres = await shopSearch(new Request(new URL('/api/shop/search', url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({}, sb, { query: q })) }), env, ctx, url);
+        return await sres.json();
+      } catch (e) { return null; }
+    };
+    const srs = await Promise.all(qs.map(runOne));
+    return qs.map((q, i) => {
+      const sr = srs[i];
+      if (!sr || sr.error) return { query: q, products: [], total: 0, partial: false, error: (sr && sr.error) || 'search_failed' };
+      return { query: (sr.query && sr.query.query) || q, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0 };
+    });
+  };
+  const flatten = (results) => {
+    const flat = [];
+    let anyPartial = false, totalAll = 0;
+    results.forEach((r) => { (r.products || []).forEach((p) => flat.push(p)); if (r.partial) anyPartial = true; totalAll += r.total || 0; });
+    return { flat, anyPartial, totalAll };
+  };
+  // Recipe to cart (Dec 8, Job 5): a dish becomes one search per
+  // ingredient (up to 8), top result each — the phone offers to add
+  // them all to the list with one yes (buywalk.js pendingRecipe).
+  if (parsed.command === 'recipe' && parsed.args.recipe && Array.isArray(parsed.args.recipe.ingredients) && parsed.args.recipe.ingredients.length) {
+    const dish = parsed.args.recipe.dish || '';
+    const results = await runSearches(parsed.args.recipe.ingredients);
+    const f = flatten(results);
+    const say = composeMultiSearchSpeech(results, 1) + ' Want me to add them all to your list?';
+    return J({ say, command: 'search', search: { query: dish, products: f.flat, total: f.totalAll, partial: f.anyPartial, results, recipe: { dish: dish, ingredients: parsed.args.recipe.ingredients } }, idle_s: idleS, turn_model: L.turnModel });
+  }
+  // Multi-item search (Dec 8): the shopper listed several things at
+  // once (e.g. scissors, a potato peeler, a belt for an 8-year-old).
+  const multiQs = (Array.isArray(parsed.args.queries) && parsed.args.queries.length > 1) ? parsed.args.queries : null;
+  if (multiQs) {
+    const results = await runSearches(multiQs);
+    const f = flatten(results);
+    const say = composeMultiSearchSpeech(results);
+    return J({ say, command: 'search', search: { query: results[0].query, products: f.flat, total: f.totalAll, partial: f.anyPartial, results }, idle_s: idleS, turn_model: L.turnModel });
+  }
   let sr = null;
   try {
     const sres = await shopSearch(new Request(new URL('/api/shop/search', url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sb) }), env, ctx, url);
@@ -3271,6 +3518,7 @@ async function api(req, env, ctx, url) {
     if (url.pathname === '/api/shop/store') return await storeMode(req, env, ctx, url);
     if (url.pathname === '/api/shop/checkout') return await shopCheckout(req, env, ctx, url);
     if (url.pathname === '/api/shop/track') return await shopTrack(req, env, url);   // v40: "Where is my order?" — carrier tracking, read aloud
+    if (url.pathname.startsWith('/api/share/')) return await shareApi(req, env, url);   // v44 (Job 6): family shared list — the invite code is the secret
     if (url.pathname === '/api/shop/identify') return await shopIdentify(req, env, ctx, url);
     if (url.pathname === '/api/shop/barcode') return await shopBarcode(req, env, ctx, url);
     if (url.pathname === '/api/join') return await joinApi(req, env, url);
@@ -3311,7 +3559,7 @@ export default {
     // The pages live in site/pages/ so that their public addresses (/, /admin, /join, /terms, /privacy) are NOT static files:
     // the host serves a matching static file before this Worker runs and ignores _headers, so only pages served from here
     // carry the security headers (CSP frame-ancestors, HSTS, Permissions-Policy, and no-store + noindex for /admin).
-    const pm = url.pathname.match(/^\/(?:(index|admin|join|terms|privacy|contact)(?:\.html|\/)?)?$/);
+    const pm = url.pathname.match(/^\/(?:(index|admin|join|share|terms|privacy|contact)(?:\.html|\/)?)?$/);
     if (pm) {
       const name = pm[1] || 'index';
       if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });

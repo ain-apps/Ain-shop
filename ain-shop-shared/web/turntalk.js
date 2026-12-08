@@ -85,11 +85,21 @@
     if (!j || typeof j !== 'object') return { speak: null, results: null, stop: false, error: 'bad_response' };
     if (j.error) return { speak: 'The search didn\'t work right now. Please try again.', results: null, stop: false, error: j.error };
     var out = { speak: typeof j.say === 'string' ? j.say : null, results: null, stop: j.command === 'stop', error: null };
+    // Ask-to-identify (Dec 8, Job 8): the server asked what type — the
+    // question rides along so the phone can hold it until the person
+    // answers, then search the type they picked.
+    if (j.command === 'clarify' && j.clarify && typeof j.clarify === 'object') out.clarify = j.clarify;
     if (j.command === 'search' && j.search && Array.isArray(j.search.products)) {
       // Build 111: carry the partial flag — a partial list is the first rough
       // answer, and the page fills the screen in silently when the checked
       // list lands (renderResults), never speaking a second count.
       out.results = { products: j.search.products, total: j.search.total || j.search.products.length, query: j.search.query || '', partial: !!j.search.partial };
+      // Multi-item search (Dec 8): the results per item ride along so
+      // the screen can show each item's list under its own heading.
+      if (Array.isArray(j.search.results)) out.results.results = j.search.results;
+      // Recipe to cart (Dec 8, Job 5): the dish and its ingredients ride
+      // along so the phone can offer to add them all with one yes.
+      if (j.search.recipe) out.recipe = j.search.recipe;
     }
     return out;
   }
@@ -303,6 +313,12 @@
     setLabel(true);
     status(DIAG ? 'Listening (' + (session.engine || 'phone') + ')…' : 'Listening…');
     awakeHold(); noteNativeActivity();
+    // Dec 8 (Job 5 polish): the last cart, read back when he returns —
+    // once per page load, a short line with the count, never the whole
+    // list unprompted ("show my list" reads it all).
+    try { if (root.BAIN_BUYWALK && root.BAIN_BUYWALK.maybeWelcomeBack) root.BAIN_BUYWALK.maybeWelcomeBack(); } catch (e) {}
+    // Job 6: joined a shared list from an invite link — say so once.
+    try { var SH2 = root.BAIN_SHARE; if (SH2 && SH2.takeJoinNotice) { var jn = SH2.takeJoinNotice(); if (jn) speak(jn); } } catch (e) {}
     armIdle(session.idleS);
     if (!session.heardAny) armWatchdog();
   }
@@ -556,6 +572,117 @@
     if (resumeWake !== false) nativePost({ action: 'wakeStart' });
   }
 
+  // ---------- ask-to-identify (Dec 8, Job 8) ----------
+  // The server asked what type a vague item is ("What kind of screws —
+  // wood screws, drywall screws, or machine screws?"). The question is
+  // held here until the person answers: a type word, an ordinal ("the
+  // second one") or "any"/"all" resolves it into a search for that type;
+  // "never mind" drops it; anything else is a fresh request and the
+  // question is forgotten. One question, one answer, then search —
+  // questions never stack. An unclear short answer that shares a word
+  // with the question ("inch") is asked once more, never twice. With
+  // several items, the full list rides along and only the vague item is
+  // replaced; the next vague item, if any, gets its own question on the
+  // next turn.
+  var pendingClarify = null;   // { item, options, queries?, question, asked }
+  function setPendingClarify(c, question) {
+    if (!c || typeof c !== 'object') { pendingClarify = null; return; }
+    var item = typeof c.item === 'string' ? c.item.trim() : '';
+    var options = (Array.isArray(c.options) ? c.options : []).map(function (o) { return String(o || '').trim(); }).filter(Boolean);
+    if (!item || options.length < 2) { pendingClarify = null; return; }
+    pendingClarify = { item: item, options: options, question: typeof question === 'string' ? question : '', asked: 1 };
+    if (Array.isArray(c.queries) && c.queries.length > 1) pendingClarify.queries = c.queries.map(function (q) { return String(q || '').trim(); }).filter(Boolean);
+  }
+  function clarifyNorm(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}\s/]/gu, ' ').replace(/\s+/g, ' ').trim(); }
+  function resolveClarifyText(item, chosen, queries) {
+    if (Array.isArray(queries) && queries.length > 1) {
+      var replaced = false;
+      var list = queries.map(function (q) {
+        if (!replaced && clarifyNorm(q) === clarifyNorm(item)) { replaced = true; return chosen || q; }
+        return q;
+      });
+      if (!replaced && chosen) {
+        // the vague item may be phrased differently in the list — replace
+        // the entry that contains its words
+        var iw = clarifyNorm(item).split(' ').filter(Boolean);
+        for (var i = 0; i < list.length; i++) {
+          var qw = clarifyNorm(list[i]);
+          if (iw.length && iw.every(function (w) { return qw.indexOf(w) >= 0; })) { list[i] = chosen; replaced = true; break; }
+        }
+      }
+      return list.join(', ');
+    }
+    return chosen || item;
+  }
+  // every word in the question — the item plus all the options — so an
+  // unclear short answer sharing one of them can be recognised as a
+  // misheard answer instead of a fresh request.
+  function clarifyWords(item, options) {
+    var out = clarifyNorm(item).split(' ').filter(Boolean);
+    (options || []).forEach(function (o) { clarifyNorm(o).split(' ').forEach(function (w) { if (out.indexOf(w) < 0) out.push(w); }); });
+    return out;
+  }
+  // Pure decision: what an answer to the type question means.
+  // -> { resolved: '<text to search>' } | { cancel: true } |
+  //    { resolved: null, reask: true } (unclear short answer sharing a
+  //    word with the question — ask it once more) |
+  //    { resolved: null } (not an answer — a fresh request; the caller
+  //    clears the pending question and falls through to normal handling).
+  function resolveClarifyAnswer(text, clarify) {
+    if (!clarify || !Array.isArray(clarify.options) || !clarify.options.length) return { resolved: null };
+    var t = clarifyNorm(text);
+    if (/^(never mind|forget it|cancel|stop|nevermind)\s*$/.test(t)) return { cancel: true };
+    var item = String(clarify.item || '').trim();
+    var options = clarify.options.map(function (o) { return String(o || '').trim(); }).filter(Boolean);
+    if (!item || !options.length) return { resolved: null };
+    // "any" / "all": the broad item, as first asked
+    if (/^(any|all|any kind|any of them|all of them|doesn'?t matter|don'?t care)\b/.test(t)) return { resolved: resolveClarifyText(item, null, clarify.queries) };
+    // ordinal: "the first one", "second", "number 2"
+    var idx = -1;
+    var ord = /^(?:the\s+)?(first|second|third|fourth|1st|2nd|3rd|4th|number\s*(\d+)|(\d+))\b/.exec(t);
+    if (ord) {
+      var words = { first: 0, second: 1, third: 2, fourth: 3, '1st': 0, '2nd': 1, '3rd': 2, '4th': 3 };
+      if (words[ord[1]] != null) idx = words[ord[1]];
+      else if (ord[2]) idx = parseInt(ord[2], 10) - 1;
+      else if (ord[3]) idx = parseInt(ord[3], 10) - 1;
+    }
+    // otherwise match by the option's distinguishing words (the option
+    // minus the item words): "wood" picks "wood screws", "half inch"
+    // picks "half inch drywall", "5/8" picks "5/8 inch drywall". The
+    // option with the most distinguishing words present wins; a single
+    // distinguishing word is enough when it is the option's only one.
+    if (idx < 0 || idx >= options.length) {
+      var itemWords = clarifyNorm(item).split(' ').filter(Boolean);
+      var best = -1, bestCount = 0;
+      for (var i = 0; i < options.length; i++) {
+        var o = clarifyNorm(options[i]);
+        if (t === o || t.indexOf(o) >= 0) { best = i; bestCount = 99; break; }
+        var distinct = o.split(' ').filter(function (w) { return itemWords.indexOf(w) < 0; });
+        if (!distinct.length) continue;
+        var count = distinct.filter(function (w) { return t.indexOf(w) >= 0; }).length;
+        // qualifies: every distinguishing word, at least two of them,
+        // the only one there is — or the FIRST one, which is the word
+        // that tells this type apart ("5/8" for "5/8 inch drywall",
+        // "kitchen" for "kitchen faucet"). A shared word alone ("inch")
+        // never qualifies on its own, so it falls through to the re-ask.
+        var qualifies = count === distinct.length || count >= 2 || distinct.length === 1 || t.indexOf(distinct[0]) >= 0;
+        if (count > 0 && qualifies && count > bestCount) { best = i; bestCount = count; }
+      }
+      idx = best;
+    }
+    if (idx >= 0 && idx < options.length) return { resolved: resolveClarifyText(item, options[idx], clarify.queries) };
+    // no type matched: a short answer sharing a word with the question
+    // ("inch", "screws") is a misheard answer, not a new request — ask
+    // once more. Anything else is a fresh request.
+    var tw = t.split(' ').filter(Boolean);
+    if (tw.length >= 1 && tw.length <= 3) {
+      var qw = {};
+      clarifyWords(item, options).forEach(function (w) { qw[w] = 1; });
+      if (tw.some(function (w) { return w.length > 2 && qw[w]; })) return { resolved: null, reask: true };
+    }
+    return { resolved: null };
+  }
+
   function handleFinal(text) {
     if (!session) return;
     session.idleDefers = 0;   // a word was heard: the silence clock restarts fresh (Dec 6 fix 3)
@@ -572,6 +699,26 @@
     }
     var I = root.BAIN_INTENT;
     if (I && I.noise && I.noise(text)) return;   // a cough, a name, background talk — keep listening
+    // Ask-to-identify (Dec 8, Job 8): the answer to the type question
+    // wins over everything else — it was just asked. A type word, an
+    // ordinal or "any"/"all" resolves it into a search; "never mind"
+    // drops it; an unclear short answer sharing a word with the
+    // question is asked once more; anything else is a fresh request and
+    // the question is forgotten.
+    if (pendingClarify) {
+      var cr = resolveClarifyAnswer(text, pendingClarify);
+      if (cr.cancel) { pendingClarify = null; speak('Okay, forget that.'); return; }
+      if (cr.resolved) { var rt = cr.resolved; pendingClarify = null; postTurn(rt); return; }
+      if (cr.reask && pendingClarify.asked < 2) { pendingClarify.asked++; if (pendingClarify.question) speak(pendingClarify.question); return; }
+      pendingClarify = null;   // fresh request — fall through below
+    }
+    // Dec 8 (Jobs 4+5): the list, the buy walk and the other on-phone
+    // commands ("add it", "show my list", "buy them one by one",
+    // "undo that", "what am I running low on") are answered on the
+    // phone itself — the list lives here, not on the server — and a
+    // walk's "next" must win over the results paging below.
+    var BW = root.BAIN_BUYWALK;
+    if (BW && BW.handleText) { try { if (BW.handleText(text)) return; } catch (e) {} }
     if (I && I.quick) {
       var qk = I.quick(text);
       if (qk === 'stop') { speak('Goodbye.'); root.setTimeout(function () { stop(false); }, STOP_AFTER_GOODBYE_MS); return; }
@@ -641,6 +788,14 @@
         ackDone = true;
         try { root.clearTimeout(ackTimer); } catch (e) {}
         var d = handleTurn(j);
+        // Ask-to-identify (Dec 8, Job 8): the server asked what type —
+        // hold the question until the person answers it. Set before the
+        // question is spoken, so an answer that cuts in still resolves.
+        if (d.clarify) setPendingClarify(d.clarify, d.speak);
+        // Recipe to cart (Dec 8, Job 5): the phone holds the offer to
+        // add all the ingredients with one yes — the server already
+        // asked the question in its spoken answer.
+        if (d.recipe && d.results && d.results.results) { try { var BW = root.BAIN_BUYWALK; if (BW && BW.setPendingRecipe) BW.setPendingRecipe(d.recipe, d.results.results); } catch (e) {} }
         // Dec 6 fix 4 (empty screen): a slow search can outlast the
         // session — the idle timer ends it while the answer is still on
         // its way. The answer is still good: show the results and read
@@ -667,6 +822,31 @@
   function renderResults(r) {
     fillSeq++;   // this search replaces any fill-in still asking for the last one
     var s = S(); if (!s) return;
+    // Multi-item search (Dec 8): each item's list under its own heading.
+    // The flat list stays too (anything that reads s.results still sees
+    // every product, in item order), and each item is remembered as its
+    // own search. A partial item fills in on its own, like the single
+    // path below, without touching the other items.
+    if (r.results && Array.isArray(r.results) && r.results.length > 1) {
+      var groups = r.results.map(function (g) {
+        return { query: g.query || '', products: Array.isArray(g.products) ? g.products.slice() : [], total: (typeof g.total === 'number' ? g.total : (Array.isArray(g.products) ? g.products.length : 0)), partial: !!g.partial };
+      });
+      var flat = [], totalAll = 0, anyPartial = false;
+      groups.forEach(function (g) { g.products.forEach(function (p) { flat.push(p); }); totalAll += g.total; if (g.partial) anyPartial = true; });
+      try { var F = root.BAIN_FAVORITES; if (F && F.isFavorite) flat.sort(function (a, b) { return (F.isFavorite(b.store) ? 1 : 0) - (F.isFavorite(a.store) ? 1 : 0); }); } catch (e) {}
+      s.groups = groups;
+      s.results = flat;
+      s.total = totalAll;
+      s.query = { query: groups.map(function (g) { return g.query; }).filter(function (q) { return q; }).join(' · ') };
+      s.shown = flat.length;
+      s.partial = anyPartial;
+      try { var C = CONVO(); if (C && C.rememberSearch) groups.forEach(function (g) { C.rememberSearch(g.query, g.products); }); } catch (e2) {}
+      try { var a = APP(); if (a && a.render) a.render(); } catch (e3) {}
+      try { var rs = root.document && root.document.getElementById('resultsSec'); if (rs && !rs.hidden && rs.scrollIntoView) rs.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e4) {}
+      groups.forEach(function (g, gi) { if (g.partial) fillInGroup(g.query, gi, fillSeq); });
+      return;
+    }
+    s.groups = null;   // a single search clears any grouped view
     var list = r.products.slice();
     try { var F = root.BAIN_FAVORITES; if (F && F.isFavorite) list.sort(function (a, b) { return (F.isFavorite(b.store) ? 1 : 0) - (F.isFavorite(a.store) ? 1 : 0); }); } catch (e) {}
     s.results = list;
@@ -686,6 +866,37 @@
     // on screen simply becomes the final one. Same 4-second poll as the
     // typed search's fill-in (app.js), a free cache hit each time.
     if (r.partial) fillInResults(r.query);
+  }
+
+  // Multi-item fill-in: one partial item's checked list lands the same
+  // way as the single path, but only that item's group is replaced —
+  // the other items' lists are never touched. seq is the renderResults
+  // call's own number (shared by every group of that search), so one
+  // group's poll never cancels another's.
+  function fillInGroup(query, gi, seq) {
+    var tries = 0;
+    (function poll() {
+      if (seq !== fillSeq || tries++ >= 11) return;   // about 45 seconds, then stop asking
+      root.setTimeout(function () {
+        if (seq !== fillSeq) return;
+        root.fetch('/api/shop/search', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: query }) })
+          .then(function (resp) { return resp.json(); })
+          .then(function (j2) {
+            if (seq !== fillSeq) return;
+            if (!j2 || j2.error) return;
+            if (j2.partial) { poll(); return; }
+            var s = S(); if (!s || !s.groups || !s.groups[gi]) return;
+            s.groups[gi] = { query: (j2.query && j2.query.query) || query, products: j2.products || [], total: (typeof j2.total === 'number' ? j2.total : (j2.products || []).length), partial: false };
+            var flat = [], totalAll = 0;
+            s.groups.forEach(function (g) { g.products.forEach(function (p) { flat.push(p); }); totalAll += g.total; });
+            s.results = flat;
+            s.total = totalAll;
+            s.partial = s.groups.some(function (g) { return g.partial; });
+            try { var a = APP(); if (a && a.render) a.render(); } catch (e) {}
+          })
+          .catch(function () { /* a failed poll just stops asking; the partial list stays */ });
+      }, 4000);
+    })();
   }
 
   function fillInResults(query) {
@@ -797,6 +1008,12 @@
     bindSettings();
     bindActivity();   // any tap / key counts as use for the 20-second screen rule
     postWarmLocale();   // build 110 (F): warm the app's language before the first tap
+    // Job 6: an invite link (?share=<code>&name=<name>) joins this phone
+    // to the family shared list; a phone already on a shared list pulls
+    // the latest items quietly. The join itself is spoken once, at
+    // mic-live (micLive, next to the welcome-back line).
+    try { var SH = root.BAIN_SHARE; if (SH && SH.joinFromUrl) SH.joinFromUrl(root.location.search || ''); } catch (e) {}
+    try { var BW = root.BAIN_BUYWALK; if (BW && BW.syncSharedQuiet) BW.syncSharedQuiet(); } catch (e) {}
     // Build 111: NO auto-listen fallback any more. The logo screen waits
     // for a tap, and nothing listens — not even the wake word — until the
     // person taps once. A turn ending posts wakeStart itself (stop()), so
@@ -864,6 +1081,9 @@
     _watchdogMs: WATCHDOG_MS,
     _isEchoOf: isEchoOf, _cancelSpeech: cancelSpeech, _speakingNow: speakingNow, _bargeIn: bargeIn,
     _restart: restart,
+    _pendingClarify: function () { return pendingClarify; },
+    _setPendingClarify: setPendingClarify,
+    _resolveClarify: resolveClarifyAnswer,
     _wakeWordCommand: wakeWordCommand,
     _awakeHold: awakeHold, _awakePoke: awakePoke, _pokeUse: pokeUse };
   root.BAIN_TURNTALK = api;
