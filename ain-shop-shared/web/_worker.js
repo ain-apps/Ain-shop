@@ -593,7 +593,16 @@ const PATTERNS = { 'walmart.com': 'walmart.com/ip/...', 'target.com': 'target.co
 const STORE_DOMAINS = { walmart: 'walmart.com', target: 'target.com', amazon: 'amazon.com', 'best buy': 'bestbuy.com', bestbuy: 'bestbuy.com', ikea: 'ikea.com', wayfair: 'wayfair.com', 'home depot': 'homedepot.com', homedepot: 'homedepot.com', lowes: 'lowes.com', "lowe's": 'lowes.com', costco: 'costco.com', macys: 'macys.com', "macy's": 'macys.com', kohls: 'kohls.com', "kohl's": 'kohls.com', ebay: 'ebay.com', etsy: 'etsy.com',
   // Build 111 (any store): the missing US stores, so "check Menards" (or Ace, Tractor Supply, Harbor Freight, …) maps to its site.
   menards: 'menards.com', 'ace hardware': 'acehardware.com', ace: 'acehardware.com', 'tractor supply': 'tractorsupply.com', 'harbor freight': 'harborfreight.com', 'dollar tree': 'dollartree.com', 'family dollar': 'familydollar.com', 'sams club': 'samsclub.com', samsclub: 'samsclub.com', "bj's": 'bjs.com', bjs: 'bjs.com', 'big lots': 'biglots.com', 'rural king': 'ruralking.com', 'fleet farm': 'fleetfarm.com', walgreens: 'walgreens.com', cvs: 'cvs.com', 'dollar general': 'dollargeneral.com' };
-export function domainFor(store) { const s = String(store || '').toLowerCase().trim(); return STORE_DOMAINS[s] || (/\.[a-z]{2,}$/.test(s) ? s.replace(/^www\./, '') : null); }
+export function domainFor(store) {
+  const s = String(store || '').toLowerCase().trim();
+  if (STORE_DOMAINS[s]) return STORE_DOMAINS[s];
+  // Build 111 fix: a spoken name with an apostrophe must map like the
+  // bare spelling — "Sam's Club" is the same store as "Sams Club".
+  // Compare with punctuation stripped, so any spelling variant matches.
+  const flat = s.replace(/[^a-z0-9]/g, '');
+  for (const k of Object.keys(STORE_DOMAINS)) if (k.replace(/[^a-z0-9]/g, '') === flat) return STORE_DOMAINS[k];
+  return (/\.[a-z]{2,}$/.test(s) ? s.replace(/^www\./, '') : null);
+}
 const JSON_SHAPE = '{"products":[{"title":"","short_name":"what a person hears: brand + what it is + one key detail (size, strength, count), max 7 words, no marketing words, e.g. NXMY folding reading glasses, +3.5","store":"","price":"as shown on the page, with currency symbol","url":"","rating":null,"reviews":null,"color":"","brand":"","notes":"size, material, key features from the listing","local":"store location / pickup if the page says, else empty","delivery":"how fast it can arrive or be picked up, copied word for word from the store page (e.g. Pickup today, Arrives tomorrow, Same-day delivery, Ships in 2 days) — only if the page says it, else empty; never estimate"}]}';
 export function searchPrompt(q, store, variant) {
   const price = (q.min_price != null ? ` Minimum price ${q.min_price} ${q.currency || 'USD'}.` : '') + (q.max_price != null ? ` Maximum price ${q.max_price} ${q.currency || 'USD'}.` : '');
@@ -1496,7 +1505,18 @@ export async function mapLimit(arr, n, fn) {
   return out;
 }
 // ---- the search route: adapters → one list → each page checked → filtered → cached ----
-export function wantsStore(q, name) { return !q.stores || !q.stores.length || q.stores.some(s => name.toLowerCase().includes(String(s).toLowerCase().replace(/\.com$/, '')) || String(s).toLowerCase().includes(name.toLowerCase())); }
+// Build 111 fix: the store filter compared display names with plain
+// substring matching, so "Lowe's" never matched "lowes.com" — the
+// apostrophe broke it, and every genuine Lowe's item was dropped whenever
+// Lowe's was the named store (same for BJ's and Sam's Club). Compare with
+// punctuation stripped, both directions, so any spelling variant matches.
+export function wantsStore(q, name) {
+  if (!q.stores || !q.stores.length) return true;
+  const flat = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const n = flat(name);
+  if (!n) return false;
+  return q.stores.some((s) => { const t = flat(String(s).replace(/\.com$/, '')); return !!t && (n.includes(t) || t.includes(n)); });
+}
 // v35 (place choice, 2026-11-19): a place named in a search ("buy in England")
 // is a country name often enough that the worker must know it — the app sends
 // country 'US' by default, so without this the search would still run the US
@@ -1714,7 +1734,10 @@ async function shopSearch(req, env, ctx, url) {
   // cover Home Depot, Lowe's and Menards too, and a page any store refuses
   // to let us read is trusted like a NO_FETCH page, so no answer saved
   // under the old store list or the old page-trust rule is ever served again.
-  const ck = 'sc:v31m:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);
+  // v31n: bumped again for the build 111 wantsStore fix — a named store
+  // with an apostrophe (Lowe's, BJ's, Sam's Club) used to drop every one
+  // of its own items, so no answer saved under that filter is ever served.
+  const ck = 'sc:v31n:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
   // anyone is "popular" — its answer stays in the shared cache for up to 60

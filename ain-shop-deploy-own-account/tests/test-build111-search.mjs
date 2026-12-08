@@ -91,5 +91,30 @@ check('final answer for one result is singular', oneSay.includes('Found 1 result
 const emptySay = composeSearchSpeech([], 0, 'drywall', false);
 check('empty answer says nothing found', emptySay.includes("couldn't find"));
 
+// ---- 6. a named store with an apostrophe keeps its own items ----
+// (Build 111 fix: wantsStore used plain substring matching, so "Lowe's"
+// never matched "lowes.com" and every genuine Lowe's item was dropped
+// whenever Lowe's was the named store — same for BJ's and Sam's Club.)
+check("domainFor(\"Sam's Club\") is samsclub.com", W.domainFor("Sam's Club") === 'samsclub.com');
+check("domainFor(\"Lowe's\") is lowes.com", W.domainFor("Lowe's") === 'lowes.com');
+check('wantsStore keeps Lowe\'s for lowes.com', W.wantsStore({ stores: ['lowes.com'] }, "Lowe's") === true);
+check("wantsStore keeps BJ's for bjs.com", W.wantsStore({ stores: ['bjs.com'] }, "BJ's") === true);
+check("wantsStore keeps Sam's Club for samsclub.com", W.wantsStore({ stores: ['samsclub.com'] }, "Sam's Club") === true);
+check('wantsStore drops Walmart when only Lowe\'s is named', W.wantsStore({ stores: ['lowes.com'] }, 'Walmart') === false);
+check('wantsStore with no named store keeps everything', W.wantsStore({ stores: [] }, "Lowe's") === true);
+const qLowes = W.cleanQuery({ query: 'drywall panels', stores: ['lowes.com'] });
+const outLowes = await W.processSearchResults(env, web, null, qLowes, L, false);
+check("pipeline with stores=['lowes.com'] keeps the Lowe's panel", outLowes.list.some((p) => p.store === "Lowe's") && outLowes.total >= 1);
+check("pipeline with stores=['lowes.com'] drops other stores", !outLowes.list.some((p) => p.store === 'Menards' || p.store === 'The Home Depot'));
+const webBjs = {
+  items: [
+    { title: 'Kirkland Signature Paper Towels 12 Rolls', short_name: 'Kirkland paper towels', store: "BJ's", price: 19.99, price_text: '$19.99', url: 'https://www.bjs.com/product/kirkland-paper-towels-12-rolls/123456', source: 'web' },
+  ],
+  urls: [], cents: 0, text: '', incomplete: 0,
+};
+const qBjs = W.cleanQuery({ query: 'paper towels', stores: ["BJ's"] });
+const outBjs = await W.processSearchResults(env, webBjs, null, qBjs, L, false);
+check("pipeline with stores=[\"BJ's\"] keeps the BJ's item", outBjs.list.length === 1 && outBjs.total === 1);
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
