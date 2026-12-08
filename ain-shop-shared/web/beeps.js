@@ -80,10 +80,18 @@
   // and the app stopping by itself (timeout, failure, going to checkout) all go
   // through it. A failed connect never had ai-on, so it rightly gets no beep.
   var lastOn = null;
+  var quietNext = false;   // Dec 7: one-shot — the next listen-start makes NO beep.
+  // The app opens listening on its own now (turntalk auto-start), and opening
+  // must be silent apart from the logo: the auto-start calls silenceNext()
+  // first, so the first beep is skipped and the voice itself says the app is
+  // listening. Later taps beep exactly as before — the one-shot only ever
+  // swallows one start beep, never the low beep when listening stops.
+  function silenceNext() { quietNext = true; }
   function stateChange(listening) {
     listening = !!listening;
     if (listening === lastOn) return false;   // no change, no beep
     lastOn = listening;
+    if (listening && quietNext) { quietNext = false; return false; }   // silent auto-start
     return listening ? playHigh() : playLow();
   }
   function bind() {
@@ -152,7 +160,7 @@
     }
   }
 
-  var api = { on: on, setOn: setOn, playHigh: playHigh, playLow: playLow, prime: prime,
+  var api = { on: on, setOn: setOn, playHigh: playHigh, playLow: playLow, prime: prime, silenceNext: silenceNext,
     _stateChange: stateChange, _buildWav: buildWav, _texts: texts, _bind: bind,
     HIGH: HIGH, LOW: LOW, DUR: DUR, played: played };
   root.BAIN_BEEPS = api;

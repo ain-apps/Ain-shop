@@ -84,6 +84,23 @@
     return out;
   }
 
+  // "change my wake word to sunshine" -> {word:'sunshine'}; "change my
+  // wake word to" with nothing after, or a word too short to ever hear
+  // ("a") -> {word:null} (the page says so out loud instead of sending
+  // a half-heard word to the phone). Anything else -> null. The wrapper
+  // keeps the word on this phone (UserDefaults); the turn never goes to
+  // the server.
+  function wakeWordCommand(text) {
+    var m = /change (?:my |the )?wake ?word to(?:\s+(.+?))?\s*$/i.exec(String(text || ''));
+    if (!m) return null;
+    var w = m[1] ? String(m[1]).replace(/[.,!?]+$/, '').trim() : '';
+    if (!w || !/^[a-zA-Z][a-zA-Z'’\- ]{0,40}$/.test(w)) return { word: null };
+    var n = w.split(/\s+/).filter(function (x) { return x; }).length;
+    if (n < 1 || n > 5) return { word: null };
+    if (w.replace(/[^a-zA-Z]/g, '').length < 3) return { word: null };
+    return { word: w };
+  }
+
   // ---------- browser session ----------
   var session = null;   // {rec, idleTimer, restartTimer, stopping}
   var origToggle = null;   // the live-call toggle, saved by wrapAI: the fallback when built-in listening is blocked
@@ -92,6 +109,8 @@
   var webDead = false;        // this page session proved the web listener starts but never delivers — skip it next tap
   var nativeDead = false;     // this page session proved the wrapper's own listener stays silent or errors — skip it next tap
   var lastNativeError = '';   // last error code the phone's own listener reported (e.g. converter-failed) — shown on screen, kept for the next test
+  var autoStarted = false;    // Dec 7: the wrapper's onAutoListen already started a turn once this page load — never twice
+  function silenceNextBeep() { try { var B = root.BAIN_BEEPS; if (B && B.silenceNext) B.silenceNext(); } catch (e) {} }
   function A() { return root.BAIN_AI || null; }
   function APP() { return root.BAIN_APP || null; }
   function CONVO() { return root.BAIN_CONVO || null; }
@@ -274,7 +293,7 @@
   }
   function switchToLiveCall() {
     if (!session) return;
-    stop(true, true);   // ends the session (and tells the native listener to stop, if it was on); the answer still reading finishes instead of being cut off mid-word (Dec 6 fix 3)
+    stop(true, true, false);   // ends the session (and tells the native listener to stop, if it was on); the answer still reading finishes instead of being cut off mid-word (Dec 6 fix 3). resumeWake false: the live call owns the mic now, not the wake listener.
     speak("I can't hear you in the app, so I'll switch to the live voice call instead.");
     if (origToggle) {
       if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e) {} }
@@ -324,7 +343,7 @@
     // and its watchdog still hands over to the live call if it stays
     // silent. Only when the web listener has proved dead too does the
     // tap go straight to the live call.
-    if (!webDead && supported()) { stop(true, true); startWeb(); return; }   // keepTalking: the answer still reading is not cut off mid-word (Dec 6 fix 3)
+    if (!webDead && supported()) { stop(true, true, false); startWeb(); return; }   // keepTalking: the answer still reading is not cut off mid-word (Dec 6 fix 3); resumeWake false: a new listener is starting, not the wake word
     switchToLiveCall();
   }
   function nativeStopped() {
@@ -356,6 +375,9 @@
 
   function start() {
     if (session) { stop(false); return; }
+    // A turn takes over from the wake word: the wake listener stands
+    // down so the two never hold the microphone at the same time.
+    nativePost({ action: 'wakeStop' });
     // Inside the app the phone's own listener goes first: the web
     // listener starts but never delivers a word in the web view (WebKit
     // bug 321436), so there is no reason to wait 10 seconds to find
@@ -407,7 +429,7 @@
         // the microphone the app already has. Only if that call also
         // cannot start does the app offer typing (ai.js says so itself).
         srBlocked = true;
-        stop(true);
+        stop(true, false, false);   // resumeWake false: the live call owns the mic now, not the wake listener
         if (origToggle) {
           speak("The phone's built-in listening is blocked in this app, so I'll switch to the live voice call instead.");
           if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e) {} }
@@ -440,7 +462,7 @@
     return true;
   }
 
-  function stop(quiet, keepTalking) {
+  function stop(quiet, keepTalking, resumeWake) {
     if (!session) return;
     var s = session; session = null;
     s.stopping = true;
@@ -455,12 +477,26 @@
     setLabel(false);
     if (!quiet) status('');
     awakePoke();   // the session is over: the screen may go dark 20 s after the last use
+    // The turn is over: the wake word listens again, so the person can
+    // say "Hey AIN Shop" instead of tapping. Handovers pass resumeWake
+    // false — the live call or a new listener owns the mic there.
+    if (resumeWake !== false) nativePost({ action: 'wakeStart' });
   }
 
   function handleFinal(text) {
     if (!session) return;
     session.idleDefers = 0;   // a word was heard: the silence clock restarts fresh (Dec 6 fix 3)
     armIdle(session.idleS);   // something was heard: the silence clock restarts
+    // Dec 7: "change my wake word to …" never goes to the server — the
+    // wrapper keeps the word on this phone and says it back (through
+    // onWakeWordSet). A half-heard word gets a spoken "I didn't catch
+    // it" instead of saving something wrong.
+    var wake = wakeWordCommand(text);
+    if (wake) {
+      if (wake.word) nativePost({ action: 'setWakeWord', word: wake.word });
+      else speak('I didn\'t catch the new wake word. Say: change my wake word to, then the word you want.');
+      return;
+    }
     var I = root.BAIN_INTENT;
     if (I && I.noise && I.noise(text)) return;   // a cough, a name, background talk — keep listening
     if (I && I.quick) {
@@ -549,10 +585,18 @@
     origToggle = orig;   // the fallback target when built-in listening is blocked
     a.toggle = function () {
       if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e) {} fallbackTimer = null; }   // a fresh tap cancels a pending switch
-      if (a.active && a.active()) return orig();        // a live call is on: the tap ends it, as before
+      if (a.active && a.active()) {
+        // Ending a live call: the wake word listens again afterwards.
+        var ended = orig();
+        nativePost({ action: 'wakeStart' });
+        return ended;
+      }
       if (sessionOn()) { stop(false); return; }          // tap stops the listening AND the talking at once
       if (speakingNow()) { cancelSpeech(); return; }     // the session is over but an answer is still reading: tap stops it; a second tap starts listening
       if (on() && supported() && !srBlocked) { if (start()) return; }   // blocked before: straight to the live call, no repeat dead end
+      // Starting the live call: the wake listener stands down — the
+      // call owns the microphone now.
+      nativePost({ action: 'wakeStop' });
       return orig();                                     // off, or no speech recognition, or blocked: the live call, as before
     };
     a._turnWrapped = true;
@@ -610,6 +654,15 @@
     wrapAI();
     bindSettings();
     bindActivity();   // any tap / key counts as use for the 20-second screen rule
+    // Dec 7 auto-listen fallback: the wrapper posts onAutoListen once
+    // the site is loaded and speech permission is settled. If that
+    // never comes (permission denied, an older wrapper), fall back to
+    // the wake word after a few seconds, so the app still listens
+    // without a tap. If a turn already started, its stop() posts
+    // wakeStart instead — this timer stays out of the way.
+    root.setTimeout(function () {
+      if (!session && !autoStarted) nativePost({ action: 'wakeStart' });
+    }, 6000);
   }
 
   // The wrapper calls these when its own listener answers — the page
@@ -626,7 +679,26 @@
     // the wrapper. Regular users only ever see plain 'Listening…'.
     onStarted: function (e) { var eng = e && e.engine ? e.engine : 'phone'; if (session) { session.engine = eng; } status(DIAG ? 'Listening (' + eng + ')…' : 'Listening…'); },
     onStopped: function () { nativeStopped(); },
-    onStatus: function () { return session ? { mode: session.mode, active: true } : { active: false }; }
+    onStatus: function () { return session ? { mode: session.mode, active: true } : { active: false }; },
+    // Dec 7: the wrapper heard the wake word ("Hey AIN Shop", or the
+    // word the person set): start a normal listening turn, no tap
+    // needed. The turn's own start stands the wake listener down again.
+    onWakeWord: function () { if (!session) start(); },
+    // Dec 7: the wrapper saved a new wake word — say it back out loud.
+    onWakeWordSet: function (e) {
+      var w = e && e.word ? String(e.word) : '';
+      speak(w ? 'Your wake word is now ' + w + '.' : 'I didn\'t catch the new wake word.');
+    },
+    // Dec 7: the site finished loading and speech permission is
+    // settled — start listening on our own, silently. No beep at
+    // opening (silenceNext): the first beep is skipped and the voice
+    // itself says the app is listening when the person speaks.
+    onAutoListen: function () {
+      if (session || autoStarted) return;
+      autoStarted = true;
+      silenceNextBeep();
+      start();
+    }
   };
 
   var api = { on: on, setOn: setOn, supported: supported, idleMs: idleMs, handleTurn: handleTurn,
@@ -637,6 +709,7 @@
     _lastNativeError: function () { return lastNativeError; },
     _watchdogMs: WATCHDOG_MS,
     _isEchoOf: isEchoOf, _cancelSpeech: cancelSpeech, _speakingNow: speakingNow, _bargeIn: bargeIn,
+    _wakeWordCommand: wakeWordCommand,
     _awakeHold: awakeHold, _awakePoke: awakePoke, _pokeUse: pokeUse };
   root.BAIN_TURNTALK = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -58,6 +58,17 @@ workflows:
             base64 --decode -i "$f" -o "AINShop/Assets.xcassets/AppIcon.appiconset/$(basename "$f" .b64)"
           done
           ls -l AINShop/Assets.xcassets/AppIcon.appiconset/
+      - name: Generate splash screen from bundled files
+        script: |
+          # Dec 7 opening screen: the Splash PNGs (gold eye + "AinShop",
+          # converted from the approved webp) cannot be stored in the
+          # repo as binaries either, so they live as base64 text in
+          # AINShop/splash-b64/ and are decoded here, same as the icons.
+          cd ain-shop-ios-wrapper
+          for f in AINShop/splash-b64/*.b64; do
+            base64 --decode -i "$f" -o "AINShop/Assets.xcassets/Splash.imageset/$(basename "$f" .b64)"
+          done
+          ls -l AINShop/Assets.xcassets/Splash.imageset/
       - name: Set up keychain
         script: |
           # The signing step creates a new distribution certificate and must

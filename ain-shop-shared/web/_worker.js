@@ -820,7 +820,7 @@ export function colorMismatch(p, query) {
   const have = String(p.color).toLowerCase(); const same = c => have.includes(c) || (c === 'grey' && have.includes('gray')) || (c === 'gray' && have.includes('grey'));
   return !asked.some(same);
 }
-export function fitScore(p, query) { return (p.in_stock === false ? -2 : 0) + (colorMismatch(p, query) ? -1 : 0); }
+export function fitScore(p, query) { return (p.in_stock === false ? -2 : 0) + (colorMismatch(p, query) ? -1 : 0) + modifierFit(p, query); }   // Gap 5: a title that fits the size / count / who asked for ranks first
 // ---- v31 FIX (test copy only): search relevance — filter, don't just sort ----
 // v30 bug: relevant() was only a sort key. It checked 60% of words in the title
 // with only couch/sofa and grey/gray synonyms, no category sense, and fitScore
@@ -1081,12 +1081,189 @@ function _categoryOf(text) {
   }
   return best ? best.cat : null;
 }
+// Strict twin of _categoryOf: stem equality only, no 4-letter prefix rule.
+// The after-head check in relevant() uses this one, so a common adjective
+// is not mistaken for another product: "breathable" stems to "breath",
+// which the prefix rule matches to "bread" (food) — and every "Breathable"
+// sock or shoe was then rejected as if it were bread. Real category words
+// ("bath", "soak", "candle") still match exactly, plurals included, because
+// _stems() covers them; only the fuzzy prefix collisions go away.
+function _categoryOfStrict(text) {
+  const tw = _words(text); if (!tw.length) return null;
+  let best = null; // {end, len, cat}
+  for (const [cat, phrases] of CATEGORIES) {
+    for (const ph of phrases) {
+      const pw = _words(ph); if (!pw.length) continue;
+      for (let i = 0; i + pw.length <= tw.length; i++) {
+        let ok = true;
+        for (let j = 0; j < pw.length; j++) {
+          const a = _stems(tw[i + j]), b = _stems(pw[j]);
+          if (![...a].some(x => b.has(x))) { ok = false; break; }
+        }
+        if (ok) { const end = i + pw.length; if (!best || end > best.end || (end === best.end && pw.length > best.len)) best = { end, len: pw.length, cat }; }
+      }
+    }
+  }
+  return best ? best.cat : null;
+}
 export function categoryOfQuery(query) { return _categoryOf(query); }
 export function categoryOfTitle(title) { return _categoryOf(title); }
+// ---- Gap 5 (Dec 4, 2026): modifier words are wishes, not hard rules ----
+// The old word-coverage rule in relevant() demanded EVERY content word of
+// the query in the title. Modifiers — a size ("size 10"), a count ("2 pack",
+// "6 pair") or who it is for ("for men", "women's") — are the words titles
+// most often phrase differently, so they threw away real matches:
+// "men's socks size 10" rejected "Dickies Dri-Tech Crew Socks, Large"
+// (the title never says the word "size") while accepting "Size 6-12"
+// (it says "size" but does not fit a 10). The number after "size" was
+// never even checked: 2-letter words never reach the coverage list.
+// Modifiers are now pulled out of the query, left out of the hard word
+// check, and used only to RANK: a title that fits the size / count / who
+// comes first, one that plainly says the opposite goes lower — nothing is
+// thrown away for a modifier alone. The head-noun, accessory, mention and
+// category rules are untouched: a wrong product is still rejected.
+// NOTE (behaviour change, Gap 8): "phone case for men" now also matches a
+// plain "Phone Case" (no "men" in the title) — the gender word is a wish
+// like the rest. It ranks below a case that does say "for men".
+const SIZE_NAME_WORDS = ['xxxs', 'xxs', 'xs', 'xl', 'xxl', 'xxxl', 'xxxxl', 'small', 'medium', 'large', 'x-large', 'xlarge', 'xx-large', 'xxlarge'];
+function sizeNameNorm(w) { const s = String(w || '').toLowerCase(); if (s === 'x-large' || s === 'xlarge') return 'xl'; if (s === 'xx-large' || s === 'xxlarge') return 'xxl'; return s; }
+// What the query asks for besides the product itself. `words` holds every
+// query word that is a modifier, so the hard word check can skip it.
+export function extractModifiers(query) {
+  const q = String(query || '').toLowerCase();
+  const modWords = new Set();
+  const mods = { sizeNum: null, sizeLo: null, sizeHi: null, sizeName: null, countNum: null, countUnit: '', gender: null, words: modWords };
+  // size: "size 10", "size 10-13", "size 10.5", "size large", "size xl", "size s"
+  let m = q.match(/size\s+(\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?)?)/);
+  if (m) {
+    modWords.add('size');
+    const parts = m[1].split(/\s*-\s*/);
+    mods.sizeNum = parseFloat(parts[0]);
+    if (parts.length > 1) { mods.sizeLo = parseFloat(parts[0]); mods.sizeHi = parseFloat(parts[1]); }
+    parts.forEach(p => modWords.add(p));
+  } else {
+    const mn = q.match(/size\s+(xxxs|xxs|xs|s|m|l|xl|xxl|xxxl|xxxxl|small|medium|large|x-large|xlarge|xx-large|xxlarge)\b/);
+    if (mn) { modWords.add('size'); modWords.add(mn[1]); mods.sizeName = sizeNameNorm(mn[1]); }
+  }
+  // count: "2 pack", "6 pair", "12 pairs", "pack of 12"; a bare "pack"/"pair"
+  // with no number is still a modifier word (soft), just with no number to fit.
+  const cm = q.match(/(\d+)\s*[- ]?(pack|packs|pair|pairs|pr|ct|count|pcs|pieces?|pk)\b/);
+  if (cm) { mods.countNum = parseInt(cm[1], 10); mods.countUnit = cm[2]; modWords.add(cm[1]); modWords.add(cm[2]); }
+  else {
+    const cm2 = q.match(/\bpack\s+of\s+(\d+)/);
+    if (cm2) { mods.countNum = parseInt(cm2[1], 10); mods.countUnit = 'pack'; modWords.add('pack'); modWords.add('of'); modWords.add(cm2[1]); }
+    else { const bm = q.match(/\b(pack|packs|pair|pairs|pr|pcs|pieces?)\b/); if (bm) modWords.add(bm[1]); }
+  }
+  // who it is for: "for men", "women's", "mens", "boys", "for kids"
+  const gm = q.match(/\b(men|mens|women|womens|male|female|boys|boy|girls|girl|kids|kid|children|unisex)\b/);
+  if (gm) {
+    const g = gm[1];
+    mods.gender = (g === 'mens' || g === 'male') ? 'men' : (g === 'womens' || g === 'female') ? 'women' : g === 'boy' ? 'boys' : g === 'girl' ? 'girls' : g === 'kid' ? 'kids' : g;
+    modWords.add(g);
+  }
+  return mods;
+}
+// Hard words for a query = content words minus the modifier words (Gap 5).
+// When nothing is left (the query is only modifiers, or a short word like
+// "tv"), fall back exactly as before, so Gap 9 behaviour is unchanged.
+function coreQueryWords(query) {
+  const mods = extractModifiers(query);
+  const isMod = w => mods.words.has(w) || mods.words.has(_stem(w));
+  let ws = _words(query).filter(w => w.length > 2 && !STOP.has(w) && !isMod(w));
+  if (!ws.length) ws = _words(query).filter(w => w.length > 2 && !STOP.has(w));
+  if (!ws.length) ws = _words(query).filter(w => !STOP.has(w));
+  return ws;
+}
+// What sizes a title states: ranges ("10-13"), singles ("size 10", "(10)"),
+// named sizes ("large", "xl", "size m") and "one size". A bare range only
+// counts when both ends look like a size (<= 60), so a year ("2025-2026")
+// is never read as a size.
+export function titleSizeInfo(title) {
+  // keep "-" and "()" — the range ("10-13") and "(10)" patterns below need
+  // them; stripping them (as before) made every range invisible.
+  const t = ' ' + String(title || '').toLowerCase().replace(/[^a-z0-9.\-()]+/g, ' ') + ' ';
+  const info = { ranges: [], singles: [], names: new Set(), oneSize: false };
+  if (/\bone size\b/.test(t)) info.oneSize = true;
+  let m;
+  const rangeRe = /(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/g;
+  while ((m = rangeRe.exec(t))) { const a = parseFloat(m[1]), b = parseFloat(m[2]); if (b <= 60 && a < b) info.ranges.push([a, b]); }
+  const singleRe = /size\s+(\d+(?:\.\d+)?)/g;
+  while ((m = singleRe.exec(t))) { const v = parseFloat(m[1]); if (v <= 60) info.singles.push(v); }
+  const parenRe = /\((\d+(?:\.\d+)?)\)/g;
+  while ((m = parenRe.exec(t))) { const v = parseFloat(m[1]); if (v <= 60) info.singles.push(v); }
+  for (const n of SIZE_NAME_WORDS) { if (new RegExp('\\b' + n + '\\b').test(t)) info.names.add(sizeNameNorm(n)); }
+  const lm = t.match(/size\s+([sml])\b/); if (lm) info.names.add(lm[1]);   // single letters only after "size": the "s" in "men's" is not a size
+  info.hasSize = info.oneSize || info.ranges.length > 0 || info.singles.length > 0 || info.names.size > 0;
+  return info;
+}
+export function titleCountInfo(title) {
+  const t = String(title || '').toLowerCase();
+  // the number and the unit may be joined by a hyphen ("20-Pack", "12-Pack")
+  // or the unit may be "pk" ("6pk") — both were missed before.
+  let m = t.match(/(\d+)\s*[- ]?(?:pk|pack|packs|pair|pairs|pr|ct|count|pcs|pieces?)\b/);
+  if (m) return parseInt(m[1], 10);
+  m = t.match(/pack of\s+(\d+)/);
+  if (m) return parseInt(m[1], 10);
+  return null;
+}
+export function titleGenders(title) {
+  const out = new Set();
+  for (const w of _words(title)) {
+    const s = _stem(w);
+    if (s === 'men' || s === 'male') out.add('men');
+    else if (s === 'women' || s === 'female') out.add('women');
+    else if (s === 'boy') out.add('boys');
+    else if (s === 'girl') out.add('girls');
+    else if (s === 'kid' || s === 'children') out.add('kids');
+    else if (s === 'unisex') out.add('unisex');
+  }
+  return out;
+}
+// How well a title fits the query's modifiers: +2 a size that fits,
+// -1 a size that plainly does not fit, +1 a matching count, -1 a different
+// count, +1 the right who, -2 the opposite who. No size/count/who stated
+// in the title is 0, never a rejection — the title stays, just lower.
+export function modifierFit(p, query) {
+  const mods = extractModifiers(query);
+  if (mods.sizeNum == null && !mods.sizeName && mods.countNum == null && !mods.gender) return 0;
+  const title = String(p.title || '');
+  let s = 0;
+  if (mods.sizeNum != null || mods.sizeName) {
+    const si = titleSizeInfo(title);
+    if (si.oneSize) s += 1;
+    else if (mods.sizeNum != null) {
+      const n = mods.sizeNum, lo = mods.sizeLo, hi = mods.sizeHi;
+      const fits = si.ranges.some(([a, b]) => (lo != null ? (b >= lo && a <= hi) : (n >= a && n <= b))) || si.singles.some(v => (lo != null ? (v >= lo && v <= hi) : v === n));
+      if (fits) s += 2;
+      else if (si.hasSize) s -= 1;
+    } else if (mods.sizeName) {
+      if (si.names.has(mods.sizeName)) s += 2;
+      else if (si.names.size) s -= 1;
+    }
+  }
+  if (mods.countNum != null) {
+    const tc = titleCountInfo(title);
+    if (tc != null) s += (tc === mods.countNum ? 1 : -1);
+  }
+  if (mods.gender) {
+    const tg = titleGenders(title);
+    if (tg.size) {
+      if (tg.has(mods.gender)) s += 1;
+      else if (tg.has('unisex')) { /* 0: fits everyone */ }
+      else if ((mods.gender === 'men' && tg.has('women')) || (mods.gender === 'women' && tg.has('men')) || (mods.gender === 'boys' && tg.has('girls')) || (mods.gender === 'girls' && tg.has('boys'))) s -= 2;
+      else if (tg.has('kids') !== (mods.gender === 'kids')) s -= 1;
+    }
+  }
+  return s;
+}
 // true when the title's category does not contradict the query's (unknown = pass,
 // the head-noun check in relevant() still has to pass)
 export function categoryMatches(title, query) {
-  const qc = _categoryOf(query), tc = _categoryOf(title);
+  // Strict category lookup on both sides: the fuzzy _categoryOf() reads
+  // "breathable" as "bread" (food) via the 4-letter prefix rule, so a
+  // breathable sock failed against a socks query. A title's category must
+  // come from words actually in it (plurals still match via _stems).
+  const qc = _categoryOfStrict(query), tc = _categoryOfStrict(title);
   if (!qc || !tc) return true;
   return qc === tc;
 }
@@ -1100,8 +1277,9 @@ export function relevant(title, query) {
   // the short word as the head. "tv" is already a synonym of "television" and
   // a category trigger, so the head, accessory and mention rules all work
   // unchanged once ws is not empty.
-  let ws = _words(q).filter(w => w.length > 2 && !STOP.has(w));
-  if (!ws.length) ws = _words(q).filter(w => !STOP.has(w));
+  // Gap 5: modifier words (size, count, who) are not hard requirements —
+  // coreQueryWords() leaves them out of the coverage check below.
+  let ws = coreQueryWords(q);
   if (!ws.length) return true;
   // head noun: the synonym-group phrase in the query that ends latest (longest wins
   // on a tie), else — v31d Gap 1 fix (user approved 2026-11-16 evening) — the
@@ -1224,18 +1402,22 @@ export function relevant(title, query) {
   const qStems = new Set(_words(q).map(_stem));
   const headStems = new Set(headEqs.flatMap(eq => _stemWords(eq)));
   if (after.some(w => { const s = _stem(w); return MENTION_NOUNS.has(s) && (!qStems.has(s) || headStems.has(s)); })) return false;
-  if (after.length) { const ac = _categoryOf(after.join(' ')); if (ac && ac !== _categoryOf(q)) return false; }
+  if (after.length) { const ac = _categoryOfStrict(after.join(' ')); if (ac && ac !== _categoryOfStrict(q)) return false; }
   // v31b: a different product type named AFTER the head is a different
   // product even in the same category ("T-Shirt Shorts", "Jeans Jacket",
   // "Dress Socks", "Hoodie Jacket") — reject it, unless that phrase is a
   // synonym of the head itself ("Baby Stroller Pram", "Running Shoes
   // Sneakers"). The category check above only catches cross-category
-  // after-words; this one catches same-category ones too.
+  // same-category ones too.
+  // Strict phrase match here, not the fuzzy _phraseIn(): "breathable"
+  // prefix-matches "bread" (food), so every breathable sock or shoe was
+  // rejected as if it were bread. Real product words still match exactly
+  // (plurals included via _stems).
   if (after.length) {
     const afterText = after.join(' ');
     for (const [, phrases] of CATEGORIES) {
       for (const ph of phrases) {
-        if (_phraseIn(ph, afterText) >= 0 && !headEqs.some(eq => _phraseIn(ph, eq) >= 0 || _phraseIn(eq, ph) >= 0)) return false;
+        if (_phraseInStrict(ph, afterText) >= 0 && !headEqs.some(eq => _phraseIn(ph, eq) >= 0 || _phraseIn(eq, ph) >= 0)) return false;
       }
     }
   }
@@ -1265,7 +1447,7 @@ export function relevant(title, query) {
 // 2 = exact: head + every query word; 1 = relevant; 0 = not relevant. Sort by this first.
 export function relevanceScore(title, query) {
   if (!relevant(title, query)) return 0;
-  const ws = _words(query).filter(w => w.length > 2 && !STOP.has(w));
+  const ws = coreQueryWords(query);   // Gap 5: modifiers are not hard words here either
   if (!ws.length) return 2;
   const hit = ws.filter(w => _phraseIn(w, title) >= 0 || _equivalents(w).some(eq => _phraseIn(eq, title) >= 0));
   return hit.length >= ws.length ? 2 : 1;
@@ -1341,7 +1523,12 @@ export function cleanQuery(b) {
 }
 export async function enrich(env, list, L, cited, why) {
   why = why || [];
-  const now = Date.now(), citedSet = new Set((cited || []).map(normUrl));
+  // BUG (found Dec 4 by the steadiness test): the item URLs were canonicalized
+  // (canonUrl strips a Walmart slug to /ip/<id>) but the cited URLs were not,
+  // so normUrl never matched them and every refused Walmart page was dropped
+  // as "not cited" — even though the search HAD cited it. Canonicalize both
+  // sides so a cited link counts as cited.
+  const now = Date.now(), citedSet = new Set((cited || []).map(u => normUrl(canonUrl(u))));
   const out = await mapLimit(list, 4, async (p) => {
     if (p.source === 'walmart_affiliate') return p;
     const pg = await readPage(env, p.url, L);
@@ -1496,7 +1683,12 @@ async function shopSearch(req, env, ctx, url) {
   // v43: bumped again ('sc:v43:') for the bigger candidate ask, the wave-2
   // backfill and the store-page check, so no answer saved under the old
   // rules is ever served again.
-  const ck = 'sc:v43:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);
+  // v31l: bumped again ('sc:v31l:') for the Dec 4 steadiness work — the v43
+  // store-page check, the bigger candidate ask + wave 2, and the Gap 5
+  // modifier rules (size/count/who are ranking wishes, not hard filters) —
+  // ported from the test copy, so no answer saved under the old modifier
+  // rules is ever served again.
+  const ck = 'sc:v31l:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
   // anyone is "popular" — its answer stays in the shared cache for up to 60
