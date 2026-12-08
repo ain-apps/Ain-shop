@@ -206,6 +206,15 @@
    ]
   },
   {
+   "method": "POST",
+   "path": "/api/shop/track",
+   "purpose": "Where is my order? Carrier tracking status for a tracking number, read aloud.",
+   "status": "live",
+   "used_by": [
+    "website"
+   ]
+  },
+  {
    "method": "GET",
    "path": "/api/stores/partners",
    "purpose": "Affiliate partner store list.",

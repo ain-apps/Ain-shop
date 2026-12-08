@@ -86,7 +86,10 @@
     if (j.error) return { speak: 'The search didn\'t work right now. Please try again.', results: null, stop: false, error: j.error };
     var out = { speak: typeof j.say === 'string' ? j.say : null, results: null, stop: j.command === 'stop', error: null };
     if (j.command === 'search' && j.search && Array.isArray(j.search.products)) {
-      out.results = { products: j.search.products, total: j.search.total || j.search.products.length, query: j.search.query || '' };
+      // Build 111: carry the partial flag — a partial list is the first rough
+      // answer, and the page fills the screen in silently when the checked
+      // list lands (renderResults), never speaking a second count.
+      out.results = { products: j.search.products, total: j.search.total || j.search.products.length, query: j.search.query || '', partial: !!j.search.partial };
     }
     return out;
   }
@@ -116,7 +119,8 @@
   var webDead = false;        // this page session proved the web listener starts but never delivers — skip it next tap
   var nativeDead = false;     // this page session proved the wrapper's own listener stays silent or errors — skip it next tap
   var lastNativeError = '';   // last error code the phone's own listener reported (e.g. converter-failed) — shown on screen, kept for the next test
-  var autoStarted = false;    // Dec 7: the wrapper's onAutoListen already started a turn once this page load — never twice
+  var autoStarted = false;    // Dec 7: the wrapper's onAutoListen already started a turn once this page load — never twice.
+  // Build 111: the same once-only guard now covers the splash tap (onSplashTap) too — one tap starts one turn.
   function silenceNextBeep() { try { var B = root.BAIN_BEEPS; if (B && B.silenceNext) B.silenceNext(); } catch (e) {} }
   // Build 110 (D): a session that ends before the mic ever went live
   // must not leave beeps.js's one-shot quietNext set — the next real
@@ -318,8 +322,8 @@
     speak("I can't hear you in the app. Trying the phone's own listening instead.");
     nativePost({ action: 'start', locale: lang() });
     // The label stays as it was and the class stays on (no beep churn
-    // mid-handover); the status says Starting… until onStarted fires.
-    status('Starting…');
+    // mid-handover); the status says Getting ready… until onStarted fires.
+    status('Getting ready…');
     awakeHold(); noteNativeActivity();
     armIdle(session.idleS);
     armWatchdog();   // the native listener gets the same 10 seconds to prove it hears
@@ -343,7 +347,7 @@
     session = { rec: null, mode: 'native', heardAny: false, micLive: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
     // Build 110: no beep, no "Listening…" yet — the mic is not live.
     // onStarted (micLive) adds 'ai-on', the label and the timers.
-    status('Starting…');
+    status('Getting ready…');
     awakeHold(); noteNativeActivity();
     nativePost({ action: 'start', locale: lang() });
     armIdle(IDLE_DEFAULT_S);
@@ -520,7 +524,7 @@
     try { rec.start(); } catch (e) { session = null; return false; }
     // Build 110: no beep, no "Listening…" yet — the mic is not live.
     // rec.onstart (micLive) adds 'ai-on', the label and the timers.
-    status('Starting…');
+    status('Getting ready…');
     awakeHold(); noteNativeActivity();   // the screen stays on for the whole session
     armIdle(IDLE_DEFAULT_S);
     armWatchdog();   // outer guard only — a started-but-silent listener hands over after 10 s (Dec 3 fix)
@@ -631,7 +635,9 @@
       });
   }
 
+  var fillSeq = 0;   // Build 111: a new search cancels the fill-in still asking for the last one
   function renderResults(r) {
+    fillSeq++;   // this search replaces any fill-in still asking for the last one
     var s = S(); if (!s) return;
     var list = r.products.slice();
     try { var F = root.BAIN_FAVORITES; if (F && F.isFavorite) list.sort(function (a, b) { return (F.isFavorite(b.store) ? 1 : 0) - (F.isFavorite(a.store) ? 1 : 0); }); } catch (e) {}
@@ -639,12 +645,38 @@
     s.total = r.total;
     s.query = { query: r.query };
     s.shown = Math.min(3, list.length);
-    s.partial = false;
+    s.partial = !!r.partial;
     try { var C = CONVO(); if (C && C.rememberSearch) C.rememberSearch(r.query, list); } catch (e2) {}
     try { var a = APP(); if (a && a.render) a.render(); } catch (e3) {}
     // Dec 6 fix 4: the results must be ON the screen, not below it —
     // bring them into view, the same as a typed search does.
     try { var rs = root.document && root.document.getElementById('resultsSec'); if (rs && !rs.hidden && rs.scrollIntoView) rs.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e4) {}
+    // Build 111 (one count, spoken once): a partial list is only the first
+    // rough answer — the checked list lands in the cache a few seconds
+    // later, and the screen fills in by itself, silently. No second spoken
+    // count, ever: the voice already read the first three, and the number
+    // on screen simply becomes the final one. Same 4-second poll as the
+    // typed search's fill-in (app.js), a free cache hit each time.
+    if (r.partial) fillInResults(r.query);
+  }
+
+  function fillInResults(query) {
+    var seq = ++fillSeq, tries = 0;
+    (function poll() {
+      if (seq !== fillSeq || tries++ >= 11) return;   // about 45 seconds, then stop asking
+      root.setTimeout(function () {
+        if (seq !== fillSeq) return;
+        root.fetch('/api/shop/search', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: query }) })
+          .then(function (resp) { return resp.json(); })
+          .then(function (j2) {
+            if (seq !== fillSeq) return;
+            if (!j2 || j2.error) return;
+            if (j2.partial) { poll(); return; }
+            renderResults({ products: j2.products || [], total: (typeof j2.total === 'number' ? j2.total : (j2.products || []).length), query: (j2.query && j2.query.query) || query, partial: false });
+          })
+          .catch(function () { /* a failed poll just stops asking; the partial list stays */ });
+      }, 4000);
+    })();
   }
 
   // ---------- the Talk button ----------
@@ -737,15 +769,10 @@
     bindSettings();
     bindActivity();   // any tap / key counts as use for the 20-second screen rule
     postWarmLocale();   // build 110 (F): warm the app's language before the first tap
-    // Dec 7 auto-listen fallback: the wrapper posts onAutoListen once
-    // the site is loaded and speech permission is settled. If that
-    // never comes (permission denied, an older wrapper), fall back to
-    // the wake word after a few seconds, so the app still listens
-    // without a tap. If a turn already started, its stop() posts
-    // wakeStart instead — this timer stays out of the way.
-    root.setTimeout(function () {
-      if (!session && !autoStarted) nativePost({ action: 'wakeStart' });
-    }, 6000);
+    // Build 111: NO auto-listen fallback any more. The logo screen waits
+    // for a tap, and nothing listens — not even the wake word — until the
+    // person taps once. A turn ending posts wakeStart itself (stop()), so
+    // "Hey AIN Shop" works from the first turn on.
   }
 
   // The wrapper calls these when its own listener answers — the page
@@ -780,10 +807,22 @@
     // settled — start listening on our own, silently. No beep at
     // opening (silenceNext): the first beep is skipped and the voice
     // itself says the app is listening when the person speaks.
+    // Build 111: the wrapper no longer posts this — the logo screen
+    // waits for a tap (onSplashTap below). Kept for an older wrapper
+    // and for the tests; a second call still never starts twice.
     onAutoListen: function () {
       if (session || autoStarted) return;
       autoStarted = true;
       silenceNextBeep();
+      start();
+    },
+    // Build 111: the person tapped anywhere on the logo screen — start
+    // listening right away, WITH the beep when the mic goes live (no
+    // silenceNextBeep here: a tap is the person's own gesture, so they
+    // must hear the beep that says the mic is truly live).
+    onSplashTap: function () {
+      if (session || autoStarted) return;
+      autoStarted = true;
       start();
     }
   };

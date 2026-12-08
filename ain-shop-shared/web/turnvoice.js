@@ -64,12 +64,17 @@ export function parseTurnAnswer(txt, rawText) {
 // short line each — the same shape the Realtime path speaks. Prices come
 // from the products handed in (already fresh-checked by the caller); this
 // function invents nothing and never fills a missing price.
-export function composeSearchSpeech(products, total, query) {
+// Build 111 (one count, spoken once): a partial answer is the first rough
+// list, not the final one — saying its number out loud would give the
+// person a count that changes a moment later. A partial says no number at
+// all ("Here are the first results…"); only the final, checked list speaks
+// its count, once.
+export function composeSearchSpeech(products, total, query, partial) {
   const q = String(query || '').trim();
   const list = Array.isArray(products) ? products : [];
   if (!list.length) return q ? ('I couldn\'t find anything for ' + q + '.') : 'I couldn\'t find anything.';
   const n = typeof total === 'number' && total > 0 ? total : list.length;
-  let out = 'Found ' + n + (n === 1 ? ' result' : ' results') + (q ? ' for ' + q : '') + '.';
+  let out = partial ? ('Here are the first results' + (q ? ' for ' + q : '') + '.') : ('Found ' + n + (n === 1 ? ' result' : ' results') + (q ? ' for ' + q : '') + '.');
   list.slice(0, 3).forEach(function (p, i) {
     const name = String(p.short_name || p.title || '').trim().slice(0, 60) || 'item';
     const price = p.price_text ? String(p.price_text).trim() : (p.price != null ? '$' + p.price : '');

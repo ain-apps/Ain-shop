@@ -5,13 +5,17 @@
 // the gold eye-with-shopping-cart logo and "AinShop" in big gold
 // letters (the approved splash art, Assets.xcassets/Splash.imageset,
 // converted from the approved webp — nothing else on screen, no text
-// added here). The website loads underneath; when it reports ready
-// (Coordinator's webView(_:didFinish:) posts .ainShopSiteReady) the
-// logo fades and the site shows — and the app starts listening on its
-// own (see prepareAutoStart / onAutoListen in WebView.swift and
-// turntalk.js). If the site never reports back (no network, slow
-// load), the logo still goes away after 10 seconds: the person is
-// never trapped behind it.
+// added here). The website loads underneath.
+//
+// Build 111 (Dec 8): the logo screen WAITS FOR A TAP — no auto-listen
+// on open, no fallback listen. Tapping ANYWHERE on the logo starts
+// listening right away: the tap posts .ainShopSplashTapped, the
+// Coordinator tells the page (onSplashTap), and the page starts a
+// normal turn WITH its beep when the mic goes live. The logo stays up
+// until the tap. If the site never loads (no network, slow load), the
+// logo still goes away after 10 seconds so the person is never trapped
+// behind it — that fallback only hides the logo, it never starts
+// listening.
 import SwiftUI
 
 struct ContentView: View {
@@ -29,13 +33,15 @@ struct ContentView: View {
                     .clipped()
                     .ignoresSafeArea()
                     .transition(.opacity)
+                    .onTapGesture {
+                        // Build 111: any tap on the logo starts listening.
+                        hideSplash()
+                        NotificationCenter.default.post(name: .ainShopSplashTapped, object: nil)
+                    }
             }
         }
         .preferredColorScheme(.dark)
         .animation(.easeOut(duration: 0.6), value: showSplash)
-        .onReceive(NotificationCenter.default.publisher(for: .ainShopSiteReady)) { _ in
-            hideSplash()
-        }
         .onAppear {
             DispatchQueue.main.asyncAfter(deadline: .now() + 10) { hideSplash() }
         }

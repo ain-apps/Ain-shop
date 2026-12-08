@@ -148,6 +148,12 @@ struct AINShopWebView: UIViewRepresentable {
         // The wrapper remembers that here, so coming back to the
         // foreground can resume it without the page saying so again.
         private var wakeEnabled = false
+        // Build 111 (logo waits for a tap): whether the site has finished
+        // loading, and whether the person already tapped the logo before
+        // it did — a fast tap is remembered and starts listening the
+        // moment the page is ready, never lost.
+        private var pageLoaded = false
+        private var pendingSplashTap = false
         // Popup windows from window.open() / target="_blank" are kept
         // alive here so the page's window reference stays valid.
         private var popupWebViews: [WKWebView] = []
@@ -185,6 +191,14 @@ struct AINShopWebView: UIViewRepresentable {
                 self,
                 selector: #selector(appWillResignActive(_:)),
                 name: UIApplication.willResignActiveNotification,
+                object: nil
+            )
+            // Build 111: the person tapped anywhere on the logo screen —
+            // start listening right away (see splashTapped below).
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(splashTapped(_:)),
+                name: .ainShopSplashTapped,
                 object: nil
             )
         }
@@ -229,6 +243,19 @@ struct AINShopWebView: UIViewRepresentable {
             // instead of letting the engine die mid-buffer out there.
             // wakeEnabled stays as it was, so coming back resumes it.
             nativeListener.stopWake()
+        }
+
+        // Build 111: the person tapped anywhere on the logo screen.
+        // Tell the page to start a normal listening turn WITH its beep
+        // (onSplashTap — never silenced, unlike the old auto-listen).
+        // If the site has not finished loading yet, the page cannot hear
+        // the message, so remember the tap and fire it in didFinish.
+        @objc private func splashTapped(_ note: Notification) {
+            if pageLoaded {
+                postNativeListenJSON(function: "onSplashTap", payload: [:])
+            } else {
+                pendingSplashTap = true
+            }
         }
 
         // MARK: - Screen awake (20-second rule)
@@ -489,16 +516,17 @@ struct AINShopWebView: UIViewRepresentable {
             webView.load(URLRequest(url: AINShopWebView.loadURL))
         }
 
-        // The site finished loading: the splash logo can fade (the site
-        // itself is behind it), and the app starts listening on its own
-        // — no tap needed. The wrapper waits for speech permission
-        // first: if the system dialog is still up, the page is told
-        // only after the person answers it; if permission is denied,
-        // nothing is posted and the tap still works as before.
+        // The site finished loading. The splash logo stays up until the
+        // person taps it (Build 111: no auto-listen on open) — this only
+        // marks the page loaded, so a tap from before the load can start
+        // listening now instead of being lost. Nothing starts listening
+        // here on its own.
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             NotificationCenter.default.post(name: .ainShopSiteReady, object: nil)
-            nativeListener.prepareAutoStart { [weak self] in
-                self?.postNativeListenJSON(function: "onAutoListen", payload: [:])
+            pageLoaded = true
+            if pendingSplashTap {
+                pendingSplashTap = false
+                postNativeListenJSON(function: "onSplashTap", payload: [:])
             }
         }
 
@@ -521,10 +549,14 @@ struct AINShopWebView: UIViewRepresentable {
     }
 }
 
-// The site finished loading: the SwiftUI splash logo fades and the
-// site shows. Posted by the Coordinator's webView(_:didFinish:).
+// The site finished loading: posted by the Coordinator's
+// webView(_:didFinish:). Build 111: the splash no longer fades on this
+// — it waits for a tap. The person tapped anywhere on the logo screen:
+// posted by ContentView, the Coordinator tells the page to start
+// listening (onSplashTap).
 extension Notification.Name {
     static let ainShopSiteReady = Notification.Name("ainShopSiteReady")
+    static let ainShopSplashTapped = Notification.Name("ainShopSplashTapped")
 }
 
 // MARK: - Native listening: SpeechAnalyzer (iOS 26+) with SFSpeechRecognizer fallback
@@ -1071,15 +1103,6 @@ final class AINNativeListener {
     /// system dialog is still up, this waits for the person's answer;
     /// if permission is denied, completion never runs and the tap
     /// still works as before.
-    func prepareAutoStart(_ completion: @escaping () -> Void) {
-        Task {
-            // Build 110: cached authorization (see authorizationIfDetermined).
-            let status = await Self.authorizationIfDetermined()
-            guard status == .authorized else { return }
-            completion()
-        }
-    }
-
     /// Normalize for matching: lowercase, letters and digits only, no
     /// spaces — "Hey, A in Shop" and "hey ain shop" both become
     /// "heyainshop", so the recognizer mishearing the spacing still

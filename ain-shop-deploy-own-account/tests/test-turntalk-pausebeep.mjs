@@ -174,7 +174,7 @@ check('tap starts a session', T.active() === true);
 check('tap does NOT add ai-on before mic-live', !aiOn());
 check('tap does NOT beep before mic-live', globalThis.BAIN_BEEPS.played.length === 0);
 check('tap does NOT set the Listening label before mic-live', talkLabel.textContent !== 'Listening… tap to stop');
-check('tap says Starting… on screen', lastStatus() === 'Starting…');
+check('tap says Getting ready… on screen', lastStatus() === 'Getting ready…');
 
 // ---- 2. onStarted beeps + labels + re-arms the watchdog ----
 await advance(6000);   // a slow start: 6 s pass with the mic still not live
@@ -286,6 +286,22 @@ check('wake-word change is read back', spoken.some((s) => s.includes('sunshine')
 globalThis.BAIN_APP.S.lang = 'he';
 observers.forEach((o) => { try { o.cb(); } catch (e) {} });   // documentElement lang change
 check('language change warms the new language', nativePosts.some((p) => p.action === 'warmLocale' && p.locale === 'he'));
+
+// ---- 10. Build 111: splash tap starts listening WITH its beep ----
+// The logo screen waits for a tap (no auto-listen on open, no 6-second
+// fallback). Tapping anywhere on the logo posts onSplashTap: a normal
+// start, never silenced, beeping when the mic is truly live.
+freshPage();
+NATIVE.onSplashTap();
+check('splash tap starts a session', T.active() === true);
+check('splash tap does NOT beep before mic-live', globalThis.BAIN_BEEPS.played.length === 0);
+check('splash tap says Getting ready… on screen', lastStatus() === 'Getting ready…');
+NATIVE.onStarted({ engine: 'speech-analyzer' });
+check('splash tap beeps at mic-live (never silenced)', beeps(880) === 1 && aiOn());
+check('splash tap sets the Listening label at mic-live', talkLabel.textContent === 'Listening… tap to stop');
+const startsAfterSplash = posts('start');
+NATIVE.onSplashTap();   // second splash tap: never twice
+check('splash tap only ever starts once', posts('start') === startsAfterSplash);
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

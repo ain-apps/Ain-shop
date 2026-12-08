@@ -432,7 +432,9 @@ export function fastNote(q) {
 export function storeOf(u) {
   try { const p = new URL(u).hostname.toLowerCase().split('.'); const n = p.length >= 3 && /^(co|com|org|net|gov|ac)$/.test(p[p.length - 2]) && p[p.length - 1].length === 2 ? 3 : 2; return p.slice(-n).join('.'); } catch (e) { return ''; }
 }
-const STORE_NAMES = { 'walmart.com': 'Walmart', 'target.com': 'Target', 'amazon.com': 'Amazon', 'bestbuy.com': 'Best Buy', 'ikea.com': 'IKEA', 'wayfair.com': 'Wayfair', 'homedepot.com': 'The Home Depot', 'lowes.com': "Lowe's", 'costco.com': 'Costco', 'macys.com': "Macy's", 'kohls.com': "Kohl's", 'ebay.com': 'eBay', 'etsy.com': 'Etsy', 'samsclub.com': "Sam's Club", 'overstock.com': 'Overstock', 'cvs.com': 'CVS', 'walgreens.com': 'Walgreens', 'gardnerwhite.com': 'Gardner White', 'mybobs.com': "Bob's Discount Furniture", 'roomstogo.com': 'Rooms To Go', 'ashleyfurniture.com': 'Ashley', 'meijer.com': 'Meijer', 'kroger.com': 'Kroger', 'apple.com': 'Apple', 'nike.com': 'Nike', 'allbirds.com': 'Allbirds', 'zappos.com': 'Zappos', 'chewy.com': 'Chewy', 'staples.com': 'Staples', 'dollargeneral.com': 'Dollar General' };
+const STORE_NAMES = { 'walmart.com': 'Walmart', 'target.com': 'Target', 'amazon.com': 'Amazon', 'bestbuy.com': 'Best Buy', 'ikea.com': 'IKEA', 'wayfair.com': 'Wayfair', 'homedepot.com': 'The Home Depot', 'lowes.com': "Lowe's", 'costco.com': 'Costco', 'macys.com': "Macy's", 'kohls.com': "Kohl's", 'ebay.com': 'eBay', 'etsy.com': 'Etsy', 'samsclub.com': "Sam's Club", 'overstock.com': 'Overstock', 'cvs.com': 'CVS', 'walgreens.com': 'Walgreens', 'gardnerwhite.com': 'Gardner White', 'mybobs.com': "Bob's Discount Furniture", 'roomstogo.com': 'Rooms To Go', 'ashleyfurniture.com': 'Ashley', 'meijer.com': 'Meijer', 'kroger.com': 'Kroger', 'apple.com': 'Apple', 'nike.com': 'Nike', 'allbirds.com': 'Allbirds', 'zappos.com': 'Zappos', 'chewy.com': 'Chewy', 'staples.com': 'Staples', 'dollargeneral.com': 'Dollar General',
+  // Build 111 (any store): the missing US stores, so a spoken store name maps to its site and its pages get a real name on screen.
+  'menards.com': 'Menards', 'acehardware.com': 'Ace Hardware', 'tractorsupply.com': 'Tractor Supply', 'harborfreight.com': 'Harbor Freight', 'dollartree.com': 'Dollar Tree', 'familydollar.com': 'Family Dollar', 'bjs.com': "BJ's", 'biglots.com': 'Big Lots', 'ruralking.com': 'Rural King', 'fleetfarm.com': 'Fleet Farm' };
 export function storeName(u, given) {
   const d = storeOf(u); if (STORE_NAMES[d]) return STORE_NAMES[d];
   const g = String(given || '').trim(), core = d.split('.').slice(-2, -1)[0] || d;
@@ -463,7 +465,7 @@ export function looksLikeProductUrl(u) {
 const EDITORIAL_HOSTS = /(^|\.)(tomsguide\.com|techradar\.com|cnet\.com|theverge\.com|wired\.com|pcmag\.com|digitaltrends\.com|androidauthority\.com|gsmarena\.com|rtings\.com|wirecutter\.com|consumerreports\.org|goodhousekeeping\.com|thespruce\.com|bobvila\.com|forbes\.com|nytimes\.com|theguardian\.com|bbc\.com|bbc\.co\.uk|cnn\.com|youtube\.com|youtu\.be|reddit\.com|quora\.com|wikipedia\.org|facebook\.com|instagram\.com|tiktok\.com|pinterest\.com)$/;
 const EDITORIAL_SEG = /^(review|reviews|news|blog|blogs|guide|guides|buying-guide|buying-guides|how-to|article|articles|editorial|roundup|roundups|vs|versus|comparison|comparisons|deals|gift-guide|gift-guides|browse\.html)$/;   // "browse" alone is NOT here: Gap / Old Navy / Banana Republic sell from /browse/product.do — a real product page
 const ARTICLE_SLUG = /^(best|top|most|ultimate|complete|cheapest)-/;
-const KNOWN_STORE_HOSTS = new Set(['walmart.com', 'target.com', 'amazon.com', 'bestbuy.com', 'ikea.com', 'wayfair.com', 'homedepot.com', 'lowes.com', 'costco.com', 'macys.com', 'kohls.com', 'ebay.com', 'etsy.com']);
+const KNOWN_STORE_HOSTS = new Set(['walmart.com', 'target.com', 'amazon.com', 'bestbuy.com', 'ikea.com', 'wayfair.com', 'homedepot.com', 'lowes.com', 'costco.com', 'macys.com', 'kohls.com', 'ebay.com', 'etsy.com', 'menards.com', 'acehardware.com', 'tractorsupply.com', 'harborfreight.com', 'dollartree.com', 'familydollar.com', 'bjs.com', 'biglots.com', 'ruralking.com', 'fleetfarm.com']);   // Build 111: the missing US stores, so their pages are never mistaken for articles
 export function isStoreProductPage(u) {
   let x; try { x = new URL(u); } catch (e) { return false; }
   if (x.protocol !== 'https:') return false;   // store product pages are https; http/ftp links are never bought from
@@ -587,8 +589,10 @@ async function readPage_(env, u, L) {
 // v37 (broad search, 2026-11-29): one exception — pages in NO_FETCH (Amazon,
 // Wayfair, Best Buy, ...) are never read at all, so their items survive on the
 // search's own price when the URL is a real product page (see enrich()).
-const PATTERNS = { 'walmart.com': 'walmart.com/ip/...', 'target.com': 'target.com/p/.../A-<number>', 'bestbuy.com': 'bestbuy.com/site/...<sku>.p', 'amazon.com': 'amazon.com/.../dp/<ASIN>', 'ikea.com': 'ikea.com/<country>/<lang>/p/...', 'wayfair.com': 'wayfair.com/.../pdp/...', 'homedepot.com': 'homedepot.com/p/...', 'lowes.com': 'lowes.com/pd/...' };
-const STORE_DOMAINS = { walmart: 'walmart.com', target: 'target.com', amazon: 'amazon.com', 'best buy': 'bestbuy.com', bestbuy: 'bestbuy.com', ikea: 'ikea.com', wayfair: 'wayfair.com', 'home depot': 'homedepot.com', homedepot: 'homedepot.com', lowes: 'lowes.com', "lowe's": 'lowes.com', costco: 'costco.com', macys: 'macys.com', "macy's": 'macys.com', kohls: 'kohls.com', "kohl's": 'kohls.com', ebay: 'ebay.com', etsy: 'etsy.com' };
+const PATTERNS = { 'walmart.com': 'walmart.com/ip/...', 'target.com': 'target.com/p/.../A-<number>', 'bestbuy.com': 'bestbuy.com/site/...<sku>.p', 'amazon.com': 'amazon.com/.../dp/<ASIN>', 'ikea.com': 'ikea.com/<country>/<lang>/p/...', 'wayfair.com': 'wayfair.com/.../pdp/...', 'homedepot.com': 'homedepot.com/p/...', 'lowes.com': 'lowes.com/pd/...', 'menards.com': 'menards.com/main/p-...', 'acehardware.com': 'acehardware.com/...', 'tractorsupply.com': 'tractorsupply.com/.../p/...', 'harborfreight.com': 'harborfreight.com/...' };
+const STORE_DOMAINS = { walmart: 'walmart.com', target: 'target.com', amazon: 'amazon.com', 'best buy': 'bestbuy.com', bestbuy: 'bestbuy.com', ikea: 'ikea.com', wayfair: 'wayfair.com', 'home depot': 'homedepot.com', homedepot: 'homedepot.com', lowes: 'lowes.com', "lowe's": 'lowes.com', costco: 'costco.com', macys: 'macys.com', "macy's": 'macys.com', kohls: 'kohls.com', "kohl's": 'kohls.com', ebay: 'ebay.com', etsy: 'etsy.com',
+  // Build 111 (any store): the missing US stores, so "check Menards" (or Ace, Tractor Supply, Harbor Freight, …) maps to its site.
+  menards: 'menards.com', 'ace hardware': 'acehardware.com', ace: 'acehardware.com', 'tractor supply': 'tractorsupply.com', 'harbor freight': 'harborfreight.com', 'dollar tree': 'dollartree.com', 'family dollar': 'familydollar.com', 'sams club': 'samsclub.com', samsclub: 'samsclub.com', "bj's": 'bjs.com', bjs: 'bjs.com', 'big lots': 'biglots.com', 'rural king': 'ruralking.com', 'fleet farm': 'fleetfarm.com', walgreens: 'walgreens.com', cvs: 'cvs.com', 'dollar general': 'dollargeneral.com' };
 export function domainFor(store) { const s = String(store || '').toLowerCase().trim(); return STORE_DOMAINS[s] || (/\.[a-z]{2,}$/.test(s) ? s.replace(/^www\./, '') : null); }
 const JSON_SHAPE = '{"products":[{"title":"","short_name":"what a person hears: brand + what it is + one key detail (size, strength, count), max 7 words, no marketing words, e.g. NXMY folding reading glasses, +3.5","store":"","price":"as shown on the page, with currency symbol","url":"","rating":null,"reviews":null,"color":"","brand":"","notes":"size, material, key features from the listing","local":"store location / pickup if the page says, else empty","delivery":"how fast it can arrive or be picked up, copied word for word from the store page (e.g. Pickup today, Arrives tomorrow, Same-day delivery, Ships in 2 days) — only if the page says it, else empty; never estimate"}]}';
 export function searchPrompt(q, store, variant) {
@@ -604,7 +608,7 @@ Each url must be ONE product's own page on ${dom} (${PATTERNS[dom] || 'a single 
   const near = q.near ? ` The shopper is near ${q.near}; include local stores there that sell it, and the store location if the page says.` : '';
   return `Find real products for sale that match: "${q.query}".${stores}${price}${near}${fastNote(q)} Country: ${q.country || 'US'}.
 Return ONLY JSON, no prose: ${JSON_SHAPE}
-Each url must be ONE product's own page (e.g. ${Object.values(PATTERNS).slice(0, 5).join(', ')}), copied exactly from the search results — never a search, category, brand or deals page, and never a made-up link. 12 to 15 products, from several stores when none is named. Never invent prices; leave unknown fields empty. Shopping only: if the request is not for a product someone can buy (a question, news, facts, advice), return {"products":[],"off_topic":true} and nothing else.`;
+Each url must be ONE product's own page (e.g. ${Object.values(PATTERNS).slice(0, 5).join(', ')}), copied exactly from the search results — never a search, category, brand or deals page, and never a made-up link. 12 to 15 products, from as many different stores as possible when none is named — never all from one store. Never invent prices; leave unknown fields empty. Shopping only: if the request is not for a product someone can buy (a question, news, facts, advice), return {"products":[],"off_topic":true} and nothing else.`;
 }
 export const US_STORES = ['walmart.com', 'target.com', 'bestbuy.com', 'amazon.com', 'ikea.com', 'wayfair.com', 'homedepot.com', 'lowes.com', 'costco.com', 'macys.com'];
 export function deepPrompt(q, dom, exclude) {
@@ -661,7 +665,12 @@ async function oneSearch(key, model, prompt, loc, L, o) {
   return { error: 'search_failed', items: [], urls: [] };
 }
 // the searches for one request: a general one (local stores when a place is given) + store-focused ones
-export const DEFAULT_STORES = ['walmart.com', 'target.com', 'amazon.com', 'bestbuy.com', 'wayfair.com'];
+// Build 111 (any store): the deep searches used to cover only Walmart, Target, Amazon, Best Buy and Wayfair —
+// Home Depot, Lowe's and Menards were left to the one open search, so a building-materials search came back
+// with almost nothing from the stores that actually sell it. The three big home-improvement stores are now
+// deep-searched by default too. Any other store still comes through the open search, and the enrich() rule
+// below keeps its pages when the store will not let us read them.
+export const DEFAULT_STORES = ['walmart.com', 'target.com', 'amazon.com', 'bestbuy.com', 'wayfair.com', 'homedepot.com', 'lowes.com', 'menards.com'];
 export function searchPlan(q) {
   const named = [...new Set((q.stores || []).map(s => domainFor(s)).filter(Boolean))].slice(0, 5);
   if (q.country && q.country !== 'US') return [{ big: true }];             // outside the US: one open web search (store lists per country come later)
@@ -1546,6 +1555,19 @@ export async function enrich(env, list, L, cited, why) {
       // tried to read and could not ('timeout'/'refused') still needs the
       // citation to survive, as before.
       if (pg.why === 'not_read' && looksLikeProductUrl(p.url)) return Object.assign({}, p, { price_source: 'search' });
+      // Build 111 (any store, not just NO_FETCH): a page the store would
+      // not let us read is not evidence the link is bad — 'refused' is the
+      // store's bot protection answering, 'timeout' is its server not
+      // answering at all, the same as a NO_FETCH page. Before this, only
+      // NO_FETCH stores got that trust, so a real Lowe's or Menards panel
+      // was dropped the moment its page refused us, while a Home Depot
+      // panel survived on the same rule. Keep the item with the search's
+      // own price when the URL is a real product page on a real store
+      // (not a review article, not a search/category page). A dead link
+      // ('gone') still drops below, as does anything uncited that is not
+      // a product page — and the relevance filter still removes wrong
+      // items after this, so nothing unrelated can ride through.
+      if ((pg.why === 'refused' || pg.why === 'timeout') && looksLikeProductUrl(p.url) && isStoreProductPage(p.url)) return Object.assign({}, p, { price_source: 'search' });
       if (!isCited) return null;                             // a link we could neither open nor find in the search's sources
       return Object.assign({}, p, { price_source: 'search' });
     }
@@ -1688,7 +1710,11 @@ async function shopSearch(req, env, ctx, url) {
   // modifier rules (size/count/who are ranking wishes, not hard filters) —
   // ported from the test copy, so no answer saved under the old modifier
   // rules is ever served again.
-  const ck = 'sc:v31l:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);
+  // v31m: bumped again ('sc:v31m:') for build 111 — the deep searches now
+  // cover Home Depot, Lowe's and Menards too, and a page any store refuses
+  // to let us read is trusted like a NO_FETCH page, so no answer saved
+  // under the old store list or the old page-trust rule is ever served again.
+  const ck = 'sc:v31m:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
   // anyone is "popular" — its answer stays in the shared cache for up to 60
@@ -3174,8 +3200,14 @@ export async function aiTurn(req, env, ctx, url) {
     sr = await sres.json();
   } catch (e) { sr = null; }
   if (!sr || sr.error) return J({ say: 'The search didn\'t work right now. Please try again.', command: 'search', search: { error: (sr && sr.error) || 'search_failed' }, idle_s: idleS, turn_model: L.turnModel });
-  const say = composeSearchSpeech(sr.products || [], sr.total, (sr.query && sr.query.query) || parsed.args.query);
-  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0 }, idle_s: idleS, turn_model: L.turnModel });
+  // Build 111 (one count, spoken once): a partial answer is the first
+  // rough list, not the final one — its count must never be spoken as if
+  // it were final, or the person hears two different numbers for one
+  // search. composeSearchSpeech says no number for a partial; the page
+  // fills the screen in silently when the checked list lands (turntalk
+  // renderResults). The final answer speaks its count once.
+  const say = composeSearchSpeech(sr.products || [], sr.total, (sr.query && sr.query.query) || parsed.args.query, !!sr.partial);
+  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0 }, idle_s: idleS, turn_model: L.turnModel });
 }
 
 async function api(req, env, ctx, url) {

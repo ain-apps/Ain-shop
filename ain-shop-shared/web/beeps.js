@@ -81,11 +81,12 @@
   // through it. A failed connect never had ai-on, so it rightly gets no beep.
   var lastOn = null;
   var quietNext = false;   // Dec 7: one-shot — the next listen-start makes NO beep.
-  // The app opens listening on its own now (turntalk auto-start), and opening
-  // must be silent apart from the logo: the auto-start calls silenceNext()
-  // first, so the first beep is skipped and the voice itself says the app is
-  // listening. Later taps beep exactly as before — the one-shot only ever
-  // swallows one start beep, never the low beep when listening stops.
+  // Build 111: the logo screen waits for a tap now — there is no more
+  // silent auto-start at opening. A tap starts listening WITH its beep
+  // (onSplashTap never calls silenceNext). The one-shot still exists for
+  // an older wrapper's onAutoListen and for the live-call handover's
+  // silent start; later taps beep exactly as before — the one-shot only
+  // ever swallows one start beep, never the low beep when listening stops.
   function silenceNext() { quietNext = true; }
   // Build 110 (D): clear the one-shot without consuming it — a
   // session that ended before the mic ever went live must not swallow
