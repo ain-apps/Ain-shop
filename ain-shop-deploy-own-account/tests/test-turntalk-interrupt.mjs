@@ -46,7 +46,10 @@ globalThis.SpeechSynthesisUtterance = FakeUtterance;
 globalThis.speechSynthesis = {
   getVoices: () => [],
   get speaking() { return speaking; },
-  speak: (u) => { if (u.text !== '.') { speaking = true; spoken.push(u.text); } },
+  // Build 110: the volume-0 "Ready" prime (primeSpeech) is silent — it
+  // completes at once and never counts as the app talking. Only a real
+  // answer sets speaking.
+  speak: (u) => { if (u.text !== '.' && u.text !== 'Ready') { speaking = true; spoken.push(u.text); } },
   cancel: () => { speaking = false; cancels++; },
 };
 
@@ -119,14 +122,16 @@ await tick(80);
 check('answer is being read', T._speakingNow() === true && spoken[spoken.length - 1] === LONG_ANSWER);
 check('turn went to the server', fetchTexts[fetchTexts.length - 1] === 'running shoes');
 const cancelsBeforeTap = cancels;
-AI.toggle();   // tap while reading
+const recStartsBeforeTap = recStarts;
+AI.toggle();   // tap while reading: build 110 — one tap stops her AND starts listening again (restart, not end)
 check('tap stops the talking at once', cancels > cancelsBeforeTap && T._speakingNow() === false);
-check('tap ends the session', T.active() === false);
+check('tap restarts listening in one tap (session stays on)', T.active() === true && recStarts > recStartsBeforeTap);
 check('wake poke after session ends (20 s countdown)', awakeCalls.poke >= 1);
 
 // ---- 3. speaking mid-answer cuts it off — on the FINAL result only (Dec 6 fix 3) ----
-AI.toggle();   // tap to listen again
-check('second session starts', T.active() === true);
+// Build 110: the session from section 2's restart is still listening —
+// no new tap is needed to get here.
+check('restarted session is still listening', T.active() === true);
 recInstance.fire('running shoes', true);
 await tick(80);
 check('second answer is being read', T._speakingNow() === true);
@@ -154,11 +159,13 @@ check('barge-in: her own words never cut in', T._bargeIn('I found 12 running sho
 T.stop(true, true);   // idle timeout
 check('idle stop ends the session', T.active() === false);
 check('idle stop does NOT cut a long answer', cancels === cancelsBeforeEcho && T._speakingNow() === true);
-AI.toggle();   // tap: session is over but an answer is still reading
+AI.toggle();   // tap: session is over but an answer is still reading — build 110: one tap stops it AND starts listening
 check('tap after session end stops the stale reading', cancels > cancelsBeforeEcho && T._speakingNow() === false);
-check('that tap does NOT start a new session', T.active() === false);
-AI.toggle();   // second tap starts listening
-check('next tap starts listening again', T.active() === true);
+check('that tap starts listening in the same tap', T.active() === true);
+AI.toggle();   // tap while the fresh session listens: stops it (she is not talking — the prime is silent)
+check('next tap stops listening again', T.active() === false);
+AI.toggle();   // tap to listen again, for the stop check below
+check('fresh session starts for the stop check', T.active() === true);
 const cancelsBeforeStop = cancels;
 recInstance.fire('running shoes', true);
 await tick(80);

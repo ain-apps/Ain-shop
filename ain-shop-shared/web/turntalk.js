@@ -50,6 +50,13 @@
 // page session, so the next tap goes straight to one that works. A
 // session that HAS heard a word is alive — the watchdog stands down and
 // the idle timer governs silence, as before.
+// Dec 7 build 110 (pause/beep fix): the high beep and "Listening…"
+// used to fire at TAP time, but the microphone only went live seconds
+// later (wake teardown, a "Ready" prime, authorization, audio-session
+// flips, slow locale/model/format checks) — and the 10 s watchdog was
+// already counting from the tap. Now the beep, the label and the timers
+// all wait for the mic-live moment (native onStarted / web onstart),
+// and one tap while she talks stops her AND starts listening again.
 (function (root) {
   'use strict';
   var KEY = 'bain:turnvoice';   // 'off' = live Realtime call; anything else = turn-by-turn (default on)
@@ -111,6 +118,11 @@
   var lastNativeError = '';   // last error code the phone's own listener reported (e.g. converter-failed) — shown on screen, kept for the next test
   var autoStarted = false;    // Dec 7: the wrapper's onAutoListen already started a turn once this page load — never twice
   function silenceNextBeep() { try { var B = root.BAIN_BEEPS; if (B && B.silenceNext) B.silenceNext(); } catch (e) {} }
+  // Build 110 (D): a session that ends before the mic ever went live
+  // must not leave beeps.js's one-shot quietNext set — the next real
+  // start still beeps. The auto-listen path stays silent: it calls
+  // silenceNextBeep() first, and the swallow happens at mic-live.
+  function clearSilence() { try { var B = root.BAIN_BEEPS; if (B && B.clearSilence) B.clearSilence(); } catch (e) {} }
   function A() { return root.BAIN_AI || null; }
   function APP() { return root.BAIN_APP || null; }
   function CONVO() { return root.BAIN_CONVO || null; }
@@ -271,6 +283,25 @@
       else switchToLiveCall();
     }, WATCHDOG_MS);
   }
+  // ---- the mic-live moment (build 110) ----
+  // The beep, the "Listening…" label and the timers all belong here —
+  // when the listener reports it is actually live (native onStarted /
+  // web rec.onstart) — not at tap time. The watchdog and the idle
+  // timer are re-armed here, so the 10 s counts from mic-live, not
+  // from the tap. Guard: a result already heard means the watchdog
+  // already stood down — do not re-arm it; the label still updates.
+  // Guard: a session that already ended does nothing.
+  function micLive(engine) {
+    if (!session) return;
+    session.micLive = true;
+    if (engine) session.engine = engine;
+    try { root.document.body.classList.add('ai-on'); } catch (e) {}   // beeps.js fires the high beep on this
+    setLabel(true);
+    status(DIAG ? 'Listening (' + (session.engine || 'phone') + ')…' : 'Listening…');
+    awakeHold(); noteNativeActivity();
+    armIdle(session.idleS);
+    if (!session.heardAny) armWatchdog();
+  }
   function switchToNative() {
     if (!session) return;
     // Stop the dead web listener without ending the session: the person
@@ -282,11 +313,13 @@
     session.rec = null;
     session.mode = 'native';
     session.heardAny = false;
+    session.micLive = false;   // the new listener is not live yet — its onStarted marks it (build 110)
     session.idleDefers = 0;
     speak("I can't hear you in the app. Trying the phone's own listening instead.");
     nativePost({ action: 'start', locale: lang() });
-    setLabel(true);
-    status('Listening…');
+    // The label stays as it was and the class stays on (no beep churn
+    // mid-handover); the status says Starting… until onStarted fires.
+    status('Starting…');
     awakeHold(); noteNativeActivity();
     armIdle(session.idleS);
     armWatchdog();   // the native listener gets the same 10 seconds to prove it hears
@@ -307,14 +340,14 @@
     // FIRST choice inside the app (the web listener is dead there).
     if (!nativeBridge()) return false;
     primeSpeech();   // same tap-gesture unlock as the web path, so later answers are heard
-    session = { rec: null, mode: 'native', heardAny: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
-    try { root.document.body.classList.add('ai-on'); } catch (e) {}   // beeps.js fires the high beep on this
-    setLabel(true);
-    status('Listening…');
+    session = { rec: null, mode: 'native', heardAny: false, micLive: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
+    // Build 110: no beep, no "Listening…" yet — the mic is not live.
+    // onStarted (micLive) adds 'ai-on', the label and the timers.
+    status('Starting…');
     awakeHold(); noteNativeActivity();
     nativePost({ action: 'start', locale: lang() });
     armIdle(IDLE_DEFAULT_S);
-    armWatchdog();
+    armWatchdog();   // outer guard only — re-armed at mic-live
     return true;
   }
   // Answers from the wrapper's own listener — the same handling as the
@@ -373,17 +406,43 @@
     try { var B = root.BAIN_BEEPS; if (B && B.prime) B.prime(); } catch (e2) {}
   }
 
+  // Build 110 (C): restart listening in ONE tap while she talks.
+  // Native path: no low beep, no wake churn — the session stays on,
+  // 'ai-on' stays on, and a fresh start is posted; the watchdog is
+  // armed as the outer guard and re-armed at mic-live. Web path: the
+  // fallback stop-then-start (a low+high beep pair is acceptable there).
+  function restart() {
+    if (!session) return false;
+    if (session.mode === 'native') {
+      cancelSpeech();
+      clearIdle(); clearWatchdog();
+      if (session.restartTimer) { try { root.clearTimeout(session.restartTimer); } catch (e) {} session.restartTimer = null; }
+      session.heardAny = false;
+      session.micLive = false;
+      session.idleDefers = 0;
+      // 'ai-on' stays on: listening continues, so beeps.js fires no low beep.
+      primeSpeech();
+      nativePost({ action: 'start', locale: lang() });
+      armWatchdog();
+      return true;
+    }
+    stop(false, false, false);
+    return start();
+  }
+
   function start() {
     if (session) { stop(false); return; }
-    // A turn takes over from the wake word: the wake listener stands
-    // down so the two never hold the microphone at the same time.
+    // Build 110 (E): decide the path FIRST. The native path needs no
+    // wakeStop — the wrapper's start action stands the wake listener
+    // down itself. The web path (and the live-call fallthrough in
+    // wrapAI) still needs it: the two must never hold the mic together.
+    if (!nativeDead && nativeBridge()) return startNative();
     nativePost({ action: 'wakeStop' });
     // Inside the app the phone's own listener goes first: the web
     // listener starts but never delivers a word in the web view (WebKit
     // bug 321436), so there is no reason to wait 10 seconds to find
     // that out again. In a browser there is no bridge, so the web
     // listener is the only choice, as before.
-    if (!nativeDead && nativeBridge()) return startNative();
     if (webDead) return false;   // both proved dead: wrapAI falls through to the live call
     return startWeb();
   }
@@ -399,11 +458,17 @@
     nativePost({ action: 'prepare' });
     var rec;
     try { rec = new SR(); } catch (e) { return false; }
-    session = { rec: rec, mode: 'web', heardAny: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
+    session = { rec: rec, mode: 'web', heardAny: false, micLive: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
     rec.lang = lang();
     rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
+    // Build 110: the mic-live moment — the beep, the label and the
+    // timers wait for this, not for the tap.
+    rec.onstart = function () {
+      if (!session || session.stopping || session.mode !== 'web') return;
+      micLive('web');
+    };
     rec.onresult = function (ev) {
       if (!session || session.stopping || session.mode !== 'web') return;
       pokeUse();   // heard something: that is use — hold the screen
@@ -453,12 +518,12 @@
       }, RESTART_MS);
     };
     try { rec.start(); } catch (e) { session = null; return false; }
-    try { root.document.body.classList.add('ai-on'); } catch (e3) {}   // beeps.js fires the high beep on this
-    setLabel(true);
-    status('Listening…');
+    // Build 110: no beep, no "Listening…" yet — the mic is not live.
+    // rec.onstart (micLive) adds 'ai-on', the label and the timers.
+    status('Starting…');
     awakeHold(); noteNativeActivity();   // the screen stays on for the whole session
     armIdle(IDLE_DEFAULT_S);
-    armWatchdog();   // a started-but-silent listener hands over after 10 s (Dec 3 fix)
+    armWatchdog();   // outer guard only — a started-but-silent listener hands over after 10 s (Dec 3 fix)
     return true;
   }
 
@@ -466,6 +531,10 @@
     if (!session) return;
     var s = session; session = null;
     s.stopping = true;
+    // Build 110 (D): a session that ended before the mic ever went
+    // live must not swallow the next start's beep — clear beeps.js's
+    // one-shot quietNext (e.g. set by the silent auto-listen start).
+    if (!s.micLive) clearSilence();
     if (s.idleTimer) { try { root.clearTimeout(s.idleTimer); } catch (e) {} }
     if (s.restartTimer) { try { root.clearTimeout(s.restartTimer); } catch (e) {} }
     if (s.watchdogTimer) { try { root.clearTimeout(s.watchdogTimer); } catch (e) {} }
@@ -591,8 +660,15 @@
         nativePost({ action: 'wakeStart' });
         return ended;
       }
-      if (sessionOn()) { stop(false); return; }          // tap stops the listening AND the talking at once
-      if (speakingNow()) { cancelSpeech(); return; }     // the session is over but an answer is still reading: tap stops it; a second tap starts listening
+      // Build 110 (B): one tap while she talks stops her AND starts
+      // listening again — no second tap. Session on + talking: restart
+      // in place. Session on + quiet: stop, as before. Session off +
+      // talking: stop her and fall through to start listening.
+      if (sessionOn()) {
+        if (speakingNow()) { restart(); return; }
+        stop(false); return;          // tap stops the listening AND the talking at once
+      }
+      if (speakingNow()) { cancelSpeech(); }   // fall through to start listening — no second tap
       if (on() && supported() && !srBlocked) { if (start()) return; }   // blocked before: straight to the live call, no repeat dead end
       // Starting the live call: the wake listener stands down — the
       // call owns the microphone now.
@@ -645,15 +721,22 @@
       try { o2.observe(dlg, { attributes: true, attributeFilter: ['open', 'lang'] }); } catch (e) {}
     }
     if (doc.documentElement && root.MutationObserver) {
-      var o3 = new root.MutationObserver(function () { texts(); });
+      var o3 = new root.MutationObserver(function () { texts(); postWarmLocale(); });
       try { o3.observe(doc.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (e) {}
     }
   }
+
+  // Build 110 (F): warm the app's chosen language in the wrapper, so
+  // the first tap skips the slow locale/model/format checks. The
+  // wrapper dedups (a locale already warmed is skipped), so posting
+  // on every language change is cheap. No-op in a browser (no bridge).
+  function postWarmLocale() { nativePost({ action: 'warmLocale', locale: lang() }); }
 
   function bind() {
     wrapAI();
     bindSettings();
     bindActivity();   // any tap / key counts as use for the 20-second screen rule
+    postWarmLocale();   // build 110 (F): warm the app's language before the first tap
     // Dec 7 auto-listen fallback: the wrapper posts onAutoListen once
     // the site is loaded and speech permission is settled. If that
     // never comes (permission denied, an older wrapper), fall back to
@@ -677,7 +760,11 @@
     // to the old one (the speech model is not on the phone). If nothing
     // ever shows here on a test build, the start message never reached
     // the wrapper. Regular users only ever see plain 'Listening…'.
-    onStarted: function (e) { var eng = e && e.engine ? e.engine : 'phone'; if (session) { session.engine = eng; } status(DIAG ? 'Listening (' + eng + ')…' : 'Listening…'); },
+    // Build 110: the mic-live moment — the beep, the label and the
+    // timers wait for this. An auto-listen start stays silent: its
+    // silenceNextBeep() is swallowed here, when 'ai-on' is added.
+    // A stale onStarted after the session ended does nothing.
+    onStarted: function (e) { if (!session || session.mode !== 'native') return; micLive(e && e.engine ? e.engine : 'phone'); },
     onStopped: function () { nativeStopped(); },
     onStatus: function () { return session ? { mode: session.mode, active: true } : { active: false }; },
     // Dec 7: the wrapper heard the wake word ("Hey AIN Shop", or the
@@ -709,6 +796,7 @@
     _lastNativeError: function () { return lastNativeError; },
     _watchdogMs: WATCHDOG_MS,
     _isEchoOf: isEchoOf, _cancelSpeech: cancelSpeech, _speakingNow: speakingNow, _bargeIn: bargeIn,
+    _restart: restart,
     _wakeWordCommand: wakeWordCommand,
     _awakeHold: awakeHold, _awakePoke: awakePoke, _pokeUse: pokeUse };
   root.BAIN_TURNTALK = api;

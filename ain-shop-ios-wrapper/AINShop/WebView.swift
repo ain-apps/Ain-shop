@@ -282,7 +282,15 @@ struct AINShopWebView: UIViewRepresentable {
                 // The web session ended: voice-chat mode back for spoken
                 // answers. Ignored while the native listener runs.
                 if !nativeListener.isRunning { AINNativeListener.restoreVoiceChat() }
+            case "warmLocale":
+                // Build 110: the page's chosen language, warmed before
+                // the first tap (locale + model + audio format cached).
+                // Deduped inside warmLocale — already-warmed is skipped.
+                AINNativeListener.warmLocale(localeIdentifier: dict["locale"] as? String)
             case "start":
+                // Build 110: the turn now owns the mic — the page no
+                // longer posts a separate wakeStop for the native path.
+                wakeEnabled = false
                 let locale = dict["locale"] as? String
                 nativeListener.start(localeIdentifier: locale) { [weak self] event in
                     self?.postNativeListenEvent(event)
@@ -652,6 +660,23 @@ final class AINNativeListener {
     private static var warmedLocale: Locale?
     private static var modelReady = false
 
+    // Build 110 warm-up cache: one entry per warmed locale — the
+    // supported locale, whether the system model is on the phone, and
+    // the best audio format for that locale. warmUp() fills the phone
+    // locale at launch; warmLocale() fills the app's chosen language
+    // (posted by the page). launchAnalyzer uses a warmed entry and
+    // skips the slow supportedLocale / asset / format checks, so the
+    // first tap starts at once. An entry is only stored when the model
+    // IS on the phone: when it is not, the tap takes the normal path
+    // (which may find the model later) and falls back to the old
+    // listener — never a model download, as before.
+    private struct WarmedLocale {
+        var locale: Locale
+        var modelReady: Bool
+        var audioFormat: AVAudioFormat?
+    }
+    private static var warmedEntries: [String: WarmedLocale] = [:]
+
     /// Warm the listener up at app launch. Safe to call more than once.
     /// Dec 7 crash fix: this used to DOWNLOAD the system speech model
     /// here when it was missing — against this file's own "no model
@@ -661,6 +686,8 @@ final class AINNativeListener {
     /// have it there). If it is not, warm-up simply leaves modelReady
     /// false and the first tap uses SFSpeechRecognizer — the same
     /// listener Safari uses — exactly as before.
+    /// Build 110: the launch warm-up now also caches the best audio
+    /// format, and warmLocaleEntry() is shared with warmLocale().
     static func warmUp() {
         guard !warmUpStarted else { return }
         warmUpStarted = true
@@ -668,20 +695,45 @@ final class AINNativeListener {
             let status = await Self.requestAuthorization()
             guard status == .authorized else { return }
             if #available(iOS 27, *) {
-                let locale = Locale(identifier: Locale.current.identifier)
-                guard let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else { return }
-                warmedLocale = supported
-                let transcriber = SpeechTranscriber(locale: supported, preset: .progressiveTranscription)
-                if (try? await AssetInventory.assetInstallationRequest(supporting: [transcriber])) != nil {
-                    // The system model is not on the phone yet: do NOT
-                    // download it — the tap falls back to the old
-                    // listener, and the system fetches the model on its
-                    // own schedule. modelReady stays false.
-                    return
-                }
-                modelReady = true
+                await Self.warmLocaleEntry(Locale(identifier: Locale.current.identifier))
             }
         }
+    }
+
+    /// Warm one locale the same way warmUp() warms the phone locale:
+    /// supported locale + model check + audio format, cached for the
+    /// first tap. Called by the page for the app's chosen language.
+    /// Dedup: a locale already warmed is skipped.
+    static func warmLocale(localeIdentifier: String?) {
+        guard #available(iOS 27, *) else { return }
+        let id = (localeIdentifier ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !id.isEmpty else { return }
+        guard warmedEntries[id] == nil else { return }
+        Task {
+            guard warmedEntries[id] == nil else { return }
+            let status = await Self.requestAuthorization()
+            guard status == .authorized else { return }
+            await Self.warmLocaleEntry(Locale(identifier: id))
+        }
+    }
+
+    /// Resolve + check + cache one locale (iOS 27+ only). Stores an
+    /// entry only when the system model is already on the phone.
+    @available(iOS 27, *)
+    private static func warmLocaleEntry(_ locale: Locale) async {
+        guard let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else { return }
+        let transcriber = SpeechTranscriber(locale: supported, preset: .progressiveTranscription)
+        if (try? await AssetInventory.assetInstallationRequest(supporting: [transcriber])) != nil {
+            // The system model is not on the phone yet: do NOT
+            // download it — the tap falls back to the old
+            // listener, and the system fetches the model on its
+            // own schedule. Nothing is cached for this locale.
+            return
+        }
+        let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
+        warmedLocale = supported
+        modelReady = true
+        warmedEntries[locale.identifier] = WarmedLocale(locale: supported, modelReady: true, audioFormat: format)
     }
 
     /// Web-listener path only (Dec 6 fix 2): the page's web listener is
@@ -833,14 +885,18 @@ final class AINNativeListener {
         // Permission first, through the same speech-recognition
         // permission the wrapper already declares. Denied means the
         // page keeps its own web voice path — never a dead mic.
-        let status = await Self.requestAuthorization()
+        // Build 110: read the status synchronously first — only prompt
+        // when it is .notDetermined (see authorizationIfDetermined).
+        let status = await Self.authorizationIfDetermined()
         guard isCurrent(gen), !Task.isCancelled else { return }
         guard status == .authorized else {
             onEvent(.error(code: "speech-permission-denied"))
             return
         }
-        // Recognition mode for this listen (see setRecognitionSession).
-        Self.setRecognitionSession()
+        // Build 110: NO audio-session flip here any more — one flip per
+        // start, inside beginAnalyzerEngine / beginRecognizerEngine
+        // right before engine.start() (Dec 6 fix 2 position). The early
+        // flip here was the second of two flips per tap.
         guard isCurrent(gen), !Task.isCancelled else { return }
         let locale = Locale(identifier: localeIdentifier ?? Locale.current.identifier)
         if let engine = await launchEngine(locale: locale, generation: gen, mode: .turn(onEvent: onEvent)) {
@@ -965,7 +1021,8 @@ final class AINNativeListener {
         // hear the app's own voice saying "AIN Shop" and wake itself.
         try? await Task.sleep(nanoseconds: 2_000_000_000)
         guard isCurrent(gen), !Task.isCancelled else { return }
-        let status = await Self.requestAuthorization()
+        // Build 110: cached authorization (see authorizationIfDetermined).
+        let status = await Self.authorizationIfDetermined()
         guard isCurrent(gen), !Task.isCancelled else { return }
         guard status == .authorized else {
             // Denied: wake stays off, quietly — the tap still works.
@@ -1016,7 +1073,8 @@ final class AINNativeListener {
     /// still works as before.
     func prepareAutoStart(_ completion: @escaping () -> Void) {
         Task {
-            let status = await Self.requestAuthorization()
+            // Build 110: cached authorization (see authorizationIfDetermined).
+            let status = await Self.authorizationIfDetermined()
             guard status == .authorized else { return }
             completion()
         }
@@ -1124,14 +1182,15 @@ final class AINNativeListener {
     // so the caller falls back to SFSpeechRecognizer.
     @available(iOS 27, *)
     private func launchAnalyzer(locale: Locale, generation gen: Int, mode: ListenMode) async -> String? {
-        // The launch warm-up (warmUp()) already resolved the locale and
-        // confirmed the model is on the phone for the phone's own
-        // language: skip both slow checks and start at once (Dec 6
-        // fix 1). Any other language takes the normal path below.
-        let warmed = (Self.warmedLocale?.identifier == locale.identifier)
+        // Build 110: a warmed entry (launch warm-up for the phone
+        // locale, or warmLocale() for the app's language) already
+        // resolved the locale, confirmed the model is on the phone,
+        // and cached the audio format — skip all three slow checks
+        // and start at once. Any other language takes the normal path.
+        let warmed = Self.warmedEntries[locale.identifier]
         let supportedLocale: Locale
-        if warmed, let w = Self.warmedLocale {
-            supportedLocale = w
+        if let w = warmed {
+            supportedLocale = w.locale
         } else if let s = await SpeechTranscriber.supportedLocale(equivalentTo: locale) {
             supportedLocale = s
         } else {
@@ -1146,17 +1205,25 @@ final class AINNativeListener {
         // and fast results): partial words stream while he speaks, so
         // the watchdog stands down at the first word.
         let transcriber = SpeechTranscriber(locale: supportedLocale, preset: .progressiveTranscription)
-        // If the warm-up already confirmed the model is on the phone for
-        // this language, skip the check. Otherwise: if the system model
-        // is not on the phone, assetInstallationRequest returns a
+        // A warmed entry already confirmed the model is on the phone
+        // for this language: skip the check. Otherwise: if the system
+        // model is not on the phone, assetInstallationRequest returns a
         // request — the old listener runs instead (warmUp no longer
         // downloads the model at launch — Dec 7 crash fix).
-        let modelOnPhone = Self.modelReady && warmed
+        let modelOnPhone = warmed?.modelReady == true
         if !modelOnPhone, let _ = try? await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
             return nil
         }
         guard isCurrent(gen), !Task.isCancelled else { return nil }
-        guard let audioFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
+        // A warmed entry already cached the format: use it. Otherwise
+        // resolve it now, as before.
+        let audioFormat: AVAudioFormat?
+        if let w = warmed, let f = w.audioFormat {
+            audioFormat = f
+        } else {
+            audioFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
+        }
+        guard let audioFormat = audioFormat else {
             return nil
         }
         guard isCurrent(gen), !Task.isCancelled else { return nil }
@@ -1347,6 +1414,17 @@ final class AINNativeListener {
     }
 
     // MARK: - Permission (existing, already declared in Info.plist)
+
+    /// Build 110: speech permission, synchronously when already
+    /// decided — only prompt (requestAuthorization) when the status is
+    /// .notDetermined. Reading authorizationStatus() never prompts,
+    /// so a tap after permission was already granted or denied skips
+    /// the slow async prompt round-trip entirely.
+    private static func authorizationIfDetermined() async -> SFSpeechRecognizerAuthorizationStatus {
+        let current = SFSpeechRecognizer.authorizationStatus()
+        if current != .notDetermined { return current }
+        return await requestAuthorization()
+    }
 
     private static func requestAuthorization() async -> SFSpeechRecognizerAuthorizationStatus {
         await withCheckedContinuation { continuation in

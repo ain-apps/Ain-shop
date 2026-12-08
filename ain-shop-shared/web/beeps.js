@@ -87,6 +87,10 @@
   // listening. Later taps beep exactly as before — the one-shot only ever
   // swallows one start beep, never the low beep when listening stops.
   function silenceNext() { quietNext = true; }
+  // Build 110 (D): clear the one-shot without consuming it — a
+  // session that ended before the mic ever went live must not swallow
+  // the next real start's beep (e.g. the live-call handover's start).
+  function clearSilence() { quietNext = false; }
   function stateChange(listening) {
     listening = !!listening;
     if (listening === lastOn) return false;   // no change, no beep
@@ -160,7 +164,7 @@
     }
   }
 
-  var api = { on: on, setOn: setOn, playHigh: playHigh, playLow: playLow, prime: prime, silenceNext: silenceNext,
+  var api = { on: on, setOn: setOn, playHigh: playHigh, playLow: playLow, prime: prime, silenceNext: silenceNext, clearSilence: clearSilence,
     _stateChange: stateChange, _buildWav: buildWav, _texts: texts, _bind: bind,
     HIGH: HIGH, LOW: LOW, DUR: DUR, played: played };
   root.BAIN_BEEPS = api;
