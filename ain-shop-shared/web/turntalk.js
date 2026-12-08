@@ -609,11 +609,37 @@
     return body;
   }
 
+  // One short line for the wait: the heard words back, so the person
+  // knows it heard them right. English says the words; other languages
+  // use the translated "Searching stores…" line.
+  function ackLine(text) {
+    var q = String(text || '').replace(/[.,!?]+$/, '').trim();
+    if (q.length > 40) q = q.slice(0, 40).trim();
+    if (!q) q = 'that';
+    try {
+      var I = root.BAIN_I18N;
+      if (I && I.lang && I.lang() !== 'en' && I.t) return I.t('searching');
+    } catch (e) {}
+    return 'Looking for ' + q + '.';
+  }
+
   function postTurn(text) {
     var body = turnBody(text);
+    // Speed (build 111 follow-up): never leave the person in silence
+    // while the answer is on its way. One second with no answer, say
+    // one short line so they know it heard them — "Looking for drywall."
+    // A fast (cached) answer lands before the second is up, so it never
+    // speaks over a quick reply; a slow search gets the line, and the
+    // answer cuts it off when it lands (conversation.js speak() cancels
+    // a line still being read). Cleared on answer and on error, so it
+    // never fires twice for one turn.
+    var ackDone = false;
+    var ackTimer = root.setTimeout(function () { if (!ackDone) speak(ackLine(text)); }, 1000);
     root.fetch('/api/ai/turn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
+        ackDone = true;
+        try { root.clearTimeout(ackTimer); } catch (e) {}
         var d = handleTurn(j);
         // Dec 6 fix 4 (empty screen): a slow search can outlast the
         // session — the idle timer ends it while the answer is still on
@@ -630,6 +656,8 @@
         else armIdle(session.idleS);
       })
       .catch(function () {
+        ackDone = true;
+        try { root.clearTimeout(ackTimer); } catch (e) {}
         speak('The search didn\'t work right now. Please try again.');
         if (session) armIdle(session.idleS);
       });
