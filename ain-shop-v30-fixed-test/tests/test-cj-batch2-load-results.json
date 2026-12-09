@@ -1,0 +1,1349 @@
+{
+  "generatedAt": "2026-12-09T13:33:04.695Z",
+  "feeds": [
+    "Electronic Express (4875 rows)",
+    "Tech For Less (4137 rows)",
+    "Creality (1781 rows)",
+    "Torras (735 rows)",
+    "Torras (546 rows)",
+    "Ugreen (148 rows)",
+    "Ugreen (60 rows)",
+    "Aurzen (184 rows)",
+    "HOROW (141 rows)",
+    "Homsee (399 rows)",
+    "Click & Grow (151 rows)",
+    "Aootek (14 rows)",
+    "SwitchBot (21 rows)",
+    "MOVA (158 rows)",
+    "X-Sense (131 rows)",
+    "TOPOAK (103 rows)",
+    "FUFU&GAGA (1062 rows)",
+    "Kincmo (885 rows)",
+    "Nortiv 8 (3937 rows)",
+    "Bruno Marc (5147 rows)",
+    "ALLSWIFT (1202 rows)",
+    "Destira (342 rows)",
+    "Watch Gang (14232 rows)",
+    "Jeulia (21554 rows)",
+    "Cashmere Boutique (943 rows)",
+    "DurangoBoots (2314 rows)",
+    "VY Jewelry (1540 rows)",
+    "FragranceShop (4491 rows)",
+    "Perfumania (4440 rows)",
+    "UNice (2038 rows)",
+    "Amore Mall (1342 rows)",
+    "UNice (583 rows)",
+    "RSE BGMgirl (265 rows)",
+    "RSE iseehair (214 rows)",
+    "GameFly Rentals (4088 rows)",
+    "GameFly Sales (4396 rows)",
+    "Diecast (5869 rows)",
+    "YUPLAY (11740 rows)",
+    "Bc Babycare (504 rows)",
+    "SoccerGarage (20127 rows)",
+    "Puma Golf (6230 rows)",
+    "Cobra Golf (884 rows)",
+    "Pinemeadow Golf (58 rows)"
+  ],
+  "mergedRows": 134011,
+  "indexStats": {
+    "identities": 77498,
+    "offers": 102643,
+    "networks": {
+      "CJ": 77498
+    },
+    "feeds": 43,
+    "oldestFeed": 1796823168461,
+    "newestFeed": 1796823170879
+  },
+  "indexHasNoPrices": true,
+  "queries": {
+    "baby bottles": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 763,
+      "items": [
+        {
+          "title": "Bonus Buy Unice Edge Control Gel Beginner Friendly for Baby Hair Water-based Extra Hold No Flaking 1 Bottle 38ml",
+          "store": "UNice",
+          "category": "",
+          "url": "https://www.unice.com/bonus-buy-unice-edge-control-gel-beginner-friendly-for-baby-hair-water-based-extra-hold-no-flaking-1-bottle-38ml.html?m=Abstract",
+          "verdict": "ok"
+        },
+        {
+          "title": "Unice Edge Control Gel for Baby Hair Strong Retention Water-based Extra Hold No Flaking 1 Bottle 38ml",
+          "store": "UNice",
+          "category": "",
+          "url": "https://www.unice.com/unice-edge-control-gel-for-baby-hair-strong-retention-water-based-extra-hold-no-flaking-1-bottle-38ml.html?m=Abstract",
+          "verdict": "ok"
+        },
+        {
+          "title": "Clarvion Baby Bottle Washer",
+          "store": "Bc Babycare",
+          "category": "Feeding",
+          "url": "https://www.bcbabycare.com/products/clarvion-baby-bottle-washer?variant=50438606192886&utm_source=google&utm_medium=organic&utm_campaign=Google%20Shopping%20Feed&utm_content=Clarvion%20Baby%20Bottle%20Washer",
+          "verdict": "ok"
+        },
+        {
+          "title": "Clarvion Baby Bottle Washer Detergent Tablets",
+          "store": "Bc Babycare",
+          "category": "Feeding",
+          "url": "https://www.bcbabycare.com/products/clarvion-baby-bottle-washer-detergent-tablets?variant=50438758007030&utm_source=google&utm_medium=organic&utm_campaign=Google%20Shopping%20Feed&utm_content=Clarvion%20Baby%20Bottle%20Washer%20Detergent%20Tablets",
+          "verdict": "ok"
+        },
+        {
+          "title": "Yonder 34 oz. Water Bottle with Tether Cap - King Krab Orange",
+          "store": "Electronic Express",
+          "category": "Drinkware",
+          "url": "https://www.electronicexpress.com/catalog/212842/yeti-21071503774-yonder-34oz-water-bottle-with-tether-cap-king-krab-orange",
+          "verdict": "ok"
+        },
+        {
+          "title": "Wine Bottle Cooler - Yellow - Open Box",
+          "store": "Electronic Express",
+          "category": "Coolers",
+          "url": "https://www.electronicexpress.com/catalog/196546/cuisinart-wine-bottle-cooler-yellow",
+          "verdict": "ok"
+        },
+        {
+          "title": "Yonder 50 oz. Water Bottle with Chug Cap - Navy",
+          "store": "Electronic Express",
+          "category": "Drinkware",
+          "url": "https://www.electronicexpress.com/catalog/209235/yeti-21071501945-yonder-50-oz-water-bottle-with-chug-cap-navy",
+          "verdict": "ok"
+        },
+        {
+          "title": "47 Bottle Stainless Steel ELITE Series Wine Cooler",
+          "store": "Electronic Express",
+          "category": "Wine Coolers & Beverage Centers",
+          "url": "https://www.electronicexpress.com/catalog/209705/avanti-wcse47r3s-47-bottle-stainless-steel-elite-series-wine-cooler",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "bras": {
+      "total": 0,
+      "junk": 0,
+      "ok": 0,
+      "ms": 592,
+      "items": []
+    },
+    "men's socks size 10": {
+      "total": 8,
+      "junk": 7,
+      "ok": 1,
+      "ms": 740,
+      "items": [
+        {
+          "title": "10. Cu. Ft. Stainless Steel Apartment Size Refrigerator",
+          "store": "Electronic Express",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/204856/avanti10cuftstainlesssteelapartmentsizerefrigerator",
+          "verdict": "junk"
+        },
+        {
+          "title": "10 inch Energy Smart Mid-Size Air Circulator White Pedestal Fan",
+          "store": "Electronic Express",
+          "category": "Fans",
+          "url": "https://www.electronicexpress.com/catalog/202331/vornado-623dcwhtbb-10-inch-energy-smart-mid-size-air-circulator-white-pedestal-fan",
+          "verdict": "junk"
+        },
+        {
+          "title": "10.0 Cu. Ft. White Apartment Size Refrigerator",
+          "store": "Electronic Express",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/204855/avanti-ff10b0w-10-0-cu-ft-white-apartment-size-refrigerator",
+          "verdict": "junk"
+        },
+        {
+          "title": "BRUNO MARC Men s Cotton Crew Athletic Dress Socks",
+          "store": "Dream Pairs, Bruno Marc, Nortiv 8 & Allswift Shoes",
+          "category": "OTHERS",
+          "url": "https://www.brunomarc.com/products/mens-cotton-crew-dress-socks-absc26001m?color=2185",
+          "verdict": "ok"
+        },
+        {
+          "title": "Manager - Revolution MAN-RM-10-GM / Black | Black Dial",
+          "store": "Watch Gang",
+          "category": "Watch",
+          "url": "https://shop.watchgang.com/products/revolution-man-rm-10-gm?variant=43829281161263",
+          "verdict": "junk"
+        },
+        {
+          "title": "Men's Cashmere Cardigan in Plus Size (Black, 2X)",
+          "store": "Cashmere Boutique",
+          "category": "Apparel & Accessories > Clothing > Shirts & Tops > Sweaters & Cardigans",
+          "url": "https://www.cashmereboutique.com/shop/men/sweaters-men/mens-cashmere-cardigan/",
+          "verdict": "junk"
+        },
+        {
+          "title": "Men's Cashmere Cardigan in Plus Size (Crimson, 3X)",
+          "store": "Cashmere Boutique",
+          "category": "Apparel & Accessories > Clothing > Shirts & Tops > Sweaters & Cardigans",
+          "url": "https://www.cashmereboutique.com/shop/men/sweaters-men/mens-cashmere-cardigan/",
+          "verdict": "junk"
+        },
+        {
+          "title": "Men's Cashmere Cardigan in Plus Size (Black, 3X)",
+          "store": "Cashmere Boutique",
+          "category": "Apparel & Accessories > Clothing > Shirts & Tops > Sweaters & Cardigans",
+          "url": "https://www.cashmereboutique.com/shop/men/sweaters-men/mens-cashmere-cardigan/",
+          "verdict": "junk"
+        }
+      ]
+    },
+    "drywall screws": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 645,
+      "items": [
+        {
+          "title": "32&#0148; Floor Speaker Stands with Security Mounting Screws (Pair) - Black",
+          "store": "Electronic Express",
+          "category": "Speaker Stands & Mounts",
+          "url": "https://www.electronicexpress.com/catalog/568047/kanto-sp32pl-32-inches-floor-speaker-stands-with-security-mounting-screws-pair-black",
+          "verdict": "ok"
+        },
+        {
+          "title": "26&#0148; Floor Speaker Stands with Security Mounting Screws (Pair) - Black",
+          "store": "Electronic Express",
+          "category": "Speaker Stands & Mounts",
+          "url": "https://www.electronicexpress.com/catalog/568046/kanto-sp26pl-26-inches-floor-speaker-stands-with-security-mounting-screws-pair-black",
+          "verdict": "ok"
+        },
+        {
+          "title": "14 inch Enclosure with Screw-On Door",
+          "store": "Electronic Express",
+          "category": "",
+          "url": "https://www.electronicexpress.com/catalog/68272/CustomSolution-ONQEN1400",
+          "verdict": "ok"
+        },
+        {
+          "title": "Oem Replacement Assembly Stand Neck P-cover Top With 8x M4xl14 Screws",
+          "store": "Tech For Less",
+          "category": "Televisions>Replacement Stands",
+          "url": "https://techforless.com/products/televisions_replacement-stands_samsung_bn96-50581e?variant=45018191397000&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "M3 X 0.5mm 4.5 Height Guidepin Screw For Poweredge Fc430",
+          "store": "Tech For Less",
+          "category": "Servers>Server Options>Other",
+          "url": "https://techforless.com/products/servers_server-options_other_dell_kydrk?variant=67699050479752&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Oem Replacement Assembly Stand Neck With 8x M4x14 Screws For",
+          "store": "Tech For Less",
+          "category": "Televisions>Components",
+          "url": "https://techforless.com/products/televisions_components_samsung_bn63-19859a?variant=45018192216200&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "SPARKX i7 Accessory Hub - i7 Spare Screws",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/sparkx-i7-accessory-hub?variant=53245861495149&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "i7 Spare Screws",
+          "store": "Creality",
+          "category": "Accessories",
+          "url": "https://us.store.creality.com/products/i7-spare-screws?variant=53133258522989&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "shoes": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 650,
+      "items": [
+        {
+          "title": "Topo Athletic W080-CREROS-9 Aura Athletic Shoes",
+          "store": "Tech For Less",
+          "category": "Shoes>Womens",
+          "url": "https://techforless.com/products/shoes_womens_topo-athletic_w080-creros-9?variant=67616736641160&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Topo Athletic W080-CREROS-9.5 Aura Athletic Shoes",
+          "store": "Tech For Less",
+          "category": "Shoes>Womens",
+          "url": "https://techforless.com/products/shoes_womens_topo-athletic_w080-creros-95?variant=45069502644360&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Topo Athletic W087-DBLPNK-7 Phantom 4 Athletic Shoes",
+          "store": "Tech For Less",
+          "category": "Shoes>Womens",
+          "url": "https://techforless.com/products/shoes_womens_topo-athletic_w087-dblpnk-7?variant=45069502251144&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Ryka H1214M5004-BLK-7.5 Dynamic Pro Training Shoes",
+          "store": "Tech For Less",
+          "category": "Shoes>Womens",
+          "url": "https://techforless.com/products/shoes_womens_ryka_h1214m5004-blk-75?variant=45069073154184&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Topo Athletic W080-CREROS-10 Aura Athletic Shoes",
+          "store": "Tech For Less",
+          "category": "Shoes>Womens",
+          "url": "https://techforless.com/products/shoes_womens_topo-athletic_w080-creros-10?variant=45069502775432&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Guardian Orbit 3D Printed Toddler Shoe - Orange / 13.5C",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/guardian-orbit-3d-printed-toddler-shoe-1?variant=53058476376429&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Guardian Orbit 3D Printed Toddler Shoe - Orange / 10.5C",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/guardian-orbit-3d-printed-toddler-shoe-1?variant=53058476245357&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Guardian Orbit 3D Printed Toddler Shoe - Orange / 13C",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/guardian-orbit-3d-printed-toddler-shoe-1?variant=53058476343661&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "headphones": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 621,
+      "items": [
+        {
+          "title": "Live 670NC On-Ear Headphones - White",
+          "store": "Electronic Express",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/215025/jbl-live670ncwht-live670ncon-earheadphones-white",
+          "verdict": "ok"
+        },
+        {
+          "title": "Live 780NC Headphones - White",
+          "store": "Electronic Express",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/573719/jbl-live780ncwht-live-780nc-headphones-white",
+          "verdict": "ok"
+        },
+        {
+          "title": "Live 770NC Wireless Over-Ear Adaptive Noise Canceling Headphones - White",
+          "store": "Electronic Express",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/215028/jbl-live770ncwht-live770ncwirelessover-earadaptivenoisecancelingheadphones-white",
+          "verdict": "ok"
+        },
+        {
+          "title": "Best Wireless Noise Canceling Headphones - Platinum Silver",
+          "store": "Electronic Express",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/569219/sony-wh1000xm6s-best-wireless-noise-canceling-headphones-platinum-silver",
+          "verdict": "ok"
+        },
+        {
+          "title": "Live 680NC Wireless Noise-Canceling On-Ear Headphones - Black",
+          "store": "Electronic Express",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/573710/jbl-live680ncblk-live-680nc-bluetooth-headphones-black",
+          "verdict": "ok"
+        },
+        {
+          "title": "Tour One M3 Smart Tx Headphones - Blue",
+          "store": "Electronic Express",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/574168/jbl-touronem3blu-tour-one-m3-smart-tx-headphones-blue",
+          "verdict": "ok"
+        },
+        {
+          "title": "WH-CH730N Wireless Noise Canceling On-Ear Bluetooth Headphones - Black",
+          "store": "Electronic Express",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/576255/sony-whch730nb-wh-ch730n-wireless-noise-canceling-on-ear-bluetooth-headphones-black",
+          "verdict": "ok"
+        },
+        {
+          "title": "BlackShark V3 X HyperSpeed Gaming Headphones - Black",
+          "store": "Electronic Express",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/573666/razer-rz0405420100-blackshark-v3-x-hyperspeed-gaming-headphones-black",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "3d printer": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 654,
+      "items": [
+        {
+          "title": "i7 Color Combo Series 3D Printer and CFS Lite",
+          "store": "Electronic Express",
+          "category": "3D Printers",
+          "url": "https://www.electronicexpress.com/catalog/574177/creality-sparkxi7-sparkx-i7-color-combo-series-3d-printer-and-cfs-lite",
+          "verdict": "ok"
+        },
+        {
+          "title": "Makerbot Sketch Large 900-0110A Single Extruder 3D Printer With",
+          "store": "Tech For Less",
+          "category": "Printers>3D Printers",
+          "url": "https://techforless.com/products/printers_3d-printers_makerbot_900-0110a?variant=46154221781128&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "i7 Nano Combo 3D Printer - i7 Nano Combo (i7 Single Model+CFS Nano)",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/i7-nano-combo-3d-printer?variant=67947307565421&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "3D Printer Multifunction Enclosure - Small",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/3d-printer-multifunction-enclosure?variant=51732410237293&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "[Printer Collection] Explore Creality's Flagship Series 3D Printers - K2 Pro Combo (K2 Pro+CFS*1)",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/3d-printer-collection-explore-crealitys-3d-3d-printers?variant=68082752127341&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "K1 Speedy 3D Printer",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/k1-speedy-3d-printer?variant=51732407681389&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "（20%）K2 Pro/K2 Pro Combo/K2 Pro Combo V2 3D Printer(live Exclusive) - K2 Pro (single printer)",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/k2-pro-combo-3d-printerlive-exclusive?variant=52629425193325&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "HALOT-X1 Neo Resin 3D Printer（live exclusive）",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/halot-x1-neo-resin-3d-printer-live-exclusive?variant=53922369175917&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "phone case": {
+      "total": 8,
+      "junk": 2,
+      "ok": 6,
+      "ms": 641,
+      "items": [
+        {
+          "title": "CyberData 011474 Secure Phone Case",
+          "store": "Tech For Less",
+          "category": "Networking>Telephony Accessories",
+          "url": "https://techforless.com/products/networking_telephony-accessories_cyberdata_011474?variant=45018277183624&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Folio Mermaid Case for iPad Pro 9.7 inch",
+          "store": "Electronic Express",
+          "category": "Tablet Cases",
+          "url": "https://www.electronicexpress.com/catalog/71722/Incipio-IPD333MGLTR",
+          "verdict": "ok"
+        },
+        {
+          "title": "7 inch Kindle Fire HD Case (Pink)",
+          "store": "Electronic Express",
+          "category": "Tablet Cases",
+          "url": "https://www.electronicexpress.com/catalog/22036/Amazon-PV5015",
+          "verdict": "ok"
+        },
+        {
+          "title": "Universal Hard Case - Black",
+          "store": "Electronic Express",
+          "category": "Sewing Machines",
+          "url": "https://www.electronicexpress.com/catalog/570975/singer-250122047-universal-hard-case-black",
+          "verdict": "ok"
+        },
+        {
+          "title": "Loadout GoBox 1 Gear Case - Tan",
+          "store": "Electronic Express",
+          "category": "Coolers",
+          "url": "https://www.electronicexpress.com/catalog/569465/yeti-26010000502-loadout-gobox-1-gear-case",
+          "verdict": "ok"
+        },
+        {
+          "title": "Universal Phone Grip & Stand - Orange Nebula",
+          "store": "Electronic Express",
+          "category": "Cell Phone Accessories",
+          "url": "https://www.electronicexpress.com/catalog/183575/SpinPop-SPORNGNEBULA",
+          "verdict": "junk"
+        },
+        {
+          "title": "LoadOut GoBox 15 Gear Case - Rescue Red",
+          "store": "Electronic Express",
+          "category": "Coolers",
+          "url": "https://www.electronicexpress.com/catalog/566828/yeti-26010000389-loadout-gobox-15-gear-case-rescue-red",
+          "verdict": "ok"
+        },
+        {
+          "title": "Universal Phone Grip & Stand - Rose Gold Mirror",
+          "store": "Electronic Express",
+          "category": "Cell Phone Accessories",
+          "url": "https://www.electronicexpress.com/catalog/183571/SpinPop-SPMIRRORRGLD",
+          "verdict": "junk"
+        }
+      ]
+    },
+    "toilet": {
+      "total": 8,
+      "junk": 2,
+      "ok": 6,
+      "ms": 597,
+      "items": [
+        {
+          "title": "2 Piece Toilet with Elongated Bowl and Single Flush Model HWTT - E02S",
+          "store": "HOROW NA",
+          "category": "Hardware > Plumbing > Plumbing Fixtures > Toilets & Bidets > Toilets",
+          "url": "https://horow.com/products/2-piece-toilet-with-elongated-bowl-and-single-flush-model-hwtt-e02s",
+          "verdict": "ok"
+        },
+        {
+          "title": "HOROW T0338W 12-Inch Rough-In One-Piece ADA Toilet with Dual Flush",
+          "store": "HOROW NA",
+          "category": "Hardware > Plumbing > Plumbing Fixtures > Toilets & Bidets > Toilets",
+          "url": "https://horow.com/products/horow-t0338w-elongated-one-piece-toilet-ada-toilet-height-17-3-inch",
+          "verdict": "ok"
+        },
+        {
+          "title": "Elongated 2 Piece Toilet with Dual Flush Button and ADA Compliant Model HWTT - E02D",
+          "store": "HOROW NA",
+          "category": "Hardware > Plumbing > Plumbing Fixtures > Toilets & Bidets > Toilets",
+          "url": "https://horow.com/products/elongated-2-piece-toilet-with-dual-flush-button-and-ada-compliant-model-hwtt-e02d",
+          "verdict": "ok"
+        },
+        {
+          "title": "HOROW T30 Non-Electric Bidet Toilet with Cold Water Wash & ADA Height Seat",
+          "store": "HOROW NA",
+          "category": "Hardware > Plumbing > Plumbing Fixtures > Toilets & Bidets > Toilets",
+          "url": "https://horow.com/products/bidet-toilet-with-non-electric-seat-for-12-inch-rough-in-model-t30",
+          "verdict": "junk"
+        },
+        {
+          "title": "HOROW 8733N Compact One-Piece Toilet with Round Bowl & Dual Flush",
+          "store": "HOROW NA",
+          "category": "Hardware > Plumbing > Plumbing Fixtures > Toilets & Bidets > Toilets",
+          "url": "https://horow.com/products/horow-hwmt-8733-12-inch-small-toilet-one-piece-dual-flush-toilet-model-8733n",
+          "verdict": "ok"
+        },
+        {
+          "title": "HOROW T33 Smart Toilet with Built-In Tank & Pump & ADA Height Seat",
+          "store": "HOROW NA",
+          "category": "Hardware > Plumbing > Plumbing Fixtures > Toilets & Bidets > Toilets",
+          "url": "https://horow.com/products/best-smart-toilet-with-built-in-bidet-and-ada-compliant-model-t33",
+          "verdict": "junk"
+        },
+        {
+          "title": "HOROW T0338W-10 10-Inch Rough-In One-Piece ADA Toilet with Dual Flush",
+          "store": "HOROW NA",
+          "category": "Hardware > Plumbing > Plumbing Fixtures > Toilets & Bidets > Toilets",
+          "url": "https://horow.com/products/horow-10-inch-rough-toilet-bowl-elongated-one-piece-toilet-model-t0338w-10",
+          "verdict": "ok"
+        },
+        {
+          "title": "Dual Flush 2 Piece Toilet with Elongated Bowl and Dual Flush Model HWTT - E03D",
+          "store": "HOROW NA",
+          "category": "Hardware > Plumbing > Plumbing Fixtures > Toilets & Bidets > Toilets",
+          "url": "https://horow.com/products/dual-flush-2-piece-toilet-with-elongated-bowl-and-dual-flush-model-hwtt-e03d",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "dining table": {
+      "total": 8,
+      "junk": 2,
+      "ok": 6,
+      "ms": 651,
+      "items": [
+        {
+          "title": "43.3\" Round Dining Table Set with 2 Bouclé Upholstered Chairs",
+          "store": "Homsee",
+          "category": "Dining Sets",
+          "url": "https://homsee.com/products/43-3-round-dining-table-set-with-2-boucle-upholstered-chairs?variant=71323833172081&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_product_feed&country=US",
+          "verdict": "junk"
+        },
+        {
+          "title": "Oval-End Grand Dining Table",
+          "store": "Homsee",
+          "category": "Dining Tables",
+          "url": "https://homsee.com/products/oval-end-grand-dining-table?variant=44142815346801&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_product_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Oval-End Dining Table Set for 4",
+          "store": "Homsee",
+          "category": "",
+          "url": "https://homsee.com/products/oval-end-dining-table-set-for-4?variant=44488423178353&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_product_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "7-Piece Dark Wood Split-Top Dining Table Set",
+          "store": "Homsee",
+          "category": "",
+          "url": "https://homsee.com/products/7-piece-dark-wood-split-top-dining-table-set?variant=44460995084401&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_product_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Sculpted Base Dining Table Set for 4",
+          "store": "Homsee",
+          "category": "",
+          "url": "https://homsee.com/products/sculpted-base-dining-table-set-for-4?variant=44462043988081&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_product_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Oval-End Dining Table",
+          "store": "Homsee",
+          "category": "Dining Tables",
+          "url": "https://homsee.com/products/oval-end-dining-table?variant=43584381026417&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_product_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "43.3\" Round Dining Table Set with 4 Bouclé Upholstered Chairs",
+          "store": "Homsee",
+          "category": "Dining Sets",
+          "url": "https://homsee.com/products/43-3-round-dining-table-set-with-4-boucle-upholstered-chairs?variant=71323896086641&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_product_feed&country=US",
+          "verdict": "junk"
+        },
+        {
+          "title": "Classic Red Oak Dining Table Set for 6",
+          "store": "Homsee",
+          "category": "",
+          "url": "https://homsee.com/products/classic-red-oak-dining-table-set-for-6?variant=44488421277809&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_product_feed&country=US",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "sneakers": {
+      "total": 8,
+      "junk": 1,
+      "ok": 7,
+      "ms": 645,
+      "items": [
+        {
+          "title": "Lanie Casual Lace-up Sneakers For Women - Size 9 M - Ivory/ Yellow",
+          "store": "Tech For Less",
+          "category": "Shoes>Womens",
+          "url": "https://techforless.com/products/shoes_womens_bcbgeneration_gn214129-9?variant=45069073252488&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "junk"
+        },
+        {
+          "title": "Leisure Path 3D Printed Casual Sneakers - Cyan / US 3.5M/5W",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/leisure-path-3d-printed-casual-sneakers-1?variant=53058483257709&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Aeriscape Casual 3D Printed Sneakers - Gray / US 12M/13.5W",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/aeriscape-casual-3d-printed-sneakers-1?variant=53058478244205&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Nexbie Braidge 3D Printed Sneakers - Gray / US 7M/8.5W",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/nexbie-braidge-3d-printed-sneakers?variant=67580863578477&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Nexbie Braidge 3D Printed Sneakers（live excusive） - Cream / US 6M/7.5W",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/nexbie-braidge-3d-printed-sneakers-live-excusive?variant=67649765966189&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Aeroraise 3D Printed Sneakers - Pink / US 6.5M/8W",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/aeroraise-3d-printed-sneakers-1?variant=53067641618797&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Aeriscape Casual 3D Printed Sneakers（live exclusive） - Gray / US 4.5M/6W",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/aeriscape-casual-3d-printed-sneakers-live-exclusive?variant=53104148939117&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Leisure Path 3D Printed Casual Sneakers（live exclusive） - Green / US 8.5M/10W",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/leisure-path-3d-printed-casual-sneakers-live-exclusive?variant=53104133800301&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "wedding ring": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 642,
+      "items": [
+        {
+          "title": "Sparkling Pear & Round Cut 3 Stone Wedding Ring Set Sterling Silver Bridal Set",
+          "store": "Jeulia Jewelry",
+          "category": "Alloy Rings",
+          "url": "https://www.jeulia.com/product-jeulia-three-stone-round-cut-sterling-silver-ring-set-cid206-jewb0170?__currency__=USD&lang=en&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Jeulia Twist Mobius Infinity Men's Wedding Ring Sterling Silver",
+          "store": "Jeulia Jewelry",
+          "category": "Alloy Rings",
+          "url": "https://www.jeulia.com/product-jeulia-twist-mobius-infinity-men-s-wedding-ring-sterling-silver-cid2487-jecw0186m?__currency__=USD&lang=en&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Jeulia Intertwined His and Hers Wedding Ring Set",
+          "store": "Jeulia Jewelry",
+          "category": "Jewelry Sets",
+          "url": "https://www.jeulia.com/product-jeulia-intertwined-his-and-hers-wedding-ring-set-cid267-jecw0241t?__currency__=USD&lang=en&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Jeulia Leaf Moss Agate Gold Wedding Ring for Men",
+          "store": "Jeulia Jewelry",
+          "category": "Alloy Rings",
+          "url": "https://www.jeulia.com/product-jeulia-leaf-moss-agate-gold-wedding-ring-for-men-cid2487-jecw0182m-1?__currency__=USD&lang=en&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Jeulia Custom Simple Twist Wedding Ring Round Cut",
+          "store": "Jeulia Jewelry",
+          "category": "Alloy Rings",
+          "url": "https://www.jeulia.com/product-jeulia-custom-simple-twist-wedding-ring-round-cut-cid2489-jesy0013-k?materials_0=14Kgold&gemstones_0=simulated%7Cpink&carat=1&gemstones_1=simulated%7Ccrystal&__currency__=USD&lang=en&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Jeulia Simple Custom Round Wedding Ring with Pave Setting",
+          "store": "Jeulia Jewelry",
+          "category": "Alloy Rings",
+          "url": "https://www.jeulia.com/product-jeulia-simple-custom-round-wedding-ring-with-pave-setting-cid2489-jewe1172?materials_0=925silver&gemstones_0=simulated%7Csapphire&carat=0.01&gemstones_1=simulated%7Ccrystal&__currency__=USD&lang=en&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Jeulia Custom Simple Three-Stone Wedding Ring",
+          "store": "Jeulia Jewelry",
+          "category": "Alloy Rings",
+          "url": "https://www.jeulia.com/product-jeulia-custom-simple-three-stone-wedding-ring-cid2489-jepr0275?materials_0=925silverrosegolden&gemstones_0=simulated%7Cfancyyellow&carat=&gemstones_1=simulated%7Ccrystal&gemstones_2=simulated%7Ccrystal&__currency__=USD&lang=en&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Jeulia Classic Custom Halo Three Stone Wedding Eternity Ring",
+          "store": "Jeulia Jewelry",
+          "category": "Alloy Rings",
+          "url": "https://www.jeulia.com/product-jeulia-classic-custom-halo-three-stone-wedding-eternity-ring-cid2489-jepr0207?materials_0=925silvergolden&gemstones_0=simulated%7Caquamarine&carat=0.5&gemstones_1=simulated%7Ccrystal&gemstones_2=simulated%7Ccrystal&gemstones_3=simulated%7Ccrystal&__currency__=USD&lang=en&country=US",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "perfume": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 729,
+      "items": [
+        {
+          "title": "Lolita Lempicka Mon Eau Perfume for Women by Lolita Lempicka Eau de Parfum Spray 1.7 oz (50ml)",
+          "store": "FragranceShop.com",
+          "category": "Women's Perfume",
+          "url": "https://www.fragranceshop.com/product/lolita-lempicka-mon-eau-for-women/?attribute_pa_size=eau-de-parfum-spray-1-7-oz&wmc-currency=USD",
+          "verdict": "ok"
+        },
+        {
+          "title": "Midnight Fantasy Perfume for Women by Britney Spears Type Perfume Oil 1/3 oz Roll-on",
+          "store": "FragranceShop.com",
+          "category": "Oils",
+          "url": "https://www.fragranceshop.com/product/midnight-fantasy-for-women/?attribute_pa_size=type-perfume-oil-1-3-oz-roll-on&wmc-currency=USD",
+          "verdict": "ok"
+        },
+        {
+          "title": "Sauvage Elixir Cologne for Men by Christian Dior Type Perfume Oil 1/3 oz Roll-on",
+          "store": "FragranceShop.com",
+          "category": "Men's Cologne",
+          "url": "https://www.fragranceshop.com/product/sauvage-elixir-cologne-for-men/?attribute_pa_size=type-perfume-oil-1-3-oz-roll-on&wmc-currency=USD",
+          "verdict": "ok"
+        },
+        {
+          "title": "Guess Sexy Skin Solar Warmth Perfume for Women by Guess Fragrance Mist 8.4 oz",
+          "store": "FragranceShop.com",
+          "category": "Women's Perfume",
+          "url": "https://www.fragranceshop.com/product/guess-sexy-skin-solar-warmth-perfume-for-women/?attribute_pa_size=fragrance-mist-8-4-oz&wmc-currency=USD",
+          "verdict": "ok"
+        },
+        {
+          "title": "Narciso Ambree Perfume for Women by Narciso Rodriguez Eau de Parfum Spray 3.0 oz",
+          "store": "FragranceShop.com",
+          "category": "Women's Perfume",
+          "url": "https://www.fragranceshop.com/product/narciso-ambree-for-women/?attribute_pa_size=eau-de-parfum-spray-3-0-oz&wmc-currency=USD",
+          "verdict": "ok"
+        },
+        {
+          "title": "Pink Sugar Perfume for Women by Aquolina Hair Fragrance Mist 3.38 oz",
+          "store": "FragranceShop.com",
+          "category": "Women's Perfume",
+          "url": "https://www.fragranceshop.com/product/pink-sugar-for-women/?attribute_pa_size=hair-fragrance-mist-3-38-oz&wmc-currency=USD",
+          "verdict": "ok"
+        },
+        {
+          "title": "Jimmy Choo Illicit Perfume for Women by Jimmy Choo Eau de Parfum 0.15 oz MINI",
+          "store": "FragranceShop.com",
+          "category": "Unboxed/Testers",
+          "url": "https://www.fragranceshop.com/product/jimmy-choo-illicit-for-women/?attribute_pa_size=eau-de-parfum-0-15-oz-mini&wmc-currency=USD",
+          "verdict": "ok"
+        },
+        {
+          "title": "Reef Summer Pink Perfume for Unisex by Reef Perfume Spray 3.4 oz (100ml)",
+          "store": "FragranceShop.com",
+          "category": "Women's Perfume",
+          "url": "https://www.fragranceshop.com/product/reef-summer-pink-perfume-for-unisex/?attribute_pa_size=perfume-spray-3-4-oz&wmc-currency=USD",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "wig": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 554,
+      "items": [
+        {
+          "title": "Natural Black 26 Inch Long Wavy Synthetic Wig For Women - Pre-cut Hd",
+          "store": "Tech For Less",
+          "category": "Beauty>Haircare",
+          "url": "https://techforless.com/products/beauty_haircare_eawwii_x004jb6e5r?variant=45851671330952&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Flash Sale 20 Inch Face Framing Highlight Straight Lace Part Wig",
+          "store": "UNice",
+          "category": "",
+          "url": "https://www.unice.com/flash-sale-20-inch-face-framing-highlight-straight-lace-part-wig-150-density.html?m=Abstract",
+          "verdict": "ok"
+        },
+        {
+          "title": "Body Wave No Lace No Gel New Wear&Go U Part Wig",
+          "store": "UNice",
+          "category": "",
+          "url": "https://www.unice.com/body-wave-no-lace-no-gel-new-wear-go-u-part-wig.html?m=Abstract",
+          "verdict": "ok"
+        },
+        {
+          "title": "Unice Glueless Invisible HD Lace A Line Shoulder Length Bob 5x5 Lace Closure Real Human Hair Wig",
+          "store": "UNice",
+          "category": "",
+          "url": "https://www.unice.com/unice-glueless-invisible-hd-lace-a-line-shoulder-length-bob-5x5-lace-closure-real-human-hair-wig.html?m=Abstract",
+          "verdict": "ok"
+        },
+        {
+          "title": "18 inches 13x6 Lace Medium Auburn And Black Balayage Lace Front Body Wave Wig",
+          "store": "UNice",
+          "category": "",
+          "url": "https://www.unice.com/18-inches-13x6-lace-medium-auburn-and-black-balayage-lace-front-body-wave-wig.html?m=Abstract",
+          "verdict": "ok"
+        },
+        {
+          "title": "10 Inch Machine Made Short Bob Wigs with Bangs",
+          "store": "UNice",
+          "category": "",
+          "url": "https://www.unice.com/10-inch-machine-made-short-bob-wigs-with-bangs.html?m=Abstract",
+          "verdict": "ok"
+        },
+        {
+          "title": "Tik Tok LIVE 13x4 Lace Front Chocolate Brown With Peek A Boo Blonde Highlights Lace Front Loose Wave Wig BeyoncÃ© Inspired",
+          "store": "UNice",
+          "category": "",
+          "url": "https://www.unice.com/tik-tok-live-13x4-lace-front-chocolate-brown-with-peek-a-boo-blonde-highlights-lace-front-loose-wave-wig-beyonce-inspired.html?m=Abstract",
+          "verdict": "ok"
+        },
+        {
+          "title": "UNice Super Sale Honey Blonde Highlight Lace Front Wigs Pre-plucked Human Hair Body Wave Colored Wigs",
+          "store": "UNice",
+          "category": "",
+          "url": "https://www.unice.com/unice-super-sale-honey-blonde-highlight-lace-front-wigs-pre-plucked-human-hair-body-wave-colored-wigs.html?m=Abstract",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "video game": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 590,
+      "items": [
+        {
+          "title": "Jumanji: The Video Game",
+          "store": "GameFly - Online Video Game Rentals",
+          "category": "Software > Video Game Software",
+          "url": "https://www.gamefly.com/game/jumanji-the-video-game/5021833",
+          "verdict": "ok"
+        },
+        {
+          "title": "Set of 4 Diecast Figures \"Minecraft\" Video Game Wave 6 \"Metalfigs\" Series Diecast Models by Jada",
+          "store": "Diecast",
+          "category": "Movies & TV Series|Accessories|Figures & Figurine Sets|Jada|Sale|Shop All|Other|Minecraft|Sale backup|Shop All backup",
+          "url": "https://www.diecastmodelswholesale.com/set-of-4-diecast-figures-minecraft-video-game-wave-6-metalfigs-series-diecast-models-by-jada/",
+          "verdict": "ok"
+        },
+        {
+          "title": "Cammy 6\" Moveable Figure with Accessories and Alternate Head and Hands \"Ultra Street Fighter II: The Final Challengers\" (2017) Video Game Model by Jad",
+          "store": "Diecast",
+          "category": "Movies & TV Series|Accessories|Figures & Figurine Sets|Jada|Sale|Shop All|Other|Street Fighter|Sale backup|Shop All back",
+          "url": "https://www.diecastmodelswholesale.com/cammy-6-moveable-figure-with-accessories-and-alternate-head-and-hands-ultra-street-fighter-ii-the-final-challengers-2017-video-game-model-by-jada/",
+          "verdict": "ok"
+        },
+        {
+          "title": "Set of 4 Diecast Figures \"Minecraft\" Video Game Wave 7 \"Metalfigs\" Series Diecast Models by Jada",
+          "store": "Diecast",
+          "category": "Movies & TV Series|Accessories|Figures & Figurine Sets|Jada|Sale|Shop All|Other|Minecraft|New Arrivals",
+          "url": "https://www.diecastmodelswholesale.com/set-of-4-diecast-figures-minecraft-video-game-wave-7-metalfigs-series-diecast-models-by-jada/",
+          "verdict": "ok"
+        },
+        {
+          "title": "Ice Man 4\" Moveable Figure with Accessories and Alternate Head and Hands \"Mega Man\" (1987) Video Game Model by Jada",
+          "store": "Diecast",
+          "category": "Movies & TV Series|Accessories|Figures & Figurine Sets|Jada|Sale|Shop All|Other|Mega Man|Sale backup|Shop All backup",
+          "url": "https://www.diecastmodelswholesale.com/ice-man-4-moveable-figure-with-accessories-and-alternate-head-and-hands-mega-man-1987-video-game-model-by-jada/",
+          "verdict": "ok"
+        },
+        {
+          "title": "Set of 4 Diecast Figures \"Minecraft\" Video Game Wave 3 \"Metalfigs\" Series Diecast models by Jada",
+          "store": "Diecast",
+          "category": "Movies & TV Series|Accessories|Figures & Figurine Sets|Jada|Sale|Shop All|Other|Minecraft|Sale backup|Shop All backup",
+          "url": "https://www.diecastmodelswholesale.com/set-of-4-diecast-figures-minecraft-video-game-wave-3-metalfigs-series-diecast-models-by-jada/",
+          "verdict": "ok"
+        },
+        {
+          "title": "2016 Subaru WRX STI Red with \"Knuckles\" Graphics \"Sonic the Hedgehog\" (1991) Video Game \"Hollywood Rides\" Series 1/32 Diecast Model Car by Jada",
+          "store": "Diecast",
+          "category": "Subaru|Movies & TV Series|Jada|1",
+          "url": "https://www.diecastmodelswholesale.com/2016-subaru-wrx-sti-red-with-knuckles-graphics-sonic-the-hedgehog-1991-video-game-hollywood-rides-series-1-32-diecast-model-car-by-jada/",
+          "verdict": "ok"
+        },
+        {
+          "title": "Akuma 6\" Moveable Figure with Accessories and Alternate Head and Hands \"Ultra Street Fighter II: The Final Challengers\" (2017) Video Game Model by Jad",
+          "store": "Diecast",
+          "category": "Movies & TV Series|Accessories|Figures & Figurine Sets|Jada|Sale|Shop All|Other|Street Fighter|Sale backup|Shop All back",
+          "url": "https://www.diecastmodelswholesale.com/akuma-6-moveable-figure-with-accessories-and-alternate-head-and-hands-ultra-street-fighter-ii-the-final-challengers-2017-video-game-model-by-jada/",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "diecast car": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 594,
+      "items": [
+        {
+          "title": "Auto World Premium 2025 Release 3 Set A of 6 pieces 1/64 Diecast Model Cars by Auto World",
+          "store": "Diecast",
+          "category": "Gift Ideas|Auto World|1",
+          "url": "https://www.diecastmodelswholesale.com/auto-world-premium-2025-release-3-set-a-of-6-pieces-1-64-diecast-model-cars-by-auto-world/",
+          "verdict": "ok"
+        },
+        {
+          "title": "1949 Mercury Set of 3 Cars \"70th Anniversary\" 1/87 (HO) Scale Diecast Model Cars by Oxford Diecast",
+          "store": "Diecast",
+          "category": "Oxford Diecast|1",
+          "url": "https://www.diecastmodelswholesale.com/1949-mercury-set-of-3-cars-70th-anniversary-1-87-ho-scale-diecast-model-cars-by-oxford-diecast/",
+          "verdict": "ok"
+        },
+        {
+          "title": "Lamborghini Murcielago Roadster Orange 1/24 Diecast Model Car by Motormax",
+          "store": "Diecast",
+          "category": "Lamborghini|Motormax|1",
+          "url": "https://www.diecastmodelswholesale.com/lamborghini-murcielago-roadster-orange-1-24-diecast-model-car-by-motormax/",
+          "verdict": "ok"
+        },
+        {
+          "title": "1995 Batman Forever Batmobile with Diecast Batman Figure 1/24 Diecast Model Car by Jada",
+          "store": "Diecast",
+          "category": "Movies & TV Series|Figures & Figurine Sets|Batmobile|Gift Ideas|Marvel & DC|Jada|1",
+          "url": "https://www.diecastmodelswholesale.com/1995-batman-forever-batmobile-with-diecast-batman-figure-1-24-diecast-model-car-by-jada/",
+          "verdict": "ok"
+        },
+        {
+          "title": "Brian's Toyota Supra Orange with Graphics \"The Fast and the Furious\" (2001) Movie \"Fast & Furious 25th Anniversary\" Series 1/32 Diecast Model Car by J",
+          "store": "Diecast",
+          "category": "Movies & TV Series|Toyota|The Fast & The Furious|Gift Ideas|Jada|1",
+          "url": "https://www.diecastmodelswholesale.com/brian-s-toyota-supra-orange-with-graphics-the-fast-and-the-furious-2001-movie-fast-furious-25th-anniversary-series-1-32-diecast-model-car-by-jada/",
+          "verdict": "ok"
+        },
+        {
+          "title": "Skyline GT-R V8 Drift \"Hakosuka\" RHD (Right Hand Drive) #6 Silver Metallic with Red Stripes \"APA XPO 2025 Exclusive\" 1/64 Diecast Model Car by Pop Rac",
+          "store": "Diecast",
+          "category": "Nissan|1",
+          "url": "https://www.diecastmodelswholesale.com/skyline-gt-r-v8-drift-hakosuka-rhd-right-hand-drive-6-silver-metallic-with-red-stripes-apa-xpo-2025-exclusive-1-64-diecast-model-car-by-pop-race/",
+          "verdict": "ok"
+        },
+        {
+          "title": "Lotus Esprit S1 Submarine White James Bond 007 \"The Spy Who Loved Me\" (1977) Movie Diecast Model Car by Corgi",
+          "store": "Diecast",
+          "category": "Movies & TV Series|Lotus|Automotive|The Spy Who Loved Me (1977)|Limited Edition|Sale|Shop All|Other|Corgi|Submarine|Mari",
+          "url": "https://www.diecastmodelswholesale.com/lotus-esprit-s1-submarine-white-james-bond-007-the-spy-who-loved-me-1977-movie-diecast-model-car-by-corgi/",
+          "verdict": "ok"
+        },
+        {
+          "title": "Skyline GT-R (R33) RHD (Right Hand Drive) Chameleon Chrome with Carbon Hood \"APA XPO 2025 Exclusive\" 1/64 Diecast Model Car by Pop Race",
+          "store": "Diecast",
+          "category": "Nissan|1",
+          "url": "https://www.diecastmodelswholesale.com/skyline-gt-r-r33-rhd-right-hand-drive-chameleon-chrome-with-carbon-hood-apa-xpo-2025-exclusive-1-64-diecast-model-car-by-pop-race/",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "soccer jersey": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 706,
+      "items": [
+        {
+          "title": "adidas Tabela 23 Women's Soccer Jersey - model HS0540",
+          "store": "SoccerGarage.com",
+          "category": "Soccer > Uniforms > adidas Soccer Jerseys",
+          "url": "http://www.soccergarage.com/adidas-Tabela-23-Women-s-Soccer-Jersey-model-HS0540.html",
+          "verdict": "ok"
+        },
+        {
+          "title": "adidas Team Icon 25 Soccer Jersey - model JG3555",
+          "store": "SoccerGarage.com",
+          "category": "Soccer > SHOP BY BRAND > adidas > adidas Uniforms",
+          "url": "http://www.soccergarage.com/adidas-Team-Icon-25-Soccer-Jersey-model-JG3555.html",
+          "verdict": "ok"
+        },
+        {
+          "title": "Hummel hml Lead Poly Women's Soccer Jersey - model 207397",
+          "store": "SoccerGarage.com",
+          "category": "Soccer > Jerseys",
+          "url": "http://www.soccergarage.com/Hummel-hml-Lead-Poly-Women-s-Soccer-Jersey-model-207397.html",
+          "verdict": "ok"
+        },
+        {
+          "title": "Xara Highbury Soccer Jersey - model 1033",
+          "store": "SoccerGarage.com",
+          "category": "Soccer > Jerseys",
+          "url": "http://www.soccergarage.com/Xara-Highbury-Soccer-Jersey-model-1033.html",
+          "verdict": "ok"
+        },
+        {
+          "title": "Hummel hml Lead Poly Soccer Jersey - model 207393",
+          "store": "SoccerGarage.com",
+          "category": "Soccer > Jerseys",
+          "url": "http://www.soccergarage.com/Hummel-hml-Lead-Poly-Soccer-Jersey-model-207393.html",
+          "verdict": "ok"
+        },
+        {
+          "title": "Hummel HMLCore XK Women's Poly Soccer Jersey - model 211457",
+          "store": "SoccerGarage.com",
+          "category": "Soccer > Jerseys",
+          "url": "http://www.soccergarage.com/Hummel-HMLCore-XK-Women-s-Poly-Soccer-Jersey-model-211457.html",
+          "verdict": "ok"
+        },
+        {
+          "title": "Xara Britannia Soccer Jersey - model 1037",
+          "store": "SoccerGarage.com",
+          "category": "Soccer > SHOP BY BRAND > Xara > Xara Uniforms",
+          "url": "http://www.soccergarage.com/xara-britannia-soccer-jersey-1037.html",
+          "verdict": "ok"
+        },
+        {
+          "title": "adidas Tiro 25 Competition Match Youth Soccer Jersey - model JJ2482",
+          "store": "SoccerGarage.com",
+          "category": "Soccer > Jerseys > All Soccer Jerseys",
+          "url": "http://www.soccergarage.com/adidas-Tiro-25-Competition-Match-Youth-Soccer-Jersey-model-JJ2482.html",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "golf driver": {
+      "total": 8,
+      "junk": 1,
+      "ok": 7,
+      "ms": 718,
+      "items": [
+        {
+          "title": "1080p Full HD Short Throw Laser Home Entertainment and Golf Sim Projector - Black",
+          "store": "Electronic Express",
+          "category": "Televisions (TV)",
+          "url": "https://www.electronicexpress.com/catalog/576207/optoma-gt2300hdr-1080p-full-hd-short-throw-laser-home-entertainment-and-golf-sim-projector-black",
+          "verdict": "junk"
+        },
+        {
+          "title": "In-ceiling loudspeaker with 6 1/2 inch driver",
+          "store": "Electronic Express",
+          "category": "Home Speakers",
+          "url": "https://www.electronicexpress.com/catalog/64371/polk-audio-ceiling-speaker-mc60",
+          "verdict": "ok"
+        },
+        {
+          "title": "In-ceiling loudspeaker with 8 inch driver",
+          "store": "Electronic Express",
+          "category": "Home Speakers",
+          "url": "https://www.electronicexpress.com/catalog/64372/polk-audio-ceiling-speaker-mc80",
+          "verdict": "ok"
+        },
+        {
+          "title": "Sony A-5041-949-A 1-013-762-11 LED Driver Board",
+          "store": "Tech For Less",
+          "category": "Televisions>Components",
+          "url": "https://techforless.com/products/televisions_components_sony_a-5041-949-a?variant=45017834061960&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Sony A-5052-303-A (Sony A5052303A) LED Driver Board",
+          "store": "Tech For Less",
+          "category": "Televisions>Components",
+          "url": "https://techforless.com/products/televisions_components_sony_a-5052-303-a?variant=45017799098504&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Samsung BN94-18293A LED Driver / Primary Control Board Subcon Assembly",
+          "store": "Tech For Less",
+          "category": "Televisions>Components",
+          "url": "https://techforless.com/products/televisions_components_samsung_bn94-18293a?variant=45017927942280&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "JLAB EBEPICSPT3RBLK82 Epic Sport ANC 3 Dual Driver Sport True Wireless",
+          "store": "Tech For Less",
+          "category": "Multimedia>Headphones>Wireless",
+          "url": "https://techforless.com/products/multimedia_headphones_wireless_jlab_ebepicspt3rblk82?variant=68026065485960&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Sony A-5056-222-A LED Driver",
+          "store": "Tech For Less",
+          "category": "Televisions>Components",
+          "url": "https://techforless.com/products/televisions_components_sony_a-5056-222-a?variant=45017844482184&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "golf shoes": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 683,
+      "items": [
+        {
+          "title": "ELECTROCAT NITRO™ Spikeless Golf Shoes Puma white / puma black / 13",
+          "store": "Puma Golf and Cobra Golf",
+          "category": "Sporting Goods > Outdoor Recreation > Golf",
+          "url": "https://www.pumagolf.com/products/electrocat-nitro-golf-shoes",
+          "verdict": "ok"
+        },
+        {
+          "title": "FUSION Grip ST Golf Shoes Puma black / puma silver / 9.5",
+          "store": "Puma Golf and Cobra Golf",
+          "category": "Sporting Goods > Outdoor Recreation > Golf",
+          "url": "https://www.pumagolf.com/products/fusion-grip-stability-traction-spiked-golf-shoes",
+          "verdict": "ok"
+        },
+        {
+          "title": "FUSION Grip ST Wide Golf Shoes Puma white / puma silver / ash gray / 10.5",
+          "store": "Puma Golf and Cobra Golf",
+          "category": "Sporting Goods > Outdoor Recreation > Golf",
+          "url": "https://www.pumagolf.com/products/fusion-grip-stability-traction-wide-spiked-golf-shoes",
+          "verdict": "ok"
+        },
+        {
+          "title": "Women's IGNITE Blaze 3 Golf Shoes Puma white / silver mist / 6",
+          "store": "Puma Golf and Cobra Golf",
+          "category": "Sporting Goods > Outdoor Recreation > Golf",
+          "url": "https://www.pumagolf.com/products/womens-ignite-blaze-3-spiked-golf-shoes",
+          "verdict": "ok"
+        },
+        {
+          "title": "AVANT 2.0 FS Spikeless Golf Shoes Puma white / brown mushroom / 14",
+          "store": "Puma Golf and Cobra Golf",
+          "category": "Sporting Goods > Outdoor Recreation > Golf",
+          "url": "https://www.pumagolf.com/products/avant-2-fs-spikeless-golf-shoes",
+          "verdict": "ok"
+        },
+        {
+          "title": "SLIPSTREAM G Spikeless Golf Shoes Puma white / puma white / 13",
+          "store": "Puma Golf and Cobra Golf",
+          "category": "Sporting Goods > Outdoor Recreation > Golf",
+          "url": "https://www.pumagolf.com/products/slipstream-g-spikeless-golf-shoes",
+          "verdict": "ok"
+        },
+        {
+          "title": "Classic G Spikeless Golf Shoes Puma black / puma white / 11",
+          "store": "Puma Golf and Cobra Golf",
+          "category": "Sporting Goods > Outdoor Recreation > Golf",
+          "url": "https://www.pumagolf.com/products/classic-g-golf-shoes",
+          "verdict": "ok"
+        },
+        {
+          "title": "AVANT Tour Golf Shoes Puma white / brown mushroom / 10",
+          "store": "Puma Golf and Cobra Golf",
+          "category": "Sporting Goods > Outdoor Recreation > Golf",
+          "url": "https://www.pumagolf.com/products/avant-tour-spiked-golf-shoes",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "projector": {
+      "total": 8,
+      "junk": 1,
+      "ok": 7,
+      "ms": 559,
+      "items": [
+        {
+          "title": "1080p Full HD Short Throw Laser Home Entertainment and Golf Sim Projector - Black",
+          "store": "Electronic Express",
+          "category": "Televisions (TV)",
+          "url": "https://www.electronicexpress.com/catalog/576207/optoma-gt2300hdr-1080p-full-hd-short-throw-laser-home-entertainment-and-golf-sim-projector-black",
+          "verdict": "ok"
+        },
+        {
+          "title": "Multi-Color Sound Activated Laser Light Show Projector Remote Control",
+          "store": "Electronic Express",
+          "category": "Smart Lighting",
+          "url": "https://www.electronicexpress.com/catalog/213877/monster-mlb72001rgb-multi-color-sound-activated-laser-light-show-projector-remote-control",
+          "verdict": "ok"
+        },
+        {
+          "title": "3000-Lumen 4K UHD Portable Dual Laser Projector - Black",
+          "store": "Electronic Express",
+          "category": "Televisions (TV)",
+          "url": "https://www.electronicexpress.com/catalog/573855/optoma-uhz58lv-3000-lumen-4k-uhd-portable-dual-laser-projector-black",
+          "verdict": "ok"
+        },
+        {
+          "title": "1080p Photon Go Ultra Short Throw Full HD LED Triple Laser DLP Google TV Smart Projector",
+          "store": "Electronic Express",
+          "category": "Televisions (TV)",
+          "url": "https://www.electronicexpress.com/catalog/573292/optoma-ml1080ust-1080p-photon-go-ultra-short-throw-full-hd-led-triple-laser-dlp-google-tv-smart-projector",
+          "verdict": "ok"
+        },
+        {
+          "title": "4K UHD Projector with High Dynamic Range - White",
+          "store": "Electronic Express",
+          "category": "Televisions (TV)",
+          "url": "https://www.electronicexpress.com/catalog/207517/optoma-uhd38x-4k-uhd-projector-with-high-dynamic-range-white",
+          "verdict": "ok"
+        },
+        {
+          "title": "Projector Mount",
+          "store": "Electronic Express",
+          "category": "TV Stands & Brackets",
+          "url": "https://www.electronicexpress.com/catalog/196335/projector-mount",
+          "verdict": "junk"
+        },
+        {
+          "title": "1200-Lumen Full HD 1080p Portable Laser Projector - White",
+          "store": "Electronic Express",
+          "category": "Televisions (TV)",
+          "url": "https://www.electronicexpress.com/catalog/572211/optoma-ml1080-1200-lumen-full-hd-1080p-portable-laser-projector-white",
+          "verdict": "ok"
+        },
+        {
+          "title": "Home Cinema 2350 3LCD 4K Pro-UHD Projector - White",
+          "store": "Electronic Express",
+          "category": "Televisions (TV)",
+          "url": "https://www.electronicexpress.com/catalog/210230/epson-hc2350-home-inema-2350-3lcd-4k-pro-uhd-projector-white",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "baby stroller": {
+      "total": 8,
+      "junk": 7,
+      "ok": 1,
+      "ms": 603,
+      "items": [
+        {
+          "title": "Sing and Go Purple Monkey Baby Stroller Plush Sensory Toy",
+          "store": "Electronic Express",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575801/fisher-price-jbg94-sing-and-go-purple-monkey-baby-stroller-plush-sensory-toy",
+          "verdict": "junk"
+        },
+        {
+          "title": "LiflyGo Baby Stroller",
+          "store": "Bc Babycare",
+          "category": "Travel Gear",
+          "url": "https://www.bcbabycare.com/products/liflygo-baby-stroller?variant=49896786919670&utm_source=google&utm_medium=organic&utm_campaign=Google%20Shopping%20Feed&utm_content=LiflyGo%20Baby%20Stroller",
+          "verdict": "ok"
+        },
+        {
+          "title": "4-in-1 Cuddle and Crawl Musical Tummy Time Baby Toy",
+          "store": "Electronic Express",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575790/fisher-price-jhb43-4-in-1-cuddle-and-crawl-musical-tummy-time-baby-toy",
+          "verdict": "junk"
+        },
+        {
+          "title": "Microwavable French Lavender Scented Plush Baby Dragon",
+          "store": "Electronic Express",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/205689/warmies-cpdra2-microwavable-french-lavender-scented-plush-husky",
+          "verdict": "junk"
+        },
+        {
+          "title": "Viyu Wifi Baby monitor",
+          "store": "Electronic Express",
+          "category": "Baby Products",
+          "url": "https://www.electronicexpress.com/catalog/200677/bbluv-viyu-wifi-baby-monitor",
+          "verdict": "junk"
+        },
+        {
+          "title": "Mini Me Moments Self-Care Sensory Baby Toy Set",
+          "store": "Electronic Express",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575792/fisher-price-jhb51-mini-me-moments-self-care-sensory-baby-toy-set",
+          "verdict": "junk"
+        },
+        {
+          "title": "Laugh and Learn Smart Stages Sis Pink Plush Musical Baby and Toddler Toy",
+          "store": "Electronic Express",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575789/fisher-price-jct11-laugh-and-learn-smart-stages-sis-pink-plush-musical-baby-and-toddler-toy",
+          "verdict": "junk"
+        },
+        {
+          "title": "Sit and Tap Rolligator Hammer Activity Crawling Play Baby Toy",
+          "store": "Electronic Express",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575794/fisher-price-jlb94-sit-and-tap-rolligator-hammer-activity-crawling-play-baby-toy",
+          "verdict": "junk"
+        }
+      ]
+    }
+  }
+}

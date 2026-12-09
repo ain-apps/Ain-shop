@@ -96,6 +96,88 @@ NOT sign up for anything new; this uses the CJ account he already has.
 - Cloudflare deployments: 5392850055594b1eb7b7be2818a607d0 (Batch 1),
   1756461385c645e88fcdae55c4cedc87 (dedupe fix, current).
 
+## Batch 2 (Dec 9, 2026) — 40 US feeds, BUILT + TESTED, wiring pending
+
+- **138,666 raw products → 123,218 unique rows → 68,899 per-asset
+  identities.** With Batch 1: **134,011 merged rows, 77,498 merged
+  identities, 102,643 offers** across 43 feeds. 40 new index assets,
+  50,363,144 bytes (all 43 assets: 57,071,175 bytes).
+- Every file identified BY CONTENT (advertiserName, currency,
+  totalCount, cross-checked against the 318-feed map, file -14-):
+  all 41 counts matched the pull table exactly. Torras US is the USD
+  577 pair (files 53-54, adId 17354382 "TORRAS US Product Feed");
+  UK/CA/SG 577 pairs are files-only. Watch Gang uses the streamed
+  single file ONLY (14,232; paged files cover just the first 10,000).
+  Jeulia, YUPLAY, SoccerGarage also streamed single files. Aurzen
+  uses paged file 69 (file 156 is a streaming re-pull of the same
+  184). Lofree: 0 products — no asset. Zero-product files 72, 106,
+  157, 186, 227 carry no identifying info — not loaded.
+- Flagged three INCLUDED per user approval Dec 9: Ugreen NAS (USD,
+  seller CN), Amore Mall (USD, seller KR), Bc Babycare (USD, seller
+  CN). GameFly Rentals: every item priced 0.00 USD (rentals) — index
+  strips prices anyway.
+- Per feed (raw → unique → identities, asset bytes): Torras en-US
+  799→735→733 (407,682); Torras US 577→546→542 (329,509); Ugreen US
+  148→148→148 (99,330); Ugreen NAS 60→60→60 (30,917); Aurzen
+  184→184→49 (27,484); HOROW US 141→141→141 (96,491); Homsee
+  399→399→394 (252,999); Click & Grow 151→151→130 (71,389); Aootek
+  14→14→11 (10,146); SwitchBot US 21→21→21 (9,721); MOVA US
+  158→158→158 (84,676); X-Sense US 131→131→130 (76,522); TOPOAK
+  103→103→103 (45,491); FUFU&GAGA 1,196→1,062→1,052 (826,954);
+  Kincmo 988→885→860 (630,890); Nortiv 8 US 5,000→3,937→171
+  (246,998); Bruno Marc US 6,809→5,147→292 (353,221); ALLSWIFT US
+  1,374→1,202→41 (74,219); Destira Snow 342→342→342 (162,395);
+  Watch Gang 14,232→14,232→12,630 (7,807,875); Jeulia
+  21,554→21,554→2,711 (9,403,006); Cashmere Boutique 1,018→943→885
+  (525,393); DurangoBoots 2,989→2,314→164 (118,831); VY Jewelry
+  1,803→1,540→241 (103,594); FragranceShop 6,178→4,491→4,472
+  (3,038,777); Perfumania 5,793→4,440→4,334 (2,455,358); UNice
+  seo-us-feed 2,567→2,038→1,991 (1,119,073); Amore Mall
+  1,550→1,342→1,339 (944,732); UNice 627→583→540 (410,694); RSE
+  BGMgirl 265→265→265 (146,408); RSE iseehair 214→214→214
+  (159,130); GameFly Rentals 5,329→4,088→2,937 (1,566,190); GameFly
+  Sales 5,535→4,396→4,034 (2,427,285); Diecast 8,555→5,869→5,866
+  (4,905,092); YUPLAY US 11,740→11,740→11,342 (5,898,466); Bc
+  Babycare 510→504→82 (175,467); SoccerGarage 20,127→20,127→2,342
+  (1,304,413); Puma Golf 8,407→6,230→6,214 (3,500,105); Cobra Golf
+  1,020→884→860 (484,784); Pinemeadow Golf 58→58→58 (31,437).
+  (Shoe/jewelry feeds collapse hard: one title = many size/color
+  variants, e.g. Jeulia 21,554 rows → 2,711 identities.)
+- MEMORY (Dec 9): worker loads all 43 assets per isolate, 54.4MB
+  JSON. Node heap sim (parse one at a time, merge, drop, gc):
+  **84.5MB** vs the 128MB isolate limit — under the 90MB wiring
+  threshold, so all 40 were wired, but the margin is thin. The next
+  batch must NOT just be appended to FEED_INDEX_PATHS; it needs lazy
+  per-category loading or a split index first.
+- Tests (test copy, Dec 9): 509 harness still **496/509, zero
+  changes** vs baseline (same 13 Section C failures).
+  test-feedindex: 85 checks, 0 fails. Batch 2 load test: 43 feeds,
+  no prices in index; in-feed queries all return real results
+  (perfume 8/8, wig 8/8, video game 8/8, diecast 8/8, soccer jersey
+  8/8, golf shoes 8/8, wedding ring 8/8, sneakers 7/8).
+  NOTE: re-running the Batch 1 load test now shows "bras: 0 results"
+  (saved Batch 1 file said 8) — that changed with the search-rewrite
+  work in site/feedindex.js, NOT with Batch 2; the bras/bottles
+  problem is being investigated by the separate search-rewrite agent.
+  Do not touch searchcore.js / attributes.js / plans.js for it.
+- BLOCKED at push/deploy (Dec 9 ~08:45 EST): the shared
+  `_worker.js` on disk holds the search-rewrite agent's UNPUSHED
+  `filterWithCore` work (import + new function + 3 call-site swaps +
+  2 `total:` changes; remote head 8b2501d0 does not have it), and
+  that agent was still editing searchcore.js/plans.js at 13:30 UTC.
+  Pushing or deploying `_worker.js` now would publish their
+  in-progress fix. Feed assets + scripts were pushed to GitHub
+  (commits below); the `_worker.js` push, the Cloudflare worker
+  deploy, and live verification wait on the parent sequencing the
+  two agents. Assets alone are uploaded-ready; the live worker still
+  wires only the 3 Batch 1 feeds until the worker PUT lands.
+- GitHub (ain-apps/ain-shop, main): Batch 2 asset/script commits
+  (see tally.md hidden_files/cj-feeds/tally.md for the SHAs).
+  Merged row files (tests/cj-*-merged.json, 71.6MB) NOT pushed —
+  16 MiB snapshot cap would need ~5 more approval cards for files
+  that regenerate in seconds from the local raw downloads + merge
+  script; parent to decide.
+
 ## Partnered-map counts (corrected Dec 9)
 
 - **182 ACTIVE partnered advertisers** (CJ session/dashboard count).
