@@ -8,6 +8,9 @@
 import { monthMemoryKey, monthMemoryRemember, monthMemoryLookup, monthMemoryRecheck, monthMemoryPrune } from './monthmemory.js';
 import { turnInput, parseTurnAnswer, composeSearchSpeech, composeMultiSearchSpeech, clarifyQuestion, popularKey, popularTtl, nanoCents } from './turnvoice.js';
 import { searchIndex } from './feedindex.js'; // CJ feed index (Job 10): free product search from the pre-built feed, no AI cost
+import { scoreCandidates, sortCandidates, filterCandidates, toCandidate } from './searchcore.js'; // D.1 step 1: new search core
+import { parseQueryAttrs, parseCandidateAttrs } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
+import { planForCountry, PRESERVE_PARAMS } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
 import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
 const MODEL = 'gpt-realtime-2.1-mini';
 const VOICE = 'marin';
@@ -74,6 +77,7 @@ export function store(env) {
     async get(k, type) { await ready_(db); const r = await db.prepare('SELECT v, exp FROM kv WHERE k = ?').bind(k).first(); if (!r || (r.exp && r.exp < Date.now())) return null; return type === 'json' ? JSON.parse(r.v) : r.v; },
     async put(k, v, opt) { await ready_(db); const exp = opt && opt.expirationTtl ? Date.now() + opt.expirationTtl * 1000 : null; await db.prepare('INSERT INTO kv (k, v, exp) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, exp = excluded.exp').bind(k, String(v), exp).run(); },
     async del(k) { await ready_(db); await db.prepare('DELETE FROM kv WHERE k = ?').bind(k).run(); },
+    async delete(k) { await ready_(db); await db.prepare('DELETE FROM kv WHERE k = ?').bind(k).run(); }, // D.1 step 5 (§B.6): delete-on-failure for the background fill; del() stays for existing callers
     async purge() { await ready_(db); await db.prepare('DELETE FROM kv WHERE exp IS NOT NULL AND exp < ?').bind(Date.now()).run(); }
   };
 }
@@ -552,6 +556,12 @@ export function parseGeneric(html) {
     var rv = [].concat(prod.review || []); if (rv.length) { out.reviews_text = rv.filter(function (r) { return r && (r.reviewBody || r.text); }).slice(0, 6).map(function (r) { var rr = (r.reviewRating && r.reviewRating.ratingValue != null) ? parseFloat(r.reviewRating.ratingValue) : (r.ratingValue != null ? parseFloat(r.ratingValue) : null); return { text: clip(String(r.reviewBody || r.text || '').replace(/<[^>]+>/g, ' '), 300), rating: isFinite(rr) ? rr : null, author: (r.author && (r.author.name || r.author)) ? String(r.author.name || r.author).slice(0, 40) : null, date: r.datePublished ? String(r.datePublished).slice(0, 10) : null }; }).filter(function (r) { return r.text; }); }
     ['material', 'size', 'width', 'height', 'depth', 'weight', 'model', 'sku'].forEach(k => { const v = prod[k]; if (v) out.specs.push(k + ': ' + clip(typeof v === 'object' ? (v.value != null ? v.value + ' ' + (v.unitText || v.unitCode || '') : JSON.stringify(v)) : v, 80)); });
     [].concat(prod.additionalProperty || []).slice(0, 10).forEach(a => { if (a && a.name && a.value != null) out.specs.push(a.name + ': ' + clip(a.value, 80)); });
+    // D.1 step 3: keep the structured evidence the new core scores from —
+    // category, gtin, and the parsed attrs (the specs strings above are
+    // the normalizer's input, not discarded text).
+    if (prod.category) out.category = typeof prod.category === 'string' ? prod.category : (prod.category.name || '');
+    out.gtin = prod.gtin13 || prod.gtin8 || prod.gtin || prod.mpn || '';
+    out.attrs = parseCandidateAttrs({ title: out.title, specs: out.specs });
   }
   const meta = (n) => { const m = html.match(new RegExp('<meta[^>]+(?:property|name)=["\']' + n + '["\'][^>]+content=["\']([^"\']*)', 'i')) || html.match(new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]+(?:property|name)=["\']' + n + '["\']', 'i')); return m ? m[1] : null; };
   out.title = out.title || meta('og:title'); out.image = out.image || meta('og:image');
@@ -679,7 +689,7 @@ export function parseSearchJSON(txt) {
 export function canonUrl(u) {
   try { const x = new URL(u); if (/^(us|smile)\.amazon\.com$/.test(x.hostname)) x.hostname = 'www.amazon.com';
     if (/(^|\.)walmart\.com$/.test(x.hostname)) { x.hostname = 'www.walmart.com'; const m = x.pathname.match(/\/ip\/(?:[^/]+\/)?(\d{5,})/); if (m) return 'https://www.walmart.com/ip/' + m[1]; }
-    ['utm_source', 'utm_medium', 'utm_campaign', 'ref', 'aref', 'athbdg'].forEach(k => x.searchParams.delete(k)); return x.toString(); } catch (e) { return u; }
+    ['utm_source', 'utm_medium', 'utm_campaign'].forEach(k => x.searchParams.delete(k)); return x.toString(); } catch (e) { return u; } // D.1 step 7: delete only the three utm params — PRESERVE_PARAMS (ref, aref, athbdg, …) are kept
 }
 export function normUrl(u) { try { const x = new URL(u); let h = x.hostname.replace(/^www\./, '').toLowerCase(); if (/^(us|smile)\.amazon\.com$/.test(h)) h = 'amazon.com';   // v34: us/smile.amazon.com is the same store as www.amazon.com — canonUrl() rewrites it, so the cited-URL check must agree or Amazon items are dropped as "not cited"
   return (h + x.pathname).replace(/\/+$/, '').toLowerCase(); } catch (e) { return ''; } }
@@ -745,11 +755,19 @@ export function categoryStores(q) {
 }
 export function searchPlan(q) {
   const named = [...new Set((q.stores || []).map(s => domainFor(s)).filter(Boolean))].slice(0, 5);
-  if (q.country && q.country !== 'US') return [{ big: true }];             // outside the US: one open web search (store lists per country come later)
+  // D.1 step 2: the short-circuit is gone — non-US countries now get their
+  // deep legs from the plan table instead of one open search.
+  const base = planForCountry(q.country || 'US', named, q.fast);
+  // Live-file note: the table routes the country, but for US the live deep
+  // list stays — Build 111's 8 defaults + the Dec 8 wide-search category
+  // stores. The table's US list (5) predates them; swapping it in would
+  // drop stores a US search deep-searched before this patch.
+  const deep = (base.country === 'US' && !named.length && !q.fast)
+    ? [...DEFAULT_STORES, ...categoryStores(q).filter(d => !DEFAULT_STORES.includes(d))]
+    : base.deep;
   // measured 2026-10-26: one careful search PER STORE (links taken from real results, at most 2 searches each) in parallel finds
   // 7-14 real products in 10-20 s; one search over all stores took 30-40 s. A quick open search adds local stores when a place is named.
-  const base = named.length ? named : (q.fast ? FAST_STORES[q.fast === 'pickup' ? 'pickup' : 'delivery'] : [...DEFAULT_STORES, ...categoryStores(q).filter(d => !DEFAULT_STORES.includes(d))]);
-  const plan = base.map(d => ({ deep: true, domains: [d] }));
+  const plan = deep.map(d => ({ deep: true, domains: [d] }));
   plan.push({ big: true, local: !!q.near, quick: !q.near });              // also the fallback when a careful search runs out of time
   return plan;
 }
@@ -1749,6 +1767,10 @@ export async function enrich(env, list, L, cited, why) {
     if (d.price != null && isFinite(d.price) && d.price > 0) { q.price = d.price; q.price_text = (d.currency && d.currency !== 'USD' ? d.currency + ' ' : '$') + d.price.toFixed(2); q.currency = d.currency || q.currency; q.price_source = 'store_page'; q.checked_at = now; }
     else q.price_source = 'search';
     ['rating', 'reviews', 'image', 'brand', 'color', 'in_stock', 'seller'].forEach(k => { if (d[k] != null && d[k] !== '') q[k] = d[k]; });
+    // D.1 step 3: keep the structured evidence (category/gtin/sku/attrs)
+    // on the item so toCandidate() can score from it — no new fetch.
+    ['category', 'gtin', 'sku'].forEach(k => { if (d[k] != null && d[k] !== '') q[k] = d[k]; });
+    if (d.attrs) q.attrs = d.attrs;
     if (d.delivery && d.delivery.text) { q.delivery = d.delivery.text; q.delivery_source = 'store_page'; }
     if (d.title && /not found|page not found|^404/i.test(d.title)) return null;
     if (d.title) {
@@ -1942,13 +1964,23 @@ export async function processSearchResults(env, web, wm, q, L, fast) {
   // the list is short on purpose: the app says how many it found instead of
   // filling it with unrelated products.
   const nBeforeFilter = list.length;
-  list = filterSearchResults(list, q.query);
+  // D.1 step 4: the new core scores each candidate once, from structured
+  // data first (category/gtin/attrs copied by enrich, step 3), then sorts
+  // the survivors. filterSearchResults / sortSearchResults / relevant() /
+  // relevanceScore() stay defined (the 509 harness imports them) but are
+  // no longer called on this path.
+  const queryAttrs = parseQueryAttrs(q.query);
+  let cands = list.map(p => toCandidate(p));
+  scoreCandidates(cands, queryAttrs);          // once per candidate
+  cands = sortCandidates(filterCandidates(cands));
+  list = cands.map(c => c.product);
   stats.filtered_irrelevant = nBeforeFilter - list.length;
-  // relevance first, then stock/colour, then a verified price, then best rated
-  list = sortSearchResults(list, q.query);
   // v14: when the person asked for the fastest way, items whose store page states a delivery / pickup time come first (relevance still wins)
   if (q.fast) { const sp = p => p.delivery ? (q.fast === 'pickup' && deliveryKind(p.delivery) === 'pickup' ? 3 : 2) + (p.delivery_source === 'store_page' ? 1 : 0) : (q.fast === 'pickup' && p.local ? 1 : 0);
-    list = list.map((p, i) => [p, i]).sort((a, b2) => (relevanceScore(b2[0].title, q.query) - relevanceScore(a[0].title, q.query)) || (fitScore(b2[0], q.query) - fitScore(a[0], q.query)) || (sp(b2[0]) - sp(a[0])) || (a[1] - b2[1])).map(x => x[0]); }
+    // D.1 step 4: numbers-only re-sort over the already-scored candidates —
+    // the delivery-speed term is added to the stored score, no relevanceScore call.
+    cands.sort((a, b2) => ((b2.identityScore + sp(b2.product)) - (a.identityScore + sp(a.product))));
+    list = cands.map(c => c.product); }
   // v34: total = the good matches after every filter, BEFORE the top-3 cut the
   // app reads first — so the voice can say "We found N results. Here are the
   // top three." and the count is always true. The list keeps every good match
@@ -2156,7 +2188,12 @@ async function shopSearch(req, env, ctx, url) {
         if (!debug) await memoryRememberSearch(env, out2.list);   // v36 (shared pure memory): remember the top results
         if (!debug) { const mk2 = await monthMemoryKey(q); if (mk2) await monthMemoryRemember(env, mk2, out2.list, out2.total); }   // v41 (year-long search memory): remember this search for 1 year
         await settle(env, d, L.searchReserveCents, full.cents || 0);
-      } catch (e) {}
+      } catch (e) {
+        // D.1 step 5 (§B.6): a dead background fill must not leave the
+        // partial behind — delete it so the next identical search goes
+        // live instead of re-serving a 1-result partial for up to 300 s.
+        try { await store(env).delete(ck); } catch (_) {}
+      }
     })());
     return J(res);
   }
