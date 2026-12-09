@@ -1,0 +1,422 @@
+{
+  "generatedAt": "2026-12-09T04:48:05.940Z",
+  "feed": "CJ Electronic Express (advertiser 7227611, adId 17363598)",
+  "mergedRows": 4875,
+  "indexStats": {
+    "identities": 4722,
+    "offers": 4875,
+    "networks": {
+      "CJ": 4722
+    },
+    "feeds": 1,
+    "oldestFeed": 1796791685730,
+    "newestFeed": 1796791685730
+  },
+  "indexHasNoPrices": true,
+  "queries": {
+    "baby bottles": {
+      "total": 8,
+      "junk": 8,
+      "ok": 0,
+      "ms": 11,
+      "items": [
+        {
+          "title": "Sing and Go Purple Monkey Baby Stroller Plush Sensory Toy",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575801/fisher-price-jbg94-sing-and-go-purple-monkey-baby-stroller-plush-sensory-toy",
+          "verdict": "junk"
+        },
+        {
+          "title": "4-in-1 Cuddle and Crawl Musical Tummy Time Baby Toy",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575790/fisher-price-jhb43-4-in-1-cuddle-and-crawl-musical-tummy-time-baby-toy",
+          "verdict": "junk"
+        },
+        {
+          "title": "Microwavable French Lavender Scented Plush Baby Dragon",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/205689/warmies-cpdra2-microwavable-french-lavender-scented-plush-husky",
+          "verdict": "junk"
+        },
+        {
+          "title": "Viyu Wifi Baby monitor",
+          "category": "Baby Products",
+          "url": "https://www.electronicexpress.com/catalog/200677/bbluv-viyu-wifi-baby-monitor",
+          "verdict": "junk"
+        },
+        {
+          "title": "Mini Me Moments Self-Care Sensory Baby Toy Set",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575792/fisher-price-jhb51-mini-me-moments-self-care-sensory-baby-toy-set",
+          "verdict": "junk"
+        },
+        {
+          "title": "Laugh and Learn Smart Stages Sis Pink Plush Musical Baby and Toddler Toy",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575789/fisher-price-jct11-laugh-and-learn-smart-stages-sis-pink-plush-musical-baby-and-toddler-toy",
+          "verdict": "junk"
+        },
+        {
+          "title": "Sit and Tap Rolligator Hammer Activity Crawling Play Baby Toy",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575794/fisher-price-jlb94-sit-and-tap-rolligator-hammer-activity-crawling-play-baby-toy",
+          "verdict": "junk"
+        },
+        {
+          "title": "Drop Through Rock-a-Stack Baby and Toddler Developmental Toy",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575793/fisher-price-jlb81-drop-through-rock-a-stack-baby-and-toddler-developmental-toy",
+          "verdict": "junk"
+        }
+      ]
+    },
+    "bras": {
+      "total": 8,
+      "junk": 8,
+      "ok": 0,
+      "ms": 6,
+      "items": [
+        {
+          "title": "24 inch 51 Bottle White with Antique Brass Wine Cooler",
+          "category": "Wine Coolers & Beverage Centers",
+          "url": "https://www.electronicexpress.com/catalog/573180/forno-fwcdr663424w-24-in-51-bottle-white-with-antique-brass-wine-cooler",
+          "verdict": "junk"
+        },
+        {
+          "title": "Protege Brass Ottoman",
+          "category": "Furniture",
+          "url": "https://www.electronicexpress.com/catalog/215614/franklin-75018393455-protege-brass-ottoman",
+          "verdict": "junk"
+        },
+        {
+          "title": "Emberton III Portable Bluetooth Speaker - Midnight Blue/Brass",
+          "category": "Bluetooth & Wireless Speakers",
+          "url": "https://www.electronicexpress.com/catalog/571192/marshall-emberton3bl-emberton-iii-portable-bluetooth-speaker-midnight-blue-brass",
+          "verdict": "junk"
+        },
+        {
+          "title": "18 Cu. Ft. Luigi Black 4-Door French Door Freestanding Refrigerator with Antique Brass Handles",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/571902/forno-ffffd179133b-18-cu-ft-luigi-black-4-door-french-door-freestanding-refrigerator-with-antique-brass-handles",
+          "verdict": "junk"
+        },
+        {
+          "title": "Tufton Portable Bluetooth Speaker - Black/Brass",
+          "category": "Bluetooth & Wireless Speakers",
+          "url": "https://www.electronicexpress.com/catalog/206741/marshall-tuftonbkbras-tufton-portable-bluetooth-speaker-black-brass",
+          "verdict": "junk"
+        },
+        {
+          "title": "1.6 Cu. Ft. Oliena Espresso Series White with Brass Handles Built-In Microwave Oven",
+          "category": "Microwaves",
+          "url": "https://www.electronicexpress.com/catalog/565782/forno-fmwdr309330w-16cuftolienaespressoserieswhitewithbrasshandlesbuilt-inmicrowaveoven",
+          "verdict": "junk"
+        },
+        {
+          "title": "5.7 Cu. Ft. White and Brushed Brass Slide-In Smart Convection Range",
+          "category": "Ranges",
+          "url": "https://www.electronicexpress.com/catalog/196495/cafe-ces700p4mw2-5-7-cu-ft-white-and-brushed-brass-slide-in-smart-convection-range",
+          "verdict": "junk"
+        },
+        {
+          "title": "Middleton II Bluetooth Portable Speaker - Black/Brass",
+          "category": "Bluetooth & Wireless Speakers",
+          "url": "https://www.electronicexpress.com/catalog/572879/marshall-middleton2br-middleton-ii-bluetooth-portable-speaker-black-brass",
+          "verdict": "junk"
+        }
+      ]
+    },
+    "men's socks size 10": {
+      "total": 8,
+      "junk": 8,
+      "ok": 0,
+      "ms": 12,
+      "items": [
+        {
+          "title": "10. Cu. Ft. Stainless Steel Apartment Size Refrigerator",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/204856/avanti10cuftstainlesssteelapartmentsizerefrigerator",
+          "verdict": "junk"
+        },
+        {
+          "title": "10.0 Cu. Ft. White Apartment Size Refrigerator",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/204855/avanti-ff10b0w-10-0-cu-ft-white-apartment-size-refrigerator",
+          "verdict": "junk"
+        },
+        {
+          "title": "1080p Full HD Short Throw Laser Home Entertainment and Golf Sim Projector - Black",
+          "category": "Televisions (TV)",
+          "url": "https://www.electronicexpress.com/catalog/576207/optoma-gt2300hdr-1080p-full-hd-short-throw-laser-home-entertainment-and-golf-sim-projector-black",
+          "verdict": "junk"
+        },
+        {
+          "title": "M1000 Mending and Sewing Machine - Blue",
+          "category": "Sewing Machines",
+          "url": "https://www.electronicexpress.com/catalog/575967/singer-m1000blue-m1000-mending-and-sewing-machine-blue",
+          "verdict": "junk"
+        },
+        {
+          "title": "Replacement Battery for CR1025/5033LC Series",
+          "category": "Batteries",
+          "url": "https://www.electronicexpress.com/catalog/13764/Ultralast-UL1025",
+          "verdict": "junk"
+        },
+        {
+          "title": "1200-Lumen Full HD 1080p Portable Laser Projector - White",
+          "category": "Televisions (TV)",
+          "url": "https://www.electronicexpress.com/catalog/572211/optoma-ml1080-1200-lumen-full-hd-1080p-portable-laser-projector-white",
+          "verdict": "junk"
+        },
+        {
+          "title": "7.5 Cu. Ft. Stainless Apartment Size Top Freezer Refrigerator",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/576291/avanti-ra7501bs-7-5-cu-ft-stainless-apartment-size-top-freezer-refrigerator",
+          "verdict": "junk"
+        },
+        {
+          "title": "M1000 Mending and Sewing Machine - White",
+          "category": "Sewing Machines",
+          "url": "https://www.electronicexpress.com/catalog/575968/singer-m1000compact-m1000-mending-and-sewing-machine-white",
+          "verdict": "junk"
+        }
+      ]
+    },
+    "drywall screws": {
+      "total": 2,
+      "junk": 0,
+      "ok": 2,
+      "ms": 7,
+      "items": [
+        {
+          "title": "32&#0148; Floor Speaker Stands with Security Mounting Screws (Pair) - Black",
+          "category": "Speaker Stands & Mounts",
+          "url": "https://www.electronicexpress.com/catalog/568047/kanto-sp32pl-32-inches-floor-speaker-stands-with-security-mounting-screws-pair-black",
+          "verdict": "ok"
+        },
+        {
+          "title": "26&#0148; Floor Speaker Stands with Security Mounting Screws (Pair) - Black",
+          "category": "Speaker Stands & Mounts",
+          "url": "https://www.electronicexpress.com/catalog/568046/kanto-sp26pl-26-inches-floor-speaker-stands-with-security-mounting-screws-pair-black",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "shoes": {
+      "total": 0,
+      "junk": 0,
+      "ok": 0,
+      "ms": 5,
+      "items": []
+    },
+    "lamps": {
+      "total": 1,
+      "junk": 1,
+      "ok": 0,
+      "ms": 26,
+      "items": [
+        {
+          "title": "8 ft. Rigid Dryer Duct with Worm Clamps",
+          "category": "Laundry Accessories",
+          "url": "https://www.electronicexpress.com/catalog/570643/arrow-industries-vent8ftrigid-8-ft-rigid-dryer-duct-with-worm-clamps",
+          "verdict": "junk"
+        }
+      ]
+    },
+    "television": {
+      "total": 2,
+      "junk": 2,
+      "ok": 0,
+      "ms": 6,
+      "items": [
+        {
+          "title": "Replacement Remote Control for TCL Smart Televisions",
+          "category": "TV Accessories & Remotes",
+          "url": "https://www.electronicexpress.com/catalog/573117/one-for-all-urc4922-replacement-remote-control-for-tcl-smart-televisions",
+          "verdict": "junk"
+        },
+        {
+          "title": "Universal Remote Control for All LG Televisions - Black",
+          "category": "TV Accessories & Remotes",
+          "url": "https://www.electronicexpress.com/catalog/211815/one-for-all-urc4811-universal-remote-control-for-all-lg-televisions-black",
+          "verdict": "junk"
+        }
+      ]
+    },
+    "headphones": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 7,
+      "items": [
+        {
+          "title": "Live 670NC On-Ear Headphones - White",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/215025/jbl-live670ncwht-live670ncon-earheadphones-white",
+          "verdict": "ok"
+        },
+        {
+          "title": "Live 780NC Headphones - White",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/573719/jbl-live780ncwht-live-780nc-headphones-white",
+          "verdict": "ok"
+        },
+        {
+          "title": "Live 770NC Wireless Over-Ear Adaptive Noise Canceling Headphones - White",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/215028/jbl-live770ncwht-live770ncwirelessover-earadaptivenoisecancelingheadphones-white",
+          "verdict": "ok"
+        },
+        {
+          "title": "Best Wireless Noise Canceling Headphones - Platinum Silver",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/569219/sony-wh1000xm6s-best-wireless-noise-canceling-headphones-platinum-silver",
+          "verdict": "ok"
+        },
+        {
+          "title": "Live 680NC Wireless Noise-Canceling On-Ear Headphones - Black",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/573710/jbl-live680ncblk-live-680nc-bluetooth-headphones-black",
+          "verdict": "ok"
+        },
+        {
+          "title": "Tour One M3 Smart Tx Headphones - Blue",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/574168/jbl-touronem3blu-tour-one-m3-smart-tx-headphones-blue",
+          "verdict": "ok"
+        },
+        {
+          "title": "WH-CH730N Wireless Noise Canceling On-Ear Bluetooth Headphones - Black",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/576255/sony-whch730nb-wh-ch730n-wireless-noise-canceling-on-ear-bluetooth-headphones-black",
+          "verdict": "ok"
+        },
+        {
+          "title": "BlackShark V3 X HyperSpeed Gaming Headphones - Black",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/573666/razer-rz0405420100-blackshark-v3-x-hyperspeed-gaming-headphones-black",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "refrigerator": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 9,
+      "items": [
+        {
+          "title": "18 Cu. Ft. Stainless Garage Ready Top Freezer Refrigerator",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/570414/midea-mrt18d3bst-18-cu-ft-stainless-garage-ready-top-freezer-refrigerator",
+          "verdict": "ok"
+        },
+        {
+          "title": "5.6 Cu. Ft. Stainless Compact Refrigerator",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/182338/GE-GCE06GSHSB",
+          "verdict": "ok"
+        },
+        {
+          "title": "14.3 Cu. Ft. Stainless Top Freezer Refrigerator",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/575574/whirlpool-wrtx3314tz-14-3-cu-ft-stainless-top-freezer-refrigerator",
+          "verdict": "ok"
+        },
+        {
+          "title": "25 Cu. Ft. Stainless Steel Side-by-Side Refrigerator",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/199821/amana-25-cu-ft-side-by-side-stainless-steel-refrigerator",
+          "verdict": "ok"
+        },
+        {
+          "title": "3.2 Cu. Ft. Black Compact Refrigerator",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/570611/danby-dar032b2bm-3-2-cu-ft-black-compact-refrigerator",
+          "verdict": "ok"
+        },
+        {
+          "title": "27 Cu. Ft. Stainless Side-by-Side Smart Refrigerator",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/215716/lg-ls27t3230s-27-cu-ft-stainless-side-by-side-smart-refrigerator",
+          "verdict": "ok"
+        },
+        {
+          "title": "25 Cu. Ft. Stainless 3-Door French Door Refrigerator",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/566704/lg-lf25h6200s-25-cu-ft-stainless-3-door-french-door-refrigerator",
+          "verdict": "ok"
+        },
+        {
+          "title": "25.5 Cu. Ft. Black Stainless French Door Counter-Depth Smart Refrigerator",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/213326/lg-lryxc2606d-25-5-cu-ft-black-stainless-french-door-counter-depth-smart-refrigerator",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "microwave": {
+      "total": 8,
+      "junk": 3,
+      "ok": 5,
+      "ms": 4,
+      "items": [
+        {
+          "title": "27 inch Stainless Deluxe Built-in Microwave Trim Kit",
+          "category": "Kitchen Accessories",
+          "url": "https://www.electronicexpress.com/catalog/185154/ge-jx827sfss-27-inches-stainless-deluxe-built-in-microwave-trim-kit",
+          "verdict": "junk"
+        },
+        {
+          "title": "1.1 Cu. Ft. Stainless Built-In Microwave",
+          "category": "Microwaves",
+          "url": "https://www.electronicexpress.com/catalog/201843/whirlpool-wmt50011ks-1-1-cu-ft-stainless-built-in-microwave",
+          "verdict": "ok"
+        },
+        {
+          "title": "1.2 Cu. Ft. Stainless Steel Built-In Microwave Drawer",
+          "category": "Microwaves",
+          "url": "https://www.electronicexpress.com/catalog/572517/xo-xomwd24s-1-2-cu-ft-stainless-steel-built-in-microwave-drawer",
+          "verdict": "ok"
+        },
+        {
+          "title": "30 inch Stainless Steel Microwave Trim Kit",
+          "category": "Kitchen Accessories",
+          "url": "https://www.electronicexpress.com/catalog/74567/samsung-matk8020ts-stainless-steel-microwave-trim-kit",
+          "verdict": "junk"
+        },
+        {
+          "title": "30 inch Stainless Counter-Top Microwave Trim Kit",
+          "category": "Kitchen Accessories",
+          "url": "https://www.electronicexpress.com/catalog/67842/30-stainless-counter-top-microwave-trim-kit",
+          "verdict": "junk"
+        },
+        {
+          "title": "2.1 Cu. Ft. Stainless Sensor Over-the-Range Microwave",
+          "category": "Microwaves",
+          "url": "https://www.electronicexpress.com/catalog/69041/GEProfile-PVM9005SJSS",
+          "verdict": "ok"
+        },
+        {
+          "title": "30 inch Stainless Smart Convection Microwave and Wall Oven Combination",
+          "category": "Wall Ovens",
+          "url": "https://www.electronicexpress.com/catalog/210387/dacor-doc30t977ds-30-inch-stainless-smart-convection-microwave-and-wall-oven-combination",
+          "verdict": "ok"
+        },
+        {
+          "title": "2.2 Cu. Ft. Stainless Built-In Microwave",
+          "category": "Microwaves",
+          "url": "https://www.electronicexpress.com/catalog/215628/frigidaire-professional-2-2-cu-ft-stainless-built-in-microwave",
+          "verdict": "ok"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Merged file holds 4,875 unique CJ product ids (6,338 raw rows; 1,463 exact duplicate rows in the feed itself).",
+    "103 titles are shared by 2-4 products; feedindex keys identity on title+brand (no brand in CJ rows), so those merge into one identity with multiple offers.",
+    "Ranking NOT fixed (deferred by user direction): singular/plural, substring matching, category-aware scoring gaps remain.",
+    "Prices are never stored in the index; the live worker re-checks prices on the store page via enrich().",
+    "Hand check: the 2 \"drywall screws\" hits are speaker stands WITH mounting screws (accessory match), not drywall screws — 0 real drywall screws in this feed."
+  ]
+}

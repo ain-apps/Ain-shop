@@ -7,6 +7,7 @@
 // this file only wires it: lookup before the live search, remember after it.
 import { monthMemoryKey, monthMemoryRemember, monthMemoryLookup, monthMemoryRecheck, monthMemoryPrune } from './monthmemory.js';
 import { turnInput, parseTurnAnswer, composeSearchSpeech, composeMultiSearchSpeech, clarifyQuestion, popularKey, popularTtl, nanoCents } from './turnvoice.js';
+import { searchIndex } from './feedindex.js'; // CJ feed index (Job 10): free product search from the pre-built feed, no AI cost
 import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
 const MODEL = 'gpt-realtime-2.1-mini';
 const VOICE = 'marin';
@@ -434,7 +435,7 @@ export function storeOf(u) {
 }
 const STORE_NAMES = { 'walmart.com': 'Walmart', 'target.com': 'Target', 'amazon.com': 'Amazon', 'bestbuy.com': 'Best Buy', 'ikea.com': 'IKEA', 'wayfair.com': 'Wayfair', 'homedepot.com': 'The Home Depot', 'lowes.com': "Lowe's", 'costco.com': 'Costco', 'macys.com': "Macy's", 'kohls.com': "Kohl's", 'ebay.com': 'eBay', 'etsy.com': 'Etsy', 'samsclub.com': "Sam's Club", 'overstock.com': 'Overstock', 'cvs.com': 'CVS', 'walgreens.com': 'Walgreens', 'gardnerwhite.com': 'Gardner White', 'mybobs.com': "Bob's Discount Furniture", 'roomstogo.com': 'Rooms To Go', 'ashleyfurniture.com': 'Ashley', 'meijer.com': 'Meijer', 'kroger.com': 'Kroger', 'apple.com': 'Apple', 'nike.com': 'Nike', 'allbirds.com': 'Allbirds', 'zappos.com': 'Zappos', 'chewy.com': 'Chewy', 'staples.com': 'Staples', 'dollargeneral.com': 'Dollar General',
   // Build 111 (any store): the missing US stores, so a spoken store name maps to its site and its pages get a real name on screen.
-  'menards.com': 'Menards', 'acehardware.com': 'Ace Hardware', 'tractorsupply.com': 'Tractor Supply', 'harborfreight.com': 'Harbor Freight', 'dollartree.com': 'Dollar Tree', 'familydollar.com': 'Family Dollar', 'bjs.com': "BJ's", 'biglots.com': 'Big Lots', 'ruralking.com': 'Rural King', 'fleetfarm.com': 'Fleet Farm' };
+  'menards.com': 'Menards', 'acehardware.com': 'Ace Hardware', 'tractorsupply.com': 'Tractor Supply', 'harborfreight.com': 'Harbor Freight', 'dollartree.com': 'Dollar Tree', 'familydollar.com': 'Family Dollar', 'bjs.com': "BJ's", 'biglots.com': 'Big Lots', 'ruralking.com': 'Rural King', 'fleetfarm.com': 'Fleet Farm', 'electronicexpress.com': 'Electronic Express' };
 export function storeName(u, given) {
   const d = storeOf(u); if (STORE_NAMES[d]) return STORE_NAMES[d];
   const g = String(given || '').trim(), core = d.split('.').slice(-2, -1)[0] || d;
@@ -465,7 +466,7 @@ export function looksLikeProductUrl(u) {
 const EDITORIAL_HOSTS = /(^|\.)(tomsguide\.com|techradar\.com|cnet\.com|theverge\.com|wired\.com|pcmag\.com|digitaltrends\.com|androidauthority\.com|gsmarena\.com|rtings\.com|wirecutter\.com|consumerreports\.org|goodhousekeeping\.com|thespruce\.com|bobvila\.com|forbes\.com|nytimes\.com|theguardian\.com|bbc\.com|bbc\.co\.uk|cnn\.com|youtube\.com|youtu\.be|reddit\.com|quora\.com|wikipedia\.org|facebook\.com|instagram\.com|tiktok\.com|pinterest\.com)$/;
 const EDITORIAL_SEG = /^(review|reviews|news|blog|blogs|guide|guides|buying-guide|buying-guides|how-to|article|articles|editorial|roundup|roundups|vs|versus|comparison|comparisons|deals|gift-guide|gift-guides|browse\.html)$/;   // "browse" alone is NOT here: Gap / Old Navy / Banana Republic sell from /browse/product.do — a real product page
 const ARTICLE_SLUG = /^(best|top|most|ultimate|complete|cheapest)-/;
-const KNOWN_STORE_HOSTS = new Set(['walmart.com', 'target.com', 'amazon.com', 'bestbuy.com', 'ikea.com', 'wayfair.com', 'homedepot.com', 'lowes.com', 'costco.com', 'macys.com', 'kohls.com', 'ebay.com', 'etsy.com', 'menards.com', 'acehardware.com', 'tractorsupply.com', 'harborfreight.com', 'dollartree.com', 'familydollar.com', 'bjs.com', 'biglots.com', 'ruralking.com', 'fleetfarm.com', 'buybuybaby.com', 'albeebaby.com', 'carters.com', 'nordstrom.com', 'herroom.com']);   // Build 111: the missing US stores, so their pages are never mistaken for articles; wide search (Dec 8): the specialty stores too
+const KNOWN_STORE_HOSTS = new Set(['walmart.com', 'target.com', 'amazon.com', 'bestbuy.com', 'ikea.com', 'wayfair.com', 'homedepot.com', 'lowes.com', 'costco.com', 'macys.com', 'kohls.com', 'ebay.com', 'etsy.com', 'menards.com', 'acehardware.com', 'tractorsupply.com', 'harborfreight.com', 'dollartree.com', 'familydollar.com', 'bjs.com', 'biglots.com', 'ruralking.com', 'fleetfarm.com', 'buybuybaby.com', 'albeebaby.com', 'carters.com', 'nordstrom.com', 'herroom.com', 'electronicexpress.com']);   // Build 111: the missing US stores, so their pages are never mistaken for articles; wide search (Dec 8): the specialty stores too; Job 10: Electronic Express (CJ feed)
 export function isStoreProductPage(u) {
   let x; try { x = new URL(u); } catch (e) { return false; }
   if (x.protocol !== 'https:') return false;   // store product pages are https; http/ftp links are never bought from
@@ -1738,13 +1739,72 @@ export function extraWalmart(cited, have, max) {
   for (const u of cited || []) { const m = String(u).match(/walmart\.com\/ip\/(?:[^/?#]+\/)?(\d{5,})/); if (m && !ids.has(m[1])) { ids.add(m[1]); out.push({ title: '', store: 'Walmart', url: 'https://www.walmart.com/ip/' + m[1], source: 'web' }); if (out.length >= max) break; } }
   return out;
 }
+// ---- Job 10 (Dec 8): CJ Electronic Express feed index ----
+// The first affiliate feed actually in hand (CJ advertiser 7227611,
+// adId 17363598): 4,722 product identities, shipped as a static asset
+// (feed-cj-ee.json) built by the test copy from the pulled feed. The
+// index holds identity only — title / brand / category / store / link /
+// image — NEVER a price or a stock state (feedindex.js strips them by
+// construction), so a price can only ever come from a live store-page
+// read below (enrich), never stale from the index.
+// The asset is loaded once per worker isolate and searched in memory
+// (a few ms); a failed load is remembered and search simply continues
+// without feed items — a feed problem can never crash a search.
+// Feed items join the normal pipeline in processSearchResults, so they
+// get the same store-page check, relevance filter and sort as web
+// results. NOTE (gap, Dec 8): the feed links are plain store URLs —
+// CJ commission needs the click wrapped in CJ tracking, which needs
+// the CJ Website ID (PID); no PID is recorded anywhere, so links are
+// NOT tagged. Do not invent one.
+const FEED_INDEX_PATH = '/feed-cj-ee.json';
+let feedIndexCache = null, feedIndexFailed = false;
+async function feedIndex(env) {
+  if (feedIndexCache) return feedIndexCache;
+  if (feedIndexFailed) return null;
+  try {
+    const r = await env.ASSETS.fetch(new Request(new URL(FEED_INDEX_PATH, 'https://ain-shop.natimedwed.workers.dev'), { method: 'GET' }));
+    if (!r || !r.ok) { feedIndexFailed = true; return null; }
+    const j = await r.json();
+    if (!j || typeof j !== 'object' || !j.entries || !Object.keys(j.entries).length) { feedIndexFailed = true; return null; }
+    feedIndexCache = j; return j;
+  } catch (e) { feedIndexFailed = true; return null; }
+}
+// Top feed matches for a query, as app products (price null — enrich
+// reads the store page for a live price; in_stock null — never guessed).
+export function feedMatchesFor(query, index, maxN) {
+  let found = [];
+  try { found = searchIndex(query, index, maxN || 8) || []; } catch (e) { return []; }
+  const out = [];
+  for (const e of found) {
+    const offer = (e.offers && e.offers[0]) || {};
+    if (!offer.url || !/^https:\/\//.test(String(offer.url))) continue;
+    out.push({ title: e.title, price: null, currency: 'USD', was_price: null,
+      store: offer.store || 'Electronic Express', url: String(offer.url),
+      image: offer.image || '', brand: e.brand || null, category: e.category || null,
+      in_stock: null, source: 'feed', feed_network: 'CJ' });
+  }
+  return out;
+}
 // v34: the search-result pipeline, pulled out of shopSearch unchanged so the
 // first answer and the finished answer run the exact same steps: canonicalize,
 // drop non-products and duplicates, check the store pages, drop dead links,
 // price limits, the relevance filter (v31: wrong items are removed, never
 // just demoted), ranking, and the total count. Returns { list, total, stats, why }.
 export async function processSearchResults(env, web, wm, q, L, fast) {
-  let list = [].concat((wm && wm.items) || [], web.items || []).map(p => Object.assign({}, p, { url: p.source === 'walmart_affiliate' ? p.url : canonUrl(String(p.url || '')), store: storeName(p.url, p.store) }));
+  // Job 10: CJ feed candidates (US only — Electronic Express is a US
+  // store). They join the candidate list here so the pipeline below
+  // treats them exactly like web results: store-page check, relevance
+  // filter, sort. The named-store filter below still drops them when
+  // another store was asked for. Any feed failure is swallowed — a feed
+  // problem can never crash a search.
+  let feedItems = [];
+  if (q.country === 'US') {
+    try {
+      const idx = await feedIndex(env);
+      if (idx) feedItems = feedMatchesFor(q.query, idx, 8);
+    } catch (e) { feedItems = []; }
+  }
+  let list = [].concat((wm && wm.items) || [], web.items || [], feedItems).map(p => Object.assign({}, p, { url: p.source === 'walmart_affiliate' ? p.url : canonUrl(String(p.url || '')), store: storeName(p.url, p.store) }));
   const stats = { found: list.length };
   const seen = new Set();
   list = list.filter(p => { if (!looksLikeProductUrl(p.url) || !p.title) { stats.not_product = (stats.not_product || 0) + 1; return false; } if (!isStoreProductPage(p.url)) { stats.not_store_page = (stats.not_store_page || 0) + 1; return false; } const k = normUrl(p.url); if (seen.has(k)) { stats.dup = (stats.dup || 0) + 1; return false; } seen.add(k); return true; });
@@ -1883,7 +1943,10 @@ async function shopSearch(req, env, ctx, url) {
   // ("half inch", "1/2 in", "4 by 8") is a soft ranking wish now, not a
   // hard word, so no answer saved under the old hard-word rule (which
   // returned 0 for "half inch drywall") is ever served again.
-  const ck = 'sc:v31p:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
+  // v31q: bumped again for Job 10 — the CJ Electronic Express feed now
+  // joins live search, so no answer saved without feed items is ever
+  // served again.
+  const ck = 'sc:v31q:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
   // anyone is "popular" — its answer stays in the shared cache for up to 60
