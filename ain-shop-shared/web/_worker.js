@@ -556,6 +556,23 @@ export function parseGeneric(html) {
   const meta = (n) => { const m = html.match(new RegExp('<meta[^>]+(?:property|name)=["\']' + n + '["\'][^>]+content=["\']([^"\']*)', 'i')) || html.match(new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]+(?:property|name)=["\']' + n + '["\']', 'i')); return m ? m[1] : null; };
   out.title = out.title || meta('og:title'); out.image = out.image || meta('og:image');
   if (out.price == null) { const pm = meta('product:price:amount') || meta('og:price:amount'); if (pm) { out.price = parseFloat(pm); out.currency = meta('product:price:currency') || meta('og:price:currency'); } }
+  // Job 10: Next.js stores (Electronic Express) carry no JSON-LD and no
+  // price meta — the price lives in __NEXT_DATA__ as a $-string. The
+  // first "effectivePrice" is the product's own price (its skuDetails
+  // come before related items in the data); listPrice is the was-price.
+  // Only used when no price was found above, so a JSON-LD or meta price
+  // always wins. Never invents a price — no match means no price.
+  if (out.price == null) {
+    const nd = html.match(/<script[^>]+id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
+    if (nd) {
+      const em = nd[1].match(/"effectivePrice"\s*:\s*"\$([\d,]+(?:\.\d{1,2})?)"/);
+      if (em) out.price = parseFloat(em[1].replace(/,/g, ''));
+      else {
+        const pm2 = nd[1].match(/"price"\s*:\s*"\$([\d,]+(?:\.\d{1,2})?)"/);
+        if (pm2) out.price = parseFloat(pm2[1].replace(/,/g, ''));
+      }
+    }
+  }
   out.description = out.description || clip(meta('og:description') || meta('description') || '', 600);
   return out;
 }
@@ -1785,6 +1802,25 @@ export function feedMatchesFor(query, index, maxN) {
   }
   return out;
 }
+// Feed matches with LIVE prices, for answers that do not run the
+// normal pipeline: the month-memory path in shopSearch returns a
+// remembered answer without calling processSearchResults, so without
+// this the feed would be invisible for every query searched in the
+// last year. enrich() reads each feed item's store page for a live
+// price; items whose page cannot be read are dropped by enrich's own
+// rules (never kept with a guessed price). Any failure returns [] —
+// the remembered answer is served as-is, never a crash.
+export async function feedItemsLive(env, q, L) {
+  if (!q || q.country !== 'US') return [];
+  try {
+    const idx = await feedIndex(env);
+    if (!idx) return [];
+    const items = feedMatchesFor(q.query, idx, 8);
+    if (!items.length) return [];
+    const enriched = await enrich(env, items, L, []);
+    return filterSearchResults(enriched, q.query).filter(p => isStoreProductPage(p.url));
+  } catch (e) { return []; }
+}
 // v34: the search-result pipeline, pulled out of shopSearch unchanged so the
 // first answer and the finished answer run the exact same steps: canonicalize,
 // drop non-products and duplicates, check the store pages, drop dead links,
@@ -1996,9 +2032,16 @@ async function shopSearch(req, env, ctx, url) {
       const rc = await monthMemoryRecheck(env, mm.products, L, readPage);
       let list = filterSearchResults(rc.items, q.query).filter(p => isStoreProductPage(p.url));   // v43: a remembered review article is still not a product page
       list = list.filter(p => p.price == null || ((q.max_price == null || p.price <= q.max_price * 1.0001) && (q.min_price == null || p.price >= q.min_price)));
+      // Job 10: the feed is not in memory — add its matches here too,
+      // with live prices, so a remembered search still shows the
+      // affiliate feed. A feed failure leaves the remembered answer
+      // untouched. total counts the feed items as well (they are
+      // additional results found).
+      let feedAdded = 0;
+      try { const fl = await feedItemsLive(env, q, L); if (fl.length) { list = list.concat(fl); feedAdded = fl.length; } } catch (e) {}
       list = sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
       if (list.length) {
-        const res = { query: q, products: list, total: mm.total, searched_at: Date.now(), memory_searched_at: mm.searched_at, source: 'month_memory', from_memory: true, memory_seen_at: mm.searched_at, memory_source: 'search memory', price_rechecked: rc.rechecked, price_rechecked_of: mm.products.length, cents: 0, fresh: false };
+        const res = { query: q, products: list, total: mm.total + feedAdded, searched_at: Date.now(), memory_searched_at: mm.searched_at, source: 'month_memory', from_memory: true, memory_seen_at: mm.searched_at, memory_source: 'search memory', price_rechecked: rc.rechecked, price_rechecked_of: mm.products.length, cents: 0, fresh: false };
         ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: cacheTtl }).catch(() => {}));
         return J(res);
       }
