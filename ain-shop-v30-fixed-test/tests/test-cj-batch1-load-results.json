@@ -1,0 +1,840 @@
+{
+  "generatedAt": "2026-12-09T05:15:50.861Z",
+  "feeds": [
+    "CJ Electronic Express (4,875 rows)",
+    "CJ Tech For Less (4,137 rows)",
+    "CJ Creality US (1,781 rows)"
+  ],
+  "mergedRows": 10793,
+  "crossFeedSharedTitles": 0,
+  "indexStats": {
+    "identities": 10376,
+    "offers": 10793,
+    "networks": {
+      "CJ": 10376
+    },
+    "feeds": 3,
+    "oldestFeed": 1796793350431,
+    "newestFeed": 1796793350588
+  },
+  "indexHasNoPrices": true,
+  "queries": {
+    "baby bottles": {
+      "total": 8,
+      "junk": 8,
+      "ok": 0,
+      "ms": 23,
+      "items": [
+        {
+          "title": "Sing and Go Purple Monkey Baby Stroller Plush Sensory Toy",
+          "store": "Electronic Express",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575801/fisher-price-jbg94-sing-and-go-purple-monkey-baby-stroller-plush-sensory-toy",
+          "verdict": "junk"
+        },
+        {
+          "title": "4-in-1 Cuddle and Crawl Musical Tummy Time Baby Toy",
+          "store": "Electronic Express",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575790/fisher-price-jhb43-4-in-1-cuddle-and-crawl-musical-tummy-time-baby-toy",
+          "verdict": "junk"
+        },
+        {
+          "title": "Microwavable French Lavender Scented Plush Baby Dragon",
+          "store": "Electronic Express",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/205689/warmies-cpdra2-microwavable-french-lavender-scented-plush-husky",
+          "verdict": "junk"
+        },
+        {
+          "title": "Viyu Wifi Baby monitor",
+          "store": "Electronic Express",
+          "category": "Baby Products",
+          "url": "https://www.electronicexpress.com/catalog/200677/bbluv-viyu-wifi-baby-monitor",
+          "verdict": "junk"
+        },
+        {
+          "title": "Mini Me Moments Self-Care Sensory Baby Toy Set",
+          "store": "Electronic Express",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575792/fisher-price-jhb51-mini-me-moments-self-care-sensory-baby-toy-set",
+          "verdict": "junk"
+        },
+        {
+          "title": "Laugh and Learn Smart Stages Sis Pink Plush Musical Baby and Toddler Toy",
+          "store": "Electronic Express",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575789/fisher-price-jct11-laugh-and-learn-smart-stages-sis-pink-plush-musical-baby-and-toddler-toy",
+          "verdict": "junk"
+        },
+        {
+          "title": "Sit and Tap Rolligator Hammer Activity Crawling Play Baby Toy",
+          "store": "Electronic Express",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575794/fisher-price-jlb94-sit-and-tap-rolligator-hammer-activity-crawling-play-baby-toy",
+          "verdict": "junk"
+        },
+        {
+          "title": "Drop Through Rock-a-Stack Baby and Toddler Developmental Toy",
+          "store": "Electronic Express",
+          "category": "Toys & Games",
+          "url": "https://www.electronicexpress.com/catalog/575793/fisher-price-jlb81-drop-through-rock-a-stack-baby-and-toddler-developmental-toy",
+          "verdict": "junk"
+        }
+      ]
+    },
+    "bras": {
+      "total": 8,
+      "junk": 8,
+      "ok": 0,
+      "ms": 23,
+      "items": [
+        {
+          "title": "24 inch 51 Bottle White with Antique Brass Wine Cooler",
+          "store": "Electronic Express",
+          "category": "Wine Coolers & Beverage Centers",
+          "url": "https://www.electronicexpress.com/catalog/573180/forno-fwcdr663424w-24-in-51-bottle-white-with-antique-brass-wine-cooler",
+          "verdict": "junk"
+        },
+        {
+          "title": "Protege Brass Ottoman",
+          "store": "Electronic Express",
+          "category": "Furniture",
+          "url": "https://www.electronicexpress.com/catalog/215614/franklin-75018393455-protege-brass-ottoman",
+          "verdict": "junk"
+        },
+        {
+          "title": "Emberton III Portable Bluetooth Speaker - Midnight Blue/Brass",
+          "store": "Electronic Express",
+          "category": "Bluetooth & Wireless Speakers",
+          "url": "https://www.electronicexpress.com/catalog/571192/marshall-emberton3bl-emberton-iii-portable-bluetooth-speaker-midnight-blue-brass",
+          "verdict": "junk"
+        },
+        {
+          "title": "18 Cu. Ft. Luigi Black 4-Door French Door Freestanding Refrigerator with Antique Brass Handles",
+          "store": "Electronic Express",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/571902/forno-ffffd179133b-18-cu-ft-luigi-black-4-door-french-door-freestanding-refrigerator-with-antique-brass-handles",
+          "verdict": "junk"
+        },
+        {
+          "title": "Tufton Portable Bluetooth Speaker - Black/Brass",
+          "store": "Electronic Express",
+          "category": "Bluetooth & Wireless Speakers",
+          "url": "https://www.electronicexpress.com/catalog/206741/marshall-tuftonbkbras-tufton-portable-bluetooth-speaker-black-brass",
+          "verdict": "junk"
+        },
+        {
+          "title": "1.6 Cu. Ft. Oliena Espresso Series White with Brass Handles Built-In Microwave Oven",
+          "store": "Electronic Express",
+          "category": "Microwaves",
+          "url": "https://www.electronicexpress.com/catalog/565782/forno-fmwdr309330w-16cuftolienaespressoserieswhitewithbrasshandlesbuilt-inmicrowaveoven",
+          "verdict": "junk"
+        },
+        {
+          "title": "5.7 Cu. Ft. White and Brushed Brass Slide-In Smart Convection Range",
+          "store": "Electronic Express",
+          "category": "Ranges",
+          "url": "https://www.electronicexpress.com/catalog/196495/cafe-ces700p4mw2-5-7-cu-ft-white-and-brushed-brass-slide-in-smart-convection-range",
+          "verdict": "junk"
+        },
+        {
+          "title": "Middleton II Bluetooth Portable Speaker - Black/Brass",
+          "store": "Electronic Express",
+          "category": "Bluetooth & Wireless Speakers",
+          "url": "https://www.electronicexpress.com/catalog/572879/marshall-middleton2br-middleton-ii-bluetooth-portable-speaker-black-brass",
+          "verdict": "junk"
+        }
+      ]
+    },
+    "men's socks size 10": {
+      "total": 8,
+      "junk": 8,
+      "ok": 0,
+      "ms": 36,
+      "items": [
+        {
+          "title": "10. Cu. Ft. Stainless Steel Apartment Size Refrigerator",
+          "store": "Electronic Express",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/204856/avanti10cuftstainlesssteelapartmentsizerefrigerator",
+          "verdict": "junk"
+        },
+        {
+          "title": "10.0 Cu. Ft. White Apartment Size Refrigerator",
+          "store": "Electronic Express",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/204855/avanti-ff10b0w-10-0-cu-ft-white-apartment-size-refrigerator",
+          "verdict": "junk"
+        },
+        {
+          "title": "1080p Full HD Short Throw Laser Home Entertainment and Golf Sim Projector - Black",
+          "store": "Electronic Express",
+          "category": "Televisions (TV)",
+          "url": "https://www.electronicexpress.com/catalog/576207/optoma-gt2300hdr-1080p-full-hd-short-throw-laser-home-entertainment-and-golf-sim-projector-black",
+          "verdict": "junk"
+        },
+        {
+          "title": "M1000 Mending and Sewing Machine - Blue",
+          "store": "Electronic Express",
+          "category": "Sewing Machines",
+          "url": "https://www.electronicexpress.com/catalog/575967/singer-m1000blue-m1000-mending-and-sewing-machine-blue",
+          "verdict": "junk"
+        },
+        {
+          "title": "Replacement Battery for CR1025/5033LC Series",
+          "store": "Electronic Express",
+          "category": "Batteries",
+          "url": "https://www.electronicexpress.com/catalog/13764/Ultralast-UL1025",
+          "verdict": "junk"
+        },
+        {
+          "title": "1200-Lumen Full HD 1080p Portable Laser Projector - White",
+          "store": "Electronic Express",
+          "category": "Televisions (TV)",
+          "url": "https://www.electronicexpress.com/catalog/572211/optoma-ml1080-1200-lumen-full-hd-1080p-portable-laser-projector-white",
+          "verdict": "junk"
+        },
+        {
+          "title": "7.5 Cu. Ft. Stainless Apartment Size Top Freezer Refrigerator",
+          "store": "Electronic Express",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/576291/avanti-ra7501bs-7-5-cu-ft-stainless-apartment-size-top-freezer-refrigerator",
+          "verdict": "junk"
+        },
+        {
+          "title": "M1000 Mending and Sewing Machine - White",
+          "store": "Electronic Express",
+          "category": "Sewing Machines",
+          "url": "https://www.electronicexpress.com/catalog/575968/singer-m1000compact-m1000-mending-and-sewing-machine-white",
+          "verdict": "junk"
+        }
+      ]
+    },
+    "drywall screws": {
+      "total": 6,
+      "junk": 0,
+      "ok": 6,
+      "ms": 14,
+      "items": [
+        {
+          "title": "32&#0148; Floor Speaker Stands with Security Mounting Screws (Pair) - Black",
+          "store": "Electronic Express",
+          "category": "Speaker Stands & Mounts",
+          "url": "https://www.electronicexpress.com/catalog/568047/kanto-sp32pl-32-inches-floor-speaker-stands-with-security-mounting-screws-pair-black",
+          "verdict": "ok"
+        },
+        {
+          "title": "26&#0148; Floor Speaker Stands with Security Mounting Screws (Pair) - Black",
+          "store": "Electronic Express",
+          "category": "Speaker Stands & Mounts",
+          "url": "https://www.electronicexpress.com/catalog/568046/kanto-sp26pl-26-inches-floor-speaker-stands-with-security-mounting-screws-pair-black",
+          "verdict": "ok"
+        },
+        {
+          "title": "Oem Replacement Assembly Stand Neck P-cover Top With 8x M4xl14 Screws",
+          "store": "Tech For Less",
+          "category": "Televisions>Replacement Stands",
+          "url": "https://techforless.com/products/televisions_replacement-stands_samsung_bn96-50581e?variant=45018191397000&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Oem Replacement Assembly Stand Neck With 8x M4x14 Screws For",
+          "store": "Tech For Less",
+          "category": "Televisions>Components",
+          "url": "https://techforless.com/products/televisions_components_samsung_bn63-19859a?variant=45018192216200&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "SPARKX i7 Accessory Hub - i7 Spare Screws",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/sparkx-i7-accessory-hub?variant=53245861495149&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "i7 Spare Screws",
+          "store": "Creality",
+          "category": "Accessories",
+          "url": "https://us.store.creality.com/products/i7-spare-screws?variant=53133258522989&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "shoes": {
+      "total": 5,
+      "junk": 0,
+      "ok": 5,
+      "ms": 15,
+      "items": [
+        {
+          "title": "Topo Athletic W080-CREROS-9 Aura Athletic Shoes",
+          "store": "Tech For Less",
+          "category": "Shoes>Womens",
+          "url": "https://techforless.com/products/shoes_womens_topo-athletic_w080-creros-9?variant=67616736641160&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Topo Athletic W080-CREROS-9.5 Aura Athletic Shoes",
+          "store": "Tech For Less",
+          "category": "Shoes>Womens",
+          "url": "https://techforless.com/products/shoes_womens_topo-athletic_w080-creros-95?variant=45069502644360&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Topo Athletic W087-DBLPNK-7 Phantom 4 Athletic Shoes",
+          "store": "Tech For Less",
+          "category": "Shoes>Womens",
+          "url": "https://techforless.com/products/shoes_womens_topo-athletic_w087-dblpnk-7?variant=45069502251144&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Ryka H1214M5004-BLK-7.5 Dynamic Pro Training Shoes",
+          "store": "Tech For Less",
+          "category": "Shoes>Womens",
+          "url": "https://techforless.com/products/shoes_womens_ryka_h1214m5004-blk-75?variant=45069073154184&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Topo Athletic W080-CREROS-10 Aura Athletic Shoes",
+          "store": "Tech For Less",
+          "category": "Shoes>Womens",
+          "url": "https://techforless.com/products/shoes_womens_topo-athletic_w080-creros-10?variant=45069502775432&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "lamps": {
+      "total": 1,
+      "junk": 1,
+      "ok": 0,
+      "ms": 12,
+      "items": [
+        {
+          "title": "8 ft. Rigid Dryer Duct with Worm Clamps",
+          "store": "Electronic Express",
+          "category": "Laundry Accessories",
+          "url": "https://www.electronicexpress.com/catalog/570643/arrow-industries-vent8ftrigid-8-ft-rigid-dryer-duct-with-worm-clamps",
+          "verdict": "junk"
+        }
+      ]
+    },
+    "headphones": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 12,
+      "items": [
+        {
+          "title": "Live 670NC On-Ear Headphones - White",
+          "store": "Electronic Express",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/215025/jbl-live670ncwht-live670ncon-earheadphones-white",
+          "verdict": "ok"
+        },
+        {
+          "title": "Live 780NC Headphones - White",
+          "store": "Electronic Express",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/573719/jbl-live780ncwht-live-780nc-headphones-white",
+          "verdict": "ok"
+        },
+        {
+          "title": "Live 770NC Wireless Over-Ear Adaptive Noise Canceling Headphones - White",
+          "store": "Electronic Express",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/215028/jbl-live770ncwht-live770ncwirelessover-earadaptivenoisecancelingheadphones-white",
+          "verdict": "ok"
+        },
+        {
+          "title": "Best Wireless Noise Canceling Headphones - Platinum Silver",
+          "store": "Electronic Express",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/569219/sony-wh1000xm6s-best-wireless-noise-canceling-headphones-platinum-silver",
+          "verdict": "ok"
+        },
+        {
+          "title": "Live 680NC Wireless Noise-Canceling On-Ear Headphones - Black",
+          "store": "Electronic Express",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/573710/jbl-live680ncblk-live-680nc-bluetooth-headphones-black",
+          "verdict": "ok"
+        },
+        {
+          "title": "Tour One M3 Smart Tx Headphones - Blue",
+          "store": "Electronic Express",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/574168/jbl-touronem3blu-tour-one-m3-smart-tx-headphones-blue",
+          "verdict": "ok"
+        },
+        {
+          "title": "WH-CH730N Wireless Noise Canceling On-Ear Bluetooth Headphones - Black",
+          "store": "Electronic Express",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/576255/sony-whch730nb-wh-ch730n-wireless-noise-canceling-on-ear-bluetooth-headphones-black",
+          "verdict": "ok"
+        },
+        {
+          "title": "BlackShark V3 X HyperSpeed Gaming Headphones - Black",
+          "store": "Electronic Express",
+          "category": "Headphones",
+          "url": "https://www.electronicexpress.com/catalog/573666/razer-rz0405420100-blackshark-v3-x-hyperspeed-gaming-headphones-black",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "refrigerator": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 12,
+      "items": [
+        {
+          "title": "18 Cu. Ft. Stainless Garage Ready Top Freezer Refrigerator",
+          "store": "Electronic Express",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/570414/midea-mrt18d3bst-18-cu-ft-stainless-garage-ready-top-freezer-refrigerator",
+          "verdict": "ok"
+        },
+        {
+          "title": "5.6 Cu. Ft. Stainless Compact Refrigerator",
+          "store": "Electronic Express",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/182338/GE-GCE06GSHSB",
+          "verdict": "ok"
+        },
+        {
+          "title": "14.3 Cu. Ft. Stainless Top Freezer Refrigerator",
+          "store": "Electronic Express",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/575574/whirlpool-wrtx3314tz-14-3-cu-ft-stainless-top-freezer-refrigerator",
+          "verdict": "ok"
+        },
+        {
+          "title": "25 Cu. Ft. Stainless Steel Side-by-Side Refrigerator",
+          "store": "Electronic Express",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/199821/amana-25-cu-ft-side-by-side-stainless-steel-refrigerator",
+          "verdict": "ok"
+        },
+        {
+          "title": "3.2 Cu. Ft. Black Compact Refrigerator",
+          "store": "Electronic Express",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/570611/danby-dar032b2bm-3-2-cu-ft-black-compact-refrigerator",
+          "verdict": "ok"
+        },
+        {
+          "title": "27 Cu. Ft. Stainless Side-by-Side Smart Refrigerator",
+          "store": "Electronic Express",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/215716/lg-ls27t3230s-27-cu-ft-stainless-side-by-side-smart-refrigerator",
+          "verdict": "ok"
+        },
+        {
+          "title": "25 Cu. Ft. Stainless 3-Door French Door Refrigerator",
+          "store": "Electronic Express",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/566704/lg-lf25h6200s-25-cu-ft-stainless-3-door-french-door-refrigerator",
+          "verdict": "ok"
+        },
+        {
+          "title": "25.5 Cu. Ft. Black Stainless French Door Counter-Depth Smart Refrigerator",
+          "store": "Electronic Express",
+          "category": "Refrigerators",
+          "url": "https://www.electronicexpress.com/catalog/213326/lg-lryxc2606d-25-5-cu-ft-black-stainless-french-door-counter-depth-smart-refrigerator",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "microwave": {
+      "total": 8,
+      "junk": 3,
+      "ok": 5,
+      "ms": 12,
+      "items": [
+        {
+          "title": "27 inch Stainless Deluxe Built-in Microwave Trim Kit",
+          "store": "Electronic Express",
+          "category": "Kitchen Accessories",
+          "url": "https://www.electronicexpress.com/catalog/185154/ge-jx827sfss-27-inches-stainless-deluxe-built-in-microwave-trim-kit",
+          "verdict": "junk"
+        },
+        {
+          "title": "1.1 Cu. Ft. Stainless Built-In Microwave",
+          "store": "Electronic Express",
+          "category": "Microwaves",
+          "url": "https://www.electronicexpress.com/catalog/201843/whirlpool-wmt50011ks-1-1-cu-ft-stainless-built-in-microwave",
+          "verdict": "ok"
+        },
+        {
+          "title": "1.2 Cu. Ft. Stainless Steel Built-In Microwave Drawer",
+          "store": "Electronic Express",
+          "category": "Microwaves",
+          "url": "https://www.electronicexpress.com/catalog/572517/xo-xomwd24s-1-2-cu-ft-stainless-steel-built-in-microwave-drawer",
+          "verdict": "ok"
+        },
+        {
+          "title": "30 inch Stainless Steel Microwave Trim Kit",
+          "store": "Electronic Express",
+          "category": "Kitchen Accessories",
+          "url": "https://www.electronicexpress.com/catalog/74567/samsung-matk8020ts-stainless-steel-microwave-trim-kit",
+          "verdict": "junk"
+        },
+        {
+          "title": "30 inch Stainless Counter-Top Microwave Trim Kit",
+          "store": "Electronic Express",
+          "category": "Kitchen Accessories",
+          "url": "https://www.electronicexpress.com/catalog/67842/30-stainless-counter-top-microwave-trim-kit",
+          "verdict": "junk"
+        },
+        {
+          "title": "2.1 Cu. Ft. Stainless Sensor Over-the-Range Microwave",
+          "store": "Electronic Express",
+          "category": "Microwaves",
+          "url": "https://www.electronicexpress.com/catalog/69041/GEProfile-PVM9005SJSS",
+          "verdict": "ok"
+        },
+        {
+          "title": "30 inch Stainless Smart Convection Microwave and Wall Oven Combination",
+          "store": "Electronic Express",
+          "category": "Wall Ovens",
+          "url": "https://www.electronicexpress.com/catalog/210387/dacor-doc30t977ds-30-inch-stainless-smart-convection-microwave-and-wall-oven-combination",
+          "verdict": "ok"
+        },
+        {
+          "title": "2.2 Cu. Ft. Stainless Built-In Microwave",
+          "store": "Electronic Express",
+          "category": "Microwaves",
+          "url": "https://www.electronicexpress.com/catalog/215628/frigidaire-professional-2-2-cu-ft-stainless-built-in-microwave",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "3d printer": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 14,
+      "items": [
+        {
+          "title": "i7 Color Combo Series 3D Printer and CFS Lite",
+          "store": "Electronic Express",
+          "category": "3D Printers",
+          "url": "https://www.electronicexpress.com/catalog/574177/creality-sparkxi7-sparkx-i7-color-combo-series-3d-printer-and-cfs-lite",
+          "verdict": "ok"
+        },
+        {
+          "title": "Makerbot Sketch Large 900-0110A Single Extruder 3D Printer With",
+          "store": "Tech For Less",
+          "category": "Printers>3D Printers",
+          "url": "https://techforless.com/products/printers_3d-printers_makerbot_900-0110a?variant=46154221781128&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "i7 Nano Combo 3D Printer - i7 Nano Combo (i7 Single Model+CFS Nano)",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/i7-nano-combo-3d-printer?variant=67947307565421&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "3D Printer Multifunction Enclosure - Small",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/3d-printer-multifunction-enclosure?variant=51732410237293&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "[Printer Collection] Explore Creality's Flagship Series 3D Printers - K2 Pro Combo (K2 Pro+CFS*1)",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/3d-printer-collection-explore-crealitys-3d-3d-printers?variant=68082752127341&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "K1 Speedy 3D Printer",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/k1-speedy-3d-printer?variant=51732407681389&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "（20%）K2 Pro/K2 Pro Combo/K2 Pro Combo V2 3D Printer(live Exclusive) - K2 Pro (single printer)",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/k2-pro-combo-3d-printerlive-exclusive?variant=52629425193325&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "HALOT-X1 Neo Resin 3D Printer（live exclusive）",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/halot-x1-neo-resin-3d-printer-live-exclusive?variant=53922369175917&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "inkjet paper": {
+      "total": 8,
+      "junk": 7,
+      "ok": 1,
+      "ms": 15,
+      "items": [
+        {
+          "title": "HP L4Z44A Bright White Inkjet Paper",
+          "store": "Tech For Less",
+          "category": "Printers>Supplies>Paper",
+          "url": "https://techforless.com/products/printers_supplies_paper_labels_inserts_hewlett-packard_l4z44a?variant=45017973162120&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "junk"
+        },
+        {
+          "title": "DeskJet 2923 All-in-One Printer Inkjet Printer",
+          "store": "Electronic Express",
+          "category": "Printers",
+          "url": "https://www.electronicexpress.com/catalog/576705/hp-dj2923-deskjet-2923-all-in-one-printer-inkjet-printer",
+          "verdict": "junk"
+        },
+        {
+          "title": "7 inch Kindle Paperwhite with Glare-Free Display - 16GB - Jade",
+          "store": "Electronic Express",
+          "category": "Electronic Book Readers",
+          "url": "https://www.electronicexpress.com/catalog/571927/amazon-kndlprwhtgrn-7-inches-kindle-paperwhite-with-glare-free-display-16gb-jade",
+          "verdict": "junk"
+        },
+        {
+          "title": "Envy 6555 All-in-One Wireless Inkjet Printer",
+          "store": "Electronic Express",
+          "category": "Printers",
+          "url": "https://www.electronicexpress.com/catalog/576086/hp-envy6555-envy-6555-all-in-one-wireless-inkjet-printer",
+          "verdict": "junk"
+        },
+        {
+          "title": "OfficeJet Pro 8138e Wireless All-In-One Color Inkjet Printer",
+          "store": "Electronic Express",
+          "category": "Printers",
+          "url": "https://www.electronicexpress.com/catalog/575595/hp-ojpro8138e-officejet-pro-8138e-wireless-all-in-one-color-inkjet-printer",
+          "verdict": "junk"
+        },
+        {
+          "title": "7 inch Kindle Paperwhite with Glare-Free Display - 16GB - Black",
+          "store": "Electronic Express",
+          "category": "Electronic Book Readers",
+          "url": "https://www.electronicexpress.com/catalog/566356/amazon-kndlprwhtblk-7inch-kindle-paperwhite-with-glare-free-display-16gb-black",
+          "verdict": "junk"
+        },
+        {
+          "title": "7 inch Kindle Paperwhite with Glare-Free Display - 16GB - Raspberry",
+          "store": "Electronic Express",
+          "category": "Electronic Book Readers",
+          "url": "https://www.electronicexpress.com/catalog/571928/amazon-kndlprwhtpnk-7-inches-kindle-paperwhite-with-glare-free-display-16gb-raspberry",
+          "verdict": "junk"
+        },
+        {
+          "title": "HP Opaque Scrim Q1898C Banner Paper",
+          "store": "Tech For Less",
+          "category": "Printers>Supplies>Paper",
+          "url": "https://techforless.com/products/printers_supplies_paper_labels_inserts_hewlett-packard_q1898c?variant=45021936058504&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "laptop battery": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 15,
+      "items": [
+        {
+          "title": "Dell M0TN3 53.5 Watt-Hour 3 Cell Lithium-Ion Laptop Battery",
+          "store": "Tech For Less",
+          "category": "Components>Batteries>Laptops",
+          "url": "https://techforless.com/products/components_batteries_laptops_dell_m0tn3?variant=45018076905608&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Dell RF5VP 3-cell Li-ion 11.7V 55Wh 4700mAh Laptop Battery",
+          "store": "Tech For Less",
+          "category": "Components>Batteries>Laptops",
+          "url": "https://techforless.com/products/components_batteries_laptops_dell_rf5vp?variant=46102630793352&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Dell N7KV9 KV690 99.5 Watt-hours Laptop Battery",
+          "store": "Tech For Less",
+          "category": "Components>Batteries>Laptops",
+          "url": "https://techforless.com/products/components_batteries_laptops_dell_n7kv9?variant=45017703153800&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Dell Y86WG 58 Watt-Hour Laptop Battery",
+          "store": "Tech For Less",
+          "category": "Components>Batteries>Laptops",
+          "url": "https://techforless.com/products/components_batteries_laptops_dell_y86wg?variant=45017992495240&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Asus C31N1824 3-cell Laptop Battery",
+          "store": "Tech For Less",
+          "category": "Components>Batteries>Laptops",
+          "url": "https://techforless.com/products/components_batteries_laptops_asus_c31n1824?variant=45017705054344&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Dell JGCCT Laptop Battery",
+          "store": "Tech For Less",
+          "category": "Components>Batteries>Laptops",
+          "url": "https://techforless.com/products/components_batteries_laptops_dell_jgcct?variant=46154278764680&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Dell HM1H5 42 Watt-hour Laptop Battery",
+          "store": "Tech For Less",
+          "category": "Components>Batteries>Laptops",
+          "url": "https://techforless.com/products/components_batteries_laptops_dell_hm1h5?variant=46424626856072&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Dell FWBKR 3-cell Laptop Battery",
+          "store": "Tech For Less",
+          "category": "Components>Batteries>Laptops",
+          "url": "https://techforless.com/products/components_batteries_laptops_dell_fwbkr?variant=45017877414024&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "ssd drive": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 15,
+      "items": [
+        {
+          "title": "Dell 9VWT3 2.5 inches SSD HDD Hard Drive Tray",
+          "store": "Tech For Less",
+          "category": "Servers>Server Options>Drive Trays",
+          "url": "https://techforless.com/products/servers_server-options_drive-trays_chassis_dell_9vwt3?variant=45018204143752&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Dell 170G8 (Intel SSDPEMKF512G8) Solid State Drive",
+          "store": "Tech For Less",
+          "category": "Drives & Storage>SSD Drives",
+          "url": "https://techforless.com/products/drives_storage_ssd-drives_dell_170g8?variant=67873290977416&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Dell CWT8C (Solidigm SSDPFPNU010TZ) 1 TB Solid State Drive",
+          "store": "Tech For Less",
+          "category": "Drives & Storage>SSD Drives",
+          "url": "https://techforless.com/products/drives_storage_ssd-drives_dell_cwt8c?variant=46250285727880&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "CRU DP27-SSD25124 512 GB SATA Solid State Drive Module",
+          "store": "Tech For Less",
+          "category": "Servers>Drives & Storage",
+          "url": "https://techforless.com/products/servers_drives_storage_cru_dp27-ssd25124?variant=45060500619400&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "Dell 6NRX4 (Solidigm SSDPFPNU512GZ) Solid State Drive",
+          "store": "Tech For Less",
+          "category": "Drives & Storage>SSD Drives",
+          "url": "https://techforless.com/products/drives_storage_ssd-drives_dell_6nrx4?variant=67657872310408&cmp=cj&utm_source=commision%2bjunction&utm_campaign=commision%2bjunction&utm_medium=affiliate",
+          "verdict": "ok"
+        },
+        {
+          "title": "T598 Direct Axial Drive Force Feedback Racing Wheel and Pedal Set - Xbox Series X|S, One, PC",
+          "store": "Electronic Express",
+          "category": "Games & Gaming Systems",
+          "url": "https://www.electronicexpress.com/catalog/573886/thrustmaster-t598xboxwhel-t598-direct-axial-drive-force-feedback-racing-wheel-and-pedal-set-xbox-series-x-s-one-pc",
+          "verdict": "ok"
+        },
+        {
+          "title": "23.8 inch Touchscreen - All-In-One PC - Intel Core 3 100U - 8GB RAM - 512GB SSD - Windows 11 Pro",
+          "store": "Electronic Express",
+          "category": "Desktops",
+          "url": "https://www.electronicexpress.com/catalog/575709/msi-am242tp1m109-23-8-touchscreen-all-in-one-pc-intel-core-3-100u-8gb-ram-512gb-ssd-windows-11-pro",
+          "verdict": "ok"
+        },
+        {
+          "title": "15.6 inch FHD - Vivobook Go 15 Laptop - AMD Ryzen 3 30 - 8 GB RAM - 512 GB SSD - Windows 11 Home",
+          "store": "Electronic Express",
+          "category": "Laptops",
+          "url": "https://www.electronicexpress.com/catalog/573377/asus-e1504faps36-15-6-oled-vivobook-go-15-laptop-amd-ryzen-3-30-8-gb-ram-512-gb-ssd-windows-11-home",
+          "verdict": "ok"
+        }
+      ]
+    },
+    "filament": {
+      "total": 8,
+      "junk": 0,
+      "ok": 8,
+      "ms": 12,
+      "items": [
+        {
+          "title": "(Live Exclusive)CR-PLA Carbon 3D Printing Filament 1kg",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/live-cr-pla-carbon-3d-printing-filament-1kg?variant=51935995298157&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Hyper PETG-CF RFID 3D Printing Filament 1kg - Dusk Blue",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/hyper-petg-cf-3d-printing-filament-1kg?variant=52208032874861&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Detachable Spool Hyper PLA 3D Printing Filament 1kg - Blue",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/reusable-spool-hyper-pla-rfid-3d-printing-filament-1kg?variant=67900829106541&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Creality HI Accessories Hub (live exclusive) - Creality Filament Cutter-Creality Hi (5pcs)",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/creality-hi-accessories-hub-live-exclusive?variant=52850437030253&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "(Live Exclusive)Soleyin Ultra PLA 3D Printing Filament 1kg - Matte White",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/live-soleyin-ultra-pla-3d-printing-filament-1kg?variant=51935890243949&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Hyper PLA RFID Stardust 3D Printing Filament 1kg - Stardust Blue",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/hyper-pla-rfid-stardust-3d-printing-filament-1kg?variant=52862061707629&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "Detachable Spool Hyper PLA 3D Printing Filament 1kg - Green",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/reusable-spool-hyper-pla-rfid-3d-printing-filament-1kg?variant=67900829368685&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        },
+        {
+          "title": "4KG Value Pack Hyper PLA 3D Printing Filament",
+          "store": "Creality",
+          "category": "Electronics > Print, Copy, Scan & Fax > 3D Printers",
+          "url": "https://us.store.creality.com/products/4kg-value-pack-hyper-pla-3d-printing-filament?variant=51732408762733&utm_source=cj&utm_medium=affiliate&utm_campaign=cj_feed&country=US",
+          "verdict": "ok"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "TFL: 5,242 raw rows -> 4,137 unique ids (1,105 exact duplicate rows in the feed). Creality US: 2,151 raw -> 1,781 unique (370 duplicates). EE: 6,338 raw -> 4,875 unique (1,463 duplicates).",
+    "Ranking NOT fixed (deferred by user direction): singular/plural, substring matching, category-aware scoring gaps remain.",
+    "Prices are never stored in the index; the live worker re-checks prices on the store page via enrich()."
+  ]
+}

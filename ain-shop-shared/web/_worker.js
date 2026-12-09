@@ -573,6 +573,16 @@ export function parseGeneric(html) {
       }
     }
   }
+  // Batch 1 (Dec 9): some Shopify stores (Creality US) carry no JSON-LD,
+  // no price meta and no __NEXT_DATA__ — the price lives in a Klaviyo
+  // "Viewed Product" script as Price: "$269.00" (the only dollar amount
+  // on the page). Only used when no price was found above, so a JSON-LD,
+  // meta or NEXT_DATA price always wins. First match is the product's
+  // own price on a product page. Never invents a price.
+  if (out.price == null) {
+    const kp = html.match(/Price:\s*"\$([\d,]+(?:\.\d{1,2})?)"/);
+    if (kp) out.price = parseFloat(kp[1].replace(/,/g, ''));
+  }
   out.description = out.description || clip(meta('og:description') || meta('description') || '', 600);
   return out;
 }
@@ -1756,34 +1766,52 @@ export function extraWalmart(cited, have, max) {
   for (const u of cited || []) { const m = String(u).match(/walmart\.com\/ip\/(?:[^/?#]+\/)?(\d{5,})/); if (m && !ids.has(m[1])) { ids.add(m[1]); out.push({ title: '', store: 'Walmart', url: 'https://www.walmart.com/ip/' + m[1], source: 'web' }); if (out.length >= max) break; } }
   return out;
 }
-// ---- Job 10 (Dec 8): CJ Electronic Express feed index ----
-// The first affiliate feed actually in hand (CJ advertiser 7227611,
-// adId 17363598): 4,722 product identities, shipped as a static asset
-// (feed-cj-ee.json) built by the test copy from the pulled feed. The
-// index holds identity only — title / brand / category / store / link /
-// image — NEVER a price or a stock state (feedindex.js strips them by
+// ---- Job 10 (Dec 8) + Batch 1 (Dec 9): CJ feed indexes ----
+// The affiliate feeds actually in hand, one static asset per feed
+// (each stays small enough to push alone; a new batch is a new asset
+// file, never a rebuild of a giant combined file). The index holds
+// identity only — title / brand / category / store / link / image —
+// NEVER a price or a stock state (feedindex.js strips them by
 // construction), so a price can only ever come from a live store-page
 // read below (enrich), never stale from the index.
-// The asset is loaded once per worker isolate and searched in memory
-// (a few ms); a failed load is remembered and search simply continues
-// without feed items — a feed problem can never crash a search.
-// Feed items join the normal pipeline in processSearchResults, so they
-// get the same store-page check, relevance filter and sort as web
-// results. NOTE (gap, Dec 8): the feed links are plain store URLs —
-// CJ commission needs the click wrapped in CJ tracking, which needs
-// the CJ Website ID (PID); no PID is recorded anywhere, so links are
-// NOT tagged. Do not invent one.
-const FEED_INDEX_PATH = '/feed-cj-ee.json';
+//   feed-cj-ee.json          Electronic Express (CJ 7227611, adId 17363598): 4,722 identities
+//   feed-cj-tfl.json         Tech For Less (CJ 3297514, adId 17299852): 3,873 identities
+//   feed-cj-creality-us.json Creality US (CJ 8023201, adId 17338512): 1,781 identities
+// The assets are loaded once per worker isolate and merged in memory
+// (same title+brand = one identity, offers from every feed kept); a
+// failed load of one asset never blocks the others, and a feed problem
+// can never crash a search. Feed items join the normal pipeline in
+// processSearchResults, so they get the same store-page check,
+// relevance filter and sort as web results. NOTE (gap, Dec 8): the
+// feed links are plain store URLs — CJ commission needs the click
+// wrapped in CJ tracking, which needs the CJ Website ID (PID); no PID
+// is recorded anywhere, so links are NOT tagged. Do not invent one.
+const FEED_INDEX_PATHS = ['/feed-cj-ee.json', '/feed-cj-tfl.json', '/feed-cj-creality-us.json'];
 let feedIndexCache = null, feedIndexFailed = false;
 async function feedIndex(env) {
   if (feedIndexCache) return feedIndexCache;
   if (feedIndexFailed) return null;
   try {
-    const r = await env.ASSETS.fetch(new Request(new URL(FEED_INDEX_PATH, 'https://ain-shop.natimedwed.workers.dev'), { method: 'GET' }));
-    if (!r || !r.ok) { feedIndexFailed = true; return null; }
-    const j = await r.json();
-    if (!j || typeof j !== 'object' || !j.entries || !Object.keys(j.entries).length) { feedIndexFailed = true; return null; }
-    feedIndexCache = j; return j;
+    const merged = { version: 1, createdAt: 0, feeds: [], entries: {} };
+    let loaded = 0;
+    for (const p of FEED_INDEX_PATHS) {
+      let r = null;
+      try { r = await env.ASSETS.fetch(new Request(new URL(p, 'https://ain-shop.natimedwed.workers.dev'), { method: 'GET' })); } catch (e) { r = null; }
+      if (!r || !r.ok) continue;
+      const j = await r.json();
+      if (!j || typeof j !== 'object' || !j.entries || !Object.keys(j.entries).length) continue;
+      loaded++;
+      if (Array.isArray(j.feeds)) merged.feeds.push(...j.feeds);
+      for (const [k, e] of Object.entries(j.entries)) {
+        const ex = merged.entries[k];
+        if (ex) {
+          for (const o of (e.offers || [])) if (!ex.offers.some((x) => x.url === o.url)) ex.offers.push(o);
+          ex.lastSeen = Math.max(ex.lastSeen || 0, e.lastSeen || 0);
+        } else merged.entries[k] = e;
+      }
+    }
+    if (!loaded || !Object.keys(merged.entries).length) { feedIndexFailed = true; return null; }
+    feedIndexCache = merged; return merged;
   } catch (e) { feedIndexFailed = true; return null; }
 }
 // Top feed matches for a query, as app products (price null — enrich
