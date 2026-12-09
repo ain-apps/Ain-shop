@@ -465,7 +465,7 @@ export function looksLikeProductUrl(u) {
 const EDITORIAL_HOSTS = /(^|\.)(tomsguide\.com|techradar\.com|cnet\.com|theverge\.com|wired\.com|pcmag\.com|digitaltrends\.com|androidauthority\.com|gsmarena\.com|rtings\.com|wirecutter\.com|consumerreports\.org|goodhousekeeping\.com|thespruce\.com|bobvila\.com|forbes\.com|nytimes\.com|theguardian\.com|bbc\.com|bbc\.co\.uk|cnn\.com|youtube\.com|youtu\.be|reddit\.com|quora\.com|wikipedia\.org|facebook\.com|instagram\.com|tiktok\.com|pinterest\.com)$/;
 const EDITORIAL_SEG = /^(review|reviews|news|blog|blogs|guide|guides|buying-guide|buying-guides|how-to|article|articles|editorial|roundup|roundups|vs|versus|comparison|comparisons|deals|gift-guide|gift-guides|browse\.html)$/;   // "browse" alone is NOT here: Gap / Old Navy / Banana Republic sell from /browse/product.do — a real product page
 const ARTICLE_SLUG = /^(best|top|most|ultimate|complete|cheapest)-/;
-const KNOWN_STORE_HOSTS = new Set(['walmart.com', 'target.com', 'amazon.com', 'bestbuy.com', 'ikea.com', 'wayfair.com', 'homedepot.com', 'lowes.com', 'costco.com', 'macys.com', 'kohls.com', 'ebay.com', 'etsy.com', 'menards.com', 'acehardware.com', 'tractorsupply.com', 'harborfreight.com', 'dollartree.com', 'familydollar.com', 'bjs.com', 'biglots.com', 'ruralking.com', 'fleetfarm.com']);   // Build 111: the missing US stores, so their pages are never mistaken for articles
+const KNOWN_STORE_HOSTS = new Set(['walmart.com', 'target.com', 'amazon.com', 'bestbuy.com', 'ikea.com', 'wayfair.com', 'homedepot.com', 'lowes.com', 'costco.com', 'macys.com', 'kohls.com', 'ebay.com', 'etsy.com', 'menards.com', 'acehardware.com', 'tractorsupply.com', 'harborfreight.com', 'dollartree.com', 'familydollar.com', 'bjs.com', 'biglots.com', 'ruralking.com', 'fleetfarm.com', 'buybuybaby.com', 'albeebaby.com', 'carters.com', 'nordstrom.com', 'herroom.com']);   // Build 111: the missing US stores, so their pages are never mistaken for articles; wide search (Dec 8): the specialty stores too
 export function isStoreProductPage(u) {
   let x; try { x = new URL(u); } catch (e) { return false; }
   if (x.protocol !== 'https:') return false;   // store product pages are https; http/ftp links are never bought from
@@ -589,10 +589,11 @@ async function readPage_(env, u, L) {
 // v37 (broad search, 2026-11-29): one exception — pages in NO_FETCH (Amazon,
 // Wayfair, Best Buy, ...) are never read at all, so their items survive on the
 // search's own price when the URL is a real product page (see enrich()).
-const PATTERNS = { 'walmart.com': 'walmart.com/ip/...', 'target.com': 'target.com/p/.../A-<number>', 'bestbuy.com': 'bestbuy.com/site/...<sku>.p', 'amazon.com': 'amazon.com/.../dp/<ASIN>', 'ikea.com': 'ikea.com/<country>/<lang>/p/...', 'wayfair.com': 'wayfair.com/.../pdp/...', 'homedepot.com': 'homedepot.com/p/...', 'lowes.com': 'lowes.com/pd/...', 'menards.com': 'menards.com/main/p-...', 'acehardware.com': 'acehardware.com/...', 'tractorsupply.com': 'tractorsupply.com/.../p/...', 'harborfreight.com': 'harborfreight.com/...' };
+const PATTERNS = { 'walmart.com': 'walmart.com/ip/...', 'target.com': 'target.com/p/.../A-<number>', 'bestbuy.com': 'bestbuy.com/site/...<sku>.p', 'amazon.com': 'amazon.com/.../dp/<ASIN>', 'ikea.com': 'ikea.com/<country>/<lang>/p/...', 'wayfair.com': 'wayfair.com/.../pdp/...', 'homedepot.com': 'homedepot.com/p/...', 'lowes.com': 'lowes.com/pd/...', 'menards.com': 'menards.com/main/p-...', 'acehardware.com': 'acehardware.com/...', 'tractorsupply.com': 'tractorsupply.com/.../p/...', 'harborfreight.com': 'harborfreight.com/...', 'buybuybaby.com': 'buybuybaby.com/p/...', 'albeebaby.com': 'albeebaby.com/...', 'carters.com': 'carters.com/...', 'nordstrom.com': 'nordstrom.com/s/...', 'herroom.com': 'herroom.com/...' };
 const STORE_DOMAINS = { walmart: 'walmart.com', target: 'target.com', amazon: 'amazon.com', 'best buy': 'bestbuy.com', bestbuy: 'bestbuy.com', ikea: 'ikea.com', wayfair: 'wayfair.com', 'home depot': 'homedepot.com', homedepot: 'homedepot.com', lowes: 'lowes.com', "lowe's": 'lowes.com', costco: 'costco.com', macys: 'macys.com', "macy's": 'macys.com', kohls: 'kohls.com', "kohl's": 'kohls.com', ebay: 'ebay.com', etsy: 'etsy.com',
   // Build 111 (any store): the missing US stores, so "check Menards" (or Ace, Tractor Supply, Harbor Freight, …) maps to its site.
-  menards: 'menards.com', 'ace hardware': 'acehardware.com', ace: 'acehardware.com', 'tractor supply': 'tractorsupply.com', 'harbor freight': 'harborfreight.com', 'dollar tree': 'dollartree.com', 'family dollar': 'familydollar.com', 'sams club': 'samsclub.com', samsclub: 'samsclub.com', "bj's": 'bjs.com', bjs: 'bjs.com', 'big lots': 'biglots.com', 'rural king': 'ruralking.com', 'fleet farm': 'fleetfarm.com', walgreens: 'walgreens.com', cvs: 'cvs.com', 'dollar general': 'dollargeneral.com' };
+  // Wide search (Dec 8): the specialty stores, so "check buybuy BABY" (or Albee Baby, Carter's, Nordstrom, HerRoom) maps to its site.
+  menards: 'menards.com', 'ace hardware': 'acehardware.com', ace: 'acehardware.com', 'tractor supply': 'tractorsupply.com', 'harbor freight': 'harborfreight.com', 'dollar tree': 'dollartree.com', 'family dollar': 'familydollar.com', 'sams club': 'samsclub.com', samsclub: 'samsclub.com', "bj's": 'bjs.com', bjs: 'bjs.com', 'big lots': 'biglots.com', 'rural king': 'ruralking.com', 'fleet farm': 'fleetfarm.com', walgreens: 'walgreens.com', cvs: 'cvs.com', 'dollar general': 'dollargeneral.com', 'buybuy baby': 'buybuybaby.com', buybuybaby: 'buybuybaby.com', 'albee baby': 'albeebaby.com', albeebaby: 'albeebaby.com', "carter's": 'carters.com', carters: 'carters.com', nordstrom: 'nordstrom.com', herroom: 'herroom.com', 'her room': 'herroom.com' };
 export function domainFor(store) {
   const s = String(store || '').toLowerCase().trim();
   if (STORE_DOMAINS[s]) return STORE_DOMAINS[s];
@@ -604,7 +605,7 @@ export function domainFor(store) {
   return (/\.[a-z]{2,}$/.test(s) ? s.replace(/^www\./, '') : null);
 }
 const JSON_SHAPE = '{"products":[{"title":"","short_name":"what a person hears: brand + what it is + one key detail (size, strength, count), max 7 words, no marketing words, e.g. NXMY folding reading glasses, +3.5","store":"","price":"as shown on the page, with currency symbol","url":"","rating":null,"reviews":null,"color":"","brand":"","notes":"size, material, key features from the listing","local":"store location / pickup if the page says, else empty","delivery":"how fast it can arrive or be picked up, copied word for word from the store page (e.g. Pickup today, Arrives tomorrow, Same-day delivery, Ships in 2 days) — only if the page says it, else empty; never estimate"}]}';
-export function searchPrompt(q, store, variant) {
+export function searchPrompt(q, store, variant, exclude) {
   const price = (q.min_price != null ? ` Minimum price ${q.min_price} ${q.currency || 'USD'}.` : '') + (q.max_price != null ? ` Maximum price ${q.max_price} ${q.currency || 'USD'}.` : '');
   if (store) {
     const dom = domainFor(store) || store;
@@ -616,7 +617,14 @@ Each url must be ONE product's own page on ${dom} (${PATTERNS[dom] || 'a single 
   }
   const stores = q.stores && q.stores.length ? ` Only these stores: ${q.stores.join(', ')}.` : ' Any well-known store or local store.';
   const near = q.near ? ` The shopper is near ${q.near}; include local stores there that sell it, and the store location if the page says.` : '';
-  return `Find real products for sale that match: "${q.query}".${stores}${price}${near}${fastNote(q)} Country: ${q.country || 'US'}.
+  // Wide search (Dec 8, user: "wide as possible"): the open search is the
+  // only path to stores outside the deep-searched list, so it must actually
+  // go there — baby stores for baby items, clothing stores for clothes —
+  // instead of returning the same big stores the deep searches already cover.
+  const wide = (!q.stores || !q.stores.length) ? ` Include products from at least 3 stores outside Walmart, Target, Amazon, Best Buy, Wayfair, Home Depot, Lowe's and Menards when they carry the item — for example baby stores for baby items, clothing stores for clothes, drugstores for health items.` : '';
+  const ex = (exclude || []).map(p => String(p.title || p.url || '')).filter(Boolean).slice(0, 12);
+  const exNote = ex.length ? ` Do not repeat these products already found: ${ex.map(t => '"' + t.slice(0, 60) + '"').join('; ')}.` : '';
+  return `Find real products for sale that match: "${q.query}".${stores}${price}${near}${fastNote(q)} Country: ${q.country || 'US'}.${wide}${exNote}
 A size or type in the request is a preference, not a strict requirement — include the closest real products even when the size is phrased differently (for example 1/2 in. panels for half inch).
 Return ONLY JSON, no prose: ${JSON_SHAPE}
 Each url must be ONE product's own page (e.g. ${Object.values(PATTERNS).slice(0, 5).join(', ')}), copied exactly from the search results — never a search, category, brand or deals page, and never a made-up link. 12 to 15 products, from as many different stores as possible when none is named — never all from one store. Never invent prices; leave unknown fields empty. Shopping only: if the request is not for a product someone can buy (a question, news, facts, advice), return {"products":[],"off_topic":true} and nothing else.`;
@@ -683,12 +691,37 @@ async function oneSearch(key, model, prompt, loc, L, o) {
 // deep-searched by default too. Any other store still comes through the open search, and the enrich() rule
 // below keeps its pages when the store will not let us read them.
 export const DEFAULT_STORES = ['walmart.com', 'target.com', 'amazon.com', 'bestbuy.com', 'wayfair.com', 'homedepot.com', 'lowes.com', 'menards.com'];
+// Wide search (Dec 8, user: "wide as possible"): some items are sold
+// mainly by specialty stores the default eight never cover — baby
+// bottles live at baby stores, bras at lingerie and clothing stores.
+// Verified live Dec 8: a fresh "baby bottles" search returned 0, while
+// the same item named at Albee Baby returned 7 real bottles and at
+// Target 2 — the stores were never asked. When the query names one of
+// these categories, deep-search those stores too (at most 3 extra, so
+// one search costs ~8 cents more, not a second search). "water bottle"
+// must NOT match the baby category: the words are whole-word matched,
+// so only an actual baby word routes there.
+export const CATEGORY_STORES = [
+  { re: /\b(baby|babies|infant|infants|newborn|newborns|toddler|toddlers|diaper|diapers|nappy|nappies|stroller|strollers|crib|cribs|nursery|nurseries)\b/i,
+    stores: ['buybuybaby.com', 'albeebaby.com', 'carters.com'] },
+  { re: /\b(bra|bras|lingerie|underwear|panties|panty|nightgown|nightgowns)\b/i,
+    stores: ['herroom.com', 'kohls.com', 'macys.com'] },
+  { re: /\b(dress|dresses|jeans|shirt|shirts|blouse|blouses|sweater|sweaters|hoodie|hoodies|coat|coats|jacket|jackets|swimsuit|swimsuits|bathing suit|socks?|tights?|leggings)\b/i,
+    stores: ['kohls.com', 'macys.com', 'nordstrom.com'] },
+];
+export function categoryStores(q) {
+  const s = String((q && q.query) || '');
+  const out = [];
+  for (const c of CATEGORY_STORES) if (c.re.test(s)) for (const d of c.stores) if (!out.includes(d)) out.push(d);
+  return out.slice(0, 3);
+}
 export function searchPlan(q) {
   const named = [...new Set((q.stores || []).map(s => domainFor(s)).filter(Boolean))].slice(0, 5);
   if (q.country && q.country !== 'US') return [{ big: true }];             // outside the US: one open web search (store lists per country come later)
   // measured 2026-10-26: one careful search PER STORE (links taken from real results, at most 2 searches each) in parallel finds
   // 7-14 real products in 10-20 s; one search over all stores took 30-40 s. A quick open search adds local stores when a place is named.
-  const plan = (named.length ? named : (q.fast ? FAST_STORES[q.fast === 'pickup' ? 'pickup' : 'delivery'] : DEFAULT_STORES)).map(d => ({ deep: true, domains: [d] }));
+  const base = named.length ? named : (q.fast ? FAST_STORES[q.fast === 'pickup' ? 'pickup' : 'delivery'] : [...DEFAULT_STORES, ...categoryStores(q).filter(d => !DEFAULT_STORES.includes(d))]);
+  const plan = base.map(d => ({ deep: true, domains: [d] }));
   plan.push({ big: true, local: !!q.near, quick: !q.near });              // also the fallback when a careful search runs out of time
   return plan;
 }
@@ -727,12 +760,14 @@ export async function collectFirst(jobs, capMs) {
   jobs.forEach((p, i) => { if (settled[i]) { if (values[i] !== undefined) done.push(values[i]); } else pending.push(p); });
   return { done, pending };
 }
-async function webSearch(env, key, q, L, o) {
+export async function webSearch(env, key, q, L, o) {
   o = o || {};
   const plan = searchPlan(q);
-  const jobs = plan.map(p => p.deep
+  const bigIdx = plan.findIndex(p => p.big);
+  const tag = (i) => (v) => Object.assign(v || {}, { _leg: i });
+  const jobs = plan.map((p, i) => (p.deep
     ? oneSearch(key, L.deepSearchModel, deepPrompt(q, p.domains[0]), null, L, { domains: p.domains, reasoning: 'low', timeout: L.deepTimeoutMs, maxCalls: 2 })
-    : oneSearch(key, p.quick ? L.quickSearchModel : L.searchModel, searchPrompt(q, null), q.loc, L, { maxTokens: 4000 }));
+    : oneSearch(key, p.quick ? L.quickSearchModel : L.searchModel, searchPrompt(q, null), q.loc, L, { maxTokens: 4000 })).then(tag(i), () => ({ error: 'search_failed', items: [], urls: [], _leg: i })));
   // v34: with a cap, the first searches to finish are enough to speak the top 3;
   // the rest keep running and finish() collects them for the full list.
   // v40: with a cap, take the FIRST job with items (collectFirst) instead of
@@ -741,27 +776,49 @@ async function webSearch(env, key, q, L, o) {
   const items = [], urls = []; let cents = 0, err = null;
   rs.forEach(r => { items.push(...(r.items || [])); urls.push(...(r.urls || [])); cents += r.cents || 0; if (r.error) err = err || r.error; });
   const text = rs.map(r => r.text || r.error || '').join('\n---\n').slice(0, 6000);
-  async function finish(wave2ok) {   // the searches the cap cut short, awaited later: the FULL list, same shape
+  // Wide search (Dec 8): "off_topic" from ONE store's leg must not kill
+  // the whole search — a leg that cannot find the item on its own store
+  // says off_topic for that store, not for the request (verified live:
+  // "baby bottles" named at Amazon 422'd the whole request). Only the
+  // open (big) search, which sees the whole web, may call the request
+  // off-topic, and only when no store was named.
+  const offTopicRe = /"off_topic"\s*:\s*true/;
+  const namedStores = (q.stores || []).length > 0;
+  let bigOffTopic = bigIdx >= 0 && !namedStores && rs.some(r => r && r._leg === bigIdx && offTopicRe.test(r.text || ''));
+  // Per-leg item counts, so wave 2 can retry exactly the legs that came
+  // back thin instead of re-running every store.
+  const legItems = new Array(plan.length).fill(0);
+  rs.forEach(r => { if (r && typeof r._leg === 'number') legItems[r._leg] += (r.items || []).length; });
+  async function finish(wave2ok, forceWave2) {   // the searches the cap cut short, awaited later: the FULL list, same shape; forceWave2 runs wave 2 even when the raw count looks fine — used when the FILTERED list is thin (the raw items were junk)
     const rest = await Promise.allSettled(pending);
     const r2 = rest.filter(r => r.status === 'fulfilled').map(r => r.value);
     const items2 = items.slice(), urls2 = urls.slice(); let cents2 = cents, err2 = err;
-    r2.forEach(r => { items2.push(...(r.items || [])); urls2.push(...(r.urls || [])); cents2 += r.cents || 0; if (r.error) err2 = err2 || r.error; });
+    r2.forEach(r => { items2.push(...(r.items || [])); urls2.push(...(r.urls || [])); cents2 += r.cents || 0; if (r.error) err2 = err2 || r.error; if (r && typeof r._leg === 'number') legItems[r._leg] += (r.items || []).length; });
     let fullText = (text + '\n---\n' + r2.map(r => r.text || r.error || '').join('\n---\n'));
+    if (bigIdx >= 0 && !namedStores && r2.some(r => r && r._leg === bigIdx && offTopicRe.test(r.text || ''))) bigOffTopic = true;
     // v43 (wave 2, user approved 2026-12-01): the first round came back thin
     // (bare broad queries like "shoes" return few candidates), so run one more
-    // round of deep per-store searches asking for DIFFERENT products. Only in
-    // the background path (wave2ok): the phone already has its first answer and
-    // the fuller list lands in the cache for the next ask, so a live answer is
-    // never held up. Costs ~5 deep searches (~14 cents) and 15-25 s, background only.
-    if (wave2ok && items2.length < (L.thinWaveMin || 12)) {
-      const wave2Jobs = plan.filter(p => p.deep).map(p => oneSearch(key, L.deepSearchModel, deepPrompt(q, p.domains[0], items2), null, L, { domains: p.domains, reasoning: 'low', timeout: L.deepTimeoutMs, maxCalls: 2 }));
+    // round asking for DIFFERENT products. Retargeted (wide search, Dec 8):
+    // only the legs that came back thin (< 3 items) are re-run, plus the open
+    // search once more with the found items excluded — a leg that returned
+    // nothing (verified live: Walmart's deep search for "baby bottles"
+    // returned 0 while Target's found 2) gets a second chance instead of
+    // leaving its store out of the answer. Costs only the thin legs.
+    if (wave2ok && (forceWave2 || items2.length < (L.thinWaveMin || 12))) {
+      const thin = plan.map((p, i) => ({ p, i })).filter(({ p, i }) => p.deep && legItems[i] < 3);
+      const wave2Jobs = thin.map(({ p, i }) => oneSearch(key, L.deepSearchModel, deepPrompt(q, p.domains[0], items2), null, L, { domains: p.domains, reasoning: 'low', timeout: L.deepTimeoutMs, maxCalls: 2 }).then(tag(i), () => ({ error: 'search_failed', items: [], urls: [], _leg: i })));
+      if (bigIdx >= 0) {
+        const bp = plan[bigIdx];
+        wave2Jobs.push(oneSearch(key, bp.quick ? L.quickSearchModel : L.searchModel, searchPrompt(q, null, false, items2), q.loc, L, { maxTokens: 4000 }).then(tag(bigIdx), () => ({ error: 'search_failed', items: [], urls: [], _leg: bigIdx })));
+      }
       const r3 = (await Promise.allSettled(wave2Jobs)).filter(r => r.status === 'fulfilled').map(r => r.value);
-      r3.forEach(r => { items2.push(...(r.items || [])); urls2.push(...(r.urls || [])); cents2 += r.cents || 0; if (r.error) err2 = err2 || r.error; });
+      r3.forEach(r => { items2.push(...(r.items || [])); urls2.push(...(r.urls || [])); cents2 += r.cents || 0; if (r.error) err2 = err2 || r.error; if (r && typeof r._leg === 'number') legItems[r._leg] += (r.items || []).length; });
       fullText += '\n---\n' + r3.map(r => r.text || r.error || '').join('\n---\n');
+      if (bigIdx >= 0 && !namedStores && r3.some(r => r && r._leg === bigIdx && offTopicRe.test(r.text || ''))) bigOffTopic = true;
     }
-    return { items: items2, urls: urls2, cents: Math.round(cents2 * 100) / 100, error: items2.length ? null : err2, text: fullText.slice(0, 6000), plan };
+    return { items: items2, urls: urls2, cents: Math.round(cents2 * 100) / 100, error: items2.length ? null : err2, text: fullText.slice(0, 6000), plan, bigOffTopic };
   }
-  return { items, urls, cents: Math.round(cents * 100) / 100, error: items.length ? null : err, text, plan, incomplete: pending.length, finish: pending.length ? finish : null };
+  return { items, urls, cents: Math.round(cents * 100) / 100, error: items.length ? null : err, text, plan, incomplete: pending.length, finish, bigOffTopic };
 }
 
 // ---- adapter: Walmart Affiliate API (official; needs Walmart's approval: consumer id + private key + publisher id) ----
@@ -1701,6 +1758,25 @@ export async function processSearchResults(env, web, wm, q, L, fast) {
   // just spoken sooner, then replaced by the checked list.
   const hold = L.maxResults + 4;
   const why = [];
+  // Wide search (Dec 8): the raw list arrives store by store — Walmart
+  // and Target first, the open search's stores last — and enrich only
+  // checks the first `hold` items, so the last stores never got read and
+  // never made the list. When there are more candidates than the hold,
+  // deal them round-robin by store (keeping each store's own order), so
+  // every store gets a fair chance at the first wave. Small lists are
+  // untouched. The final order still comes from the relevance sort below.
+  if (list.length > hold) {
+    const byStore = new Map();
+    for (const p of list) { const s = p.store || ''; if (!byStore.has(s)) byStore.set(s, []); byStore.get(s).push(p); }
+    const qs = [...byStore.values()];
+    const mixed = [];
+    for (let i = 0; mixed.length < list.length; i++) {
+      let moved = false;
+      for (const q2 of qs) if (i < q2.length) { mixed.push(q2[i]); moved = true; }
+      if (!moved) break;
+    }
+    list = mixed;
+  }
   let enriched = [], checked = 0;
   // v37 (broad search, user approved 2026-11-29): the old code sliced to the
   // first maxResults+4 BEFORE checking any page, so items 13-40 were discarded
@@ -1807,7 +1883,7 @@ async function shopSearch(req, env, ctx, url) {
   // ("half inch", "1/2 in", "4 by 8") is a soft ranking wish now, not a
   // hard word, so no answer saved under the old hard-word rule (which
   // returned 0 for "half inch drywall") is ever served again.
-  const ck = 'sc:v31o:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);
+  const ck = 'sc:v31p:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
   // anyone is "popular" — its answer stays in the shared cache for up to 60
@@ -1892,8 +1968,12 @@ async function shopSearch(req, env, ctx, url) {
   let settleDone = false;
   function settleOnce(cents) { if (settleDone) return; settleDone = true; ctx.waitUntil(settle(env, d, L.searchReserveCents, cents || 0).catch(() => {})); }   // the daily budget is settled exactly once per search, with the real cost
   if (!web.incomplete) {
-    settleOnce(web.cents);
-    if (!(web.items || []).length && !(wm && wm.items && wm.items.length) && /"off_topic"\s*:\s*true/.test(web.text || '')) return J(Object.assign({ query: q, products: [] }, OFF_TOPIC_ANSWER), 422);
+    // Wide search (Dec 8): do NOT settle the budget here — a thin list
+    // may still run wave 2 below, and settleOnce only ever settles once.
+    // The final settleOnce (after wave 2) records the full real cost.
+    // Off-topic is decided by the open search only (web.bigOffTopic): a
+    // single store leg saying off_topic must not 422 a real request.
+    if (!(web.items || []).length && !(wm && wm.items && wm.items.length) && web.bigOffTopic) return J(Object.assign({ query: q, products: [] }, OFF_TOPIC_ANSWER), 422);
     if (web.error && !(wm && wm.items && wm.items.length)) return J({ error: web.error }, web.error === 'no_credit' ? 402 : 502);
   }
   // v40 (faster first answer): searches are still running — the first
@@ -1926,11 +2006,27 @@ async function shopSearch(req, env, ctx, url) {
     return J(res);
   }
   // fewer than 1 good item so far, or everything is done: wait for the rest when there is a rest, then the full list
+  let finished = false;
   if (web.incomplete > 0 && web.finish) {
-    web = await web.finish();
+    // Wide search (Dec 8): wave 2 here too, forced — this branch runs
+    // when the first answer had 0 good items, so the raw count is no
+    // guide; the thin legs and the open search get a second chance.
+    web = await web.finish(true, true);
+    finished = true;
     settleOnce(web.cents);
-    if (!(web.items || []).length && !(wm && wm.items && wm.items.length) && /"off_topic"\s*:\s*true/.test(web.text || '')) return J(Object.assign({ query: q, products: [] }, OFF_TOPIC_ANSWER), 422);
+    if (!(web.items || []).length && !(wm && wm.items && wm.items.length) && web.bigOffTopic) return J(Object.assign({ query: q, products: [] }, OFF_TOPIC_ANSWER), 422);
     if (web.error && !(wm && wm.items && wm.items.length)) return J({ error: web.error }, web.error === 'no_credit' ? 402 : 502);
+    out = await processSearchResults(env, web, wm, q, L);
+  }
+  // Wide search (Dec 8): everything already settled but the list is still
+  // thin — fresh checks and searches that finished inside the cap never
+  // reached wave 2, because finish used to exist only when searches were
+  // still pending. One more round now, forced for the same reason: the
+  // user is waiting on a thin answer, and the fuller list is what the
+  // phone speaks and the cache keeps.
+  if (!finished && out.total < (L.thinWaveMin || 12) && web.finish) {
+    web = await web.finish(true, true);
+    finished = true;
     out = await processSearchResults(env, web, wm, q, L);
   }
   settleOnce(web.cents);
