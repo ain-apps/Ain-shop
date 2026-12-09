@@ -9,7 +9,7 @@ import { monthMemoryKey, monthMemoryRemember, monthMemoryLookup, monthMemoryRech
 import { turnInput, parseTurnAnswer, composeSearchSpeech, composeMultiSearchSpeech, clarifyQuestion, popularKey, popularTtl, nanoCents } from './turnvoice.js';
 import { searchIndex } from './feedindex.js'; // CJ feed index (Job 10): free product search from the pre-built feed, no AI cost
 import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandidates } from './searchcore.js'; // D.1 step 1: new search core
-import { parseQueryAttrs, parseCandidateAttrs } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
+import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
 import { planForCountry, PRESERVE_PARAMS } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
 import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
 const MODEL = 'gpt-realtime-2.1-mini';
@@ -1823,7 +1823,9 @@ export function extraWalmart(cited, have, max) {
 // feed links are plain store URLs — CJ commission needs the click
 // wrapped in CJ tracking, which needs the CJ Website ID (PID); no PID
 // is recorded anywhere, so links are NOT tagged. Do not invent one.
-const FEED_INDEX_PATHS = ['/feed-cj-ee.json', '/feed-cj-tfl.json', '/feed-cj-creality-us.json', '/feed-cj-torras-enus.json', '/feed-cj-torras-us.json', '/feed-cj-ugreen-us.json', '/feed-cj-ugreen-nas.json', '/feed-cj-aurzen.json', '/feed-cj-horow-us.json', '/feed-cj-homsee.json', '/feed-cj-click-grow.json', '/feed-cj-aootek.json', '/feed-cj-switchbot-us.json', '/feed-cj-mova-us.json', '/feed-cj-xsense-us.json', '/feed-cj-topoak.json', '/feed-cj-fufu-gaga.json', '/feed-cj-kincmo.json', '/feed-cj-nortiv8.json', '/feed-cj-bruno-marc.json', '/feed-cj-allswift.json', '/feed-cj-destira.json', '/feed-cj-watchgang.json', '/feed-cj-jeulia.json', '/feed-cj-cashmere.json', '/feed-cj-durango.json', '/feed-cj-vy-jewelry.json', '/feed-cj-fragranceshop.json', '/feed-cj-perfumania.json', '/feed-cj-unice-seo.json', '/feed-cj-amore-mall.json', '/feed-cj-unice.json', '/feed-cj-rse-bgmgirl.json', '/feed-cj-rse-iseehair.json', '/feed-cj-gamefly-rentals.json', '/feed-cj-gamefly-sales.json', '/feed-cj-diecast.json', '/feed-cj-yuplay.json', '/feed-cj-bc-babycare.json', '/feed-cj-soccergarage.json', '/feed-cj-puma-golf.json', '/feed-cj-cobra-golf.json', '/feed-cj-pinemeadow.json'];
+const FEED_INDEX_PATHS = ['/feed-cj-ee.json', '/feed-cj-tfl.json', '/feed-cj-creality-us.json'];
+// All feeds the one-time D1 loader may load (the in-memory index above stays
+// at the 3 Batch 1 feeds so a fresh search never loads 43 files at once).
 let feedIndexCache = null, feedIndexFailed = false;
 async function feedIndex(env) {
   if (feedIndexCache) return feedIndexCache;
@@ -1891,12 +1893,87 @@ export function filterWithCore(products, query) {
   } catch (e) { try { console.error('filterWithCore fell back to old filter:', e && e.message); } catch (ignored) {} return filterSearchResults(products, query); }
 }
 
+// D1 feed search (Dec 9, 2026): the product index lives in BAIN_DB
+// (products table) instead of 43 JSON files in memory. Candidate
+// retrieval only — ranking still uses the tested searchIndex /
+// feedMatchesFor code, so results rank exactly like the file index did.
+// Returns null when D1 cannot answer (no binding / error) so the caller
+// falls back to the 3-feed file index; [] when D1 answers with no match.
+const D1_STOPWORDS = new Set(['the', 'a', 'an', 'and', 'or', 'for', 'with', 'of', 'in', 'on', 'to', 'me', 'my', 'find', 'buy', 'get', 'cheap', 'best', 'good', 'new', 'any', 'all', 'please', 'show', 'search', 'looking', 'want', 'need', 'like', 'is', 'are', 'it', 'this', 'that']);
+// Raw-token variants of one normalized stem. The loader stores raw title
+// tokens (loadNorm) while the ranker compares normalized stems, so one
+// stem matches several raw spellings — 'car'/'cars', 'man'/'men'/'mans'
+// ("Le Mans" is a real title word), 'baby'/'babies'/'babys',
+// 'foot'/'feet'/'foots'. The set is exactly the raw tokens t with
+// normalizeWord(t) === stem, generated from the stem rule in
+// attributes.js — never from a product word list.
+const IRREGULAR_PLURALS = { man: 'men', woman: 'women', child: 'children', foot: 'feet', tooth: 'teeth' };
+function d1WordVariants(stem) {
+  const out = [stem];
+  if (IRREGULAR_PLURALS[stem]) out.push(IRREGULAR_PLURALS[stem]);
+  if (!stem.endsWith('s')) out.push(stem + 's');
+  if (stem.length > 1 && stem.endsWith('y')) out.push(stem.slice(0, -1) + 'ies');
+  else if (/(s|x|ch|sh)$/.test(stem)) out.push(stem + 'es');
+  return out;
+}
+// One LIKE group per query word (tokenize + normalizeWord, exactly the
+// words feedScore counts), each group covering that word's raw variants.
+function d1QueryGroups(query) {
+  const stems = tokenize(query).map(normalizeWord).filter((w) => w.length > 1 && !D1_STOPWORDS.has(w));
+  return Array.from(new Set(stems)).map((s) => d1WordVariants(s));
+}
+export async function feedMatchesForD1(query, env, maxN) {
+  try {
+    const db = env.BAIN_DB; if (!db) return null;
+    const groups = d1QueryGroups(query);
+    if (!groups.length) return [];
+    const n = maxN || 8;
+    const toEntry = (r) => {
+      let offers = []; try { offers = JSON.parse(r.offers) || []; } catch (e) { offers = []; }
+      return { id: r.id, title: r.title, brand: r.brand || '', category: r.category || '', price: null, in_stock: null, offers, networks: String(r.networks || '').split(',').filter(Boolean) };
+    };
+    const seen = new Map();
+    const groupSql = (g) => '(' + g.map(() => 'keywords LIKE ?').join(' OR ') + ')';
+    const groupParams = (g) => g.map((v) => `% ${v} %`);
+    const allParams = groups.flatMap(groupParams);
+    // Phase 1: every word-group present — the feedScore 1.0 candidates.
+    const andSql = `SELECT id, title, brand, category, offers, networks FROM products WHERE ${groups.map(groupSql).join(' AND ')} LIMIT 300`;
+    const andRows = await db.prepare(andSql).bind(...allParams).all();
+    for (const r of (andRows && andRows.results) || []) seen.set(r.id, r);
+    // Phase 2: widen when the strict pass is thin. Best-matching first:
+    // the ORDER BY counts matched word-groups, which is the numerator of
+    // feedScore, so the 300-row cap keeps the highest-scoring rows.
+    // Ranking below still applies the strict whole-word verdict, so loose
+    // candidates can never leak junk into the answer.
+    if (seen.size < n) {
+      const countExpr = groups.map(groupSql).join(' + ');
+      const orSql = `SELECT id, title, brand, category, offers, networks FROM products WHERE ${groups.map(groupSql).join(' OR ')} ORDER BY (${countExpr}) DESC LIMIT 300`;
+      const orRows = await db.prepare(orSql).bind(...allParams, ...allParams).all();
+      for (const r of (orRows && orRows.results) || []) if (!seen.has(r.id)) seen.set(r.id, r);
+    }
+    const index = { entries: {} };
+    for (const r of seen.values()) index.entries[r.id] = toEntry(r);
+    return feedMatchesFor(query, index, n);
+  } catch (e) { return null; }
+}
+// One feed-match entry point: D1 first (all 43 feeds), file index
+// (3 Batch 1 feeds) as fallback. Any failure returns [] — a feed
+// problem can never crash a search.
+async function feedMatches(env, query, maxN) {
+  try {
+    const d1 = await feedMatchesForD1(query, env, maxN);
+    if (d1 && d1.length) return d1;
+  } catch (e) {}
+  try {
+    const idx = await feedIndex(env);
+    if (idx) return feedMatchesFor(query, idx, maxN);
+  } catch (e) {}
+  return [];
+}
 export async function feedItemsLive(env, q, L, excludeUrls) {
   if (!q || q.country !== 'US') return [];
   try {
-    const idx = await feedIndex(env);
-    if (!idx) return [];
-    const items = feedMatchesFor(q.query, idx, 8);
+    const items = await feedMatches(env, q.query, 8);
     if (!items.length) return [];
     const enriched = await enrich(env, items, L, []);
     const out = filterWithCore(enriched, q.query).filter(p => isStoreProductPage(p.url));
@@ -1927,8 +2004,7 @@ export async function processSearchResults(env, web, wm, q, L, fast) {
   let feedItems = [];
   if (q.country === 'US') {
     try {
-      const idx = await feedIndex(env);
-      if (idx) feedItems = feedMatchesFor(q.query, idx, 8);
+      feedItems = await feedMatches(env, q.query, 8);
     } catch (e) { feedItems = []; }
   }
   let list = [].concat((wm && wm.items) || [], web.items || [], feedItems).map(p => Object.assign({}, p, { url: p.source === 'walmart_affiliate' ? p.url : canonUrl(String(p.url || '')), store: storeName(p.url, p.store) }));
