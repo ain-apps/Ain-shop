@@ -1838,7 +1838,7 @@ export function feedMatchesFor(query, index, maxN) {
 // price; items whose page cannot be read are dropped by enrich's own
 // rules (never kept with a guessed price). Any failure returns [] —
 // the remembered answer is served as-is, never a crash.
-export async function feedItemsLive(env, q, L) {
+export async function feedItemsLive(env, q, L, excludeUrls) {
   if (!q || q.country !== 'US') return [];
   try {
     const idx = await feedIndex(env);
@@ -1846,7 +1846,17 @@ export async function feedItemsLive(env, q, L) {
     const items = feedMatchesFor(q.query, idx, 8);
     if (!items.length) return [];
     const enriched = await enrich(env, items, L, []);
-    return filterSearchResults(enriched, q.query).filter(p => isStoreProductPage(p.url));
+    const out = filterSearchResults(enriched, q.query).filter(p => isStoreProductPage(p.url));
+    // Batch 1 fix (Dec 9): the cached/remembered answer ALREADY holds
+    // these feed items — the original live search added them through
+    // processSearchResults — so adding them again here duplicated them,
+    // and the duplicated list was re-cached, so every repeat added
+    // another copy (headphones 24 -> 31 -> 38...). Skip any feed item
+    // whose page is already in the answer. normUrl ignores the query
+    // string, so a raw feed URL and its canonUrl form match. A feed
+    // item NOT already in the answer is still added, as before.
+    if (excludeUrls && excludeUrls.size) return out.filter(p => !excludeUrls.has(normUrl(p.url)));
+    return out;
   } catch (e) { return []; }
 }
 // v34: the search-result pipeline, pulled out of shopSearch unchanged so the
@@ -2034,8 +2044,12 @@ async function shopSearch(req, env, ctx, url) {
       // here too, with live prices, so a popular search kept alive by
       // this path still shows the affiliate feed. A feed failure leaves
       // the cached answer untouched. total counts the feed items as well.
+      // Batch 1 fix: skip feed items already in the cached answer —
+      // the original live search put them there, so re-adding them
+      // duplicated them and the duplicates were re-cached (headphones
+      // 24 -> 31 -> 38...). Only genuinely new feed items are added.
       let feedAdded = 0;
-      try { const fl = await feedItemsLive(env, q, L); if (fl.length) { list = list.concat(fl); feedAdded = fl.length; } } catch (e) {}
+      try { const seen = new Set(list.map(p => normUrl(p.url))); const fl = await feedItemsLive(env, q, L, seen); if (fl.length) { list = list.concat(fl); feedAdded = fl.length; } } catch (e) {}
       list = sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
       if (list.length) {
         const res = { query: hit.query || q, products: list, total: hit.total + feedAdded, searched_at: hit.searched_at, source: hit.source || 'web_search', from_memory: false, cached: true, popular: true, price_rechecked: rc.rechecked, price_rechecked_of: hit.products.length, cents: 0, fresh: false };
@@ -2070,9 +2084,10 @@ async function shopSearch(req, env, ctx, url) {
       // with live prices, so a remembered search still shows the
       // affiliate feed. A feed failure leaves the remembered answer
       // untouched. total counts the feed items as well (they are
-      // additional results found).
+      // additional results found). Batch 1 fix: skip feed items already
+      // in the remembered answer (same duplication as longServe).
       let feedAdded = 0;
-      try { const fl = await feedItemsLive(env, q, L); if (fl.length) { list = list.concat(fl); feedAdded = fl.length; } } catch (e) {}
+      try { const seen = new Set(list.map(p => normUrl(p.url))); const fl = await feedItemsLive(env, q, L, seen); if (fl.length) { list = list.concat(fl); feedAdded = fl.length; } } catch (e) {}
       list = sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
       if (list.length) {
         const res = { query: q, products: list, total: mm.total + feedAdded, searched_at: Date.now(), memory_searched_at: mm.searched_at, source: 'month_memory', from_memory: true, memory_seen_at: mm.searched_at, memory_source: 'search memory', price_rechecked: rc.rechecked, price_rechecked_of: mm.products.length, cents: 0, fresh: false };

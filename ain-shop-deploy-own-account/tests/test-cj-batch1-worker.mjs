@@ -106,6 +106,49 @@ for (const body of Object.values(ASSETS)) {
 check('merged index: 10,376 identities', Object.keys(merged.entries).length === 10376, String(Object.keys(merged.entries).length));
 check('merged index: 10,793 offers', Object.values(merged.entries).reduce((n, e) => n + (e.offers || []).length, 0) === 10793, String(Object.values(merged.entries).reduce((n, e) => n + (e.offers || []).length, 0)));
 
+// 10. feedItemsLive dedupe (Batch 1 fix): a feed item already in the
+// answer must not be added again — otherwise longServe / monthMemory
+// re-added the same items on every repeat and the list grew
+// (headphones 24 -> 31 -> 38...). Stub global fetch so enrich reads a
+// canned product page (JSON-LD price $10) instead of the real store,
+// and give the worker a mock D1 for the page/robots caches.
+function mockD1() {
+  const kv = new Map();
+  return {
+    prepare(sql) {
+      const bound = (...args) => ({
+        async first() {
+          if (/SELECT v, exp FROM kv/.test(sql)) { const row = kv.get(args[0]); return row ? { v: row.v, exp: row.exp } : null; }
+          return null;
+        },
+        async run() {
+          if (/INSERT INTO kv/.test(sql)) kv.set(args[0], { v: args[1], exp: args[2] });
+          if (/DELETE FROM kv WHERE k/.test(sql)) kv.delete(args[0]);
+          return {};
+        },
+        async all() { return { results: [] }; },
+      });
+      // D1 prepared statements also support .run()/.first() without
+      // .bind() (ready_ runs CREATE TABLE that way).
+      return { bind: bound, async run() { return {}; }, async first() { return null; }, async all() { return { results: [] }; } };
+    },
+  };
+}
+const origFetch = globalThis.fetch;
+globalThis.fetch = async () => new Response('<html><head><script type="application/ld+json">{"@type":"Product","name":"Stub Headphones","offers":{"price":10,"priceCurrency":"USD"}}</script></head><body></body></html>', { status: 200, headers: { 'content-type': 'text/html' } });
+const envLive = { ASSETS: mockEnv().ASSETS, BAIN_DB: mockD1() };
+const qH = { query: 'headphones', stores: [], min_price: null, max_price: null, country: 'US', fast: '' };
+const live1 = await W.feedItemsLive(envLive, qH, { maxResults: 20, pageTimeoutMs: 3500 });
+check('feedItemsLive headphones: items returned', live1.length >= 1, 'n=' + live1.length);
+check('feedItemsLive headphones: live price from stub page', live1.every((p) => p.price === 10), JSON.stringify(live1.map((p) => p.price)));
+const seenH = new Set(live1.map((p) => W.normUrl(p.url)));
+const live2 = await W.feedItemsLive(envLive, qH, { maxResults: 20, pageTimeoutMs: 3500 }, seenH);
+check('feedItemsLive headphones: all already in answer -> none added', live2.length === 0, 'n=' + live2.length);
+const halfSeen = new Set([...seenH].slice(0, Math.floor(seenH.size / 2)));
+const live3 = await W.feedItemsLive(envLive, qH, { maxResults: 20, pageTimeoutMs: 3500 }, halfSeen);
+check('feedItemsLive headphones: half excluded -> rest returned', live3.length === live1.length - halfSeen.size, `n=${live3.length} expected=${live1.length - halfSeen.size}`);
+globalThis.fetch = origFetch;
+
 const summary = { generatedAt: new Date().toISOString(), pass, fail, mergedIdentities: Object.keys(merged.entries).length };
 writeFileSync('test-cj-batch1-worker-results.json', JSON.stringify(summary, null, 2));
 console.log(JSON.stringify(summary));
