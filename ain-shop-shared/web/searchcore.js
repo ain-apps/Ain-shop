@@ -37,7 +37,22 @@ const HEAD_NOUN_SKIP = new Set([
 ]);
 
 export function titleHeadNoun(title) {
-  const toks = tokenize(title).map(normalizeWord).filter(Boolean);
+  // A trailing parenthesised/bracketed group ("(Blizzard Sole)",
+  // "[CD]") and a trailing " - ..." variant suffix ("- Natural
+  // Black") describe the product — colourway, pack, format — they do
+  // not name it. Strip them before taking the head noun, or a real
+  // product whose title ends in its colourway ("... Sock - Natural
+  // Black" -> "natural", "... Sock - Ochre (Blizzard Sole)" ->
+  // "sole") is misread as a different product, while the bracketed
+  // head word in "SIM (BRA)" is correctly dropped to "sim".
+  let s = String(title || '');
+  let prev = '';
+  while (prev !== s) {
+    prev = s;
+    s = s.replace(/\s*\([^()]*\)\s*$/, '').replace(/\s*\[[^\[\]]*\]\s*$/, '');
+    s = s.replace(/\s+-\s+[^-]+$/, '');
+  }
+  const toks = tokenize(s).map(normalizeWord).filter(Boolean);
   for (let i = toks.length - 1; i >= 0; i--) {
     const t = toks[i];
     if (/^\d/.test(t)) continue; // a number (or a number+unit token like "8oz") is a measurement, not a noun
@@ -83,6 +98,7 @@ function titleEvidence(title, q, queryNode) {
   const headNoun = titleHeadNoun(title);
   return {
     headHit: rawHeadHit || nameHit, rawHeadHit, nameHit, keywordHit, otherHits,
+    otherTotal: otherWords.length,
     headNoun, headOk: headNounConfirms(headNoun, queryNode, q),
   };
 }
@@ -198,7 +214,7 @@ export function verdictFor(candidate, queryAttrs, opts = {}) {
   const catDetail = catText ? resolveCategoryNodeDetail(catText, vocab) : { node: null, combined: false };
   const candNode = catDetail.node;
   out.candidateNodeId = candNode ? candNode.id : null;
-  let catPts = categoryScoreFor(queryNode, candNode, vocab, headHit);
+  let catPts = categoryScoreFor(queryNode, candNode, vocab, ev.headOk);
   if (catDetail.combined && !headHit) catPts = 0;
   out.catPts = catPts;
 
@@ -257,6 +273,31 @@ export function verdictFor(candidate, queryAttrs, opts = {}) {
     const tier2 = titlePts + attrPts;
     if (tier2 >= 40) {
       out.verdict = 1; out.score = Math.min(100, tier2); out.why = 'title-only';
+      return out;
+    }
+    // Head-confirmed (fix Dec 9, bras/baby-bottles): the 40-point bar
+    // assumes the query has a second content word to corroborate the
+    // head. A short query with no measurement has no second
+    // corroborator, so a real title-only product can never reach 40
+    // (head 25; head + one word 30) — the fresh path returned 0 for
+    // "bras" (max 25) and "baby bottles" (max 35) while the same
+    // titles pass the moment a category is attached. The title's own
+    // head noun IS the corroboration: the product the title is about
+    // must be the queried product (headOk), the literal head word
+    // must appear in the title (rawHeadHit — a bare node synonym like
+    // "trainer" for shoes stays ambiguous title-only, per the design
+    // guard), and every query content word must appear (full
+    // coverage). That is what separates "Sports Bra" (head "bra") from
+    // "Bra Organizer" (head "organizer"), "Baby Bottle" (head
+    // "bottle") from "Baby Bottle Warmer" (head "warmer"), and "BRA
+    // Frypan" (head "frypan") — structurally, for every item, never a
+    // list of accessory words. A title carrying a parenthesised or
+    // bracketed qualifier ("SIM (BRA)", "Bras [CD]") is not decided
+    // here: the bracket may carry the product type, so it still needs
+    // category evidence or a measurement match below. Kept at verdict
+    // 1 with its low score, so it ranks last — never silently passed.
+    if (ev.headOk && ev.rawHeadHit && ev.otherHits === ev.otherTotal && !/[(\[]/.test(c.title)) {
+      out.verdict = 1; out.score = Math.min(100, tier2); out.why = 'title-only:head-confirmed';
       return out;
     }
     // Corroboration: the 40-point bar assumes the query has at least
@@ -394,7 +435,7 @@ function cheapPrefilter(candidates, queryAttrs, opts) {
     // the Tier 2 head-noun gate: those only narrow passes further, so
     // the prefilter stays a superset and the equivalence holds.
     const ev = titleEvidence(c.title, queryAttrs, queryNode);
-    const catPts = categoryScoreFor(queryNode, candNode, vocab, ev.headHit);
+    const catPts = categoryScoreFor(queryNode, candNode, vocab, ev.headOk);
     if (catPts === -50) { dropped++; continue; }
     if (catPts === 50) { kept.push(c); continue; }
     if (c.gtin && opts.knownGtins && opts.knownGtins.has(String(c.gtin))) { kept.push(c); continue; }

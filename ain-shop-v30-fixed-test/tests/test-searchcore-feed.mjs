@@ -55,19 +55,22 @@ function sizeVerified10(c) {
   check('baby bottles: no title-only weak flags', stats.title_only_weak === 0, `weak=${stats.title_only_weak}`);
 }
 
-// ---- bras: 40 of 44 distinct ThirdLove bra/bralette titles found ----
+// ---- bras: 41 of 44 distinct ThirdLove bra/bralette titles found ----
 // ThirdLove's own feed files 47 of its 118 bra ROWS under "Sleepwear"
 // (wireless/lounge bras) — the cousin rule recovers those; 3 "Kit" rows
 // (e.g. "T-Shirt Bra, Only $49") stay out (no category, title-only 25).
 // Distinct titles in the deduped corpus: 44 (25 Bra + 12 Sleepwear +
 // 3 Bralette + 4 Kit). Dec 9 fix: "bralette" is a bras-node name, so
 // the 3 bralettes now pass (40 passed, up from 37); the 4 Kit titles
-// are still out.
+// are still out. Dec 9 head-confirmed fix: "Our Best Selling Bras,
+// 2/$99" now passes too — a real bra promo whose head noun is "bras"
+// (41 passed); the other 3 Kit titles stay out (promo suffix /
+// parenthesised value, head noun is not the product).
 {
   const { results, stats } = run('bras');
   const thirdLovePassed = stats.passed; // all passed rows across stores
   check('bras: top 8 all real bras', results.length === 8 && results.every((c) => /\bbra(s)?\b|\bbralette(s)?\b/i.test(c.title)), `top=${results.map((c) => c.title).join(' | ')}`);
-  check('bras: 40 passed (25 Bra-cat + 12 Sleepwear-cat + 3 bralette titles)', stats.passed === 40, `passed=${stats.passed}`);
+  check('bras: 41 passed (25 Bra-cat + 12 Sleepwear-cat + 3 bralette titles + 1 Kit promo)', stats.passed === 41, `passed=${stats.passed}`);
   check('bras: 0 panties/sleepwear-only titles in passed', (() => {
     const { results: all } = searchFeedCandidates('bras', products, { maxN: 1000, candidates });
     return all.every((c) => /\bbra(s)?\b|\bbralette(s)?\b/i.test(c.title));
@@ -91,10 +94,17 @@ function sizeVerified10(c) {
   check('socks size 10: verdict_ms < 1500', stats.verdict_ms < 1500, `verdict_ms=${stats.verdict_ms}`);
   // Dec 9 fix: a combined category ("Hats, Socks & Mitts") is neutral
   // without title-head confirmation, so the 6 baby hats no longer pass
-  // (37 -> 31); the size-verified socks are unaffected.
-  check('socks size 10: 31 passed, 6 baby hats gone (was 37)', (() => {
+  // (37 -> 31); the size-verified socks are unaffected. Dec 9
+  // head-confirmed fix: 14 more real socks recover (31 -> 45) — 11
+  // Electronic Express crew/gallery socks, Woof Socks, Ava ruffle
+  // socks, and one 3D-printer "Hotend Sock" (a part literally named
+  // "sock"; ranked last, score 25 — the verdict cannot tell it from a
+  // foot sock without a category). The 2 Allbirds heel-grip socks are
+  // kept: their colourway suffixes ("- Natural Black", "(Blizzard
+  // Sole)") no longer misread as the head noun. 0 hats still.
+  check('socks size 10: 45 passed, 6 baby hats gone (was 37)', (() => {
     const { stats: s2 } = searchFeedCandidates("men's socks size 10", products, { maxN: 1000, candidates });
-    return s2.passed === 31;
+    return s2.passed === 45;
   })(), `passed=${stats.passed}`);
   check('socks size 10: 0 hats in passed', (() => {
     const { results: all } = searchFeedCandidates("men's socks size 10", products, { maxN: 1000, candidates });

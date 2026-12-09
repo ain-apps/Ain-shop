@@ -8,7 +8,7 @@
 import { monthMemoryKey, monthMemoryRemember, monthMemoryLookup, monthMemoryRecheck, monthMemoryPrune } from './monthmemory.js';
 import { turnInput, parseTurnAnswer, composeSearchSpeech, composeMultiSearchSpeech, clarifyQuestion, popularKey, popularTtl, nanoCents } from './turnvoice.js';
 import { searchIndex } from './feedindex.js'; // CJ feed index (Job 10): free product search from the pre-built feed, no AI cost
-import { scoreCandidates, sortCandidates, filterCandidates, toCandidate } from './searchcore.js'; // D.1 step 1: new search core
+import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandidates } from './searchcore.js'; // D.1 step 1: new search core
 import { parseQueryAttrs, parseCandidateAttrs } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
 import { planForCountry, PRESERVE_PARAMS } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
 import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
@@ -1860,6 +1860,22 @@ export function feedMatchesFor(query, index, maxN) {
 // price; items whose page cannot be read are dropped by enrich's own
 // rules (never kept with a guessed price). Any failure returns [] —
 // the remembered answer is served as-is, never a crash.
+// One verdict everywhere (fix Dec 9, bras/baby-bottles): a cached,
+// remembered or feed answer is re-scored with the new core, exactly
+// like a fresh search. The old filter's fuzzy prefix matching let
+// "Brass" through for "bras", so the Dec-8 junk answer stayed in the
+// year-long memory and was served again on every repeat. Falls back
+// to the old filter if the core throws — a scoring failure must never
+// empty an answer. Returns the original product objects, verdict >= 1.
+export function filterWithCore(products, query) {
+  try {
+    const qAttrs = parseQueryAttrs(query);
+    const cands = toCandidates(products || []);
+    scoreCandidates(cands, qAttrs); // scores in place, returns stats
+    return cands.filter((c) => c.verdict >= 1).map((c) => c.product);
+  } catch (e) { try { console.error('filterWithCore fell back to old filter:', e && e.message); } catch (ignored) {} return filterSearchResults(products, query); }
+}
+
 export async function feedItemsLive(env, q, L, excludeUrls) {
   if (!q || q.country !== 'US') return [];
   try {
@@ -1868,7 +1884,7 @@ export async function feedItemsLive(env, q, L, excludeUrls) {
     const items = feedMatchesFor(q.query, idx, 8);
     if (!items.length) return [];
     const enriched = await enrich(env, items, L, []);
-    const out = filterSearchResults(enriched, q.query).filter(p => isStoreProductPage(p.url));
+    const out = filterWithCore(enriched, q.query).filter(p => isStoreProductPage(p.url));
     // Batch 1 fix (Dec 9): the cached/remembered answer ALREADY holds
     // these feed items — the original live search added them through
     // processSearchResults — so adding them again here duplicated them,
@@ -2070,7 +2086,7 @@ async function shopSearch(req, env, ctx, url) {
       // price on the store page before serving it, exactly like the year-long
       // search memory — a cached price is never read out.
       const rc = await monthMemoryRecheck(env, hit.products, L, readPage);
-      let list = filterSearchResults(rc.items, hit.query ? hit.query.query : q.query).filter(p => isStoreProductPage(p.url));   // v43: a remembered review article is still not a product page
+      let list = filterWithCore(rc.items, hit.query ? hit.query.query : q.query).filter(p => isStoreProductPage(p.url));   // v43: a remembered review article is still not a product page
       list = list.filter(p => p.price == null || ((q.max_price == null || p.price <= q.max_price * 1.0001) && (q.min_price == null || p.price >= q.min_price)));
       // Job 10: the feed is not in the cached answer — add its matches
       // here too, with live prices, so a popular search kept alive by
@@ -2084,7 +2100,7 @@ async function shopSearch(req, env, ctx, url) {
       try { const seen = new Set(list.map(p => normUrl(p.url))); const fl = await feedItemsLive(env, q, L, seen); if (fl.length) { list = list.concat(fl); feedAdded = fl.length; } } catch (e) {}
       list = sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
       if (list.length) {
-        const res = { query: hit.query || q, products: list, total: hit.total + feedAdded, searched_at: hit.searched_at, source: hit.source || 'web_search', from_memory: false, cached: true, popular: true, price_rechecked: rc.rechecked, price_rechecked_of: hit.products.length, cents: 0, fresh: false };
+        const res = { query: hit.query || q, products: list, total: list.length, searched_at: hit.searched_at, source: hit.source || 'web_search', from_memory: false, cached: true, popular: true, price_rechecked: rc.rechecked, price_rechecked_of: hit.products.length, cents: 0, fresh: false };
         ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0 })), { expirationTtl: cacheTtl }).catch(() => {}));
         return J(res);
       }
@@ -2110,7 +2126,7 @@ async function shopSearch(req, env, ctx, url) {
     const mm = mmKey ? await monthMemoryLookup(env, mmKey) : null;
     if (mm) {
       const rc = await monthMemoryRecheck(env, mm.products, L, readPage);
-      let list = filterSearchResults(rc.items, q.query).filter(p => isStoreProductPage(p.url));   // v43: a remembered review article is still not a product page
+      let list = filterWithCore(rc.items, q.query).filter(p => isStoreProductPage(p.url));   // v43: a remembered review article is still not a product page
       list = list.filter(p => p.price == null || ((q.max_price == null || p.price <= q.max_price * 1.0001) && (q.min_price == null || p.price >= q.min_price)));
       // Job 10: the feed is not in memory — add its matches here too,
       // with live prices, so a remembered search still shows the
@@ -2122,7 +2138,7 @@ async function shopSearch(req, env, ctx, url) {
       try { const seen = new Set(list.map(p => normUrl(p.url))); const fl = await feedItemsLive(env, q, L, seen); if (fl.length) { list = list.concat(fl); feedAdded = fl.length; } } catch (e) {}
       list = sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
       if (list.length) {
-        const res = { query: q, products: list, total: mm.total + feedAdded, searched_at: Date.now(), memory_searched_at: mm.searched_at, source: 'month_memory', from_memory: true, memory_seen_at: mm.searched_at, memory_source: 'search memory', price_rechecked: rc.rechecked, price_rechecked_of: mm.products.length, cents: 0, fresh: false };
+        const res = { query: q, products: list, total: list.length, searched_at: Date.now(), memory_searched_at: mm.searched_at, source: 'month_memory', from_memory: true, memory_seen_at: mm.searched_at, memory_source: 'search memory', price_rechecked: rc.rechecked, price_rechecked_of: mm.products.length, cents: 0, fresh: false };
         ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: cacheTtl }).catch(() => {}));
         return J(res);
       }

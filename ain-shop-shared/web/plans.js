@@ -293,11 +293,16 @@ export function resolveQueryNode(queryAttrs, vocab) {
 // as "baby bottles"/"drywall screws", and the flat -50 drops 47 real
 // bras the store itself files as Sleepwear — so both legs are tightened
 // to title-confirmed here. See the build report.)
-export function categoryScoreFor(queryNode, candidateNode, vocab, headHit) {
+export function categoryScoreFor(queryNode, candidateNode, vocab, headOk) {
   if (!queryNode || !candidateNode) return 0;
   if (queryNode.id === candidateNode.id) return 50;
   if (ancestorsOf(candidateNode.id, vocab).includes(queryNode.id)) return 50; // candidate is a narrower kind
-  if (ancestorsOf(queryNode.id, vocab).includes(candidateNode.id)) return headHit ? 50 : 0; // broad category, needs title proof
+  // Broad category, needs title proof — and the proof is the title's
+  // HEAD NOUN, not mere token presence (fix Dec 9, bras/baby-bottles):
+  // "Baby Bottle Warmer" carries the head word "bottle" precisely
+  // because it is an accessory FOR bottles, so token presence let it
+  // take the +50. headOk requires the title to BE the queried product.
+  if (ancestorsOf(queryNode.id, vocab).includes(candidateNode.id)) return headOk ? 50 : 0;
   const qAnc = new Set(ancestorsOf(queryNode.id, vocab));
   const cAnc = ancestorsOf(candidateNode.id, vocab);
   // A parts/accessories node (e.g. baby-bottle-accessories) is never
@@ -306,7 +311,11 @@ export function categoryScoreFor(queryNode, candidateNode, vocab, headHit) {
   // bottles, not a bottle. Part-nodes always contradict the product.
   const isPartNode = /-parts?|-accessories?/.test(candidateNode.id);
   if (isPartNode) return -50;
-  if (cAnc.some((a) => qAnc.has(a))) return headHit ? 50 : -50; // cousin category, needs title proof
+  // A cousin category needs the same head-noun proof (fix Dec 9):
+  // a title that merely mentions the queried product ("Sleepwear Bra
+  // Organizer") must not take the +50, and without head-noun proof it
+  // contradicts instead.
+  if (cAnc.some((a) => qAnc.has(a))) return headOk ? 50 : -50; // cousin category, needs title proof
   return -50;
 }
 

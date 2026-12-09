@@ -18,6 +18,7 @@
 // Pure ES module: imported by the test copy's _worker.js (the
 // /api/shop/feed-search endpoint), by feedindex.js, and by
 // tests/test-feedreader.mjs. No browser globals.
+import { normalizeWord, tokenize } from './attributes.js';
 const PRICE_KEYS = ['sale_price', 'saleprice', 'price', 'current_price', 'amount'];
 const WAS_KEYS = ['was_price', 'old_price', 'list_price', 'compare_at_price', 'regular_price'];
 const TITLE_KEYS = ['title', 'name', 'product_name', 'product_title'];
@@ -188,12 +189,16 @@ export function parseFeedText(text, storeName) {
 // the query should appear in the title; partial matches score lower.
 // This is RANKING ONLY — the worker still runs relevant() as the final
 // gate before any feed result is spoken, exactly like web results.
+// Whole-word match, normalised (plurals collapse: "bottles" matches
+// "bottle") — never a raw substring: "bras" must not match inside
+// "brass", or the feed's 8 slots fill with Brass appliances and the
+// real items never reach the verdict at all (fix Dec 9, bras).
 function feedScore(title, query) {
-  const qw = String(query || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 1);
+  const qw = tokenize(query).map(normalizeWord).filter((w) => w.length > 1);
   if (!qw.length) return 0;
-  const t = ' ' + String(title || '').toLowerCase() + ' ';
+  const titleSet = new Set(tokenize(title).map(normalizeWord));
   let hit = 0;
-  for (const w of qw) if (t.indexOf(' ' + w) >= 0 || t.indexOf(w) >= 0) hit++;
+  for (const w of qw) if (titleSet.has(w)) hit++;
   return hit / qw.length;
 }
 export function searchFeedItems(query, products, maxN) {
