@@ -1799,6 +1799,21 @@ export function extraWalmart(cited, have, max) {
 //   feed-cj-ee.json          Electronic Express (CJ 7227611, adId 17363598): 4,722 identities
 //   feed-cj-tfl.json         Tech For Less (CJ 3297514, adId 17299852): 3,873 identities
 //   feed-cj-creality-us.json Creality US (CJ 8023201, adId 17338512): 1,781 identities
+// Batch 2 (Dec 9, 2026; 40 assets, 123,218 unique rows, 68,899 per-asset identities):
+//   Electronics: torras-enus 733, torras-us 542, ugreen-us 148, ugreen-nas 60, aurzen 49
+//   Home: horow-us 141, homsee 394, click-grow 130, aootek 11, switchbot-us 21, mova-us 158,
+//     xsense-us 130, topoak 103, fufu-gaga 1,052, kincmo 860
+//   Clothing: nortiv8 171, bruno-marc 292, allswift 41, destira 342, watchgang 12,630,
+//     jeulia 2,711, cashmere 885, durango 164, vy-jewelry 241
+//   Beauty: fragranceshop 4,472, perfumania 4,334, unice-seo 1,991, amore-mall 1,339,
+//     unice 540, rse-bgmgirl 265, rse-iseehair 214
+//   Toys: gamefly-rentals 2,937, gamefly-sales 4,034, diecast 5,866, yuplay 11,342, bc-babycare 82
+//   Sports: soccergarage 2,342, puma-golf 6,214, cobra-golf 860, pinemeadow 58
+// MEMORY (Dec 9): 43 assets = 54.4MB JSON, 77,498 merged identities; Node heap sim
+// (parse one at a time, merge, drop, gc) = 84.5MB vs the 128MB isolate limit.
+// That is UNDER the 90MB wiring threshold but the margin is thin — the next
+// batch must NOT just be appended here; it needs lazy per-category loading or
+// a split index first. Lofree (0 products) has no asset. Non-US feeds stay files-only.
 // The assets are loaded once per worker isolate and merged in memory
 // (same title+brand = one identity, offers from every feed kept); a
 // failed load of one asset never blocks the others, and a feed problem
@@ -1808,7 +1823,7 @@ export function extraWalmart(cited, have, max) {
 // feed links are plain store URLs — CJ commission needs the click
 // wrapped in CJ tracking, which needs the CJ Website ID (PID); no PID
 // is recorded anywhere, so links are NOT tagged. Do not invent one.
-const FEED_INDEX_PATHS = ['/feed-cj-ee.json', '/feed-cj-tfl.json', '/feed-cj-creality-us.json'];
+const FEED_INDEX_PATHS = ['/feed-cj-ee.json', '/feed-cj-tfl.json', '/feed-cj-creality-us.json', '/feed-cj-torras-enus.json', '/feed-cj-torras-us.json', '/feed-cj-ugreen-us.json', '/feed-cj-ugreen-nas.json', '/feed-cj-aurzen.json', '/feed-cj-horow-us.json', '/feed-cj-homsee.json', '/feed-cj-click-grow.json', '/feed-cj-aootek.json', '/feed-cj-switchbot-us.json', '/feed-cj-mova-us.json', '/feed-cj-xsense-us.json', '/feed-cj-topoak.json', '/feed-cj-fufu-gaga.json', '/feed-cj-kincmo.json', '/feed-cj-nortiv8.json', '/feed-cj-bruno-marc.json', '/feed-cj-allswift.json', '/feed-cj-destira.json', '/feed-cj-watchgang.json', '/feed-cj-jeulia.json', '/feed-cj-cashmere.json', '/feed-cj-durango.json', '/feed-cj-vy-jewelry.json', '/feed-cj-fragranceshop.json', '/feed-cj-perfumania.json', '/feed-cj-unice-seo.json', '/feed-cj-amore-mall.json', '/feed-cj-unice.json', '/feed-cj-rse-bgmgirl.json', '/feed-cj-rse-iseehair.json', '/feed-cj-gamefly-rentals.json', '/feed-cj-gamefly-sales.json', '/feed-cj-diecast.json', '/feed-cj-yuplay.json', '/feed-cj-bc-babycare.json', '/feed-cj-soccergarage.json', '/feed-cj-puma-golf.json', '/feed-cj-cobra-golf.json', '/feed-cj-pinemeadow.json'];
 let feedIndexCache = null, feedIndexFailed = false;
 async function feedIndex(env) {
   if (feedIndexCache) return feedIndexCache;
