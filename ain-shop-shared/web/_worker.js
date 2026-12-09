@@ -2002,9 +2002,15 @@ async function shopSearch(req, env, ctx, url) {
       const rc = await monthMemoryRecheck(env, hit.products, L, readPage);
       let list = filterSearchResults(rc.items, hit.query ? hit.query.query : q.query).filter(p => isStoreProductPage(p.url));   // v43: a remembered review article is still not a product page
       list = list.filter(p => p.price == null || ((q.max_price == null || p.price <= q.max_price * 1.0001) && (q.min_price == null || p.price >= q.min_price)));
+      // Job 10: the feed is not in the cached answer — add its matches
+      // here too, with live prices, so a popular search kept alive by
+      // this path still shows the affiliate feed. A feed failure leaves
+      // the cached answer untouched. total counts the feed items as well.
+      let feedAdded = 0;
+      try { const fl = await feedItemsLive(env, q, L); if (fl.length) { list = list.concat(fl); feedAdded = fl.length; } } catch (e) {}
       list = sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
       if (list.length) {
-        const res = { query: hit.query || q, products: list, total: hit.total, searched_at: hit.searched_at, source: hit.source || 'web_search', from_memory: false, cached: true, popular: true, price_rechecked: rc.rechecked, price_rechecked_of: hit.products.length, cents: 0, fresh: false };
+        const res = { query: hit.query || q, products: list, total: hit.total + feedAdded, searched_at: hit.searched_at, source: hit.source || 'web_search', from_memory: false, cached: true, popular: true, price_rechecked: rc.rechecked, price_rechecked_of: hit.products.length, cents: 0, fresh: false };
         ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0 })), { expirationTtl: cacheTtl }).catch(() => {}));
         return J(res);
       }
