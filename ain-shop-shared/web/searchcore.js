@@ -45,12 +45,19 @@ export function titleHeadNoun(title) {
   // Black" -> "natural", "... Sock - Ochre (Blizzard Sole)" ->
   // "sole") is misread as a different product, while the bracketed
   // head word in "SIM (BRA)" is correctly dropped to "sim".
+  // Same for a trailing "by <brand>" attribution ("... Model Cars by
+  // Auto World" -> "cars", not "world") and a trailing " / ..."
+  // variant group ("... Shoes Puma black / puma silver / 9.5" loses
+  // the slash groups first, like the dash groups). All four are
+  // suffixes about the listing, never the product itself.
   let s = String(title || '');
   let prev = '';
   while (prev !== s) {
     prev = s;
     s = s.replace(/\s*\([^()]*\)\s*$/, '').replace(/\s*\[[^\[\]]*\]\s*$/, '');
     s = s.replace(/\s+-\s+[^-]+$/, '');
+    s = s.replace(/\s+by\s+[^/]+$/, '');
+    s = s.replace(/\s+\/\s+[^/]+$/, ''); // spaced slash only: "1/64" fractions must survive
   }
   const toks = tokenize(s).map(normalizeWord).filter(Boolean);
   for (let i = toks.length - 1; i >= 0; i--) {
@@ -70,8 +77,16 @@ export function titleHeadNoun(title) {
 // is none of those: it names a different product that happens to
 // mention the queried one. Structural, never a list of accessory words.
 export function headNounConfirms(headNoun, queryNode, queryAttrs) {
-  if (!headNoun || !queryNode) return false;
+  if (!headNoun) return false;
+  // The literal head match needs no vocabulary node: the title's head
+  // noun IS the query's own head word ("Floral Perfume" for "perfume").
+  // The old code returned false here whenever the query had no node,
+  // so a real product whose type is not in the vocabulary could never
+  // pass the title-only gate, however exact its title — "perfume" and
+  // "diecast cars" returned 0 live while "bras" passed. The node is
+  // only needed for synonym/name matching below it.
   if (queryAttrs && queryAttrs.head && normalizeWord(queryAttrs.head) === headNoun) return true;
+  if (!queryNode) return false;
   return nodeVocabTokens(queryNode).has(headNoun);
 }
 
