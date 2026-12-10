@@ -1,0 +1,54 @@
+===== v48 LIVE ASSETS =====
+[asset /name.js] HTTP 200 live=14000 local=14000 md5live=810eec5282a4 md5local=810eec5282a4 BYTE-IDENTICAL=true
+    marker "bain:name": true
+    marker "BAIN_NAME": true
+    marker "live since v48": true
+[asset /turntalk.js] HTTP 200 live=74686 local=74686 md5live=c10e55c9ba63 md5local=c10e55c9ba63 BYTE-IDENTICAL=true
+    marker "listenLine": true
+    marker "bargeInGreeting": true
+    marker "_expectingName": true
+    marker "isNameAnswer": true
+[asset /ai.js] HTTP 200 live=225863 local=225863 md5live=f2202ec01466 md5local=f2202ec01466 BYTE-IDENTICAL=true
+    marker "BAIN_NAME": true
+    marker "expectingName": true
+    marker "nameTurn": true
+[asset /monthmemory.js] HTTP 200 live=9305 local=9305 md5live=46c404777d25 md5local=46c404777d25 BYTE-IDENTICAL=true
+    marker "mapLimitLocal(items || [], 10": true
+[asset /app.js] HTTP 200 live=43092 local=43092 md5live=44b4b9102cb7 md5local=44b4b9102cb7 BYTE-IDENTICAL=true
+    marker "nameInput": false
+    marker "nameSave": false
+[asset /pages/index.html] HTTP 200 live=18490 local=18490 BYTE-IDENTICAL=true
+    marker name.js script tag: true
+    marker nameInput: true
+===== v48 FRESH SEARCHES =====
+[men's socks size 10 FRESH] HTTP 200 in 2.1s | cached=false from_memory=false source=feed_index partial=false total=100 n=100 stores(4)=Rainbow Shops, Abracadabra NYC, Cashmere Boutique, SoccerGarage.com error=
+  1. R Collection Cushion Mid-Crew Socks 3 Pack — Rainbow Shops — $9.00
+  2. Performance Low Cut Socks 10 Pack Size 9-11 — Rainbow Shops — $8.99
+  3. Quarter Socks 10 Pack Size 9-11 — Rainbow Shops — $8.99
+  4. Fleece Over the Knee Socks Size 9-11 — Rainbow Shops — $5.99
+  5. Patterned Scallop Trim Crew Socks 3 Pack Size 5-10 — Rainbow Shops — $6.99
+  6. Lip Charm Bow Detail Over The Knee Socks — Rainbow Shops — $5.99
+  7. No Show Liner Socks 6 Pairs Size 9-11 — Rainbow Shops — $8.99
+  8. Girls No Show Socks 10 Pack Size 9-11 — Rainbow Shops — $6.99
+  ... +92 more
+[bras FRESH] HTTP 200 in 1.9s | cached=false from_memory=false source=feed_index partial=false total=100 n=100 stores(3)=momcozy.com, mamasandpapas.com, Rainbow Shops error=
+  1. Momcozy Elastic - All-in-One Super Flexible Pumping Bra — momcozy.com — $34.99
+  2. Day&Night - Momcozy Wireless Full-Coverage Everyday Bra — momcozy.com — $19.99
+  3. Momcozy Cooling Hands-Free Nursing & Pump Bra — momcozy.com — $39.99
+  4. Momcozy CozyFitClasp Wearable Breast Pumping Bra-HF006 — momcozy.com — $39.99
+  5. Tencel™ Fabric Seamless Breast Pump Bra — momcozy.com — $39.99
+  6. Mamalicious Cross Over Maternity & Nursery Bra (Pack of 2) - Snow White/Black — mamasandpapas.com — GBP 28.00
+  7. Mamalicious Lace Nursing Bra (Pack of 2) - Birch — mamasandpapas.com — GBP 26.00
+  8. Mamalicious Nursing Bra (Pack of 2) - Black/Mellow Buff — mamasandpapas.com — GBP 45.00
+  ... +92 more
+[perfume FRESH] HTTP 200 in 1.4s | cached=false from_memory=false source=feed_index partial=false total=100 n=100 stores(3)=FragranceShop.com, Perfumania.com, Rainbow Shops error=
+  1. Guess Sexy Skin Solar Warmth Perfume for Women by Guess Fragrance Mist 8.4 oz — FragranceShop.com — 
+  2. Narciso Ambree Perfume for Women by Narciso Rodriguez Eau de Parfum Spray 3.0 oz — FragranceShop.com — 
+  3. Floral Perfume — Perfumania.com — $58.95
+  4. Pink Sugar Perfume for Women by Aquolina Hair Fragrance Mist 3.38 oz — FragranceShop.com — 
+  5. Jimmy Choo Illicit Perfume for Women by Jimmy Choo Eau de Parfum 0.15 oz MINI — FragranceShop.com — 
+  6. Untold Perfume for Women by Elizabeth Arden 3 Piece Set — FragranceShop.com — 
+  7. Al Haramain Madinah Perfume for Unisex by Al Haramain Pure Perfume 0.5 oz — FragranceShop.com — 
+  8. Jessica McClintock Perfume for Women by Jessica McClintock Type Perfume Oil 1 oz Roll-on — FragranceShop.com — 
+  ... +92 more
+DONE
