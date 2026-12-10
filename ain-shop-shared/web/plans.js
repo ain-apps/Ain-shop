@@ -52,7 +52,17 @@ export const CATEGORY_VOCABULARY = [
   { id: 'ceiling-lights', names: ['ceiling light', 'ceiling lights', 'pendant', 'pendants', 'chandelier', 'chandeliers'], parent: 'lamps', keywords: [] },
   { id: 'phone-cases', names: ['phone case', 'phone cases', 'case', 'cases'], parent: 'electronics', keywords: [] },
   { id: 'furniture', names: ['furniture', 'chair', 'chairs', 'table', 'tables', 'bed', 'beds', 'sofa', 'sofas', 'couch', 'couches', 'desk', 'desks'], parent: 'home', keywords: [] },
-  { id: 'toys', names: ['toy', 'toys', 'toys & games', 'games'], parent: null, keywords: [] },
+  { id: 'toys', names: ['toy', 'toys', 'toys & games'], parent: null, keywords: [] },
+  // Video games are their own product class, NOT toys: "video game"
+  // used to resolve to the toys node because 'games' was listed as a
+  // toys name, so a plush toy (category Toys & Games, head noun "toy")
+  // outranked real games and real games were dropped as contradictions.
+  // Console words are keywords, not names: a title saying "Nintendo"
+  // or "Xbox" is a game, an adapter/controller/plush saying the same
+  // word is not — the category decides that (Software > Video Game
+  // Software is the node; Toys & Games contradicts it; console
+  // accessories resolve to no node and fall on title alone).
+  { id: 'video-games', names: ['video game', 'video games', 'video game software'], parent: null, keywords: ['xbox', 'playstation', 'nintendo', 'switch', 'ps5', 'ps4'] },
   { id: 'food', names: ['food', 'candy', 'snacks'], parent: null, keywords: [] },
   { id: 'cleaning', names: ['cleaning', 'cleaner', 'cleaners'], parent: 'home', keywords: [] },
 ];

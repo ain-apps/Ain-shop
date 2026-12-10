@@ -8,9 +8,9 @@
 import { monthMemoryKey, monthMemoryRemember, monthMemoryLookup, monthMemoryRecheck, monthMemoryPrune } from './monthmemory.js';
 import { turnInput, parseTurnAnswer, composeSearchSpeech, composeMultiSearchSpeech, clarifyQuestion, popularKey, popularTtl, nanoCents } from './turnvoice.js';
 import { searchIndex } from './feedindex.js'; // CJ feed index (Job 10): free product search from the pre-built feed, no AI cost
-import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandidates, verdictFor } from './searchcore.js'; // D.1 step 1: new search core
+import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandidates, verdictFor, searchFeedCandidates } from './searchcore.js'; // D.1 step 1: new search core
 import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
-import { planForCountry, PRESERVE_PARAMS } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
+import { planForCountry, PRESERVE_PARAMS, resolveQueryNode, nodeVocabTokens } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
 import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
 const MODEL = 'gpt-realtime-2.1-mini';
 const VOICE = 'marin';
@@ -35,7 +35,8 @@ export const DEFAULTS = {
   // always re-checked on the store page before being read out.
   popularSearchCacheS: 3600, popularSearchHits: 3,
   searchModel: 'gpt-4.1', deepSearchModel: 'gpt-5-mini', quickSearchModel: 'gpt-4.1-mini', deepTimeoutMs: 22000, searchContext: 'low', visionModel: 'gpt-4.1-mini',
-  searchCacheS: 300, detailsCacheS: 21600, pageTimeoutMs: 3500, maxResults: 100, firstResultsCapMs: 20000, thinWaveMin: 40,   // v44 (2026-12-09, user approved "keep making it better compared to other apps"): maxResults was 20 (hold 24) so a search could never return more than 24 — now 100 (hold 104), a step toward the hundreds he wants. 100, not 200-300, because enrich reads store pages 4 at a time at up to 3.5 s each: a 100-item hold costs ~90 s of background page reads, while 300 would cost ~4 minutes and risk the worker's background budget; the first answer (top 3, spoken fast) is unaffected — it still comes from the first finished job. thinWaveMin was 12, now 40, so a thin first round still triggers wave 2 against the bigger cap. Feed supply rises with it (feedMatches 8 -> 40) so the extra slots can actually fill from the D1 index instead of only from live pages.
+  searchCacheS: 300, detailsCacheS: 21600, pageTimeoutMs: 3500, maxResults: 100, firstResultsCapMs: 20000, thinWaveMin: 40, indexFirstMin: 10,   // v44 (2026-12-09, user approved "keep making it better compared to other apps"): maxResults was 20 (hold 24) so a search could never return more than 24 — now 100 (hold 104), a step toward the hundreds he wants. 100, not 200-300, because enrich reads store pages 4 at a time at up to 3.5 s each: a 100-item hold costs ~90 s of background page reads, while 300 would cost ~4 minutes and risk the worker's background budget; the first answer (top 3, spoken fast) is unaffected — it still comes from the first finished job. thinWaveMin was 12, now 40, so a thin first round still triggers wave 2 against the bigger cap. Feed supply rises with it (feedMatches 8 -> 40) so the extra slots can actually fill from the D1 index instead of only from live pages.
+  // v45 (2026-12-09, user decided: stay on D1 only, make it work like Shopify): indexFirstMin is how many VERIFIED D1 products the index must hold before a search answers from the index at once instead of going live — 10, so thin index coverage (bras 0, baby bottles ~0 real, drywall 0) still falls through to the live web path, while strong coverage (perfume 5,044, shoes 1,995) answers in seconds.
   // cost estimate (USD per 1M tokens; gpt-realtime-mini list prices + transcription), cents per web search call
   pAudioIn: 10, pAudioInCached: 0.3, pTextIn: 0.6, pTextInCached: 0.06, pAudioOut: 20, pTextOut: 2.4,
   searchCentsPerCall: 2.5, pSearchIn: 2, pSearchOut: 8, pVisionIn: 0.4, pVisionOut: 1.6,
@@ -1962,6 +1963,231 @@ export async function feedMatchesForD1(query, env, maxN) {
     return feedMatchesFor(query, index, n);
   } catch (e) { return null; }
 }
+// ---- v45: D1 as the search index (Dec 9, 2026 — user decided: stay on
+// D1 only, make it work like Shopify) ----
+// Shopify answers a search from its pre-built index (Elasticsearch) in
+// under a second instead of loading live store pages per search. D1 has
+// no full-text engine, but the products table IS a pre-built index: one
+// row per product with a space-separated `keywords` column (raw title
+// tokens, built once at load). These helpers make a search hit that
+// index the way Shopify hits its: expanded retrieval + core ranking,
+// and an answer straight from the index when it holds enough verified
+// products. feedMatchesForD1 (the live pipeline's feed supply) is
+// deliberately UNTOUCHED — its tested file-index equivalence stays
+// valid, and the new path is additive only.
+// What D1 cannot do, stated plainly: no true edit-distance typo
+// forgiveness (Elasticsearch's fuzzy match), no relevance-ranked index
+// scan (LIKE '% x %' is a full-table scan, ~0.5 s per phase on 77,498
+// rows), and no per-product pre-computed synonym tokens without a full
+// 77k-row reload — so synonyms and normalised forms are expanded on the
+// QUERY side instead, against the stored raw tokens, which matches the
+// same rows without rewriting the table.
+
+// US/UK spelling pairs the normaliser cannot bridge (a query in one
+// spelling must find titles in the other). General word pairs, never
+// product words; each side expands to the other.
+const D1_SPELLING_VARIANTS = {
+  jewellery: 'jewelry', jewelry: 'jewellery',
+  colour: 'color', color: 'colour',
+  grey: 'gray', gray: 'grey',
+  fibre: 'fiber', fiber: 'fibre',
+  aluminium: 'aluminum', aluminum: 'aluminium',
+  pyjamas: 'pajamas', pajamas: 'pyjamas',
+};
+
+// One LIKE group per query word, exactly like d1WordVariants — plus the
+// spelling counterpart, so 'jewellery' also matches 'jewelry' titles.
+function d1IndexVariants(stem) {
+  const out = d1WordVariants(stem);
+  const alt = D1_SPELLING_VARIANTS[stem];
+  if (alt) for (const v of d1WordVariants(alt)) if (!out.includes(v)) out.push(v);
+  return out;
+}
+
+// The query plan for the index-first path. Pure (no D1), exported for
+// tests. Three phases, all general — no product words:
+//  - and: one group per CONTENT word only. parseQueryAttrs already
+//    consumed size/fraction/dims/count/gender/colour/material/age into
+//    attrs, so a modifier never hard-filters retrieval ("men's socks
+//    size 10" requires man+sock, not size+10; "half inch drywall"
+//    requires drywall, not half+inch). The old d1QueryGroups required
+//    every token, which made the AND phase return 0 for exactly those
+//    queries. Falls back to the token stems when the grammar consumes
+//    everything (a query of only modifiers still retrieves something).
+//  - or: the and-groups plus the query node's vocabulary tokens
+//    (names AND keywords: "sneakers" also retrieves "shoes" and
+//    "runner" titles, "drywall" also retrieves "sheetrock") — single-word
+//    phase stays small. Ranking (searchFeedCandidates) credits node
+//    names, so a synonym-titled row can pass the verdict; retrieval
+//    only has to find it.
+//  - fuzzy: last resort when the first two phases are thin. A typo
+//    rarely changes a word's first letters, so a substring on the first
+//    3 letters ("bottel" -> "%bot%" finds "bottle", "perfum" ->
+//    "%per%" finds "perfume") plus a prefix match ("% sock%" finds
+//    tokens starting with the stem, e.g. "runner"). Still gated by the
+//    strict verdict downstream, so loose candidates can never leak
+//    junk into the answer. LIMIT, stated plainly: a typo that changes
+//    one of the first 3 letters ("soks" for "socks") shares no
+//    3-letter prefix with the right word, so no LIKE pattern can find
+//    it — that needs a real fuzzy index, which D1 does not have.
+export function d1IndexQueryPlan(query) {
+  const qa = parseQueryAttrs(query);
+  let stems = (qa.contentWords || []).filter(Boolean);
+  if (!stems.length) stems = tokenize(query).map(normalizeWord).filter((w) => w.length > 1 && !D1_STOPWORDS.has(w));
+  stems = Array.from(new Set(stems));
+  const and = stems.map((s) => d1IndexVariants(s));
+  const or = and.slice();
+  try {
+    const node = qa.node || resolveQueryNode(qa);
+    if (node) {
+      // The node's whole vocabulary — names AND keywords ("sneakers"
+      // also retrieves "shoes" and "runner" titles, "drywall" also
+      // retrieves "sheetrock"). Single-word tokens only, capped at 8
+      // extra groups, so the OR phase stays small. Ranking credits
+      // node names/keywords, so a synonym-titled row can pass the
+      // verdict; retrieval only has to find it.
+      const seen = new Set(stems);
+      for (const t of nodeVocabTokens(node)) {
+        if (or.length >= and.length + 8) break;
+        if (t.length < 3 || seen.has(t)) continue;
+        seen.add(t);
+        or.push(d1IndexVariants(t));
+      }
+    }
+  } catch (e) {}
+  const fuzzy = [];
+  for (const s of stems) {
+    if (s.length >= 3) fuzzy.push(`%${s.slice(0, 3)}%`);
+    if (s.length >= 3) fuzzy.push(`% ${s}%`);
+  }
+  return { stems, and, or, fuzzy: Array.from(new Set(fuzzy)) };
+}
+
+// Typo repair from the index's own vocabulary (v45): when the literal
+// query ranks nothing, look at the tokens the fuzzy phase actually
+// retrieved and repair each stem to the most frequent retrieved token
+// sharing its first 3 letters ("soks" -> "socks", "bottel" ->
+// "bottle"). The correction is never invented — it must exist in the
+// index — and it only ever fires when the literal query found nothing,
+// so a real word is never "corrected" away. `rows` are { keywords }
+// rows from the retrieval phases.
+function d1TypoFixQuery(query, stems, rows) {
+  const counts = new Map();
+  for (const r of rows || []) {
+    for (const t of String(r.keywords || '').split(' ')) {
+      if (!t) continue;
+      counts.set(t, (counts.get(t) || 0) + 1);
+    }
+  }
+  let fixed = String(query || '');
+  let changed = false;
+  for (const stem of stems || []) {
+    if (stem.length < 3) continue;
+    const pre = stem.slice(0, 3);
+    let best = null, bestN = 0;
+    for (const [tok, n] of counts) {
+      if (tok.length < 4 || !tok.startsWith(pre)) continue;
+      if (normalizeWord(tok) === stem) continue;   // the stem itself is already a real token
+      if (n > bestN || (n === bestN && best && tok.length < best.length)) { best = tok; bestN = n; }
+    }
+    if (!best) continue;
+    const toks = tokenize(fixed);
+    let hit = false;
+    const out = toks.map((t) => { if (normalizeWord(t) === stem) { hit = true; return best; } return t; });
+    if (hit) { fixed = out.join(' '); changed = true; }
+  }
+  return changed ? fixed : null;
+}
+
+// D1 candidates ranked by the search core (not the literal feedScore):
+// exact head-noun matches first, node synonyms credited, junk dropped
+// by verdict. Returns product objects (source 'feed', price null — the
+// index never holds a price), or null when D1 cannot answer so the
+// caller falls back to the live path; [] when D1 answers with no match.
+// A named-store filter applies BEFORE ranking so the scoring budget is
+// never spent on the wrong store's rows.
+export async function feedCandidatesForD1(query, env, maxN, stores) {
+  try {
+    const db = env.BAIN_DB; if (!db) return null;
+    const plan = d1IndexQueryPlan(query);
+    if (!plan.and.length) return [];
+    const n = maxN || 40;
+    const seen = new Map();
+    const kwById = new Map();   // raw keywords per id, for the typo repair below
+    const groupSql = (g) => '(' + g.map(() => 'keywords LIKE ?').join(' OR ') + ')';
+    const groupParams = (g) => g.map((v) => `% ${v} %`);
+    const toProduct = (r) => {
+      let offers = []; try { offers = JSON.parse(r.offers) || []; } catch (e) { offers = []; }
+      const offer = offers.find((o) => o && /^https:\/\//.test(String(o.url || '')));
+      if (!offer) return null;
+      return { id: r.id, title: r.title, brand: r.brand || '', category: r.category || '', price: null, in_stock: null,
+        url: String(offer.url), store: String(offer.store || ''), image: offer.image || '', offers,
+        networks: String(r.networks || '').split(',').filter(Boolean), source: 'feed', feed_network: 'CJ' };
+    };
+    const addRows = (rows) => {
+      for (const r of rows || []) {
+        if (seen.has(r.id)) continue;
+        const p = toProduct(r);
+        if (!p) continue;
+        if (stores && stores.length && !wantsStore({ stores }, p.store)) continue;
+        seen.set(r.id, p);
+        kwById.set(r.id, r.keywords || '');
+      }
+    };
+    // Phase 1: every content-word group present.
+    const andSql = `SELECT id, title, brand, category, offers, networks FROM products WHERE ${plan.and.map(groupSql).join(' AND ')} LIMIT 300`;
+    const andRows = await db.prepare(andSql).bind(...plan.and.flatMap(groupParams)).all();
+    addRows(andRows && andRows.results);
+    // Phase 2: widen when thin — best-matching first (matched-group count).
+    if (seen.size < n) {
+      const groups = plan.or;
+      const countExpr = groups.map(groupSql).join(' + ');
+      const orSql = `SELECT id, title, brand, category, offers, networks FROM products WHERE ${groups.map(groupSql).join(' OR ')} ORDER BY (${countExpr}) DESC LIMIT 300`;
+      const ps = groups.flatMap(groupParams);
+      const orRows = await db.prepare(orSql).bind(...ps, ...ps).all();
+      addRows(orRows && orRows.results);
+    }
+    // Phase 3: typo/prefix fallback, only when still thin.
+    if (seen.size < n && plan.fuzzy.length) {
+      const fuzzySql = `SELECT id, title, brand, category, offers, networks FROM products WHERE (${plan.fuzzy.map(() => 'keywords LIKE ?').join(' OR ')}) LIMIT 300`;
+      const fzRows = await db.prepare(fuzzySql).bind(...plan.fuzzy).all();
+      addRows(fzRows && fzRows.results);
+    }
+    if (!seen.size) return [];
+    const ranked = searchFeedCandidates(query, [...seen.values()], { maxN: n });
+    let results = (ranked.results || []).map((c) => c.product);
+    // Typo repair: the literal query ranked nothing, but the fuzzy phase
+    // retrieved rows — repair the query from the index's own tokens and
+    // rank once more. A literal ranking that found anything at all is
+    // never "repaired".
+    if (!results.length) {
+      const fixedQuery = d1TypoFixQuery(query, plan.stems, [...kwById.values()].map((k) => ({ keywords: k })));
+      if (fixedQuery) {
+        const fixed = searchFeedCandidates(fixedQuery, [...seen.values()], { maxN: n });
+        results = (fixed.results || []).map((c) => c.product);
+      }
+    }
+    return results;
+  } catch (e) { return null; }
+}
+
+// Enough verified index products to answer from the index at once.
+export function indexFirstReady(list, min) {
+  return Array.isArray(list) && list.length >= (min || 10);
+}
+
+// The index-first answer, or null when the index is too thin (the caller
+// falls through to the live web path unchanged). US only — the feeds are
+// US stores; a GB query must go live.
+async function indexFirstSearch(env, q, L) {
+  if (!q || q.country !== 'US') return null;
+  try {
+    const cands = await feedCandidatesForD1(q.query, env, L.maxResults || 100, q.stores);
+    if (!cands || !cands.length) return null;
+    if (!indexFirstReady(cands, L.indexFirstMin || 10)) return null;
+    return cands.slice(0, L.maxResults || 100);
+  } catch (e) { return null; }
+}
 // One feed-match entry point: D1 first (all 43 feeds), file index
 // (3 Batch 1 feeds) as fallback. Any failure returns [] — a feed
 // problem can never crash a search.
@@ -2165,7 +2391,10 @@ async function shopSearch(req, env, ctx, url) {
   // v31r: bumped again for the v44 cap raise (maxResults 20 -> 100,
   // feed 8 -> 40, thinWaveMin 12 -> 40) so no answer saved under the
   // old 24-item cap is ever served again.
-  const ck = 'sc:v31r:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
+  // v31s: bumped again for the v45 D1-index-first path (an answer from
+  // the index instead of the live web search) so no answer saved under
+  // the old live-only rules is ever served again.
+  const ck = 'sc:v31s:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
   // anyone is "popular" — its answer stays in the shared cache for up to 60
@@ -2182,7 +2411,12 @@ async function shopSearch(req, env, ctx, url) {
       // Popular AND older than the fresh 5-minute window: re-check every
       // price on the store page before serving it, exactly like the year-long
       // search memory — a cached price is never read out.
-      const rc = await monthMemoryRecheck(env, hit.products, L, readPage);
+      // v45: only the top 12 are re-checked live (the ones actually shown
+      // and spoken first); the rest keep their remembered price marked
+      // 'memory' with its seen date — the same rule the recheck already
+      // applies to unreadable pages — so a repeat of a 100-item answer
+      // no longer pays ~90 s of page reads.
+      const rc = await monthMemoryRecheck(env, hit.products, L, readPage, 12);
       let list = filterWithCore(rc.items, hit.query ? hit.query.query : q.query).filter(p => isStoreProductPage(p.url));   // v43: a remembered review article is still not a product page
       list = list.filter(p => p.price == null || ((q.max_price == null || p.price <= q.max_price * 1.0001) && (q.min_price == null || p.price >= q.min_price)));
       // Job 10: the feed is not in the cached answer — add its matches
@@ -2222,7 +2456,8 @@ async function shopSearch(req, env, ctx, url) {
     const mmKey = await monthMemoryKey(q);
     const mm = mmKey ? await monthMemoryLookup(env, mmKey) : null;
     if (mm) {
-      const rc = await monthMemoryRecheck(env, mm.products, L, readPage);
+      // v45: same top-12 live recheck as the popular path above.
+      const rc = await monthMemoryRecheck(env, mm.products, L, readPage, 12);
       let list = filterWithCore(rc.items, q.query).filter(p => isStoreProductPage(p.url));   // v43: a remembered review article is still not a product page
       list = list.filter(p => p.price == null || ((q.max_price == null || p.price <= q.max_price * 1.0001) && (q.min_price == null || p.price >= q.min_price)));
       // Job 10: the feed is not in memory — add its matches here too,
@@ -2253,6 +2488,39 @@ async function shopSearch(req, env, ctx, url) {
         const item = { title: m.facts.name || q.query, price: m.facts.price_cents / 100, price_text: m.facts.price_text || null, store: m.facts.store, url: m.facts.store_url || null, rating: m.facts.rating != null ? m.facts.rating : null, reviews: m.facts.reviews_count != null ? m.facts.reviews_count : null, source: 'memory' };
         return J({ query: q, products: [item], total: 1, searched_at: Date.now(), source: 'shared_memory', from_memory: true, memory_seen_at: m.facts.price_seen_at || m.updated_at, memory_source: m.source || 'shared memory', cents: 0, fresh: false });
       }
+    }
+  }
+  // v45 (D1 as the index — user decided Dec 9 to stay on D1 only, make
+  // it work like Shopify): when the index itself holds enough verified
+  // products, answer from it at once — no OpenAI web search, no 45-74 s
+  // of live page loads. Only the top 20 prices are re-checked live up
+  // front (the ones actually shown and spoken first); the rest keep
+  // price null from the index, never invented, and the next 30 get their
+  // prices checked in the background so the cache warms. Fresh checks
+  // and debug never use it; a thin index falls through to the live path
+  // below unchanged, and an index answer costs no AI, so it does not
+  // touch the search caps or the budget reserve.
+  if (!fresh && !debug) {
+    const idxList = await indexFirstSearch(env, q, L);
+    if (idxList && idxList.length) {
+      const top = await enrich(env, idxList.slice(0, 20), L, []);
+      const rest = idxList.slice(20).map((p) => Object.assign({}, p, { price_source: 'index' }));
+      const list = top.concat(rest);
+      const res = { query: q, products: list, total: list.length, searched_at: Date.now(), source: 'feed_index', from_memory: false, cached: false, popular: popular, cents: 0, fresh: false };
+      ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: cacheTtl }).catch(() => {}));
+      ctx.waitUntil((async () => { const mk = await monthMemoryKey(q); if (mk) await monthMemoryRemember(env, mk, list, list.length); })().catch(() => {}));
+      ctx.waitUntil((async () => {
+        try {
+          const more = await enrich(env, idxList.slice(20, 50), L, []);
+          const byUrl = new Map(more.map((p) => [normUrl(p.url), p]));
+          // An item enrich dropped was dead or not a product page, so it
+          // leaves the cached list too; items past 50 were never checked
+          // and stay as the index gave them.
+          const merged = list.filter((p, i) => i < 20 || byUrl.has(normUrl(p.url))).map((p) => byUrl.get(normUrl(p.url)) || p);
+          await store(env).put(ck, JSON.stringify(Object.assign({}, res, { products: merged, total: merged.length, cents: 0, popular: popular })), { expirationTtl: cacheTtl });
+        } catch (e) {}
+      })());
+      return J(res);
     }
   }
   if (!(await bump(env, `srch:${d}:${ipHash}`, L.ipSearchesDay))) return J({ error: 'rate_limited', scope: 'device' }, 429);

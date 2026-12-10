@@ -107,7 +107,7 @@ export async function monthMemoryPrune(env) {
   } catch (e) { return false; }
 }
 
-// Re-check every remembered price fresh on the store page before it is read
+// Re-check remembered prices fresh on the store page before it is read
 // out. readPage is passed in from _worker.js (it has its own 30-minute page
 // cache, so a price checked minutes ago costs no fetch either). No AI calls.
 // - fresh price on the page → use it, price_source 'store_page', checked now
@@ -119,16 +119,26 @@ export async function monthMemoryPrune(env) {
 // - Walmart affiliate items cannot be re-checked by page fetch (their price
 //   comes from the affiliate API, which is off) — they keep the remembered
 //   price marked 'memory'.
+// - v45 (D1 as the index): maxRecheck caps how many items get a live page
+//   read (default: all, the old behaviour). Past the cap, items are NOT
+//   read at all — they keep their remembered price marked price_source
+//   'memory' with its seen date, exactly like the unreadable-page rule
+//   above, and are never dropped for being unchecked. The caller passes
+//   12: only the top results actually shown and spoken first pay for a
+//   live check, so a repeat of a 100-item answer no longer pays ~90 s
+//   of page reads. A price that was never remembered (null) stays null.
 async function mapLimitLocal(arr, n, fn) {
   const out = new Array(arr.length); let i = 0;
   await Promise.all(Array.from({ length: Math.min(n, arr.length) }, async () => { while (i < arr.length) { const k = i++; out[k] = await fn(arr[k], k); } }));
   return out;
 }
-export async function monthMemoryRecheck(env, items, L, readPageFn) {
+export async function monthMemoryRecheck(env, items, L, readPageFn, maxRecheck) {
   const now = Date.now();
   let rechecked = 0, dropped = 0;
-  const out = await mapLimitLocal(items || [], 4, async (p0) => {
+  const cap = maxRecheck != null ? Math.max(0, maxRecheck) : Infinity;
+  const out = await mapLimitLocal(items || [], 4, async (p0, idx) => {
     const p = Object.assign({}, p0);
+    if (idx >= cap) { if (p.price != null) p.price_source = 'memory'; return p; }
     if (!p.url || p.source === 'walmart_affiliate') { if (p.price != null) p.price_source = 'memory'; return p; }
     let pg = null;
     try { pg = await readPageFn(env, p.url, L); } catch (e) { pg = null; }
