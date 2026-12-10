@@ -8,7 +8,7 @@
 import { monthMemoryKey, monthMemoryRemember, monthMemoryLookup, monthMemoryRecheck, monthMemoryPrune } from './monthmemory.js';
 import { turnInput, parseTurnAnswer, composeSearchSpeech, composeMultiSearchSpeech, clarifyQuestion, popularKey, popularTtl, nanoCents } from './turnvoice.js';
 import { searchIndex } from './feedindex.js'; // CJ feed index (Job 10): free product search from the pre-built feed, no AI cost
-import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandidates } from './searchcore.js'; // D.1 step 1: new search core
+import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandidates, verdictFor } from './searchcore.js'; // D.1 step 1: new search core
 import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
 import { planForCountry, PRESERVE_PARAMS } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
 import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
@@ -35,7 +35,7 @@ export const DEFAULTS = {
   // always re-checked on the store page before being read out.
   popularSearchCacheS: 3600, popularSearchHits: 3,
   searchModel: 'gpt-4.1', deepSearchModel: 'gpt-5-mini', quickSearchModel: 'gpt-4.1-mini', deepTimeoutMs: 22000, searchContext: 'low', visionModel: 'gpt-4.1-mini',
-  searchCacheS: 300, detailsCacheS: 21600, pageTimeoutMs: 3500, maxResults: 20, firstResultsCapMs: 20000, thinWaveMin: 12,   // v43 (2026-12-01, user approved): wave 2 fires when the first round of searches returns fewer than 12 raw items   // v34 (2026-11-19, owner's choice: "fresh with the caching"): a repeat search inside ~5 minutes answers at once from the saved copy; older than that, the web is searched live again. Was 3600 (1 hour). v37 (2026-11-29, broad search, user approved): maxResults was 8 (hold 12) so a broad search could never return more than 12 — now 20 (hold 24). firstResultsCapMs was 12000 but the deep searches typically take 15-25 s, so the first answer starved with 0-2 jobs settled — now 20000, still inside the phone's 50 s timeout; the cap only cuts short, collectTimed returns as soon as all jobs settle. v40: the cap is now only the backstop — collectFirst usually answers at the FIRST job with items (seconds), so the cap is rarely what the person waits for.
+  searchCacheS: 300, detailsCacheS: 21600, pageTimeoutMs: 3500, maxResults: 100, firstResultsCapMs: 20000, thinWaveMin: 40,   // v44 (2026-12-09, user approved "keep making it better compared to other apps"): maxResults was 20 (hold 24) so a search could never return more than 24 — now 100 (hold 104), a step toward the hundreds he wants. 100, not 200-300, because enrich reads store pages 4 at a time at up to 3.5 s each: a 100-item hold costs ~90 s of background page reads, while 300 would cost ~4 minutes and risk the worker's background budget; the first answer (top 3, spoken fast) is unaffected — it still comes from the first finished job. thinWaveMin was 12, now 40, so a thin first round still triggers wave 2 against the bigger cap. Feed supply rises with it (feedMatches 8 -> 40) so the extra slots can actually fill from the D1 index instead of only from live pages.
   // cost estimate (USD per 1M tokens; gpt-realtime-mini list prices + transcription), cents per web search call
   pAudioIn: 10, pAudioInCached: 0.3, pTextIn: 0.6, pTextInCached: 0.06, pAudioOut: 20, pTextOut: 2.4,
   searchCentsPerCall: 2.5, pSearchIn: 2, pSearchOut: 8, pVisionIn: 0.4, pVisionOut: 1.6,
@@ -1888,7 +1888,13 @@ export function filterWithCore(products, query) {
   try {
     const qAttrs = parseQueryAttrs(query);
     const cands = toCandidates(products || []);
-    scoreCandidates(cands, qAttrs); // scores in place, returns stats
+    // Score per candidate: one bad row must never throw the whole batch
+    // into the old filter below — whose fuzzy prefix match let "Brass"
+    // through for "bras". A row that throws scores 0 and is dropped.
+    for (const c of cands) {
+      try { const v = verdictFor(c, qAttrs); c.verdict = v.verdict; c.identityScore = v.score; c.verdictWhy = v.why; c.tier = v.tier; }
+      catch (e) { c.verdict = 0; c.verdictWhy = 'score-error'; c.identityScore = 0; c.tier = 0; }
+    }
     return cands.filter((c) => c.verdict >= 1).map((c) => c.product);
   } catch (e) { try { console.error('filterWithCore fell back to old filter:', e && e.message); } catch (ignored) {} return filterSearchResults(products, query); }
 }
@@ -1973,7 +1979,7 @@ async function feedMatches(env, query, maxN) {
 export async function feedItemsLive(env, q, L, excludeUrls) {
   if (!q || q.country !== 'US') return [];
   try {
-    const items = await feedMatches(env, q.query, 8);
+    const items = await feedMatches(env, q.query, 40);
     if (!items.length) return [];
     const enriched = await enrich(env, items, L, []);
     const out = filterWithCore(enriched, q.query).filter(p => isStoreProductPage(p.url));
@@ -2004,7 +2010,7 @@ export async function processSearchResults(env, web, wm, q, L, fast) {
   let feedItems = [];
   if (q.country === 'US') {
     try {
-      feedItems = await feedMatches(env, q.query, 8);
+      feedItems = await feedMatches(env, q.query, 40);
     } catch (e) { feedItems = []; }
   }
   let list = [].concat((wm && wm.items) || [], web.items || [], feedItems).map(p => Object.assign({}, p, { url: p.source === 'walmart_affiliate' ? p.url : canonUrl(String(p.url || '')), store: storeName(p.url, p.store) }));
@@ -2091,7 +2097,7 @@ export async function processSearchResults(env, web, wm, q, L, fast) {
   // v34: total = the good matches after every filter, BEFORE the top-3 cut the
   // app reads first — so the voice can say "We found N results. Here are the
   // top three." and the count is always true. The list keeps every good match
-  // (up to the 12 the pipeline holds), so the count and the items on the phone
+  // (up to the 104 the pipeline holds), so the count and the items on the phone
   // always agree: the rest are there by scrolling, or by asking for more.
   const total = list.length;
   list = list.slice(0, L.maxResults + 4).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
@@ -2156,10 +2162,10 @@ async function shopSearch(req, env, ctx, url) {
   // ("half inch", "1/2 in", "4 by 8") is a soft ranking wish now, not a
   // hard word, so no answer saved under the old hard-word rule (which
   // returned 0 for "half inch drywall") is ever served again.
-  // v31q: bumped again for Job 10 — the CJ Electronic Express feed now
-  // joins live search, so no answer saved without feed items is ever
-  // served again.
-  const ck = 'sc:v31q:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
+  // v31r: bumped again for the v44 cap raise (maxResults 20 -> 100,
+  // feed 8 -> 40, thinWaveMin 12 -> 40) so no answer saved under the
+  // old 24-item cap is ever served again.
+  const ck = 'sc:v31r:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
   // anyone is "popular" — its answer stays in the shared cache for up to 60

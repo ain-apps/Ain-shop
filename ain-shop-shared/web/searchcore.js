@@ -372,6 +372,37 @@ export function verdictFor(candidate, queryAttrs, opts = {}) {
   out.tier = 1;
   const score = Math.min(100, Math.max(0, total));
   out.score = score;
+  // Category-only gate (general, Dec 9 — the fresh-path trombone-book /
+  // DVD leak): a category label alone never confirms identity. The
+  // title must carry some trace of the queried product — the head word,
+  // a node name ("bralette"), or a node keyword ("Runner" for shoes) —
+  // or the item is rejected however the store filed it. A mis-filed or
+  // model-invented category ("Bras" on a trombone book) can no longer
+  // smuggle a title that never names the product into the answer. A
+  // confirmed GTIN is identity by itself and is exempt. Structural,
+  // for every item: no product words, no lists of accessory words.
+  // Provenance (measured Dec 9): the gate applies to web/affiliate
+  // items only, NOT to feed rows (source 'feed'). A feed row's
+  // category is the store's own filing — first-party data — and
+  // model-named products legitimately pass on it alone ("Tree Breezer",
+  // "Wool Cruiser", "Trino Sprinters" never say "shoe"/"sock" in the
+  // title; gating feed rows dropped 195 real shoes and 2 real socks
+  // from the saved corpus). A web item's category is second-hand —
+  // inferred by the search model or scraped from a page — and the
+  // observed leak is exactly a wrong second-hand label. The stricter
+  // form (requiring the title's HEAD NOUN itself to confirm, on every
+  // source) was tried and reverted for the same reason: real feed rows
+  // end in qualifier tails ("Wool Runner Mizzles", "Wool Runner NZ",
+  // "Baby Socks ... 0-6 Months", "Baby Bottle Gen 2", "Bra + Hipster
+  // Bundle") whose head noun is a variant/age/bundle word, not the
+  // product. A title that carries the head word but is ABOUT something
+  // else ("... Instruction Manual", "...: A Novel") with a same-node
+  // category can still pass; that needs a head-noun rule that
+  // understands qualifier tails, and it is left as a known residual
+  // rather than risk real rows.
+  if (score >= 40 && gtinPts === 0 && !ev.headHit && !ev.keywordHit && c.source !== 'feed') {
+    out.verdict = 0; out.why = 'category-only-no-title'; return out;
+  }
   if (score < 40) { out.verdict = 0; out.why = catPts < 0 ? 'category-contradiction' : 'below-bar'; }
   else if (score >= 80) { out.verdict = 2; out.why = catPts > 0 ? 'category:' + out.candidateNodeId : 'exact'; }
   else { out.verdict = 1; out.why = catPts > 0 ? 'category:' + out.candidateNodeId : 'title+attrs'; }
