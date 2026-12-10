@@ -3,7 +3,7 @@
 // core-ranked D1 candidates, the index-first threshold, and the
 // top-12 live-recheck cap on remembered searches.
 // No live D1, no network. Run: node tests/test-d1-index-first.mjs
-import { d1IndexQueryPlan, feedCandidatesForD1, indexFirstReady } from '../site/_worker.js';
+import { d1IndexQueryPlan, feedCandidatesForD1, indexFirstReady, indexFirstApplies, D1_INDEX_DB_BINDINGS, d1IndexDatabases, d1IndexMissingDatabases } from '../site/_worker.js';
 import { monthMemoryRecheck } from '../site/monthmemory.js';
 
 let pass = 0, fail = 0;
@@ -51,9 +51,14 @@ function check(name, ok, extra) {
 
 // ---- D1 candidates over a small fixture corpus ----
 function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/\\s+/g, ' '); }
-function row(id, title, brand, category, store, url) {
+function row(id, title, brand, category, store, url, price, currency) {
   return { id, title, brand, category, keywords: ' ' + norm(title) + ' ',
-    offers: JSON.stringify([{ store, network: 'CJ', url, image: '' }]), networks: 'CJ' };
+    offers: JSON.stringify([{ store, network: 'CJ', url, image: '' }]), networks: 'CJ',
+    // Split-DB rows carry a feed price + currency; the worker must never
+    // surface them (the SELECT never reads those columns, toProduct
+    // always sets price null). The mock returns whole rows, so a price
+    // leaking through here would be caught by the tests below.
+    price: price || null, currency: currency || null };
 }
 const ROWS = [
   row('socks1', "Men's Cotton Crew Athletic Dress Socks", 'Dream Pairs', 'Socks', 'Dream Pairs, Bruno Marc, Nortiv 8 & Allswift Shoes', 'https://www.dreampairs.com/socks1'),
@@ -95,7 +100,8 @@ function likeMatch(text, pattern) {
   if (last !== '') return text.endsWith(last) && text.lastIndexOf(last) >= pos;
   return true;
 }
-const fakeDb = {
+function makeFakeDb(rows) {
+  return {
   prepare(sql) {
     const wherePart = sql.split('ORDER BY')[0];
     const groupTexts = [...wherePart.matchAll(/\(([^()]+)\)/g)].map((m) => m[1]);
@@ -115,7 +121,7 @@ const fakeDb = {
                 return pats.some((p) => likeMatch(r.keywords, p));
               });
             };
-            let results = ROWS.filter((r) => {
+            let results = rows.filter((r) => {
               const hits = groupHits(r);
               return topOp === 'AND' ? hits.every(Boolean) : hits.some(Boolean);
             });
@@ -129,7 +135,9 @@ const fakeDb = {
       },
     };
   },
-};
+  };
+}
+const fakeDb = makeFakeDb(ROWS);
 const env = { BAIN_DB: fakeDb };
 const titles = (list) => (list || []).map((p) => p.title);
 
@@ -248,6 +256,140 @@ check('indexFirstReady: default min is 10', indexFirstReady(new Array(10).fill({
   check('recheck no-cap: old behaviour checks everything',
     calls === 5 && rc.rechecked === 5, `calls=${calls}`);
 }
+
+// ---- multi-DB (v47): every database must contribute ----
+// One probe per database: a title that exists ONLY in that DB's
+// fixture, so the test fails if that DB stops being queried. The
+// fixtures carry feed price/currency fields, like the real split
+// tables, to prove prices are never surfaced.
+const SHOES_ROWS = [
+  row('loafer1', "Men's Leather Loafers", 'Dream Pairs', 'Shoes', 'Dream Pairs', 'https://www.dreampairs.com/loafer1', '59.99', 'USD'),
+  // Same product as main's shoes1, same id, in a second DB.
+  row('shoes1', "Women's Running Shoes", 'Dream Pairs', 'Shoes', 'Dream Pairs', 'https://www.dreampairs.com/shoes1', '49.99', 'USD'),
+  // Same title+brand as main's shoes2, DIFFERENT id — identity dedupe.
+  row('woolrunner-x', "Men's Wool Runner Shoes", 'Allbirds', 'Shoes', 'Allbirds', 'https://www.allbirds.com/shoes2', '98.00', 'USD'),
+];
+const BEAUTY_ROWS = [
+  row('serum1', 'Hydrating Vitamin C Face Serum', 'eCosmetics', 'Beauty', 'eCosmetics', 'https://www.ecosmetics.com/serum1', '24.99', 'USD'),
+];
+const GAMES_ROWS = [
+  row('mariokart1', 'Mario Kart 8 Deluxe Nintendo Switch', 'Nintendo', 'Software > Video Game Software', 'YUPLAY', 'https://www.yuplay.com/mariokart1', '49.99', 'USD'),
+];
+const HOME_ROWS = [
+  row('chandelier1', 'Crystal Chandelier', 'Lighting New York', 'Home > Lighting', 'Lighting New York', 'https://www.lightingnewyork.com/chandelier1', '199.99', 'USD'),
+];
+const LUXURY_ROWS = [
+  row('handbag1', 'Designer Leather Handbag', 'Luxury Closet', 'Luxury', 'Luxury Closet', 'https://www.luxurycloset.com/handbag1', '899.00', 'USD'),
+];
+const env6 = {
+  BAIN_DB: makeFakeDb(ROWS),
+  BAIN_DB_SHOES: makeFakeDb(SHOES_ROWS),
+  BAIN_DB_BEAUTY: makeFakeDb(BEAUTY_ROWS),
+  BAIN_DB_GAMES: makeFakeDb(GAMES_ROWS),
+  BAIN_DB_HOME: makeFakeDb(HOME_ROWS),
+  BAIN_DB_LUXURY: makeFakeDb(LUXURY_ROWS),
+};
+const PROBES = [
+  ['BAIN_DB', 'perfume', 'Floral Perfume - 1.0 oz'],
+  ['BAIN_DB_SHOES', 'leather loafers', "Men's Leather Loafers"],
+  ['BAIN_DB_BEAUTY', 'face serum', 'Hydrating Vitamin C Face Serum'],
+  ['BAIN_DB_GAMES', 'nintendo switch', 'Mario Kart 8 Deluxe Nintendo Switch'],
+  ['BAIN_DB_HOME', 'chandelier', 'Crystal Chandelier'],
+  ['BAIN_DB_LUXURY', 'leather handbag', 'Designer Leather Handbag'],
+];
+{
+  // All six wired: each DB's exclusive title is found, and the
+  // returned list says that DB was queried.
+  let ok = true, why = '';
+  for (const [binding, q, title] of PROBES) {
+    const list = await feedCandidatesForD1(q, env6, 40);
+    if (!titles(list).includes(title)) { ok = false; why += ` ${binding}: ${title} missing from ${JSON.stringify(titles(list))};`; }
+    if (!(list.dbsQueried || []).includes(binding)) { ok = false; why += ` ${binding}: not in dbsQueried ${JSON.stringify(list.dbsQueried)};`; }
+  }
+  check('multi-db all wired: each DB contributes its exclusive item', ok, why);
+  check('multi-db all wired: dbsQueried lists all six bindings',
+    (await feedCandidatesForD1('perfume', env6, 40)).dbsQueried.length === 6,
+    JSON.stringify((await feedCandidatesForD1('perfume', env6, 40)).dbsQueried));
+}
+{
+  // Each DB unwired in turn: that DB's item is gone, its binding is
+  // named in dbsMissing, and the other five DBs still answer. This is
+  // what makes the suite fail if any single DB is unwired.
+  let ok = true, why = '';
+  for (const missing of D1_INDEX_DB_BINDINGS) {
+    const envMinus = { ...env6 }; delete envMinus[missing];
+    for (const [binding, q, title] of PROBES) {
+      const list = await feedCandidatesForD1(q, envMinus, 40);
+      if (binding === missing) {
+        if (titles(list).includes(title)) { ok = false; why += ` ${missing} unwired but ${title} still found;`; }
+        if (!(list.dbsMissing || []).includes(missing)) { ok = false; why += ` ${missing} unwired but not in dbsMissing ${JSON.stringify(list.dbsMissing)};`; }
+      } else if (!titles(list).includes(title)) { ok = false; why += ` ${missing} unwired but ${binding} lost ${title};`; }
+    }
+  }
+  check('multi-db one unwired: gap is visible (dbsMissing) and the rest still answer', ok, why);
+}
+{
+  // A DB that throws: its item is gone, it is named in dbsFailed, the
+  // other DBs still answer. (Main holds no row that passes the verdict
+  // for "nintendo switch" — its "Nintendo Switch Sports" has head noun
+  // "sports", not "switch" — so the still-answering proof uses the
+  // perfume probe instead.)
+  const throwingDb = { prepare() { throw new Error('D1 boom'); } };
+  const envThrow = { ...env6, BAIN_DB_GAMES: throwingDb };
+  const list = await feedCandidatesForD1('nintendo switch', envThrow, 40);
+  const perf = await feedCandidatesForD1('perfume', envThrow, 40);
+  const t = titles(list);
+  check('multi-db throwing DB: games item gone, main still answers, failure named',
+    !t.includes('Mario Kart 8 Deluxe Nintendo Switch') && titles(perf).length === 2 &&
+    (list.dbsFailed || []).includes('BAIN_DB_GAMES') && (perf.dbsFailed || []).includes('BAIN_DB_GAMES'),
+    JSON.stringify(t) + ' perfume=' + JSON.stringify(titles(perf)) + ' failed=' + JSON.stringify(list.dbsFailed));
+}
+{
+  // All DBs throwing: D1 cannot answer at all — null, so the caller
+  // falls through to the live path (not an empty answer).
+  const throwingDb = { prepare() { throw new Error('D1 boom'); } };
+  const envAllThrow = {};
+  for (const b of D1_INDEX_DB_BINDINGS) envAllThrow[b] = throwingDb;
+  const res = await feedCandidatesForD1('perfume', envAllThrow, 40);
+  check('multi-db all throwing: returns null (live fallthrough)', res === null, JSON.stringify(res));
+}
+{
+  // Cross-DB dedupe: the same product in two DBs (same id, and same
+  // title+brand under a different id) shows once.
+  const run = await feedCandidatesForD1("women's running shoes", env6, 40);
+  const wool = await feedCandidatesForD1('wool runner shoes', env6, 40);
+  check('multi-db dedupe: same id in main + shoes shows once',
+    titles(run).filter((x) => x === "Women's Running Shoes").length === 1, JSON.stringify(titles(run)));
+  check('multi-db dedupe: same title+brand under a different id shows once',
+    titles(wool).filter((x) => x === "Men's Wool Runner Shoes").length === 1, JSON.stringify(titles(wool)));
+}
+{
+  // Prices never invented: every product from every probe has price
+  // null, even though the fixtures carry feed price/currency.
+  let ok = true, why = '';
+  for (const [, q] of PROBES) {
+    const list = await feedCandidatesForD1(q, env6, 40);
+    for (const p of list || []) if (p.price !== null) { ok = false; why += ` ${q}: ${p.title} price=${p.price};`; }
+  }
+  check('multi-db prices: all null, never the feed price', ok, why);
+}
+{
+  // Single-DB deploy (only BAIN_DB bound): searches exactly like
+  // v45/v46, and the missing five are named, not silent.
+  const list = await feedCandidatesForD1('perfume', env, 40);
+  check('multi-db main-only env: still answers, missing five named',
+    titles(list).length === 2 && (list.dbsQueried || []).length === 1 && (list.dbsMissing || []).length === 5,
+    JSON.stringify({ q: list.dbsQueried, m: list.dbsMissing }));
+  check('multi-db helpers: binding list is the six, in order',
+    JSON.stringify(D1_INDEX_DB_BINDINGS) === JSON.stringify(['BAIN_DB', 'BAIN_DB_SHOES', 'BAIN_DB_BEAUTY', 'BAIN_DB_GAMES', 'BAIN_DB_HOME', 'BAIN_DB_LUXURY']) &&
+    d1IndexDatabases(env).length === 1 && d1IndexMissingDatabases(env).length === 5,
+    JSON.stringify(D1_INDEX_DB_BINDINGS));
+}
+
+// ---- option F gate (v47) ----
+check('indexFirstApplies: fresh search uses the index', indexFirstApplies(true, false) === true);
+check('indexFirstApplies: non-fresh search uses the index', indexFirstApplies(false, false) === true);
+check('indexFirstApplies: debug never uses the index', indexFirstApplies(false, true) === false && indexFirstApplies(true, true) === false);
 
 console.log(`test-d1-index-first: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -236,6 +236,12 @@ check('tap with no session stops her AND starts listening', cancels > cancelsBef
 freshPage();
 AI.toggle();
 NATIVE.onStarted({ engine: 'speech-analyzer' });
+// Dec 10 fast start: she speaks the listen line at mic-live, so she is
+// talking right after onStarted — a tap then restarts listening (build
+// 110 B), it does not stop. The line is ~2 s in real life and ends on
+// its own; this stub never ends an utterance, so end it here to reach
+// the quiet case this section tests.
+T._cancelSpeech();
 check('listening session is on, she is quiet', T.active() === true && T._speakingNow() === false);
 AI.toggle();
 check('tap while listening stops the session', T.active() === false);

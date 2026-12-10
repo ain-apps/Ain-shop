@@ -323,6 +323,26 @@
   }
   function lastSpoken() { return st.lastSpoken ? { text: st.lastSpoken.text, via: st.lastSpoken.via, voice: st.lastSpoken.voice } : null; }
 
+  // notePrime(word) — the tap-gesture unlock (Dec 10 fast start): ai.js
+  // and turntalk.js prime speechSynthesis with a quiet real word inside
+  // the tap, so later lines are heard on iOS. It is tracked exactly
+  // like a spoken line (st.lastSpeak, with onstart), so the
+  // stuck-utterance guard in speak() can clear it if it never starts —
+  // an untracked prime that stalls blocks every later line behind it
+  // (Dec 3 bug class). Returns true when the prime was spoken.
+  function notePrime(word) {
+    try {
+      var ss = root.speechSynthesis;
+      if (!ss || !root.SpeechSynthesisUtterance) return false;
+      var u = new root.SpeechSynthesisUtterance(word || 'Ready');
+      u.volume = 0;
+      st.lastSpeak = { at: Date.now(), started: false };
+      u.onstart = function () { if (st.lastSpeak) st.lastSpeak.started = true; };
+      ss.speak(u);
+      return true;
+    } catch (e) { return false; }
+  }
+
   // ---------------- asking ----------------
   // ask(question, onAnswer) — an open question ("how many?", "which
   // one?"). When onAnswer is given, the person's next words come back
@@ -386,7 +406,7 @@
     resolveReference: resolveReference,
     askConfirm: askConfirm, answerYes: answerYes, answerNo: answerNo, handleReply: handleReply, pending: pending, clearPending: clearPending,
     ask: ask, lastQuestion: lastQuestion, answerAsk: answerAsk, pendingAsk: pendingAsk,
-    speak: speak, lastSpoken: lastSpoken, pickVoice: pickVoice, voiceInfo: voiceInfo, inCall: inCall,
+    speak: speak, lastSpoken: lastSpoken, notePrime: notePrime, pickVoice: pickVoice, voiceInfo: voiceInfo, inCall: inCall,
     logUser: function (t) { logTurn('user', t); }, logApp: function (t) { logTurn('app', t); }, log: log,
     _state: function () { return st; }
   };

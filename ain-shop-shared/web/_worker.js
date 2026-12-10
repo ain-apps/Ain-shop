@@ -2106,20 +2106,52 @@ function d1TypoFixQuery(query, stems, rows) {
   return changed ? fixed : null;
 }
 
+// v47 (split D1 — all six databases wired, user confirmed Dec 10:
+// connect the search to EVERYTHING uploaded): the product index lives
+// in six D1 databases, not just the main one. Main (BAIN_DB) stays
+// first so its rows win ties, and stays the only store for the
+// kv/memory/stores tables — only the product search queries the split
+// DBs. A binding that is missing (or a DB whose queries throw) is
+// skipped, never fatal — but the gap is VISIBLE, not silent: a
+// console.warn in the worker log, and the returned list carries
+// .dbsQueried / .dbsMissing / .dbsFailed, which the index-first
+// answer reports as index_dbs / index_dbs_missing. A deploy with only
+// BAIN_DB still searches exactly like v45/v46.
+export const D1_INDEX_DB_BINDINGS = ['BAIN_DB', 'BAIN_DB_SHOES', 'BAIN_DB_BEAUTY', 'BAIN_DB_GAMES', 'BAIN_DB_HOME', 'BAIN_DB_LUXURY'];
+export function d1IndexDatabases(env) {
+  const out = [];
+  for (const name of D1_INDEX_DB_BINDINGS) if (env && env[name]) out.push({ name, db: env[name] });
+  return out;
+}
+export function d1IndexMissingDatabases(env) {
+  return D1_INDEX_DB_BINDINGS.filter((name) => !(env && env[name]));
+}
+
 // D1 candidates ranked by the search core (not the literal feedScore):
 // exact head-noun matches first, node synonyms credited, junk dropped
 // by verdict. Returns product objects (source 'feed', price null — the
-// index never holds a price), or null when D1 cannot answer so the
-// caller falls back to the live path; [] when D1 answers with no match.
+// index never holds a price, and the split tables' price/currency
+// columns are never even selected), or null when D1 cannot answer so
+// the caller falls back to the live path; [] when D1 answers with no
+// match. The returned list carries .dbsQueried / .dbsMissing /
+// .dbsFailed so the caller can say which databases actually answered.
 // A named-store filter applies BEFORE ranking so the scoring budget is
 // never spent on the wrong store's rows.
 export async function feedCandidatesForD1(query, env, maxN, stores) {
   try {
-    const db = env.BAIN_DB; if (!db) return null;
+    const dbs = d1IndexDatabases(env);
+    if (!dbs.length) return null;
+    const status = { queried: [], missing: d1IndexMissingDatabases(env), failed: [] };
+    if (status.missing.length) console.warn('feedCandidatesForD1: missing D1 bindings, those databases are not searched: ' + status.missing.join(', '));
+    const tag = (list) => { list.dbsQueried = status.queried.slice(); list.dbsMissing = status.missing.slice(); list.dbsFailed = status.failed.slice(); return list; };
     const plan = d1IndexQueryPlan(query);
-    if (!plan.and.length) return [];
+    if (!plan.and.length) return tag([]);
     const n = maxN || 40;
     const seen = new Map();
+    const seenIdentity = new Set();   // cross-DB dedupe: every loader
+    // builds id from the same identity (normKey title + brand), so id
+    // dedupe should already agree across DBs — the identity key guards
+    // loader drift, so the same product never shows twice.
     const kwById = new Map();   // raw keywords per id, for the typo repair below
     const groupSql = (g) => '(' + g.map(() => 'keywords LIKE ?').join(' OR ') + ')';
     const groupParams = (g) => g.map((v) => `% ${v} %`);
@@ -2136,31 +2168,49 @@ export async function feedCandidatesForD1(query, env, maxN, stores) {
         if (seen.has(r.id)) continue;
         const p = toProduct(r);
         if (!p) continue;
+        const ik = normName(p.title) + ' || ' + normName(p.brand || '');
+        if (seenIdentity.has(ik)) continue;
         if (stores && stores.length && !wantsStore({ stores }, p.store)) continue;
         seen.set(r.id, p);
+        seenIdentity.add(ik);
         kwById.set(r.id, r.keywords || '');
       }
     };
-    // Phase 1: every content-word group present.
-    const andSql = `SELECT id, title, brand, category, offers, networks FROM products WHERE ${plan.and.map(groupSql).join(' AND ')} LIMIT 300`;
-    const andRows = await db.prepare(andSql).bind(...plan.and.flatMap(groupParams)).all();
-    addRows(andRows && andRows.results);
-    // Phase 2: widen when thin — best-matching first (matched-group count).
+    // One phase across every database at once: the six DBs are
+    // independent, so the queries run in parallel instead of adding six
+    // full-table LIKE scans end to end. A DB that throws is recorded
+    // and skipped — it never fails the search.
+    const runPhase = async (build) => {
+      const outs = await Promise.all(dbs.map(async ({ name, db }) => {
+        try {
+          const q = build();
+          const r = await db.prepare(q.sql).bind(...q.params).all();
+          if (!status.queried.includes(name)) status.queried.push(name);
+          return (r && r.results) || [];
+        } catch (e) {
+          if (!status.failed.includes(name)) { status.failed.push(name); console.warn('feedCandidatesForD1: D1 query failed on ' + name + ': ' + String(e && e.message || e)); }
+          return [];
+        }
+      }));
+      for (const rows of outs) addRows(rows);
+    };
+    // Phase 1: every content-word group present, LIMIT 300 per DB —
+    // the same shape as v45, per database.
+    await runPhase(() => ({ sql: `SELECT id, title, brand, category, offers, networks FROM products WHERE ${plan.and.map(groupSql).join(' AND ')} LIMIT 300`, params: plan.and.flatMap(groupParams) }));
+    // Phase 2: widen when the MERGED set is thin — best-matching first (matched-group count).
     if (seen.size < n) {
       const groups = plan.or;
       const countExpr = groups.map(groupSql).join(' + ');
-      const orSql = `SELECT id, title, brand, category, offers, networks FROM products WHERE ${groups.map(groupSql).join(' OR ')} ORDER BY (${countExpr}) DESC LIMIT 300`;
       const ps = groups.flatMap(groupParams);
-      const orRows = await db.prepare(orSql).bind(...ps, ...ps).all();
-      addRows(orRows && orRows.results);
+      await runPhase(() => ({ sql: `SELECT id, title, brand, category, offers, networks FROM products WHERE ${groups.map(groupSql).join(' OR ')} ORDER BY (${countExpr}) DESC LIMIT 300`, params: [...ps, ...ps] }));
     }
-    // Phase 3: typo/prefix fallback, only when still thin.
+    // Phase 3: typo/prefix fallback, only when the merged set is still thin.
     if (seen.size < n && plan.fuzzy.length) {
-      const fuzzySql = `SELECT id, title, brand, category, offers, networks FROM products WHERE (${plan.fuzzy.map(() => 'keywords LIKE ?').join(' OR ')}) LIMIT 300`;
-      const fzRows = await db.prepare(fuzzySql).bind(...plan.fuzzy).all();
-      addRows(fzRows && fzRows.results);
+      await runPhase(() => ({ sql: `SELECT id, title, brand, category, offers, networks FROM products WHERE (${plan.fuzzy.map(() => 'keywords LIKE ?').join(' OR ')}) LIMIT 300`, params: plan.fuzzy }));
     }
-    if (!seen.size) return [];
+    // No DB ever answered successfully — D1 cannot answer, fall back live.
+    if (!seen.size && status.queried.length === 0) return null;
+    if (!seen.size) return tag([]);
     const ranked = searchFeedCandidates(query, [...seen.values()], { maxN: n });
     let results = (ranked.results || []).map((c) => c.product);
     // Typo repair: the literal query ranked nothing, but the fuzzy phase
@@ -2174,7 +2224,7 @@ export async function feedCandidatesForD1(query, env, maxN, stores) {
         results = (fixed.results || []).map((c) => c.product);
       }
     }
-    return results;
+    return tag(results);
   } catch (e) { return null; }
 }
 
@@ -2183,16 +2233,30 @@ export function indexFirstReady(list, min) {
   return Array.isArray(list) && list.length >= (min || 10);
 }
 
+// Option F gate (v47): fresh searches answer from the index too —
+// the index answer re-checks its top-20 prices live, so it is not a
+// stale cached answer (fresh still never reads or writes the cache,
+// and never writes month memory). Debug never uses the index — it
+// needs the raw live data. `fresh` is in the signature so the
+// decision is explicit: the gate deliberately does not depend on it.
+export function indexFirstApplies(fresh, debug) { return debug !== true; }
+
 // The index-first answer, or null when the index is too thin (the caller
 // falls through to the live web path unchanged). US only — the feeds are
-// US stores; a GB query must go live.
+// US stores; a GB query must go live. The returned list carries the
+// .dbsQueried / .dbsMissing / .dbsFailed status from
+// feedCandidatesForD1 so the answer can say which databases answered.
 async function indexFirstSearch(env, q, L) {
   if (!q || q.country !== 'US') return null;
   try {
     const cands = await feedCandidatesForD1(q.query, env, L.maxResults || 100, q.stores);
     if (!cands || !cands.length) return null;
     if (!indexFirstReady(cands, L.indexFirstMin || 10)) return null;
-    return cands.slice(0, L.maxResults || 100);
+    const list = cands.slice(0, L.maxResults || 100);
+    list.dbsQueried = cands.dbsQueried || [];
+    list.dbsMissing = cands.dbsMissing || [];
+    list.dbsFailed = cands.dbsFailed || [];
+    return list;
   } catch (e) { return null; }
 }
 // One feed-match entry point: D1 first (all 43 feeds), file index
@@ -2405,7 +2469,11 @@ async function shopSearch(req, env, ctx, url) {
   // category can no longer carry a web title about a different product)
   // and the .co.uk store-name fix, so no answer saved under the old
   // accessory-leaking rules is ever served again.
-  const ck = 'sc:v31t:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
+  // v31u: bumped again for the v47 split-D1 wiring (five more databases
+  // feed the index) and option F (fresh searches answer from the index
+  // too), so no answer saved under the old main-only-index or
+  // live-only-fresh rules is ever served again.
+  const ck = 'sc:v31u:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
   // anyone is "popular" — its answer stays in the shared cache for up to 60
@@ -2507,30 +2575,45 @@ async function shopSearch(req, env, ctx, url) {
   // of live page loads. Only the top 20 prices are re-checked live up
   // front (the ones actually shown and spoken first); the rest keep
   // price null from the index, never invented, and the next 30 get their
-  // prices checked in the background so the cache warms. Fresh checks
-  // and debug never use it; a thin index falls through to the live path
-  // below unchanged, and an index answer costs no AI, so it does not
-  // touch the search caps or the budget reserve.
-  if (!fresh && !debug) {
+  // prices checked in the background so the cache warms. A thin index
+  // falls through to the live path below unchanged, and an index answer
+  // costs no AI, so it does not touch the search caps or the budget
+  // reserve.
+  // v47 (option F — fresh searches answer from the index too, user
+  // confirmed Dec 10: wire the search to EVERYTHING uploaded): a fresh
+  // check must never be served a stale cached answer — but an index
+  // answer is not a cached answer: its top 20 prices are re-checked
+  // live up front, exactly like the non-fresh index answer, and the
+  // spoken top 3 are always among them. So fresh tries the index first
+  // too. Budget/caps: an index answer costs no AI, so — fresh or not —
+  // it touches no search caps and no budget reserve (no bump, no spend,
+  // no settleOnce), exactly like the v45 non-fresh index answer. What
+  // fresh still never does: read or write the 5-minute cache, or write
+  // month memory — a fresh check can neither be served stale nor leave
+  // a stale answer behind. Debug never uses the index (raw live data).
+  if (indexFirstApplies(fresh, debug)) {
     const idxList = await indexFirstSearch(env, q, L);
     if (idxList && idxList.length) {
       const top = await enrich(env, idxList.slice(0, 20), L, []);
       const rest = idxList.slice(20).map((p) => Object.assign({}, p, { price_source: 'index' }));
       const list = top.concat(rest);
-      const res = { query: q, products: list, total: list.length, searched_at: Date.now(), source: 'feed_index', from_memory: false, cached: false, popular: popular, cents: 0, fresh: false };
-      ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: cacheTtl }).catch(() => {}));
-      ctx.waitUntil((async () => { const mk = await monthMemoryKey(q); if (mk) await monthMemoryRemember(env, mk, list, list.length); })().catch(() => {}));
-      ctx.waitUntil((async () => {
-        try {
-          const more = await enrich(env, idxList.slice(20, 50), L, []);
-          const byUrl = new Map(more.map((p) => [normUrl(p.url), p]));
-          // An item enrich dropped was dead or not a product page, so it
-          // leaves the cached list too; items past 50 were never checked
-          // and stay as the index gave them.
-          const merged = list.filter((p, i) => i < 20 || byUrl.has(normUrl(p.url))).map((p) => byUrl.get(normUrl(p.url)) || p);
-          await store(env).put(ck, JSON.stringify(Object.assign({}, res, { products: merged, total: merged.length, cents: 0, popular: popular })), { expirationTtl: cacheTtl });
-        } catch (e) {}
-      })());
+      const res = { query: q, products: list, total: list.length, searched_at: Date.now(), source: 'feed_index', from_memory: false, cached: false, popular: popular, cents: 0, fresh: fresh,
+        index_dbs: idxList.dbsQueried || [], index_dbs_missing: (idxList.dbsMissing || []).concat(idxList.dbsFailed || []) };
+      if (!fresh) {
+        ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: cacheTtl }).catch(() => {}));
+        ctx.waitUntil((async () => { const mk = await monthMemoryKey(q); if (mk) await monthMemoryRemember(env, mk, list, list.length); })().catch(() => {}));
+        ctx.waitUntil((async () => {
+          try {
+            const more = await enrich(env, idxList.slice(20, 50), L, []);
+            const byUrl = new Map(more.map((p) => [normUrl(p.url), p]));
+            // An item enrich dropped was dead or not a product page, so it
+            // leaves the cached list too; items past 50 were never checked
+            // and stay as the index gave them.
+            const merged = list.filter((p, i) => i < 20 || byUrl.has(normUrl(p.url))).map((p) => byUrl.get(normUrl(p.url)) || p);
+            await store(env).put(ck, JSON.stringify(Object.assign({}, res, { products: merged, total: merged.length, cents: 0, popular: popular })), { expirationTtl: cacheTtl });
+          } catch (e) {}
+        })());
+      }
       return J(res);
     }
   }

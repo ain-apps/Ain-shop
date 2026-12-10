@@ -21,3 +21,32 @@ database_name = "ainshopdb"
 # The database already exists in his account (created 2026-11-17/18,
 # confirmed empty: 0 tables, 12.29 kB).
 database_id = "af2bee35-d60a-4717-b5b5-d63959de0b2f"
+
+# v47 (split D1, Dec 10, 2026 — user confirmed: wire the search to
+# EVERYTHING uploaded): the five split product databases. The worker
+# queries all six for products; BAIN_DB stays the only store for the
+# kv/memory/stores tables. UUIDs from hidden_files/split-d1/DATABASES.md.
+[[d1_databases]]
+binding = "BAIN_DB_SHOES"
+database_name = "ainshopdb-shoes"
+database_id = "85a7cec2-2142-4ac3-a0ea-028736dd85bb"
+
+[[d1_databases]]
+binding = "BAIN_DB_BEAUTY"
+database_name = "ainshopdb-beauty"
+database_id = "450756e5-6b54-4a31-94bc-1d969749b6b7"
+
+[[d1_databases]]
+binding = "BAIN_DB_GAMES"
+database_name = "ainshopdb-games"
+database_id = "9dbcc30b-560b-44c0-9ad7-6f4e291dcdbd"
+
+[[d1_databases]]
+binding = "BAIN_DB_HOME"
+database_name = "ainshopdb-home"
+database_id = "6c5f0e13-5325-49b6-b832-be2d7202ba3c"
+
+[[d1_databases]]
+binding = "BAIN_DB_LUXURY"
+database_name = "ainshopdb-luxury"
+database_id = "f15cf8a9-8376-4b70-9d52-34a9c44297cd"

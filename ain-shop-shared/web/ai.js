@@ -988,6 +988,11 @@
     // on iOS, so later spoken answers were silently dropped. Now it speaks
     // a real word, quietly, and never cancels it.
     if (st.spPrimed || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    // Dec 10 fast start: track the prime through conversation.js when it
+    // is loaded, so the stuck-utterance guard can clear it if it never
+    // starts (Dec 3 bug class) — an untracked prime that stalls blocks
+    // every later line behind it.
+    try { if (window.BAIN_CONVO && window.BAIN_CONVO.notePrime) { window.BAIN_CONVO.notePrime('Ready'); st.spPrimed = true; return; } } catch (e) {}
     try { var u = new SpeechSynthesisUtterance('Ready'); u.volume = 0; speechSynthesis.speak(u); st.spPrimed = true; } catch (e) {}
   }
   function liveStream(s) { try { return !!(s && s.getAudioTracks && s.getAudioTracks().some(function (x) { return x.readyState === 'live'; })); } catch (e) { return false; } }
@@ -1074,6 +1079,24 @@
     });
     setTimeout(function () { if (tok === st.tok && st.state === 'connecting') fail('unavailable', 'timeout:' + (st.pc ? (st.pc.connectionState || '') + '/' + (st.pc.iceConnectionState || '') : 'no-pc') + (st.dc ? '/dc:' + st.dc.readyState : '')); }, 20000);
   }
+  var GREET_WATCHDOG_MS = 5000;   // Dec 10 fast start: the greeting must sound within 5 s of the call opening, or the phone greets instead
+  function greetLine() {
+    var l = (lang() || 'en').slice(0, 2);
+    if (l === 'he') return 'שלום, אני עין שופ. מה תרצה לקנות?';
+    return "Hi, I'm Ayin Shop. What would you like to buy?";
+  }
+  function greetWatchdog() {
+    if (!active() || st.state !== 'on') return;
+    if (st.speaking || st.greetHeard) return;   // the voice already sounded — nothing to do
+    st.greetWatchdogFired = true;
+    trace('greet:fallback');
+    try { APP().sayNative(greetLine()); } catch (e) {}   // the phone's own voice greets, so he is never left in silence
+    if (!st.greetRetried) {
+      st.greetRetried = true;
+      send({ type: 'response.create', response: { instructions: greeting() } });
+      clearTimeout(st.greetT); st.greetT = setTimeout(greetWatchdog, GREET_WATCHDOG_MS);   // one more chance, then the phone's greeting stands
+    }
+  }
   function opened() {
     st.state = 'on'; st.t0 = Date.now(); st.lastAct = Date.now(); ui();
     st.use = { tIn: 0, tInC: 0, aIn: 0, aInC: 0, tOut: 0, aOut: 0 }; st.shopCents = 0; st.userLang = null;
@@ -1086,7 +1109,14 @@
     clearInterval(st.gateW); st.gateW = setInterval(function () { if (active() && st.state === 'on') setVAD(); }, 2000);   // v20: the gate stopped (or started): the voice detector takes over (or hands back)
     st.duplex = chooseDuplex(); trace('duplex:' + st.duplex);
     if (st.thenText) { var tx = st.thenText; st.thenText = null; sendText(tx); }
-    else send({ type: 'response.create', response: { instructions: greeting() } });
+    else {
+      st.greetHeard = false; st.greetRetried = false; st.greetWatchdogFired = false; st.greetReported = false;
+      send({ type: 'response.create', response: { instructions: greeting() } });
+      // Dec 10 fast start: the greeting must actually sound. If no
+      // Realtime audio has played within 5 s, the phone greets in its
+      // own voice and the greeting is asked for once more.
+      clearTimeout(st.greetT); st.greetT = setTimeout(greetWatchdog, GREET_WATCHDOG_MS);
+    }
     clearInterval(st.hb); st.hb = setInterval(heartbeat, 30000); heartbeat();   // v30: the server hears at once that the call is live (a call never heard from is closed as given up)
     clearTimeout(st.endT); st.endT = setTimeout(function () { stop('time'); }, st.maxS * 1000);
     clearInterval(st.idleT); st.idleT = setInterval(function () { if (!st.speaking && !st.responding && Date.now() - st.lastAct > 150000) stop('idle'); }, 10000);
@@ -1109,8 +1139,12 @@
   function teardown(release) {
     st.tok++;
     st.early = null; st.earlyMap = null; st.sp = null;
-    clearInterval(st.hb); clearTimeout(st.endT); clearInterval(st.idleT); clearTimeout(st.turnT); clearTimeout(st.micT); clearTimeout(st.flushT); clearTimeout(st.nudgeT); st.toolBusy = false; st.nudging = false;
+    clearInterval(st.hb); clearTimeout(st.endT); clearInterval(st.idleT); clearTimeout(st.turnT); clearTimeout(st.micT); clearTimeout(st.flushT); clearTimeout(st.nudgeT); clearTimeout(st.greetT); st.toolBusy = false; st.nudging = false;
     if (st.call) { var body = usageBody(); try { if (navigator.sendBeacon) navigator.sendBeacon('/api/ai/end', new Blob([body], { type: 'application/json' })); else fetch('/api/ai/end', { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, keepalive: true }); } catch (e) {} }
+    // Dec 10 fast start: a call whose greeting never sounded is uploaded
+    // on teardown, so the next investigation sees exactly what happened
+    // on the phone (the trace, never his words) instead of guessing.
+    if (st.greetWatchdogFired && !st.greetReported) { st.greetReported = true; report('no-greeting', 'greet-watchdog-fired', st.call); }
     try { st.dc && st.dc.close(); } catch (e) {}
     try { st.pc && st.pc.close(); } catch (e) {}
     var s0 = st.stream; st.stream = null;
@@ -1656,7 +1690,7 @@
         st.turnT = setTimeout(function () { if (st.answeredItem !== cid) noWords(cid, 'late-transcript'); }, 2500); break; }
       case 'input_audio_buffer.speech_stopped': if (st.sp && st.sp.item === ev.item_id) st.sp.end = ev.audio_end_ms; break;
       case 'response.created': st.responding = true; st.awaitResp = 0; st.curSaid = ''; { var rr = ev.response || {}; if ((rr.metadata && rr.metadata.nudge) || st.nudging) { st.nudgeIds = st.nudgeIds || {}; if (rr.id) st.nudgeIds[rr.id] = 1; } if (window.AIN_SHOW && !(rr.metadata && rr.metadata.nudge)) AIN_SHOW.respStart(rr.id); } break;
-      case 'output_audio_buffer.started': st.speaking = true; st.lastAct = Date.now(); if (window.AIN_SHOW) AIN_SHOW.audioStart();
+      case 'output_audio_buffer.started': st.speaking = true; st.lastAct = Date.now(); st.greetHeard = true; clearTimeout(st.greetT); if (window.AIN_SHOW) AIN_SHOW.audioStart();   // Dec 10 fast start: the greeting sounded — the greeting watchdog stands down
         if (st.duplex === 'half') { clearTimeout(st.micT); micOpen(false); st.micT = setTimeout(function () { micOpen(true); }, 45000); }
         else if (st.duplex === 'guarded') setVAD();
         break;

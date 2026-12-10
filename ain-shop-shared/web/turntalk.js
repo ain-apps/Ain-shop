@@ -62,6 +62,20 @@
   var KEY = 'bain:turnvoice';   // 'off' = live Realtime call; anything else = turn-by-turn (default on)
   var IDLE_DEFAULT_S = 18;
   var WATCHDOG_MS = 10000;      // a started listener that hears nothing for this long hands over
+  var NUDGE_MS = 5000;        // Dec 10 fast start: a spoken nudge at 5 s, then the handover at 10 s — no silent stretch longer than 5 s
+  // Dec 10 fast start: the one short line spoken the moment the mic is
+  // live ("I'm listening…"), and the nudge when he still says nothing.
+  // English + Hebrew, like TEXTS below; every other language hears English.
+  var LISTEN_LINES = { en: "I'm listening. What would you like to buy?", he: 'אני מקשיב. מה תרצה לקנות?' };
+  var NUDGE_LINES = { en: 'Still listening — just say what you want to buy.', he: 'אני עדיין מקשיב — פשוט תגיד מה אתה רוצה לקנות.' };
+  function listenLine() { return LISTEN_LINES[lang()] || LISTEN_LINES.en; }
+  function nudgeLine() { return NUDGE_LINES[lang()] || NUDGE_LINES.en; }
+  // The app's own system lines (the listen line, the nudge) are never
+  // his words: a final transcript matching one is dropped, and it never
+  // disarms the watchdog. Narrow on purpose — only the exact system
+  // lines are checked, never any answer the app read back, so the
+  // person repeating a product name they just heard still works.
+  function isSysLine(text) { return !!(session && session.sysLine && text && isEchoOf(text, session.sysLine)); }
   // Testing details are OFF for regular users: the page only shows
   // which listener ran and error codes when the app was opened for
   // testing (?diag=1, added by the TestFlight wrapper) or the tester
@@ -288,14 +302,26 @@
   function armWatchdog() {
     if (!session) return;
     clearWatchdog();
+    // Dec 10 fast start: the first leg is the nudge (5 s). If he still
+    // says nothing, speak the nudge once and re-arm for the remaining
+    // 5 s — the handover still lands at 10 s, as before, but no silent
+    // stretch is longer than 5 s. The nudge is a system line: the echo
+    // guard keeps it from disarming the watchdog by being heard back.
+    var first = !session.nudged;
     session.watchdogTimer = root.setTimeout(function () {
       if (!session || session.stopping) return;
       if (session.heardAny) return;   // heard a word: alive — the idle timer governs
+      if (first) {
+        session.nudged = true;
+        var line = nudgeLine(); session.sysLine = line; speak(line);
+        armWatchdog();
+        return;
+      }
       if (session.mode === 'native') { nativeDead = true; switchToLiveCall(); return; }
       webDead = true;
       if (!nativeDead && nativeBridge()) switchToNative();
       else switchToLiveCall();
-    }, WATCHDOG_MS);
+    }, first ? NUDGE_MS : WATCHDOG_MS - NUDGE_MS);
   }
   // ---- the mic-live moment (build 110) ----
   // The beep, the "Listening…" label and the timers all belong here —
@@ -305,12 +331,23 @@
   // from the tap. Guard: a result already heard means the watchdog
   // already stood down — do not re-arm it; the label still updates.
   // Guard: a session that already ended does nothing.
+  // Dec 10 fast start: the app also speaks one short line at once, so
+  // a blind listener knows to speak now instead of waiting in silence.
   function micLive(engine) {
     if (!session) return;
     session.micLive = true;
     if (engine) session.engine = engine;
     try { root.document.body.classList.add('ai-on'); } catch (e) {}   // beeps.js fires the high beep on this
     setLabel(true);
+    // Dec 10 fast start: speak one short line at once, so a blind
+    // listener knows to speak now. Once per session — a handover to the
+    // other listener already told him what is happening. Spoken before
+    // the status is set, so the status still reads 'Listening…'
+    // (speak() also writes the spoken line to the status).
+    if (!session.listenSaid) {
+      session.listenSaid = true;
+      var line = listenLine(); session.sysLine = line; speak(line);
+    }
     status(DIAG ? 'Listening (' + (session.engine || 'phone') + ')…' : 'Listening…');
     awakeHold(); noteNativeActivity();
     // Dec 8 (Job 5 polish): the last cart, read back when he returns —
@@ -320,7 +357,11 @@
     // Job 6: joined a shared list from an invite link — say so once.
     try { var SH2 = root.BAIN_SHARE; if (SH2 && SH2.takeJoinNotice) { var jn = SH2.takeJoinNotice(); if (jn) speak(jn); } } catch (e) {}
     armIdle(session.idleS);
-    if (!session.heardAny) armWatchdog();
+    // A slow start still gets a full 10 s after mic-live: the watchdog
+    // restarts its nudge cycle here, even if a nudge already spoke
+    // before the mic went live (otherwise the post-mic-live listen
+    // would be only the 5 s left of the tap-time cycle).
+    if (!session.heardAny) { session.nudged = false; armWatchdog(); }
   }
   function switchToNative() {
     if (!session) return;
@@ -334,6 +375,8 @@
     session.mode = 'native';
     session.heardAny = false;
     session.micLive = false;   // the new listener is not live yet — its onStarted marks it (build 110)
+    session.nudged = false;    // the new listener gets its own 5 s + nudge (Dec 10 fast start)
+    session.listenSaid = true; // the handover line already told him what is happening — no second listen line at mic-live
     session.idleDefers = 0;
     speak("I can't hear you in the app. Trying the phone's own listening instead.");
     nativePost({ action: 'start', locale: lang() });
@@ -360,7 +403,7 @@
     // FIRST choice inside the app (the web listener is dead there).
     if (!nativeBridge()) return false;
     primeSpeech();   // same tap-gesture unlock as the web path, so later answers are heard
-    session = { rec: null, mode: 'native', heardAny: false, micLive: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
+    session = { rec: null, mode: 'native', heardAny: false, micLive: false, nudged: false, listenSaid: false, sysLine: null, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
     // Build 110: no beep, no "Listening…" yet — the mic is not live.
     // onStarted (micLive) adds 'ai-on', the label and the timers.
     status('Getting ready…');
@@ -378,8 +421,11 @@
     pokeUse();
     var text = r && typeof r.text === 'string' ? r.text : '';
     if (!text) return;
-    if (!session.heardAny) { session.heardAny = true; clearWatchdog(); }
-    if (r.isFinal) { heard(text.trim()); bargeIn(text.trim()); if (text.trim()) handleFinal(text.trim()); }
+    // Dec 10 fast start: the app's own lines (listen line, nudge) coming
+    // back through the speaker are not his words — they never disarm
+    // the watchdog and never run a turn.
+    if (!isSysLine(text) && !session.heardAny) { session.heardAny = true; clearWatchdog(); }
+    if (r.isFinal) { heard(text.trim()); bargeIn(text.trim()); if (text.trim() && !isSysLine(text.trim())) handleFinal(text.trim()); }
     else { heard(text); }   // interim words only show on screen — they never cut the reading off (Dec 6 fix 3)
   }
   function nativeError(e) {
@@ -419,9 +465,18 @@
   // same way: whichever starts, the answers after it are heard.
   function primeSpeech() {
     cancelSpeech();   // a tap to talk stops any answer still reading
+    // Dec 10 fast start: the 'Ready' prime is tracked by conversation.js
+    // (notePrime) when it is loaded, so the stuck-utterance guard can
+    // clear it if it never starts — an untracked prime that stalls
+    // blocks every later line behind it (Dec 3 bug class). The direct
+    // speak below is only the fallback when conversation.js is absent.
     try {
-      var ss = root.speechSynthesis;
-      if (ss && root.SpeechSynthesisUtterance) { var u = new root.SpeechSynthesisUtterance('Ready'); u.volume = 0; ss.speak(u); }
+      var C = CONVO();
+      if (C && C.notePrime) { C.notePrime('Ready'); }
+      else {
+        var ss = root.speechSynthesis;
+        if (ss && root.SpeechSynthesisUtterance) { var u = new root.SpeechSynthesisUtterance('Ready'); u.volume = 0; ss.speak(u); }
+      }
     } catch (e) {}
     try { var B = root.BAIN_BEEPS; if (B && B.prime) B.prime(); } catch (e2) {}
   }
@@ -439,6 +494,7 @@
       if (session.restartTimer) { try { root.clearTimeout(session.restartTimer); } catch (e) {} session.restartTimer = null; }
       session.heardAny = false;
       session.micLive = false;
+      session.nudged = false;   // Dec 10 fast start: a restarted listen gets a fresh nudge cycle
       session.idleDefers = 0;
       // 'ai-on' stays on: listening continues, so beeps.js fires no low beep.
       primeSpeech();
@@ -478,7 +534,7 @@
     nativePost({ action: 'prepare' });
     var rec;
     try { rec = new SR(); } catch (e) { return false; }
-    session = { rec: rec, mode: 'web', heardAny: false, micLive: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
+    session = { rec: rec, mode: 'web', heardAny: false, micLive: false, nudged: false, listenSaid: false, sysLine: null, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
     rec.lang = lang();
     rec.continuous = true;
     rec.interimResults = true;
@@ -492,16 +548,20 @@
     rec.onresult = function (ev) {
       if (!session || session.stopping || session.mode !== 'web') return;
       pokeUse();   // heard something: that is use — hold the screen
-      if (!session.heardAny) { session.heardAny = true; clearWatchdog(); }   // the listener proved it can hear: the watchdog stands down
       var finalText = '';
+      var anyText = '';
       for (var i = ev.resultIndex; i < ev.results.length; i++) {
         var r = ev.results[i];
         if (r.isFinal) finalText += r[0].transcript;
         else {
           heard(r[0].transcript);   // interim words only show on screen — they never cut the reading off (Dec 6 fix 3)
         }
+        anyText += r[0].transcript;
       }
-      if (finalText.trim()) { heard(finalText.trim()); bargeIn(finalText.trim()); handleFinal(finalText.trim()); }
+      // Dec 10 fast start: the app's own lines coming back through the
+      // speaker never disarm the watchdog and never run a turn.
+      if (anyText && !isSysLine(anyText) && !session.heardAny) { session.heardAny = true; clearWatchdog(); }   // the listener proved it can hear: the watchdog stands down
+      if (finalText.trim()) { heard(finalText.trim()); bargeIn(finalText.trim()); if (!isSysLine(finalText.trim())) handleFinal(finalText.trim()); }
     };
     rec.onerror = function (ev) {
       if (!session || session.stopping || session.mode !== 'web') return;
@@ -685,6 +745,7 @@
 
   function handleFinal(text) {
     if (!session) return;
+    if (isSysLine(text)) return;   // Dec 10 fast start: the app hearing its own listen line / nudge back is not his words — no turn, no idle-clock restart
     session.idleDefers = 0;   // a word was heard: the silence clock restarts fresh (Dec 6 fix 3)
     armIdle(session.idleS);   // something was heard: the silence clock restarts
     // Dec 7: "change my wake word to …" never goes to the server — the
@@ -1002,12 +1063,17 @@
   // wrapper dedups (a locale already warmed is skipped), so posting
   // on every language change is cheap. No-op in a browser (no bridge).
   function postWarmLocale() { nativePost({ action: 'warmLocale', locale: lang() }); }
+  // Dec 10 fast start (option A): warm the phone's voice list at
+  // launch too, so the first spoken line does not wait for voices to
+  // load. Cheap no-op where speechSynthesis is absent.
+  function warmVoices() { try { if (root.speechSynthesis && root.speechSynthesis.getVoices) root.speechSynthesis.getVoices(); } catch (e) {} }
 
   function bind() {
     wrapAI();
     bindSettings();
     bindActivity();   // any tap / key counts as use for the 20-second screen rule
     postWarmLocale();   // build 110 (F): warm the app's language before the first tap
+    warmVoices();   // Dec 10 fast start (option A): warm the voice list before the first tap
     // Job 6: an invite link (?share=<code>&name=<name>) joins this phone
     // to the family shared list; a phone already on a shared list pulls
     // the latest items quietly. The join itself is spoken once, at
@@ -1079,6 +1145,8 @@
     _nativeDead: function () { return nativeDead; },
     _lastNativeError: function () { return lastNativeError; },
     _watchdogMs: WATCHDOG_MS,
+    _nudgeMs: NUDGE_MS,
+    _listenLine: listenLine, _nudgeLine: nudgeLine, _isSysLine: isSysLine,
     _isEchoOf: isEchoOf, _cancelSpeech: cancelSpeech, _speakingNow: speakingNow, _bargeIn: bargeIn,
     _restart: restart,
     _pendingClarify: function () { return pendingClarify; },
