@@ -1,0 +1,28 @@
+===== LIVE SEARCH: perfume =====
+[perfume t0] HTTP 200 in 31.3s | cached=false from_memory=false source=web_search partial=false total=0 n=0 batch2=0 error=
+===== LIVE SEARCH: diecast cars =====
+[diecast cars t0] HTTP 200 in 26.2s | cached=false from_memory=false source=web_search partial=false total=0 n=0 batch2=0 error=
+===== LIVE SEARCH: soccer jersey =====
+[soccer jersey t0] HTTP 503 in 30.6s | NON-JSON RESPONSE: <!DOCTYPE html>
+<!--[if lt IE 7]> <html class="no-js ie6 oldie" lang="en-US"> <![endif]-->
+<!--[if IE 7]>    <html class="no-js ie7 oldie" lang="en-US"> <![endif]-->
+<!--[if IE 8]>    <html class="no-
+===== LIVE SEARCH: wedding ring =====
+[wedding ring t0] HTTP 503 in 29.3s | NON-JSON RESPONSE: <!DOCTYPE html>
+<!--[if lt IE 7]> <html class="no-js ie6 oldie" lang="en-US"> <![endif]-->
+<!--[if IE 7]>    <html class="no-js ie7 oldie" lang="en-US"> <![endif]-->
+<!--[if IE 8]>    <html class="no-
+===== LIVE SEARCH: golf shoes =====
+[golf shoes t0] HTTP 200 in 32.0s | cached=false from_memory=false source=web_search partial=false total=2 n=2 batch2=0 error=
+        Skechers Men's Golf Quest Golf Shoes Black Size 10M — Target — $59.99
+        Etonic Women's G-SOK 2.0 Spikeless Golf Shoes Grey Size 5M — Target — $19.99
+===== LIVE SEARCH: bras =====
+[bras t0] HTTP 503 in 30.2s | NON-JSON RESPONSE: <!DOCTYPE html>
+<!--[if lt IE 7]> <html class="no-js ie6 oldie" lang="en-US"> <![endif]-->
+<!--[if IE 7]>    <html class="no-js ie7 oldie" lang="en-US"> <![endif]-->
+<!--[if IE 8]>    <html class="no-
+===== LIVE SEARCH: baby bottles =====
+[baby bottles t0] HTTP 503 in 34.3s | NON-JSON RESPONSE: <!DOCTYPE html>
+<!--[if lt IE 7]> <html class="no-js ie6 oldie" lang="en-US"> <![endif]-->
+<!--[if IE 7]>    <html class="no-js ie7 oldie" lang="en-US"> <![endif]-->
+<!--[if IE 8]>    <html class="no-

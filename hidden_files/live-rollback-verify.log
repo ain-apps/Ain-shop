@@ -1,0 +1,54 @@
+===== bras-normal =====
+[bras-normal] HTTP 200 in 3.9s | cached=false from_memory=true source=month_memory partial=false total=25 n=11 error=
+  No Boundaries Wire Free Double Push Up Bra, Women's 32A-44DDD — Walmart — $12.98
+  BRA Cookware - Signature Stainless Steel Professional Frypan, 8-Inch - Silver — Best Buy — $41,95
+  Latitude Run Drawer Organizer (for bras/undergarments) — Wayfair — $68.99
+  24 inch 51 Bottle White with Antique Brass Wine Cooler — Electronic Express — $1099.00
+  Protege Brass Ottoman — Electronic Express — $319.00
+  Emberton III Portable Bluetooth Speaker - Midnight Blue/Brass — Electronic Express — $179.99
+  18 Cu. Ft. Luigi Black 4-Door French Door Freestanding Refrigerator with Antique Brass Handles — Electronic Express — $2499.00
+  Tufton Portable Bluetooth Speaker - Black/Brass — Electronic Express — $279.99
+  1.6 Cu. Ft. Oliena Espresso Series White with Brass Handles Built-In Microwave Oven — Electronic Express — $1399.00
+  5.7 Cu. Ft. White and Brushed Brass Slide-In Smart Convection Range — Electronic Express — $2599.12
+  Middleton II Bluetooth Portable Speaker - Black/Brass — Electronic Express — $279.99
+===== bras-fresh =====
+[bras-fresh] HTTP 502 in 30.3s | cached=false from_memory=false source= partial=false total=undefined n=0 error=search_timeout
+===== bottles-normal =====
+[bottles-normal] HTTP 200 in 2.9s | cached=false from_memory=true source=month_memory partial=false total=1 n=1 error=
+  Dr. Brown's 8 fl oz Options+ Narrow Anti-Colic Baby Bottle - 6pk — Target — $29.99
+===== bottles-fresh =====
+[bottles-fresh] HTTP 200 in 60.7s | cached=false from_memory=false source=web_search partial=false total=0 n=0 error=
+===== bottles-gb-fresh =====
+[bottles-gb-fresh] HTTP 200 in 45.7s | cached=false from_memory=false source=web_search partial=false total=0 n=0 error=
+===== socks10 =====
+[socks10] HTTP 200 in 1.9s | cached=false from_memory=true source=month_memory partial=false total=5 n=5 error=
+  TUFF TREK Men's 6-12 Cotton Blend Crew Work Sock (10-Pack) — The Home Depot — $22.75
+  Aaliyah Tricolour Logo (US Men's Shoe Size 8-12) Socks Black — Amazon — $10.00 - $15.98
+  Prince Purple Heart (US Men's Shoe Size 8-12) Socks Purple — Amazon — $10.00 - $15.32
+  TLC Logo Repeat (US Men's Shoe Size 8-12) Socks White — Amazon — $10.00 - $29.99
+  HIM Heartagram & Logo (US Men's Shoe Size 8-12) Socks Black — Amazon — 
+===== screws =====
+[screws] HTTP 200 in 1.6s | cached=false from_memory=true source=month_memory partial=false total=15 n=10 error=
+  Grip-Rite #6 x 1-1/4 in. Drywall Screws — The Home Depot — $5.97
+  Grip-Rite #6 x 1-5/8 in. Drywall Screws — The Home Depot — $5.97
+  Grip-Rite #6 x 2 in. Drywall Screws — The Home Depot — $5.97
+  Grip-Rite #6 x 1-1/4 in. Drywall Screws 5 lb. Box — The Home Depot — $24.98
+  Grip-Rite #6 x 1-5/8 in. Drywall Screws 5 lb. Box — The Home Depot — $24.98
+  Grip-Rite #6 x 1-1/4 in. Drywall Screws 25 lb. Bucket — The Home Depot — $49.98
+  Grip-Rite #6 x 1-5/8 in. Drywall Screws 25 lb. Bucket — The Home Depot — $49.98
+  Grip-Rite #6 x 2 in. Drywall Screws 25 lb. Bucket — The Home Depot — $49.98
+  Grip-Rite #8 x 2 in. Drywall Screws 25 lb. Bucket — The Home Depot — $49.98
+  VEVOR - Screws, #8 x 3/4 inch Length Self Drilling Drywall to Wood Screw, All Purpose High-Hardness Stainless Steel Wall - Silver — Best Buy — $17,90
+===== halfinch =====
+[halfinch] HTTP 200 in 1.7s | cached=false from_memory=true source=month_memory partial=false total=10 n=10 error=
+  ToughRock 1/2-in x 4-ft x 10-ft Lite-Weight Regular Drywall Panel — Lowe's — 
+  ToughRock 1/2-in x 4-ft x 8-ft Lite-Weight Regular Drywall Panel — Lowe's — 
+  ToughRock 1/2-in x 4-ft x 12-ft Lite-Weight Regular Drywall Panel — Lowe's — 
+  American Gypsum 1/2-in x 4-ft x 12-ft Regular Drywall Panel — Lowe's — 
+  CertainTeed 1/2-in x 4-ft x 12-ft Easi-Lite Regular Drywall Panel — Lowe's — 
+  Folding Portable Drywall Cart 2200 Lbs 2 Brakes + 2 Universal 4” Rubber Wheels (Folding Model) — Wayfair — $114.99
+  Prime-Line Drywall Repair Patch, Square Metal Plate, Adhesive-Backed Mesh (Single Pack) — Wayfair — 
+  Artist Hand Drywall Lift — Wayfair — 
+  Primesource 114CDWS1 1Lb 1-1/4" Coarse Drywall Screw-1PK — Wayfair — $42.99
+  147.64 ft x 1.97 inch Self-Adhesive Fiberglass Drywall Mesh Tape White (Set of 36) — Wayfair — 
+DONE

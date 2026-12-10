@@ -1,0 +1,65 @@
+===== bras-normal =====
+[bras-normal] HTTP 200 in 3.1s | cached=false from_memory=true source=month_memory partial=false total=1 n=1 error=
+  No Boundaries Wire Free Double Push Up Bra, Women's 32A-44DDD — Walmart — $12.98
+===== bras-fresh =====
+[bras-fresh] HTTP 200 in 62.7s | cached=false from_memory=false source=web_search partial=false total=3 n=3 error=
+  Bali Lace 'n Smooth 2-Ply Seamless Underwire Bra 3432 — Macy's — $16.99
+  Vanity Fair Beauty Back® Full Coverage Wireless Bra 72345 — Macy's — $16.99
+  Bali Women's Classic Support Wireless Bra 3372 — Macy's — $14.99
+===== bottles-normal =====
+[bottles-normal] HTTP 200 in 4.7s | cached=false from_memory=true source=month_memory partial=false total=1 n=1 error=
+  Dr. Brown's 8 fl oz Options+ Narrow Anti-Colic Baby Bottle - 6pk — Target — $29.99
+===== bottles-fresh =====
+[bottles-fresh] HTTP 502 in 30.5s | cached=false from_memory=false source= partial=false total=undefined n=0 error=search_timeout
+===== bottles-gb-fresh =====
+[bottles-gb-fresh] HTTP 200 in 46.5s | cached=false from_memory=false source=web_search partial=false total=2 n=2 error=
+  Tommee Tippee 6x260ml Natural Start Self-Sterilising Anti-Colic Baby Bottles — Tesco — GBP 41.03
+  Tommee Tippee 2x 250ml Natural Start Baby Bottles — Co — £15.00
+===== socks10 =====
+[socks10] HTTP 200 in 2.6s | cached=false from_memory=true source=month_memory partial=false total=6 n=6 error=
+  TUFF TREK Men's 6-12 Cotton Blend Crew Work Sock (10-Pack) — The Home Depot — $22.75
+  Aaliyah Tricolour Logo (US Men's Shoe Size 8-12) Socks Black — Amazon — $10.00 - $15.98
+  Prince Purple Heart (US Men's Shoe Size 8-12) Socks Purple — Amazon — $10.00 - $15.32
+  TLC Logo Repeat (US Men's Shoe Size 8-12) Socks White — Amazon — $10.00 - $29.99
+  HIM Heartagram & Logo (US Men's Shoe Size 8-12) Socks Black — Amazon — 
+  Men's Cotton Crew Athletic Dress Socks — Dream Pairs, Bruno Marc, Nortiv 8 & Allswift Shoes — $9.99
+===== screws =====
+[screws] HTTP 200 in 1.8s | cached=false from_memory=true source=month_memory partial=false total=3 n=3 error=
+  Grip-Rite #6 x 1-1/4 in. Drywall Screws — The Home Depot — $5.97
+  Grip-Rite #6 x 1-5/8 in. Drywall Screws — The Home Depot — $5.97
+  Grip-Rite #6 x 2 in. Drywall Screws — The Home Depot — $5.97
+===== halfinch =====
+[halfinch] HTTP 200 in 2.2s | cached=false from_memory=true source=month_memory partial=false total=5 n=5 error=
+  ToughRock 1/2-in x 4-ft x 10-ft Lite-Weight Regular Drywall Panel — Lowe's — 
+  ToughRock 1/2-in x 4-ft x 8-ft Lite-Weight Regular Drywall Panel — Lowe's — 
+  ToughRock 1/2-in x 4-ft x 12-ft Lite-Weight Regular Drywall Panel — Lowe's — 
+  American Gypsum 1/2-in x 4-ft x 12-ft Regular Drywall Panel — Lowe's — 
+  CertainTeed 1/2-in x 4-ft x 12-ft Easi-Lite Regular Drywall Panel — Lowe's — 
+===== perfume-fresh =====
+[perfume-fresh] HTTP 200 in 54.1s | cached=false from_memory=false source=web_search partial=false total=0 n=0 error=
+  BATCH2 MISS — stores seen: (none)
+===== diecast-fresh =====
+[diecast-fresh] HTTP 200 in 54.5s | cached=false from_memory=false source=web_search partial=false total=0 n=0 error=
+  BATCH2 MISS — stores seen: (none)
+===== soccer-fresh =====
+[soccer-fresh] HTTP 502 in 30.4s | cached=false from_memory=false source= partial=false total=undefined n=0 error=search_timeout
+  BATCH2 MISS — stores seen: (none)
+===== golfshoes-fresh =====
+[golfshoes-fresh] HTTP 200 in 54.7s | cached=false from_memory=false source=web_search partial=false total=16 n=16 error=
+  FUSION Grip ST Golf Shoes — Puma Golf and Cobra Golf — $110.00
+  FUSION Grip ST Wide Golf Shoes — Puma Golf and Cobra Golf — $110.00
+  Women's IGNITE Blaze 3 Golf Shoes — Puma Golf and Cobra Golf — $130.00
+  AVANT 2.0 FS Spikeless Golf Shoes — Puma Golf and Cobra Golf — $150.00
+  SLIPSTREAM G Spikeless Golf Shoes — Puma Golf and Cobra Golf — $59.99
+  Classic G Spikeless Golf Shoes — Puma Golf and Cobra Golf — $89.99
+  AVANT Tour Golf Shoes — Puma Golf and Cobra Golf — $170.00
+  FootJoy FJ Premier Series Field Harris Tweed Golf Shoes — eBay — $225.00
+  Callaway Men's SZ 12 Masters Limited Edition Coronado V4 White Green Golf Shoes — eBay — $200.00
+  ECCO Men's Cool GTX 18 Golf Shoes — eBay — $275.00
+  adidas Adizero ZG Boa Spikeless Golf Shoes — eBay — $124.99
+  G/FORE Gallivanter Tuxedo Men's Golf Shoes — eBay — $129.00
+  BATCH2 HIT — stores seen: puma golf and cobra golf, ebay, target
+===== ring-fresh =====
+[ring-fresh] HTTP 502 in 30.9s | cached=false from_memory=false source= partial=false total=undefined n=0 error=search_timeout
+  BATCH2 MISS — stores seen: (none)
+DONE

@@ -1,0 +1,39 @@
+===== bras-normal =====
+[bras-normal] HTTP 200 in 3.2s | cached=true from_memory=false source=month_memory partial=false total=1 n=1 error=
+  No Boundaries Wire Free Double Push Up Bra, Women's 32A-44DDD — Walmart — $12.98
+===== bras-fresh =====
+[bras-fresh] HTTP 200 in 56.1s | cached=false from_memory=false source=web_search partial=false total=3 n=3 error=
+  Bali Lace 'n Smooth 2-Ply Seamless Underwire Bra 3432 — Macy's — $16.99
+  Vanity Fair Beauty Back® Full Coverage Wireless Bra 72345 — Macy's — $16.99
+  Bali Women's Classic Support Wireless Bra 3372 — Macy's — $14.99
+===== bottles-normal =====
+[bottles-normal] HTTP 200 in 2.2s | cached=true from_memory=false source=month_memory partial=false total=1 n=1 error=
+  Dr. Brown's 8 fl oz Options+ Narrow Anti-Colic Baby Bottle - 6pk — Target — $29.99
+===== bottles-fresh =====
+[bottles-fresh] HTTP 200 in 63.0s | cached=false from_memory=false source=web_search partial=false total=2 n=2 error=
+  10 oz. Plastic Baby Bottle Measuring Cup for Storing and Collecting Breast Milk in Fridge and for Breastfeeding(4-Pack) — The Home Depot — $83.06
+  Lifefactory 6 Piece Baby Water Bottle Set — Wayfair — 
+===== bottles-gb-fresh =====
+[bottles-gb-fresh] HTTP 200 in 45.2s | cached=false from_memory=false source=web_search partial=false total=2 n=2 error=
+  Philips Avent Natural Response 125ml Baby Bottle - Pack of 2 — Co — £19.00
+  MAM Feel Good Glass Baby Bottle 90ml — Co — 
+===== socks10 =====
+[socks10] HTTP 200 in 2.1s | cached=true from_memory=false source=month_memory partial=false total=5 n=5 error=
+  TUFF TREK Men's 6-12 Cotton Blend Crew Work Sock (10-Pack) — The Home Depot — $22.75
+  Aaliyah Tricolour Logo (US Men's Shoe Size 8-12) Socks Black — Amazon — $10.00 - $15.98
+  Prince Purple Heart (US Men's Shoe Size 8-12) Socks Purple — Amazon — $10.00 - $15.32
+  TLC Logo Repeat (US Men's Shoe Size 8-12) Socks White — Amazon — $10.00 - $29.99
+  HIM Heartagram & Logo (US Men's Shoe Size 8-12) Socks Black — Amazon — 
+===== screws =====
+[screws] HTTP 200 in 1.7s | cached=true from_memory=false source=month_memory partial=false total=3 n=3 error=
+  Grip-Rite #6 x 1-1/4 in. Drywall Screws — The Home Depot — $5.97
+  Grip-Rite #6 x 1-5/8 in. Drywall Screws — The Home Depot — $5.97
+  Grip-Rite #6 x 2 in. Drywall Screws — The Home Depot — $5.97
+===== halfinch =====
+[halfinch] HTTP 200 in 2.0s | cached=true from_memory=false source=month_memory partial=false total=5 n=5 error=
+  ToughRock 1/2-in x 4-ft x 10-ft Lite-Weight Regular Drywall Panel — Lowe's — 
+  ToughRock 1/2-in x 4-ft x 8-ft Lite-Weight Regular Drywall Panel — Lowe's — 
+  ToughRock 1/2-in x 4-ft x 12-ft Lite-Weight Regular Drywall Panel — Lowe's — 
+  American Gypsum 1/2-in x 4-ft x 12-ft Regular Drywall Panel — Lowe's — 
+  CertainTeed 1/2-in x 4-ft x 12-ft Easi-Lite Regular Drywall Panel — Lowe's — 
+DONE

@@ -1,0 +1,349 @@
+{
+ "feeds": {
+  "/feed-cj-ee.json": {
+   "offset": 4722,
+   "inserted": 4712,
+   "merged": 10,
+   "written": 4722,
+   "entries": 4722,
+   "done": true
+  },
+  "/feed-cj-tfl.json": {
+   "offset": 3873,
+   "inserted": 3873,
+   "merged": 0,
+   "written": 3873,
+   "entries": 3873,
+   "done": true
+  },
+  "/feed-cj-creality-us.json": {
+   "offset": 1781,
+   "inserted": 1778,
+   "merged": 3,
+   "written": 1781,
+   "entries": 1781,
+   "done": true
+  },
+  "/feed-cj-torras-enus.json": {
+   "offset": 733,
+   "inserted": 730,
+   "merged": 3,
+   "written": 733,
+   "entries": 733,
+   "done": true
+  },
+  "/feed-cj-torras-us.json": {
+   "offset": 542,
+   "inserted": 480,
+   "merged": 62,
+   "written": 542,
+   "entries": 542,
+   "done": true
+  },
+  "/feed-cj-ugreen-us.json": {
+   "offset": 148,
+   "inserted": 147,
+   "merged": 1,
+   "written": 148,
+   "entries": 148,
+   "done": true
+  },
+  "/feed-cj-ugreen-nas.json": {
+   "offset": 60,
+   "inserted": 59,
+   "merged": 1,
+   "written": 60,
+   "entries": 60,
+   "done": true
+  },
+  "/feed-cj-aurzen.json": {
+   "offset": 49,
+   "inserted": 49,
+   "merged": 0,
+   "written": 49,
+   "entries": 49,
+   "done": true
+  },
+  "/feed-cj-horow-us.json": {
+   "offset": 141,
+   "inserted": 141,
+   "merged": 0,
+   "written": 141,
+   "entries": 141,
+   "done": true
+  },
+  "/feed-cj-homsee.json": {
+   "offset": 394,
+   "inserted": 394,
+   "merged": 0,
+   "written": 394,
+   "entries": 394,
+   "done": true
+  },
+  "/feed-cj-click-grow.json": {
+   "offset": 130,
+   "inserted": 130,
+   "merged": 0,
+   "written": 130,
+   "entries": 130,
+   "done": true
+  },
+  "/feed-cj-aootek.json": {
+   "offset": 11,
+   "inserted": 11,
+   "merged": 0,
+   "written": 11,
+   "entries": 11,
+   "done": true
+  },
+  "/feed-cj-switchbot-us.json": {
+   "offset": 21,
+   "inserted": 21,
+   "merged": 0,
+   "written": 21,
+   "entries": 21,
+   "done": true
+  },
+  "/feed-cj-mova-us.json": {
+   "offset": 158,
+   "inserted": 158,
+   "merged": 0,
+   "written": 158,
+   "entries": 158,
+   "done": true
+  },
+  "/feed-cj-xsense-us.json": {
+   "offset": 130,
+   "inserted": 129,
+   "merged": 1,
+   "written": 130,
+   "entries": 130,
+   "done": true
+  },
+  "/feed-cj-topoak.json": {
+   "offset": 103,
+   "inserted": 103,
+   "merged": 0,
+   "written": 103,
+   "entries": 103,
+   "done": true
+  },
+  "/feed-cj-fufu-gaga.json": {
+   "offset": 1052,
+   "inserted": 1052,
+   "merged": 0,
+   "written": 1052,
+   "entries": 1052,
+   "done": true
+  },
+  "/feed-cj-kincmo.json": {
+   "offset": 860,
+   "inserted": 796,
+   "merged": 64,
+   "written": 860,
+   "entries": 860,
+   "done": true
+  },
+  "/feed-cj-nortiv8.json": {
+   "offset": 171,
+   "inserted": 171,
+   "merged": 0,
+   "written": 171,
+   "entries": 171,
+   "done": true
+  },
+  "/feed-cj-bruno-marc.json": {
+   "offset": 292,
+   "inserted": 292,
+   "merged": 0,
+   "written": 292,
+   "entries": 292,
+   "done": true
+  },
+  "/feed-cj-allswift.json": {
+   "offset": 41,
+   "inserted": 41,
+   "merged": 0,
+   "written": 41,
+   "entries": 41,
+   "done": true
+  },
+  "/feed-cj-destira.json": {
+   "offset": 342,
+   "inserted": 342,
+   "merged": 0,
+   "written": 342,
+   "entries": 342,
+   "done": true
+  },
+  "/feed-cj-watchgang.json": {
+   "offset": 12630,
+   "inserted": 12630,
+   "merged": 0,
+   "written": 12630,
+   "entries": 12630,
+   "done": true
+  },
+  "/feed-cj-jeulia.json": {
+   "offset": 2711,
+   "inserted": 2711,
+   "merged": 0,
+   "written": 2711,
+   "entries": 2711,
+   "done": true
+  },
+  "/feed-cj-cashmere.json": {
+   "offset": 885,
+   "inserted": 885,
+   "merged": 0,
+   "written": 885,
+   "entries": 885,
+   "done": true
+  },
+  "/feed-cj-durango.json": {
+   "offset": 164,
+   "inserted": 164,
+   "merged": 0,
+   "written": 164,
+   "entries": 164,
+   "done": true
+  },
+  "/feed-cj-vy-jewelry.json": {
+   "offset": 241,
+   "inserted": 241,
+   "merged": 0,
+   "written": 241,
+   "entries": 241,
+   "done": true
+  },
+  "/feed-cj-fragranceshop.json": {
+   "offset": 4472,
+   "inserted": 4472,
+   "merged": 0,
+   "written": 4472,
+   "entries": 4472,
+   "done": true
+  },
+  "/feed-cj-perfumania.json": {
+   "offset": 4334,
+   "inserted": 4334,
+   "merged": 0,
+   "written": 4334,
+   "entries": 4334,
+   "done": true
+  },
+  "/feed-cj-unice-seo.json": {
+   "offset": 1991,
+   "inserted": 1991,
+   "merged": 0,
+   "written": 1991,
+   "entries": 1991,
+   "done": true
+  },
+  "/feed-cj-amore-mall.json": {
+   "offset": 1339,
+   "inserted": 1339,
+   "merged": 0,
+   "written": 1339,
+   "entries": 1339,
+   "done": true
+  },
+  "/feed-cj-unice.json": {
+   "offset": 540,
+   "inserted": 506,
+   "merged": 34,
+   "written": 540,
+   "entries": 540,
+   "done": true
+  },
+  "/feed-cj-rse-bgmgirl.json": {
+   "offset": 265,
+   "inserted": 265,
+   "merged": 0,
+   "written": 265,
+   "entries": 265,
+   "done": true
+  },
+  "/feed-cj-rse-iseehair.json": {
+   "offset": 214,
+   "inserted": 214,
+   "merged": 0,
+   "written": 214,
+   "entries": 214,
+   "done": true
+  },
+  "/feed-cj-gamefly-rentals.json": {
+   "offset": 2937,
+   "inserted": 2930,
+   "merged": 7,
+   "written": 2937,
+   "entries": 2937,
+   "done": true
+  },
+  "/feed-cj-gamefly-sales.json": {
+   "offset": 4034,
+   "inserted": 3192,
+   "merged": 842,
+   "written": 4034,
+   "entries": 4034,
+   "done": true
+  },
+  "/feed-cj-diecast.json": {
+   "offset": 5866,
+   "inserted": 5866,
+   "merged": 0,
+   "written": 5866,
+   "entries": 5866,
+   "done": true
+  },
+  "/feed-cj-yuplay.json": {
+   "offset": 11342,
+   "inserted": 10584,
+   "merged": 758,
+   "written": 11342,
+   "entries": 11342,
+   "done": true
+  },
+  "/feed-cj-bc-babycare.json": {
+   "offset": 82,
+   "inserted": 82,
+   "merged": 0,
+   "written": 82,
+   "entries": 82,
+   "done": true
+  },
+  "/feed-cj-soccergarage.json": {
+   "offset": 2342,
+   "inserted": 2342,
+   "merged": 0,
+   "written": 2342,
+   "entries": 2342,
+   "done": true
+  },
+  "/feed-cj-puma-golf.json": {
+   "offset": 6214,
+   "inserted": 6214,
+   "merged": 0,
+   "written": 6214,
+   "entries": 6214,
+   "done": true
+  },
+  "/feed-cj-cobra-golf.json": {
+   "offset": 860,
+   "inserted": 859,
+   "merged": 1,
+   "written": 860,
+   "entries": 860,
+   "done": true
+  },
+  "/feed-cj-pinemeadow.json": {
+   "offset": 58,
+   "inserted": 58,
+   "merged": 0,
+   "written": 58,
+   "entries": 58,
+   "done": true
+  }
+ },
+ "total_written": 79275
+}

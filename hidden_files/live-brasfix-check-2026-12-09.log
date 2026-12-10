@@ -1,0 +1,47 @@
+===== HOME =====
+homepage HTTP 200
+===== bras NORMAL (memory path — was 10/11 junk) =====
+[bras-normal t0] HTTP 200 in 3.9s | cached=true from_memory=false source=month_memory partial=false total=1 n=1 error=
+  1. No Boundaries Wire Free Double Push Up Bra, Women's 32A-44DDD — Walmart — $12.98
+===== bras FRESH (was 0 in 65s) =====
+[bras-fresh t0] HTTP 200 in 30.4s | cached=false from_memory=false source=web_search partial=false total=11 n=11 error=
+  1. Women's Everyday Soft Light Support Strappy Sports Bra — Target — $20.00
+  2. Bali Flawless Fit Underwire Bra — Kohl's — $40.50
+  3. Women's Tek Gear Ultrastretch Medium Support Zip Front Sports Bra — Kohl's — $18.74
+  4. Girls SO 2-Pack Wire Free Bras — Kohl's — $12.74
+  5. Bali Lace 'n Smooth 2-Ply Seamless Underwire Bra — Macy's — $16.99
+  6. Vanity Fair Beauty Back Full Coverage Wireless Bra — Macy's — $16.99
+  7. Bali Women's One Smooth U Comfort Stretch Lace Underwire Bra — Macy's — $17.99
+  8. Bali Women's Classic Support Wireless Bra — Macy's — $14.99
+  9. Women's Lightly Lined Wirefree Demi Bra — Target — $15.00
+  10. Women's Antique Rose Lace Push-Up Plunge Bra — Target — $25.00
+  11. Women's Everyday Lightly Lined Demi T-Shirt Bra - Auden™ Sandbank Brown 40C — Target — 
+===== baby bottles NORMAL =====
+[bottles-normal t0] HTTP 200 in 62.7s | cached=false from_memory=false source=web_search partial=false total=1 n=1 error=
+  1. Dr. Brown's 8 fl oz Options+ Narrow Anti-Colic Baby Bottle - 6pk — Target — $29.99
+===== baby bottles FRESH (was 1) =====
+[bottles-fresh t0] HTTP 200 in 61.2s | cached=false from_memory=false source=web_search partial=false total=2 n=2 error=
+  1. Philips Avent Anti-Colic Baby Bottle - Clear - 11oz/3pk — Target — $19.99
+  2. Lifefactory 6 Piece Baby Water Bottle Set — Wayfair — $91.99
+===== baby bottles GB FRESH (was 0 in 46s) =====
+[bottles-gb-fresh t0] HTTP 200 in 46.8s | cached=false from_memory=false source=web_search partial=false total=0 n=0 error=
+===== mens socks size 10 NORMAL (must still work) =====
+[socks10 t0] HTTP 200 in 1.8s | cached=false from_memory=true source=month_memory partial=false total=5 n=5 error=
+  1. TUFF TREK Men's 6-12 Cotton Blend Crew Work Sock (10-Pack) — The Home Depot — $22.75
+  2. Aaliyah Tricolour Logo (US Men's Shoe Size 8-12) Socks Black — Amazon — $10.00 - $15.98
+  3. Prince Purple Heart (US Men's Shoe Size 8-12) Socks Purple — Amazon — $10.00 - $15.32
+  4. TLC Logo Repeat (US Men's Shoe Size 8-12) Socks White — Amazon — $10.00 - $29.99
+  5. HIM Heartagram & Logo (US Men's Shoe Size 8-12) Socks Black — Amazon — 
+===== drywall screws NORMAL (must still work) =====
+[drywall-screws t0] HTTP 200 in 1.6s | cached=false from_memory=true source=month_memory partial=false total=3 n=3 error=
+  1. Grip-Rite #6 x 1-1/4 in. Drywall Screws — The Home Depot — $5.97
+  2. Grip-Rite #6 x 1-5/8 in. Drywall Screws — The Home Depot — $5.97
+  3. Grip-Rite #6 x 2 in. Drywall Screws — The Home Depot — $5.97
+===== half inch drywall NORMAL (must still work) =====
+[half-inch-drywall t0] HTTP 200 in 1.7s | cached=false from_memory=true source=month_memory partial=false total=5 n=5 error=
+  1. ToughRock 1/2-in x 4-ft x 10-ft Lite-Weight Regular Drywall Panel — Lowe's — 
+  2. ToughRock 1/2-in x 4-ft x 8-ft Lite-Weight Regular Drywall Panel — Lowe's — 
+  3. ToughRock 1/2-in x 4-ft x 12-ft Lite-Weight Regular Drywall Panel — Lowe's — 
+  4. American Gypsum 1/2-in x 4-ft x 12-ft Regular Drywall Panel — Lowe's — 
+  5. CertainTeed 1/2-in x 4-ft x 12-ft Easi-Lite Regular Drywall Panel — Lowe's — 
+DONE

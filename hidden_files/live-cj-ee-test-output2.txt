@@ -1,0 +1,80 @@
+===== LIVE SEARCH: headphones =====
+[headphones t0] HTTP 200 in 1396ms | cached=false partial=false total=17 products=10 error=
+  Electronic Express items: 0
+  1. JVC HAS59WB Wireless Headphones — Best Buy — price=$49.99 source=memory — https://www.bestbuy.com/site/jvc-on-ear-wireless-headphones-with-bluetooth-5-3-has59wb-black/6500001.p?skuId=6500001
+  2. SHOKZ OpenMove - Amazon US (Open-Ear Headphones) — Amazon — price=$79.95 source=memory — https://shopbuywithprime.amazon.com/%3Bjsessionid%3DBF5A86B54E9002E14CBFA7E87B25BACA?categoryFilters=Electronics
+  3. Nothing Headphone (1) Wireless Over-Ear Bluetooth Headphones — Best Buy — price=$249.00 source=memory — https://www.bestbuy.com/site/nothing-headphone-1-wireless-over-ear-bluetooth-headphones-black/6500002.p?skuId=6500002
+  4. JBL Tune 730BT Wireless Bluetooth Over-Ear Headphones — Best Buy — price=$59.95 source=memory — https://www.bestbuy.com/site/jbl-tune-730bt-wireless-bluetooth-over-ear-headphones-2026-black/6500003.p?skuId=6500003
+  5. Skullcandy Crusher 720 Over-the-Ear Wireless Bluetooth Headphones — Best Buy — price=$139.99 source=memory — https://www.bestbuy.com/site/skullcandy-crusher-720-over-the-ear-wireless-bluetooth-headphones-with-thx-spatial-audio-black/6500004.p?skuId=6500004
+  6. SHOKZ New OpenFit 2+ Open-Ear Headphones, Dolby Audio Enabled — Amazon — price=$199.95 source=memory — https://shopbuywithprime.amazon.com/%3Bjsessionid%3D97E0ABE550DEF994916A3BD4CFCFCF52?categoryFilters=Electronics
+  7. JLab Rewind2 Wireless Retro Headphones (example listing) — Amazon — price=$26.99 source=memory — https://shopbuywithprime.amazon.com/%3Bjsessionid%3D5B4ADF0FC2260907110E11933D1911A1?categoryFilters=Electronics
+  8. JBL Tune 780NC Noise Cancelling Headphones — Best Buy — price=$79.95 source=memory — https://www.bestbuy.com/site/jbl-tune-780nc-noise-cancelling-headphones-2026-black/6500005.p?skuId=6500005
+  9. Sony WH-1000XM6 Noise Cancelling Headphones — eBay — price=$24.99 source=memory — https://www.ebay.com/itm/Authentic-Sony-WH-1000XM6-Bluetooth-Noise-Cancelling-Over-Ear-Headphones-Black/6500006
+  10. Sony WH-1000XM5 Wireless Noise Canceling Headphones — eBay — price=$122.49 source=memory — https://www.ebay.com/itm/Sony-WH-1000XM5-Wireless-Noise-Canceling-Headphones-Black/6500007
+===== LIVE SEARCH: microwave =====
+[microwave t0] HTTP 200 in 21268ms | cached=false partial=true total=8 products=8 error=
+  Electronic Express items: 8
+  1. 27 inch Stainless Deluxe Built-in Microwave Trim Kit — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/185154/ge-jx827sfss-27-inches-stainless-deluxe-built-in-microwave-trim-kit
+  2. 1.1 Cu. Ft. Stainless Built-In Microwave — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/201843/whirlpool-wmt50011ks-1-1-cu-ft-stainless-built-in-microwave
+  3. 1.2 Cu. Ft. Stainless Steel Built-In Microwave Drawer — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/572517/xo-xomwd24s-1-2-cu-ft-stainless-steel-built-in-microwave-drawer
+  4. 30 inch Stainless Steel Microwave Trim Kit — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/74567/samsung-matk8020ts-stainless-steel-microwave-trim-kit
+  5. 30 inch Stainless Counter-Top Microwave Trim Kit — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/67842/30-stainless-counter-top-microwave-trim-kit
+  6. 2.1 Cu. Ft. Stainless Sensor Over-the-Range Microwave — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/69041/GEProfile-PVM9005SJSS
+  7. 30 inch Stainless Smart Convection Microwave and Wall Oven Combination — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/210387/dacor-doc30t977ds-30-inch-stainless-smart-convection-microwave-and-wall-oven-combination
+  8. 2.2 Cu. Ft. Stainless Built-In Microwave — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/215628/frigidaire-professional-2-2-cu-ft-stainless-built-in-microwave
+[microwave poll+4s] HTTP 200 in 550ms | cached=true partial=true total=8 products=8 error=
+  Electronic Express items: 8
+  1. 27 inch Stainless Deluxe Built-in Microwave Trim Kit — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/185154/ge-jx827sfss-27-inches-stainless-deluxe-built-in-microwave-trim-kit
+  2. 1.1 Cu. Ft. Stainless Built-In Microwave — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/201843/whirlpool-wmt50011ks-1-1-cu-ft-stainless-built-in-microwave
+  3. 1.2 Cu. Ft. Stainless Steel Built-In Microwave Drawer — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/572517/xo-xomwd24s-1-2-cu-ft-stainless-steel-built-in-microwave-drawer
+  4. 30 inch Stainless Steel Microwave Trim Kit — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/74567/samsung-matk8020ts-stainless-steel-microwave-trim-kit
+  5. 30 inch Stainless Counter-Top Microwave Trim Kit — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/67842/30-stainless-counter-top-microwave-trim-kit
+  6. 2.1 Cu. Ft. Stainless Sensor Over-the-Range Microwave — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/69041/GEProfile-PVM9005SJSS
+  7. 30 inch Stainless Smart Convection Microwave and Wall Oven Combination — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/210387/dacor-doc30t977ds-30-inch-stainless-smart-convection-microwave-and-wall-oven-combination
+  8. 2.2 Cu. Ft. Stainless Built-In Microwave — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/215628/frigidaire-professional-2-2-cu-ft-stainless-built-in-microwave
+[microwave poll+8s] HTTP 200 in 582ms | cached=true partial=false total=12 products=12 error=
+  Electronic Express items: 8
+  1. 27 inch Stainless Deluxe Built-in Microwave Trim Kit — Electronic Express — price=$199.00 source=store_page — https://www.electronicexpress.com/catalog/185154/ge-jx827sfss-27-inches-stainless-deluxe-built-in-microwave-trim-kit
+  2. 1.1 Cu. Ft. Stainless Built-In Microwave — Electronic Express — price=$699.11 source=store_page — https://www.electronicexpress.com/catalog/201843/whirlpool-wmt50011ks-1-1-cu-ft-stainless-built-in-microwave
+  3. 1.2 Cu. Ft. Stainless Steel Built-In Microwave Drawer — Electronic Express — price=$1199.00 source=store_page — https://www.electronicexpress.com/catalog/572517/xo-xomwd24s-1-2-cu-ft-stainless-steel-built-in-microwave-drawer
+  4. 30 inch Stainless Steel Microwave Trim Kit — Electronic Express — price=$189.45 source=store_page — https://www.electronicexpress.com/catalog/74567/samsung-matk8020ts-stainless-steel-microwave-trim-kit
+  5. 30 inch Stainless Counter-Top Microwave Trim Kit — Electronic Express — price=$119.97 source=store_page — https://www.electronicexpress.com/catalog/67842/30-stainless-counter-top-microwave-trim-kit
+  6. 2.1 Cu. Ft. Stainless Sensor Over-the-Range Microwave — Electronic Express — price=$429.12 source=store_page — https://www.electronicexpress.com/catalog/69041/GEProfile-PVM9005SJSS
+  7. 30 inch Stainless Smart Convection Microwave and Wall Oven Combination — Electronic Express — price=$7499.00 source=store_page — https://www.electronicexpress.com/catalog/210387/dacor-doc30t977ds-30-inch-stainless-smart-convection-microwave-and-wall-oven-combination
+  8. 2.2 Cu. Ft. Stainless Built-In Microwave — Electronic Express — price=$579.12 source=store_page — https://www.electronicexpress.com/catalog/215628/frigidaire-professional-2-2-cu-ft-stainless-built-in-microwave
+  9. Whirlpool 1.7 cu. ft. Over-the-Range Microwave — Menards — price=$248.00 source=search — https://www.menards.com/main/store.html?cid=1526071950674
+  10. Galanz 0.9 cu. ft. Microwave Oven — Amazon — price=$89.99 source=search — https://www.amazon.com/dp/B07Y5Y5Y5Y
+  11. Panasonic 1.6 cu. ft. Countertop Microwave Oven — The Home Depot — price=$179.00 source=search — https://www.homedepot.com/p/Panasonic-1-6-cu-ft-Countertop-Microwave-Oven-NN-SN686S/100672019
+  12. Sharp 1.5 cu. ft. Countertop Microwave Oven — Lowe's — price=$149.00 source=search — https://www.lowes.com/pd/Sharp-1-5-cu-ft-Countertop-Microwave-Oven/1000190197
+FULL LIST LANDED for "microwave" on poll 2
+===== LIVE SEARCH: television =====
+[television t0] HTTP 200 in 13890ms | cached=false partial=true total=2 products=2 error=
+  Electronic Express items: 2
+  1. Replacement Remote Control for TCL Smart Televisions — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/573117/one-for-all-urc4922-replacement-remote-control-for-tcl-smart-televisions
+  2. Universal Remote Control for All LG Televisions - Black — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/211815/one-for-all-urc4811-universal-remote-control-for-all-lg-televisions-black
+[television poll+4s] HTTP 200 in 769ms | cached=true partial=true total=2 products=2 error=
+  Electronic Express items: 2
+  1. Replacement Remote Control for TCL Smart Televisions — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/573117/one-for-all-urc4922-replacement-remote-control-for-tcl-smart-televisions
+  2. Universal Remote Control for All LG Televisions - Black — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/211815/one-for-all-urc4811-universal-remote-control-for-all-lg-televisions-black
+[television poll+8s] HTTP 200 in 865ms | cached=true partial=true total=2 products=2 error=
+  Electronic Express items: 2
+  1. Replacement Remote Control for TCL Smart Televisions — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/573117/one-for-all-urc4922-replacement-remote-control-for-tcl-smart-televisions
+  2. Universal Remote Control for All LG Televisions - Black — Electronic Express — price=null source=search — https://www.electronicexpress.com/catalog/211815/one-for-all-urc4811-universal-remote-control-for-all-lg-televisions-black
+[television poll+12s] HTTP 200 in 591ms | cached=true partial=false total=15 products=15 error=
+  Electronic Express items: 2
+  1. onn 50 in Class 4K UHD Smart Television Powered by VIZIO OS, 50S4V1 — Walmart — price=$178.00 source=store_page — https://www.walmart.com/ip/16044016485
+  2. Samsung 55” Class U8000H Series Crystal UHD 4K UHD Samsung Vision AI Companion Smart Tizen TV 2026 - UN55U8000HFXZA — Walmart — price=$298.00 source=store_page — https://www.walmart.com/ip/3SHEG52U9MFA
+  3. Replacement Remote Control for TCL Smart Televisions — Electronic Express — price=$29.99 source=store_page — https://www.electronicexpress.com/catalog/573117/one-for-all-urc4922-replacement-remote-control-for-tcl-smart-televisions
+  4. Universal Remote Control for All LG Televisions - Black — Electronic Express — price=$29.99 source=store_page — https://www.electronicexpress.com/catalog/211815/one-for-all-urc4811-universal-remote-control-for-all-lg-televisions-black
+  5. Samsung - 65” Class U8000H Series Crystal UHD 4K Smart Tizen TV (2026) — Best Buy — price=$299.99 source=search — https://www.bestbuy.com/product/samsung-65-crystal-uhd-4k-smart-tv-u8000h-2026/JJGRF3QTGR
+  6. TCL - 43" Class Q6LR Series 4K UHD HDR QLED Smart TV with Roku TV (2026) — Best Buy — price=$229.99 source=search — https://www.bestbuy.com/product/sku/6684146
+  7. TCL - 43" Class S55LR Series 4K UHD HDR LED Smart TV with Roku TV (2026) — Best Buy — price=$219.99 source=search — https://www.bestbuy.com/product/tcl-43-class-s55lr-series-4k-uhd-hdr-led-smart-tv-with-roku-tv-2026/J36QYTHWS4
+  8. Samsung 55" 4K UHD Smart TV — Macy's — price=$499.99 source=search — https://www.macys.com/shop/product/samsung-55-4k-uhd-smart-tv?ID=123456
+  9. Sony 75" 8K LED Smart TV — Kohl's — price=$2,499.99 source=search — https://www.kohls.com/product/prd-123456/sony-75-8k-led-smart-tv.jsp
+  10. Samsung 75" 4K QLED Smart TV — Best Buy — price=$1,299.99 source=search — https://www.bestbuy.com/site/samsung-75-4k-qled-smart-tv/123456
+  11. LG 55" 4K UHD Smart TV — The Home Depot — price=$399.99 source=search — https://www.homedepot.com/p/LG-55-4K-UHD-Smart-TV/123456
+  12. Sony 65" 4K LED Smart TV — Lowe's — price=$799.99 source=search — https://www.lowes.com/pd/Sony-65-4K-LED-Smart-TV/123456
+  13. TCL 65" 4K Roku TV — Costco — price=$599.99 source=search — https://www.costco.com/tcl-65-4k-roku-tv.product.123456.html
+  14. Samsung 50" 4K Smart TV — Sam's Club — price=$399.99 source=search — https://www.samsclub.com/p/samsung-50-4k-smart-tv/123456
+  15. LG - 75” Class NU85 Series LED Nano 4K UHD Smart webOS TV (2026) — Best Buy — price=null source=search — https://www.bestbuy.com/product/lg-75-class-nu85-series-led-nano-4k-uhd-smart-webos-tv-2026/6673144
+FULL LIST LANDED for "television" on poll 3

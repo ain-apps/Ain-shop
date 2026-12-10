@@ -1,0 +1,17 @@
+===== perfume-fresh2 =====
+[perfume-fresh2] HTTP 500 in 0.7s | cached=false from_memory=false source= partial=false total=undefined n=0 error=server_error
+  BATCH2 MISS — stores seen: (none)
+===== diecast-fresh2 =====
+[diecast-fresh2] HTTP 500 in 0.5s | cached=false from_memory=false source= partial=false total=undefined n=0 error=server_error
+  BATCH2 MISS — stores seen: (none)
+===== soccer-fresh2 =====
+[soccer-fresh2] HTTP 500 in 0.2s | cached=false from_memory=false source= partial=false total=undefined n=0 error=server_error
+  BATCH2 MISS — stores seen: (none)
+===== ring-fresh2 =====
+[ring-fresh2] HTTP 500 in 0.2s | cached=false from_memory=false source= partial=false total=undefined n=0 error=server_error
+  BATCH2 MISS — stores seen: (none)
+===== bottles-fresh2 =====
+[bottles-fresh2] HTTP 500 in 0.2s | cached=false from_memory=false source= partial=false total=undefined n=0 error=server_error
+===== bras-fresh2 =====
+[bras-fresh2] HTTP 500 in 0.2s | cached=false from_memory=false source= partial=false total=undefined n=0 error=server_error
+DONE
