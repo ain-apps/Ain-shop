@@ -1,0 +1,219 @@
+{
+ "dbs": {
+  "games": {
+   "done": [
+    "part-001.sql",
+    "part-002.sql",
+    "part-003.sql",
+    "part-004.sql",
+    "part-005.sql",
+    "part-006.sql",
+    "part-007.sql",
+    "part-008.sql",
+    "part-009.sql"
+   ],
+   "failed": [],
+   "transient_upload_drops_recovered": [
+    "part-003.sql",
+    "part-009.sql"
+   ]
+  },
+  "shoes": {
+   "done": [
+    "part-001.sql",
+    "part-002.sql",
+    "part-003.sql",
+    "part-004.sql",
+    "part-005.sql",
+    "part-006.sql",
+    "part-007.sql",
+    "part-008.sql",
+    "part-009.sql",
+    "part-010.sql",
+    "part-011.sql",
+    "part-012.sql"
+   ],
+   "failed": [],
+   "errors": {
+    "part-001.sql": "init failed: {\"result\": {\"success\": false, \"type\": \"import\", \"at_bookmark\": \"00000003-00000000-0000513d-fc9845af329084cc5f51eedfd085d418\", \"status\": \"error\", \"messages\": [\"Starting import...\"], \"error\": \"table products has no column named price: SQLITE_ERROR\"}, \"success\": true, \"messages\": [], \"errors\": []}",
+    "part-003.sql": "upload failed: Remote end closed connection without response",
+    "part-005.sql": "upload failed: Remote end closed connection without response",
+    "part-010.sql": "upload failed: Remote end closed connection without response"
+   },
+   "transient_upload_drops_recovered": [
+    "part-001.sql",
+    "part-003.sql",
+    "part-005.sql",
+    "part-010.sql"
+   ]
+  },
+  "beauty": {
+   "done": [
+    "part-001.sql",
+    "part-002.sql",
+    "part-003.sql",
+    "part-004.sql",
+    "part-005.sql",
+    "part-006.sql",
+    "part-007.sql",
+    "part-008.sql",
+    "part-009.sql",
+    "part-010.sql",
+    "part-011.sql",
+    "part-012.sql",
+    "part-013.sql",
+    "part-014.sql",
+    "part-015.sql",
+    "part-016.sql",
+    "part-017.sql",
+    "part-018.sql"
+   ],
+   "failed": [],
+   "errors": {
+    "part-001.sql": "upload failed: Remote end closed connection without response",
+    "part-005.sql": "upload failed: Remote end closed connection without response",
+    "part-008.sql": "upload failed: Remote end closed connection without response",
+    "part-010.sql": "upload failed: Remote end closed connection without response",
+    "part-014.sql": "upload failed: Remote end closed connection without response"
+   },
+   "transient_upload_drops_recovered": [
+    "part-001.sql",
+    "part-005.sql",
+    "part-008.sql",
+    "part-010.sql",
+    "part-014.sql"
+   ]
+  },
+  "home": {
+   "done": [
+    "part-001.sql",
+    "part-002.sql",
+    "part-003.sql",
+    "part-004.sql",
+    "part-005.sql",
+    "part-006.sql",
+    "part-007.sql",
+    "part-008.sql",
+    "part-009.sql",
+    "part-010.sql",
+    "part-011.sql",
+    "part-012.sql",
+    "part-013.sql",
+    "part-014.sql",
+    "part-015.sql",
+    "part-016.sql",
+    "part-017.sql",
+    "part-018.sql",
+    "part-019.sql",
+    "part-020.sql",
+    "part-021.sql",
+    "part-022.sql",
+    "part-023.sql",
+    "part-024.sql",
+    "part-025.sql",
+    "part-026.sql",
+    "part-027.sql",
+    "part-028.sql",
+    "part-029.sql",
+    "part-030.sql",
+    "part-031.sql",
+    "part-032.sql",
+    "part-033.sql",
+    "part-034.sql",
+    "part-035.sql",
+    "part-036.sql",
+    "part-037.sql",
+    "part-038.sql",
+    "part-039.sql",
+    "part-040.sql",
+    "part-041.sql",
+    "part-042.sql",
+    "part-043.sql",
+    "part-044.sql",
+    "part-045.sql",
+    "part-046.sql",
+    "part-047.sql",
+    "part-048.sql",
+    "part-049.sql",
+    "part-050.sql",
+    "part-051.sql",
+    "part-052.sql",
+    "part-053.sql",
+    "part-054.sql",
+    "part-055.sql",
+    "part-056.sql",
+    "part-057.sql",
+    "part-058.sql",
+    "part-059.sql",
+    "part-060.sql",
+    "part-061.sql"
+   ],
+   "failed": [],
+   "errors": {
+    "part-008.sql": "upload failed: Remote end closed connection without response",
+    "part-009.sql": "upload failed: Remote end closed connection without response",
+    "part-019.sql": "upload failed: Remote end closed connection without response",
+    "part-027.sql": "upload failed: Remote end closed connection without response",
+    "part-032.sql": "upload failed: Remote end closed connection without response",
+    "part-034.sql": "upload failed: Remote end closed connection without response",
+    "part-035.sql": "upload failed: Remote end closed connection without response",
+    "part-036.sql": "upload failed: Remote end closed connection without response",
+    "part-038.sql": "upload failed: Remote end closed connection without response",
+    "part-044.sql": "upload failed: Remote end closed connection without response",
+    "part-049.sql": "upload failed: Remote end closed connection without response",
+    "part-050.sql": "upload failed: Remote end closed connection without response",
+    "part-061.sql": "upload failed: Remote end closed connection without response"
+   },
+   "transient_upload_drops_recovered": [
+    "part-008.sql",
+    "part-009.sql",
+    "part-019.sql",
+    "part-027.sql",
+    "part-032.sql",
+    "part-034.sql",
+    "part-035.sql",
+    "part-036.sql",
+    "part-038.sql",
+    "part-044.sql",
+    "part-049.sql",
+    "part-050.sql",
+    "part-061.sql"
+   ]
+  },
+  "luxury": {
+   "done": [
+    "part-001.sql",
+    "part-002.sql",
+    "part-003.sql",
+    "part-004.sql",
+    "part-005.sql",
+    "part-006.sql",
+    "part-007.sql",
+    "part-008.sql",
+    "part-009.sql",
+    "part-010.sql",
+    "part-011.sql",
+    "part-012.sql",
+    "part-013.sql",
+    "part-014.sql",
+    "part-015.sql",
+    "part-016.sql",
+    "part-017.sql"
+   ],
+   "failed": [],
+   "errors": {
+    "part-003.sql": "upload failed: Remote end closed connection without response",
+    "part-005.sql": "upload failed: Remote end closed connection without response",
+    "part-012.sql": "upload failed: Remote end closed connection without response",
+    "part-016.sql": "upload failed: Remote end closed connection without response"
+   },
+   "transient_upload_drops_recovered": [
+    "part-003.sql",
+    "part-005.sql",
+    "part-012.sql",
+    "part-016.sql"
+   ]
+  }
+ },
+ "note": "All 5 split DBs fully loaded and count-verified Dec 10, 2026. Transient upload drops (Remote end closed connection) were all recovered on retry; init is idempotent by etag."
+}

@@ -1,0 +1,25 @@
+===== video game re-probe after v45 redeploy 0abde1f3 =====
+[video game index-probe] HTTP 200 in 11.4s | cached=false from_memory=true source=month_memory partial=false total=7 n=7 stores(1)=YUPLAY rechecked=10 error=
+  1. Rambo The Video Game + Baker Team DLC — YUPLAY — $10.81 [store_page]
+  2. The LEGO NINJAGO Movie Video Game — YUPLAY — $2.65 [store_page]
+  3. Monster Energy Supercross 25 - The Official Video Game — YUPLAY — $22.76 [store_page]
+  4. Ghostbusters: The Video Game Remastered — YUPLAY — $4.09 [store_page]
+  5. Ghostbusters: The Video Game Remastered (Nintendo Switch EU) — YUPLAY —  [search]
+  6. Ghostbusters: The Video Game Remastered (Xbox One & Xbox Series X|S) Europe — YUPLAY —  [search]
+  7. JUMANJI: The Video Game (Nintendo Switch EU) — YUPLAY —  [search]
+DONE
+[video games index-probe] HTTP 200 in 7.4s | cached=false from_memory=false source=feed_index partial=false total=99 n=99 stores(2)=YUPLAY, GameFly - Online Video Game Rentals rechecked=0 error=
+  1. Ghostbusters: The Video Game Remastered (Nintendo Switch EU) — YUPLAY —  [search]
+  2. Ghostbusters: The Video Game Remastered (Xbox One & Xbox Series X|S) Europe — YUPLAY —  [search]
+  3. JUMANJI: The Video Game (Nintendo Switch EU) — YUPLAY —  [search]
+  4. Rambo The Video Game + Baker Team DLC — YUPLAY — $10.81 [store_page]
+  5. The LEGO NINJAGO Movie Video Game — YUPLAY — $2.65 [store_page]
+  6. Monster Energy Supercross 25 - The Official Video Game — YUPLAY — $22.76 [store_page]
+  7. Ghostbusters: The Video Game Remastered — YUPLAY — $4.09 [store_page]
+  8. Hasbro Game Night (Nintendo Switch EU) — YUPLAY —  [search]
+  9. WRC Generations – The FIA WRC Official Game (Nintendo Switch EU) — YUPLAY —  [search]
+  10. Summer Sports Games (Nintendo Switch EU) — YUPLAY — $27.19 [store_page]
+  11. The Sims™ 4 Star Wars™: Journey to Batuu Game Pack (Xbox One & Xbox Series X|S) Europe — YUPLAY — $21.75 [store_page]
+  12. Xbox Game Pass Premium 3 Months (EU) — YUPLAY —  [search]
+  ... +87 more
+DONE
