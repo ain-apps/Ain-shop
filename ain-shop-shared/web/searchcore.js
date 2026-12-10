@@ -403,6 +403,29 @@ export function verdictFor(candidate, queryAttrs, opts = {}) {
   if (score >= 40 && gtinPts === 0 && !ev.headHit && !ev.keywordHit && c.source !== 'feed') {
     out.verdict = 0; out.why = 'category-only-no-title'; return out;
   }
+  // Head-noun gate (general, Dec 10 — the fresh-path accessory leak):
+  // a category label alone never confirms identity when the title is
+  // ABOUT a different product. "Baby Bottle Sterilizer" filed under
+  // "Baby Bottles" took the +50 and passed (score 81) on the head word
+  // "bottle" as a modifier, and the gate above did not fire because the
+  // title DOES carry the head word — so the measuring cup and the
+  // sterilizer came back as the fresh "baby bottles" answer while the
+  // real bottles were nowhere. The title's own head noun is the
+  // identity: when it does not confirm the queried product (headOk
+  // false) AND the title alone scores below the bar, the category
+  // cannot rescue it. Web items only (source !== 'feed') — a feed
+  // row's category is the store's own filing, and real feed rows end
+  // in qualifier tails ("Baby Bottle Gen 2", "Bra + Hipster Bundle")
+  // whose head noun is a variant word, not the product; the same
+  // provenance line the category-only gate draws. A confirmed GTIN is
+  // identity by itself and is exempt. Structural, for every item: no
+  // product words, no lists of accessory words. A web title whose head
+  // noun is a variant tail ("Baby Bottle Gen 2") is dropped with the
+  // accessories — that is the known cost of the gate on web items, and
+  // the title-only rules already treat such titles the same way.
+  if (score >= 40 && gtinPts === 0 && !ev.headOk && c.source !== 'feed' && (titlePts + gtinPts + attrPts) < 40) {
+    out.verdict = 0; out.why = 'category-only-head-mismatch'; return out;
+  }
   if (score < 40) { out.verdict = 0; out.why = catPts < 0 ? 'category-contradiction' : 'below-bar'; }
   else if (score >= 80) { out.verdict = 2; out.why = catPts > 0 ? 'category:' + out.candidateNodeId : 'exact'; }
   else { out.verdict = 1; out.why = catPts > 0 ? 'category:' + out.candidateNodeId : 'title+attrs'; }

@@ -443,7 +443,14 @@ const STORE_NAMES = { 'walmart.com': 'Walmart', 'target.com': 'Target', 'amazon.
   'menards.com': 'Menards', 'acehardware.com': 'Ace Hardware', 'tractorsupply.com': 'Tractor Supply', 'harborfreight.com': 'Harbor Freight', 'dollartree.com': 'Dollar Tree', 'familydollar.com': 'Family Dollar', 'bjs.com': "BJ's", 'biglots.com': 'Big Lots', 'ruralking.com': 'Rural King', 'fleetfarm.com': 'Fleet Farm', 'electronicexpress.com': 'Electronic Express' };
 export function storeName(u, given) {
   const d = storeOf(u); if (STORE_NAMES[d]) return STORE_NAMES[d];
-  const g = String(given || '').trim(), core = d.split('.').slice(-2, -1)[0] || d;
+  // Two-part public suffixes (".co.uk", ".com.au", ...): the label
+  // BEFORE the suffix is the store ("argos" in argos.co.uk), not the
+  // suffix itself — the old slice(-2,-1) read "co" for every .co.uk
+  // store, so Argos and every UK shop showed as "Co" (seen live Dec
+  // 10 on GB baby bottles / shoes). Suffix list only, no store names.
+  const parts = d.split('.');
+  const twoPart = parts.length >= 3 && /^(co|com|org|net|gov|ac|edu)\.(uk|au|nz|za|br|in|jp|kr|il|mx|ar|cl|pe|ve|sg|my|ph|id|th|vn|tr|eg|ng|ke|gh)$/.test(parts.slice(-2).join('.'));
+  const g = String(given || '').trim(), core = (twoPart ? parts.slice(-3, -2)[0] : parts.slice(-2, -1)[0]) || d;
   // the store named by the search must match the page's own site (a Walmart item on instacart.com is Instacart's page)
   if (g && core && g.toLowerCase().replace(/[^a-z0-9]/g, '').includes(core.replace(/[^a-z0-9]/g, '').slice(0, 5))) return g;
   return core ? core.charAt(0).toUpperCase() + core.slice(1) : (g || d);
@@ -2394,7 +2401,11 @@ async function shopSearch(req, env, ctx, url) {
   // v31s: bumped again for the v45 D1-index-first path (an answer from
   // the index instead of the live web search) so no answer saved under
   // the old live-only rules is ever served again.
-  const ck = 'sc:v31s:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
+  // v31t: bumped again for the Dec 10 Tier 1 head-noun gate (a same-node
+  // category can no longer carry a web title about a different product)
+  // and the .co.uk store-name fix, so no answer saved under the old
+  // accessory-leaking rules is ever served again.
+  const ck = 'sc:v31t:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
   // anyone is "popular" — its answer stays in the shared cache for up to 60

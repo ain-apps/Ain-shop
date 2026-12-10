@@ -267,5 +267,45 @@ for (const cat of ['Socks, Hats', 'Hats, Socks']) {
   check('half inch drywall panel found (thickness 0.5in)', v.verdict >= 1, `verdict=${v.verdict} score=${v.score} why=${v.why}`);
 }
 
+// ---- Tier 1 head-noun gate (Dec 10, fresh-path accessory leak) ----
+// A same-node category used to carry any title mentioning the head word:
+// "Baby Bottle Sterilizer" filed under "Baby Bottles" scored 81,
+// verdict 2 — and came back as the fresh "baby bottles" answer. The
+// title's head noun is the identity: when it does not confirm the
+// product and the title alone is below the bar, the category cannot
+// rescue a WEB item. Feed rows keep the old behaviour (their category
+// is the store's own filing).
+{
+  const LEAK_WEB = [
+    ['Baby Bottle Sterilizer', 'baby bottles', 'Baby Bottles'],
+    ['Baby Bottle Warmer', 'baby bottles', 'Baby Bottles'],
+    ['Baby Bottle Measuring Cup', 'baby bottles', 'Baby > Feeding > Baby Bottles'],
+    ['Shoe Cleaner Kit', 'shoes', 'Shoes'],
+    ['Shoe Rack', 'shoes', 'Shoes'],
+  ];
+  for (const [t, q, cat] of LEAK_WEB) {
+    const v = verdict(t, q, cat, { source: 'web' });
+    check(`head-noun gate drops web accessory: ${t} (${q})`, v.verdict === 0 && v.why === 'category-only-head-mismatch', `verdict=${v.verdict} score=${v.score} why=${v.why}`);
+  }
+  // Same titles as FEED rows: unchanged — the store's own filing stands.
+  for (const [t, q, cat] of LEAK_WEB) {
+    const v = verdict(t, q, cat, { source: 'feed' });
+    check(`feed row keeps old behaviour: ${t} (${q})`, v.verdict >= 1, `verdict=${v.verdict} score=${v.score} why=${v.why}`);
+  }
+  // Real products with a confirming head noun are untouched, web or feed.
+  const v1 = verdict('Tommee Tippee 3 x 260ml Natural Start Anti Colic Baby Bottles', 'baby bottles', 'Baby Bottles', { source: 'web' });
+  check('real web bottle kept', v1.verdict >= 1, `verdict=${v1.verdict} score=${v1.score} why=${v1.why}`);
+  const v2 = verdict("Dr. Brown's Options+ Baby Bottle 8oz", 'baby bottles', 'Baby Bottles', { source: 'web' });
+  check('real web bottle kept (Dr Browns)', v2.verdict >= 1, `verdict=${v2.verdict} score=${v2.score} why=${v2.why}`);
+  const v3 = verdict('Wool Runner', 'shoes', 'Shoes', { source: 'web' });
+  check('web Runner kept (head noun is a node keyword)', v3.verdict >= 1, `verdict=${v3.verdict} score=${v3.score} why=${v3.why}`);
+  // Known cost, locked in: a web title ending in a variant tail is
+  // dropped with the accessories; the same title as a feed row passes.
+  const v4 = verdict('Baby Bottle Gen 2', 'baby bottles', 'Baby Bottles', { source: 'web' });
+  check('web variant-tail title dropped (known cost)', v4.verdict === 0, `verdict=${v4.verdict} why=${v4.why}`);
+  const v5 = verdict('Baby Bottle Gen 2', 'baby bottles', 'Baby Bottles', { source: 'feed' });
+  check('feed variant-tail title kept', v5.verdict >= 1, `verdict=${v5.verdict} why=${v5.why}`);
+}
+
 console.log(`test-searchcore-verdict: ${pass} passed, ${fail} failed`);
 if (fail) { console.log('failures:'); for (const f of failures) console.log(' - ' + f); process.exit(1); }
