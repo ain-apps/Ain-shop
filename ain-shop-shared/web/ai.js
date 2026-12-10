@@ -188,8 +188,16 @@
     // v40: reminders due now — spoken in this greeting (marked spoken here, so the app-open voice does not repeat them).
     var dueR = window.BAIN_REMIND ? BAIN_REMIND.due() : [];
     if (dueR.length) BAIN_REMIND.markSpoken(dueR);
+    // Dec 10 name greeting: the name itself is NEVER in these
+    // instructions (it would go to the server). First run, the AI only
+    // ASKS for the name; the answer is intercepted on the phone
+    // (nameTurn) and never reaches the AI. When the name is known the
+    // phone already greeted them by name locally (opened()), so this
+    // greeting is not used at all.
+    var NM = window.BAIN_NAME, askName = !!(NM && !NM.asked() && !NM.has());
     return 'Greet the person in ' + L + ' in one or two short sentences: you are AIN Shop, you can find products at many stores, read prices, describe them, and open the store page to buy. ' +
       (tourFirst ? 'Because this is their first time, give the short first-run tour first (see FIRST-RUN TOUR), in ' + L + '. ' : '') +
+      (askName ? 'Then ask, in one short sentence, what their name is, and say they can say "skip" if they would rather not say. ' : '') +
       (first ? 'Because this is their first time, then say this short notice, in ' + L + ', close to these words: "' + APP().t('noticeSpoken') + '" ' : '') +
       (window.BAIN_CO && BAIN_CO.lastCo() ? 'They recently went to checkout at ' + BAIN_CO.lastCo().store + ' (' + String(BAIN_CO.lastCo().title || '').slice(0, 60) + '); after the greeting offer, in one short sentence, help with that checkout (checkout_help) or something new. ' : '') +
       (window.BAIN_HIST && BAIN_HIST.all().length ? 'They have items they picked before on this phone: after the greeting, in a few words, say they can say "buy again" to hear what they picked last time. ' : '') +
@@ -1085,6 +1093,29 @@
     if (l === 'he') return 'שלום, אני עין שופ. מה תרצה לקנות?';
     return "Hi, I'm Ayin Shop. What would you like to buy?";
   }
+  // Dec 10 name greeting (live call): the personal greeting is spoken
+  // by the PHONE's own voice (sayNative — speechSynthesis, never the
+  // Realtime voice, so the name never goes to the server). It is kept
+  // in st.localGreetText ONLY so the echo guard can recognise the app
+  // hearing its own greeting back, and so speech_started can stop it
+  // when the person talks over it. It is never written to st.log, so
+  // it can never reach the /api/ai/fail trace upload.
+  function localGreet(line) {
+    st.localGreetText = line; st.localGreetAt = Date.now();
+    try { APP().sayNative(line); } catch (e) {}
+  }
+  function cancelLocalGreet() {
+    // barge-in on the local greeting: stop the phone voice at once.
+    // Guarded like the Dec 3 cancel rule — only while it is actually
+    // talking, so an idle engine is never poisoned.
+    if (!st.localGreetText) return false;
+    try {
+      var ss = window.speechSynthesis;
+      if (ss && ss.speaking) { ss.cancel(); st.localGreetText = null; return true; }
+    } catch (e) {}
+    if (Date.now() - (st.localGreetAt || 0) > 6000) st.localGreetText = null;
+    return false;
+  }
   function greetWatchdog() {
     if (!active() || st.state !== 'on') return;
     if (st.speaking || st.greetHeard) return;   // the voice already sounded — nothing to do
@@ -1111,7 +1142,20 @@
     if (st.thenText) { var tx = st.thenText; st.thenText = null; sendText(tx); }
     else {
       st.greetHeard = false; st.greetRetried = false; st.greetWatchdogFired = false; st.greetReported = false;
-      send({ type: 'response.create', response: { instructions: greeting() } });
+      st.expectingName = false; st.localGreetText = null; st.localGreetAt = 0;
+      var NM0 = window.BAIN_NAME;
+      if (NM0 && NM0.has()) {
+        // Name known: the phone greets by name at once (local voice,
+        // 2–3 s of warm-up while the call settles) and the Realtime
+        // greeting is NOT asked for — no double greeting. The mic is
+        // already live, so talking over it stops it (speech_started →
+        // cancelLocalGreet, plus the transcript echo guard).
+        localGreet(NM0.greetLine(lang()));
+        st.greetHeard = true;   // the greeting sounded: the watchdog stands down
+      } else {
+        if (NM0 && !NM0.asked()) st.expectingName = true;   // the AI's greeting asks the name; nameTurn intercepts the answer
+        send({ type: 'response.create', response: { instructions: greeting() } });
+      }
       // Dec 10 fast start: the greeting must actually sound. If no
       // Realtime audio has played within 5 s, the phone greets in its
       // own voice and the greeting is asked for once more.
@@ -1198,6 +1242,7 @@
     if (!active()) return start(text);
     if (st.state !== 'on') { st.thenText = text; return; }
     var tid = 'typed:' + Date.now();   // v28: typed commands in a call work like spoken ones
+    if (nameTurn(tid, text)) return;   // Dec 10: a typed name never reaches the AI as a user message
     if (confirmTurn(tid, text) || speedTurn(tid, text) || answersTurn(tid, text) || pricelimitTurn(tid, text) || tourTurn(tid, text) || cmdTurn(tid, text)) return;
     heard(text);
     send({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: text }] } });
@@ -1544,6 +1589,38 @@
     st.lastQuick = { cmd: 'tour:skip', item: itemId };
     return true;
   }
+  // Dec 10 name greeting (live call): name words are handled on the
+  // phone and NEVER reach the AI — no name value is ever put in a
+  // conversation item, a system note, or a tool call. The AI is told
+  // only name-free facts ("the person just saved their name", "the
+  // name is forgotten") and says the short confirmation. "What's my
+  // name" is answered by the phone's own voice (sayNative), not the
+  // AI, for the same reason. Mirrors speedTurn / detailTurn.
+  function nameTurn(itemId, text) {
+    var NM = window.BAIN_NAME; if (!NM || !active() || st.state !== 'on') return false;
+    var c = NM.classify(text, { expecting: !!st.expectingName, has: NM.has() });
+    if (c.kind === 'none') {
+      // a real request said instead of a name: the ask is done, they
+      // chose to shop — but only when it is not noise.
+      if (st.expectingName && window.BAIN_INTENT && !BAIN_INTENT.noise(text, speechMs(itemId))) { st.expectingName = false; NM.markAsked(); }
+      return false;
+    }
+    var said = String(text || '').trim().slice(0, 60).replace(/"/g, "'");
+    st.answeredItem = itemId; clearTimeout(st.turnT); st.turnT = null; heard(said);
+    quickHush(itemId, 'name:' + c.kind);   // drops an early answer and anything still playing, including the local greeting
+    cancelLocalGreet();
+    if (c.kind === 'set') { st.expectingName = false; NM.save(c.name); sysSay('[The person just told you their name. It is saved on this phone only — never repeat it, never send it anywhere, never write it down in any note. Say only this, in the language of the voice: "Thanks — got it." Nothing else, no question.]'); }
+    else if (c.kind === 'skip') { st.expectingName = false; NM.saveSkip(); sysSay('[The person would rather not say their name. Say only this, in the language of the voice: "No problem." Nothing else, no question.]'); }
+    else if (c.kind === 'clear') { NM.clear(); sysSay('[The person asked you to forget their name. It is forgotten on this phone. Say only this, in the language of the voice: "Done — I forgot your name." Nothing else, no question.]'); }
+    else if (c.kind === 'change') { st.expectingName = true; sysSay('[The person wants to change the name you call them. Ask, in one short sentence in the language of the voice, what name to use now. Nothing else.]'); }
+    else if (c.kind === 'ask') {
+      // answered locally: the AI must never be given the name.
+      try { APP().sayNative(NM.whatIsLine(lang())); } catch (e) {}
+      flushSoon();
+    }
+    st.lastQuick = { cmd: 'name:' + c.kind, item: itemId };
+    return true;
+  }
   // v28 (Nati, Nov 1: "a fully voice app"): every button by voice. A whole-sentence app command (AIN_VCMD) is done on the phone; the AI only says
   // the short confirmation the app gives it. Commands the AI already has a tool for stay with the AI (AIN_VCMD.AI_IN_CALL).
   function sysSay(text) { send({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: text }] } }); send({ type: 'response.create' }); }
@@ -1671,9 +1748,11 @@
         if (st.barge && Date.now() - st.barge.at < 20000 && echoBarge(ev.item_id, ev.transcript)) { clearTimeout(st.turnT); st.turnT = null; st.answeredItem = ev.item_id;
           var eb = st.earlyMap && st.earlyMap[ev.item_id]; if (eb) { eb.dropped = true; eb.held = null; if (eb === st.early) { st.early = null; send({ type: 'output_audio_buffer.clear' }); } } }   // v19: an early answer to an echo is dropped too
         else if (st.answeredItem === ev.item_id) { /* already handled (dropped or answered without words) */ }
+        else if (st.localGreetText && ev.transcript && isEchoOf(ev.transcript, st.localGreetText)) { st.answeredItem = ev.item_id; cancelLocalGreet(); trace('greet:echo'); }   // Dec 10: the phone hearing its own name greeting back is not the person — no turn, and the greeting is done
         else if (window.BAIN_INTENT && BAIN_INTENT.noise(ev.transcript, speechMs(ev.item_id)) && !(window.AIN_LEGAL && AIN_LEGAL.pending && AIN_LEGAL.pending() && window.AIN_VCMD && AIN_VCMD.yesNo(ev.transcript))) dropTurn(ev.item_id, 'noise:' + String(ev.transcript || '').slice(0, 30));   // v19: silence / beep / invented words → nothing
         else if (promptEcho(ev.transcript, ev.item_id)) dropTurn(ev.item_id, 'prompt-echo:' + String(ev.transcript || '').slice(0, 30));   // v20
         else if (gateDrop(ev.item_id, ev.transcript)) { /* v20: dropped as background */ }
+        else if (nameTurn(ev.item_id, ev.transcript)) { /* Dec 10: name words are handled on the phone and never reach the AI */ }
         else if (confirmTurn(ev.item_id, ev.transcript)) { /* v28: yes / no answers the Yes/No box */ }
         else if (speedTurn(ev.item_id, ev.transcript)) { /* v27: the Response speed by voice, done on the phone */ }
         else if (pricelimitTurn(ev.item_id, ev.transcript)) { /* v40: the price limit by voice, done on the phone */ }
@@ -1704,6 +1783,16 @@
       case 'response.output_audio_transcript.done': if (window.AIN_SHOW && ev.transcript) AIN_SHOW.textDone(ev.transcript, ev.response_id); if (ev.transcript) { st.lastSaid = ev.transcript; if (!(st.nudgeIds && st.nudgeIds[ev.response_id])) said(ev.transcript); } break;   // the "still checking" line is spoken, never left on screen
       case 'input_audio_buffer.speech_started':
         st.lastAct = Date.now(); st.sp = { item: ev.item_id, start: ev.audio_start_ms, end: null, at: Date.now(), busy: !!(st.speaking || st.responding || Date.now() - (st.spokeEnd || 0) < 2500) };   // v24: was the AI talking (or just done) when this began?
+        if (st.localGreetText) {
+          // Dec 10 barge-in on the local name greeting: the person spoke
+          // while it played. Stop it at once — unless the noise gate is
+          // running and says this stretch is NOT a real nearby voice
+          // (then it is the greeting's own echo through the speaker,
+          // and the transcript echo guard above drops it instead).
+          var gOK = true;
+          try { if (window.BAIN_GATE && BAIN_GATE.running()) { var gg = BAIN_GATE.between(Date.now() - 700, Date.now()); gOK = !gg || gg.verdict === 'voice' || gg.verdict === 'unknown'; } } catch (e) {}
+          if (gOK) cancelLocalGreet();
+        }
         if (st.speaking) { st.barge = { at: Date.now(), said: (st.curSaid || '') + ' ' + (st.lastSaid || ''), item: ev.item_id }; trace('barge-in'); }
         if ((st.speaking || st.responding) && st.vad && st.vad.indexOf(':gated') > 0) stopForVoice();   // v20: the voice detector no longer stops the AI by itself
         break;

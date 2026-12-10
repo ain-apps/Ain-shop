@@ -136,7 +136,10 @@ export async function monthMemoryRecheck(env, items, L, readPageFn, maxRecheck) 
   const now = Date.now();
   let rechecked = 0, dropped = 0;
   const cap = maxRecheck != null ? Math.max(0, maxRecheck) : Infinity;
-  const out = await mapLimitLocal(items || [], 4, async (p0, idx) => {
+  // Dec 10 speed (squeeze): 10 page reads at once, not 4 — the top-12
+  // recheck on a remembered answer is its whole cost, and each read is
+  // an independent store fetch. 12 items at 4 = 3 waves, at 10 = 2.
+  const out = await mapLimitLocal(items || [], 10, async (p0, idx) => {
     const p = Object.assign({}, p0);
     if (idx >= cap) { if (p.price != null) p.price_source = 'memory'; return p; }
     if (!p.url || p.source === 'walmart_affiliate') { if (p.price != null) p.price_source = 'memory'; return p; }

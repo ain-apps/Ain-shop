@@ -68,7 +68,18 @@
   // English + Hebrew, like TEXTS below; every other language hears English.
   var LISTEN_LINES = { en: "I'm listening. What would you like to buy?", he: 'אני מקשיב. מה תרצה לקנות?' };
   var NUDGE_LINES = { en: 'Still listening — just say what you want to buy.', he: 'אני עדיין מקשיב — פשוט תגיד מה אתה רוצה לקנות.' };
-  function listenLine() { return LISTEN_LINES[lang()] || LISTEN_LINES.en; }
+  function listenLine() {
+    // Dec 10 name greeting (name.js, on this phone only): the greeting
+    // IS the listen line — it asks what to buy, in 2–3 s that double as
+    // warm-up. First run it asks the name instead; BAIN_NAME absent
+    // (an old cached page) falls back to the plain listen line.
+    var N = root.BAIN_NAME;
+    if (N) {
+      if (!N.asked()) return N.askLine(lang());
+      return N.greetLine(lang());
+    }
+    return LISTEN_LINES[lang()] || LISTEN_LINES.en;
+  }
   function nudgeLine() { return NUDGE_LINES[lang()] || NUDGE_LINES.en; }
   // The app's own system lines (the listen line, the nudge) are never
   // his words: a final transcript matching one is dropped, and it never
@@ -202,6 +213,21 @@
   function bargeIn(text) {
     if (!speakingNow() || !text) return false;
     if (echoWords(text).length < 3) return false;
+    if (isEcho(text)) return false;
+    cancelSpeech(); return true;
+  }
+  // Dec 10 name greeting, scoped: while the mic-live listen line — the
+  // greeting, or the first-run name ask — is the line playing, an
+  // interim transcript cuts it at once, so "red shoes" spoken over it
+  // stops it immediately and the final then runs as a normal request.
+  // Scoped to that line only: the line now sounding must BE the listen
+  // line (session.greetingLine, set at mic-live), and the words must
+  // not be the line's own echo. Every other line keeps the Dec 6 fix-3
+  // rule above — interim never cuts, only a final of 3+ words, not echo.
+  function bargeInGreeting(text) {
+    if (!speakingNow() || !text) return false;
+    if (!session || !session.greetingLine) return false;
+    if (!isEchoOf(lastSpokenText(), session.greetingLine)) return false;
     if (isEcho(text)) return false;
     cancelSpeech(); return true;
   }
@@ -346,7 +372,16 @@
     // (speak() also writes the spoken line to the status).
     if (!session.listenSaid) {
       session.listenSaid = true;
-      var line = listenLine(); session.sysLine = line; speak(line);
+      var line = listenLine(); session.sysLine = line;
+      // Dec 10 name greeting: this listen line is the greeting (or the
+      // first-run name ask) — the one line an interim transcript may
+      // cut (bargeInGreeting). Every later line is an ordinary line.
+      session.greetingLine = line;
+      // Dec 10 name greeting: the first-run ask needs an answer back —
+      // the next final transcript is the name (or "skip"), not a search.
+      var N0 = root.BAIN_NAME;
+      session.expectingName = !!(N0 && !N0.asked());
+      speak(line);
     }
     status(DIAG ? 'Listening (' + (session.engine || 'phone') + ')…' : 'Listening…');
     awakeHold(); noteNativeActivity();
@@ -403,7 +438,7 @@
     // FIRST choice inside the app (the web listener is dead there).
     if (!nativeBridge()) return false;
     primeSpeech();   // same tap-gesture unlock as the web path, so later answers are heard
-    session = { rec: null, mode: 'native', heardAny: false, micLive: false, nudged: false, listenSaid: false, sysLine: null, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
+    session = { rec: null, mode: 'native', heardAny: false, micLive: false, nudged: false, listenSaid: false, sysLine: null, greetingLine: null, expectingName: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
     // Build 110: no beep, no "Listening…" yet — the mic is not live.
     // onStarted (micLive) adds 'ai-on', the label and the timers.
     status('Getting ready…');
@@ -414,8 +449,8 @@
     return true;
   }
   // Answers from the wrapper's own listener — the same handling as the
-  // web listener's results: interim words show and can cut in, a final
-  // transcript runs the turn.
+  // web listener's results: interim words show and cut only the
+  // greeting, a final transcript runs the turn.
   function nativeResult(r) {
     if (!session || session.stopping || session.mode !== 'native') return;
     pokeUse();
@@ -425,8 +460,8 @@
     // back through the speaker are not his words — they never disarm
     // the watchdog and never run a turn.
     if (!isSysLine(text) && !session.heardAny) { session.heardAny = true; clearWatchdog(); }
-    if (r.isFinal) { heard(text.trim()); bargeIn(text.trim()); if (text.trim() && !isSysLine(text.trim())) handleFinal(text.trim()); }
-    else { heard(text); }   // interim words only show on screen — they never cut the reading off (Dec 6 fix 3)
+    if (r.isFinal) { heard(text.trim()); bargeInGreeting(text.trim()); bargeIn(text.trim()); if (text.trim() && (!isSysLine(text.trim()) || isNameAnswer(text.trim()))) handleFinal(text.trim()); }
+    else { heard(text); bargeInGreeting(text); }   // interim cuts only the greeting, never an ordinary line (Dec 6 fix 3)
   }
   function nativeError(e) {
     if (!session || session.stopping || session.mode !== 'native') return;
@@ -534,7 +569,7 @@
     nativePost({ action: 'prepare' });
     var rec;
     try { rec = new SR(); } catch (e) { return false; }
-    session = { rec: rec, mode: 'web', heardAny: false, micLive: false, nudged: false, listenSaid: false, sysLine: null, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
+    session = { rec: rec, mode: 'web', heardAny: false, micLive: false, nudged: false, listenSaid: false, sysLine: null, greetingLine: null, expectingName: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
     rec.lang = lang();
     rec.continuous = true;
     rec.interimResults = true;
@@ -554,14 +589,14 @@
         var r = ev.results[i];
         if (r.isFinal) finalText += r[0].transcript;
         else {
-          heard(r[0].transcript);   // interim words only show on screen — they never cut the reading off (Dec 6 fix 3)
+          heard(r[0].transcript); bargeInGreeting(r[0].transcript);   // Dec 10 name greeting: interim words stop the greeting at once — and only the greeting (Dec 6 fix 3)
         }
         anyText += r[0].transcript;
       }
       // Dec 10 fast start: the app's own lines coming back through the
       // speaker never disarm the watchdog and never run a turn.
       if (anyText && !isSysLine(anyText) && !session.heardAny) { session.heardAny = true; clearWatchdog(); }   // the listener proved it can hear: the watchdog stands down
-      if (finalText.trim()) { heard(finalText.trim()); bargeIn(finalText.trim()); if (!isSysLine(finalText.trim())) handleFinal(finalText.trim()); }
+      if (finalText.trim()) { heard(finalText.trim()); bargeInGreeting(finalText.trim()); bargeIn(finalText.trim()); if (!isSysLine(finalText.trim()) || isNameAnswer(finalText.trim())) handleFinal(finalText.trim()); }
     };
     rec.onerror = function (ev) {
       if (!session || session.stopping || session.mode !== 'web') return;
@@ -743,8 +778,85 @@
     return { resolved: null };
   }
 
+  // ---- the name (Dec 10, name.js — on this phone only) ----
+  // The spoken name answer is intercepted HERE, before noise / quick /
+  // speed / postTurn, so the name never runs a turn and never reaches
+  // /api/ai/turn. Returns true when the words were a name answer and
+  // are fully handled; false when they were a normal turn (a search
+  // said instead of a name marks the ask done and falls through).
+  // Barge-in: this runs only on FINAL transcripts — an interim "red
+  // shoes" while the greeting plays already cut the greeting off via
+  // bargeInGreeting(), and the final then runs here as a normal request.
+  function handleNameAnswer(text) {
+    var N = root.BAIN_NAME; if (!N) return false;
+    var c = N.classify(text, { expecting: !!session.expectingName, has: N.has() });
+    if (c.kind === 'none') {
+      // The app hearing its own ask/greeting back is not an answer:
+      // never mark the ask done on an echo.
+      if (isSysLine(text)) return false;
+      // fall through to the deflect / noise logic below
+    } else {
+      if (c.kind === 'set') {
+        session.expectingName = false;
+        N.save(c.name);
+        var g = N.greetLine(lang(), c.name); session.sysLine = g; speak(g);
+        return true;
+      }
+      if (c.kind === 'skip') {
+        session.expectingName = false;
+        N.saveSkip();
+        var s = N.skipLine(lang()); session.sysLine = s; speak(s);
+        return true;
+      }
+      if (c.kind === 'clear') {
+        N.clear();
+        var cl = N.clearedLine(lang()); session.sysLine = cl; speak(cl);
+        return true;
+      }
+      if (c.kind === 'change') {
+        session.expectingName = true;
+        var a = N.askAgainLine(lang()); session.sysLine = a; speak(a);
+        return true;
+      }
+      if (c.kind === 'ask') {
+        var w = N.whatIsLine(lang()); session.sysLine = w; speak(w);
+        return true;
+      }
+    }
+    // 'none': not a name answer. If the app just asked and they answered
+    // with a real request (not noise), the ask is done — they chose to
+    // shop — so it is not asked again next open. Noise leaves the ask
+    // open for next time.
+    if (session.expectingName) {
+      var I = root.BAIN_INTENT;
+      if (!(I && I.noise && I.noise(text))) { session.expectingName = false; N.markAsked(); }
+    }
+    return false;
+  }
+  function expectingName() { return !!(session && session.expectingName); }
+  // a name answer, even when it looks like echo (the ask line offers
+  // the word "skip"): the onresult guards below let it through to
+  // handleFinal, which sorts echo from answer.
+  function isNameAnswer(text) { var N = root.BAIN_NAME; return !!(N && session && N.classify(text, { expecting: !!session.expectingName, has: N.has() }).kind !== 'none'); }
+  function answerName(text) {
+    // the typed answer to the spoken ask (name.js typed()): same
+    // handling as the spoken answer, no turn, nothing sent.
+    if (!session) return false;
+    if (!session.expectingName) return false;
+    return handleNameAnswer(text);
+  }
+
   function handleFinal(text) {
     if (!session) return;
+    // Dec 10 name greeting: a name answer / change / forget is handled
+    // on the phone and never becomes a search or a server turn. This
+    // runs BEFORE the echo guard: the ask line itself offers the word
+    // "skip", so a one-word "skip" looks like echo — but it is the
+    // answer. A real echo (the whole line heard back) classifies as
+    // 'none' and handleNameAnswer refuses it without marking the ask.
+    if (root.BAIN_NAME && (session.expectingName || root.BAIN_NAME.classify(text, { expecting: false, has: root.BAIN_NAME.has() }).kind !== 'none')) {
+      if (handleNameAnswer(text)) return;
+    }
     if (isSysLine(text)) return;   // Dec 10 fast start: the app hearing its own listen line / nudge back is not his words — no turn, no idle-clock restart
     session.idleDefers = 0;   // a word was heard: the silence clock restarts fresh (Dec 6 fix 3)
     armIdle(session.idleS);   // something was heard: the silence clock restarts
@@ -1147,7 +1259,8 @@
     _watchdogMs: WATCHDOG_MS,
     _nudgeMs: NUDGE_MS,
     _listenLine: listenLine, _nudgeLine: nudgeLine, _isSysLine: isSysLine,
-    _isEchoOf: isEchoOf, _cancelSpeech: cancelSpeech, _speakingNow: speakingNow, _bargeIn: bargeIn,
+    _expectingName: expectingName, _answerName: answerName, _handleNameAnswer: handleNameAnswer,
+    _isEchoOf: isEchoOf, _cancelSpeech: cancelSpeech, _speakingNow: speakingNow, _bargeIn: bargeIn, _bargeInGreeting: bargeInGreeting,
     _restart: restart,
     _pendingClarify: function () { return pendingClarify; },
     _setPendingClarify: setPendingClarify,

@@ -168,15 +168,18 @@ async function sweep(env, ctx, L, key) {
   // v30: + a call the phone never once reported as live (the app says so the moment it connects) within NEVER_HEARD_S
   const rows = ((await DBOF(env).prepare("SELECT * FROM live_calls WHERE start < ?1 OR COALESCE(last, start) < ?2 OR (cap IS NOT NULL AND start + (cap + 60) * 1000 < ?3) OR (id NOT LIKE 'pending-%' AND last = start AND start < ?4)")
     .bind(now - (L.maxSessionS + 30) * 1000, now - L.heartbeatDeadS * 1000, now, now - NEVER_HEARD_S * 1000).all()).results) || [];
-  for (const r of rows) {
+  // Dec 10 speed (squeeze): each stale row is independent — its
+  // takeCall is one atomic DELETE, so the rows close together instead
+  // of one after another. Only matters when stale rows exist at all.
+  await Promise.all(rows.map(async (r) => {
     const pending = String(r.id).startsWith('pending-');
-    if (pending && now - r.start < 30000) continue;                                   // still being opened
-    const c = await takeCall(env, r.id); if (!c) continue;                             // another request took it
+    if (pending && now - r.start < 30000) return;                                   // still being opened
+    const c = await takeCall(env, r.id); if (!c) return;                             // another request took it
     if (key && !pending) ctx.waitUntil(hangup(key, c.id));
     const never = !pending && c.last === c.start;   // v30: never heard from: the app gave up before the call was live
     const at = pending ? c.start : never ? Math.min(now, c.start + NEVER_HEARD_S * 1000) : Math.min(now, c.start + ((c.cap != null ? c.cap : L.maxSessionS) + 60) * 1000);
     ctx.waitUntil(finishCall(env, c, at, pending ? 'never_opened' : never ? 'abandoned' : (now - c.start > (L.maxSessionS + 30) * 1000 ? 'time' : 'no_heartbeat'), null, L).catch(() => {}));
-  }
+  }));
 }
 // the one place that closes a call: refund reserved-but-unused minutes, settle the money reservation, log it
 // v29: the phone reports why a voice call could not start (a short code + the app's own step list, no words the person said), so a failure
@@ -295,20 +298,26 @@ export function sessionInstructions(lang) {
 export const OFF_TOPIC_ANSWER = { error: 'off_topic', note: 'not a shopping request: do not answer it; say in the person\'s language "I can only help with shopping and comparing products. What would you like to find?"' };
 async function openSession(req, env, ctx, url) {
   if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
-  const key = await store(env).get('openai_key');
+  // Dec 10 speed (squeeze): the key read, the offer body, the limits
+  // read and the address hash are independent — one round of waits, not
+  // four in a row. The error order is unchanged: no key first, then a
+  // bad offer.
+  const [key, sdp, L, ipHash] = await Promise.all([store(env).get('openai_key'), req.text(), limits(env), ipHashOf(req)]);
   if (!key) return J({ error: 'not_configured' }, 503);
-  const sdp = await req.text();
   if (!sdp || sdp.length > 20000 || !/^v=0/.test(sdp.trim())) return J({ error: 'bad_request' }, 400);
-  const L = await limits(env), ipHash = await ipHashOf(req), d = day();
+  const d = day();
   // v30: the same app instance (one per page load, x-bain-app) runs ONE call at a time — its older calls still open were already given up by
-  // the app (a cancelled connect whose answer came late, a failed connect): close them first, so they do not count against the day
+  // the app (a cancelled connect whose answer came late, a failed connect): close them first, so they do not count against the day.
+  // Dec 10 speed (squeeze): closing the given-up calls touches only
+  // this app's old rows, while the counters count this new call — the
+  // two run together, and both still finish before the slot is reserved.
   const appId = String(req.headers.get('x-bain-app') || '').replace(/[^\w-]/g, '').slice(0, 40) || null;
-  if (appId) { try { await closeGivenUp(env, L, key, ipHash, appId); } catch (e) {} }
+  const closeP = appId ? closeGivenUp(env, L, key, ipHash, appId).catch(() => {}) : Promise.resolve();
   // per-address and site-wide limits — counted atomically BEFORE the call is opened (parallel requests cannot slip past);
   // the call's full time is reserved now (minutes and money) and what it did not use is refunded when it ends
   const capS0 = L.maxSessionS, resMin = capS0 / 60, resCents = resMin * L.centsPerMinute;
   const ipNK = `ipn:${d}:${ipHash}`, ipMK = `ipm:${d}:${ipHash}`, gNK = `dayn:${d}`;
-  const [ipN, gN, ipM] = await Promise.all([incr(env, ipNK, 172800), incr(env, gNK, 172800), incr(env, ipMK, 172800, resMin)]);
+  const [ipN, gN, ipM] = await Promise.all([incr(env, ipNK, 172800), incr(env, gNK, 172800), incr(env, ipMK, 172800, resMin), closeP]);
   const undo = async () => { await Promise.all([incr(env, ipNK, 172800, -1), incr(env, gNK, 172800, -1), incr(env, ipMK, 172800, -resMin)]); };
   if (ipN > L.ipSessionsDay || ipM - resMin >= L.ipMinutesDay) { await undo(); return J({ error: 'rate_limited', scope: 'device', message: 'Daily AI limit reached for this device.' }, 429); }
   if (gN > L.globalSessionsDay) { await undo(); return J({ error: 'rate_limited', scope: 'global', message: 'Daily AI limit reached.' }, 429); }
@@ -1735,7 +1744,12 @@ export async function enrich(env, list, L, cited, why) {
   // as "not cited" — even though the search HAD cited it. Canonicalize both
   // sides so a cited link counts as cited.
   const now = Date.now(), citedSet = new Set((cited || []).map(u => normUrl(canonUrl(u))));
-  const out = await mapLimit(list, 4, async (p) => {
+  // Dec 10 speed (squeeze): 10 page reads at once, not 4 — the top-20
+  // live price recheck is the whole cost of an index-first answer, and
+  // each read is an independent store fetch (3.5 s cap each). 20 items
+  // at 4 = 5 waves, at 10 = 2 waves. Same rule per item — a refused page
+  // is still kept with the search's price, a dead link still drops.
+  const out = await mapLimit(list, 10, async (p) => {
     if (p.source === 'walmart_affiliate') return p;
     const pg = await readPage(env, p.url, L);
     const isCited = citedSet.has(normUrl(p.url));
@@ -2408,8 +2422,12 @@ async function shopSearch(req, env, ctx, url) {
   // cache write, so a check can neither be served stale nor leave a stale answer for the next search. The answer carries fresh:true.
   var fresh = b.fresh === true;
   if (offTopicQuery(q.query)) return J(Object.assign({ query: q, products: [] }, OFF_TOPIC_ANSWER), 422);   // shopping only, decided on the server
-  const key = await store(env).get('openai_key'); if (!key) return J({ error: 'not_configured' }, 503);
-  const L = await limits(env), ipHash = await ipHashOf(req), d = day();
+  // Dec 10 speed (squeeze): the key read, the limits read and the
+  // address hash are independent — one round of waits, not three in a
+  // row. The not-configured check still comes first, as before.
+  const [key, L, ipHash] = await Promise.all([store(env).get('openai_key'), limits(env), ipHashOf(req)]);
+  if (!key) return J({ error: 'not_configured' }, 503);
+  const d = day();
   // "near me": the city the phone's address points to (Cloudflare's own location of the request) unless the app sent a place
   const cf = req.cf || {};
   if (b.near_me && !q.near && cf.city) q.near = [cf.city, cf.region, cf.country].filter(Boolean).join(', ');
@@ -2479,10 +2497,12 @@ async function shopSearch(req, env, ctx, url) {
   // anyone is "popular" — its answer stays in the shared cache for up to 60
   // minutes instead of 5, so popular searches cost no AI at all. The counter
   // is a fixed 24-hour window; fresh checks and debug never count.
-  const pop = (debug || fresh) ? 0 : await incr(env, popularKey(ck), 86400);
+  // Dec 10 speed (squeeze): the popular counter and the cache read are
+  // independent — run together, not one after the other. The counter
+  // still increments exactly once per search, as before.
+  const [pop, hit] = await Promise.all([(debug || fresh) ? Promise.resolve(0) : incr(env, popularKey(ck), 86400), (debug || fresh) ? Promise.resolve(null) : kvJSON(env, ck, null)]);
   const popular = pop >= L.popularSearchHits;
   const cacheTtl = popularTtl(popular, L);
-  const hit = (debug || fresh) ? null : await kvJSON(env, ck, null);
   if (hit) {
     const ageMs = Date.now() - (hit.searched_at || 0);
     const longServe = popular && !hit.partial && ageMs > L.searchCacheS * 1000;
@@ -2495,6 +2515,13 @@ async function shopSearch(req, env, ctx, url) {
       // 'memory' with its seen date — the same rule the recheck already
       // applies to unreadable pages — so a repeat of a 100-item answer
       // no longer pays ~90 s of page reads.
+      // Dec 10 speed (squeeze): the price recheck and the feed's live
+      // items are independent — run them together, not one after the
+      // other. The feed call runs without its exclude list here (the
+      // list only exists once the recheck finishes); the same
+      // already-in-the-answer filter is applied below, so the result is
+      // identical — genuinely new feed items only, no duplicates.
+      const feedP = feedItemsLive(env, q, L, null).catch(() => []);
       const rc = await monthMemoryRecheck(env, hit.products, L, readPage, 12);
       let list = filterWithCore(rc.items, hit.query ? hit.query.query : q.query).filter(p => isStoreProductPage(p.url));   // v43: a remembered review article is still not a product page
       list = list.filter(p => p.price == null || ((q.max_price == null || p.price <= q.max_price * 1.0001) && (q.min_price == null || p.price >= q.min_price)));
@@ -2507,7 +2534,7 @@ async function shopSearch(req, env, ctx, url) {
       // duplicated them and the duplicates were re-cached (headphones
       // 24 -> 31 -> 38...). Only genuinely new feed items are added.
       let feedAdded = 0;
-      try { const seen = new Set(list.map(p => normUrl(p.url))); const fl = await feedItemsLive(env, q, L, seen); if (fl.length) { list = list.concat(fl); feedAdded = fl.length; } } catch (e) {}
+      try { const seen = new Set(list.map(p => normUrl(p.url))); const fl = (await feedP).filter(p => !seen.has(normUrl(p.url))); if (fl.length) { list = list.concat(fl); feedAdded = fl.length; } } catch (e) {}
       list = sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
       if (list.length) {
         const res = { query: hit.query || q, products: list, total: list.length, searched_at: hit.searched_at, source: hit.source || 'web_search', from_memory: false, cached: true, popular: true, price_rechecked: rc.rechecked, price_rechecked_of: hit.products.length, cents: 0, fresh: false };
@@ -2536,6 +2563,10 @@ async function shopSearch(req, env, ctx, url) {
     const mm = mmKey ? await monthMemoryLookup(env, mmKey) : null;
     if (mm) {
       // v45: same top-12 live recheck as the popular path above.
+      // Dec 10 speed (squeeze): the recheck and the feed's live items
+      // run together, not one after the other — same already-in-the-
+      // answer filter applied below, so the result is identical.
+      const feedP = feedItemsLive(env, q, L, null).catch(() => []);
       const rc = await monthMemoryRecheck(env, mm.products, L, readPage, 12);
       let list = filterWithCore(rc.items, q.query).filter(p => isStoreProductPage(p.url));   // v43: a remembered review article is still not a product page
       list = list.filter(p => p.price == null || ((q.max_price == null || p.price <= q.max_price * 1.0001) && (q.min_price == null || p.price >= q.min_price)));
@@ -2546,7 +2577,7 @@ async function shopSearch(req, env, ctx, url) {
       // additional results found). Batch 1 fix: skip feed items already
       // in the remembered answer (same duplication as longServe).
       let feedAdded = 0;
-      try { const seen = new Set(list.map(p => normUrl(p.url))); const fl = await feedItemsLive(env, q, L, seen); if (fl.length) { list = list.concat(fl); feedAdded = fl.length; } } catch (e) {}
+      try { const seen = new Set(list.map(p => normUrl(p.url))); const fl = (await feedP).filter(p => !seen.has(normUrl(p.url))); if (fl.length) { list = list.concat(fl); feedAdded = fl.length; } } catch (e) {}
       list = sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
       if (list.length) {
         const res = { query: q, products: list, total: list.length, searched_at: Date.now(), memory_searched_at: mm.searched_at, source: 'month_memory', from_memory: true, memory_seen_at: mm.searched_at, memory_source: 'search memory', price_rechecked: rc.rechecked, price_rechecked_of: mm.products.length, cents: 0, fresh: false };
@@ -4049,8 +4080,11 @@ async function aiIntent(req, env, ctx, url) {
   const text = String(b.text || '').slice(0, 200).trim();
   const lang = String(b.lang || 'en').slice(0, 5);
   if (!text) return J({ error: 'bad_request' }, 400);
-  const key = await store(env).get('openai_key'); if (!key) return J({ error: 'not_configured' }, 503);
-  const L = await limits(env), ipHash = await ipHashOf(req), d = day();
+  // Dec 10 speed (squeeze): the key read, the limits read and the
+  // address hash are independent — one round of waits, not three in a row.
+  const [key, L, ipHash] = await Promise.all([store(env).get('openai_key'), limits(env), ipHashOf(req)]);
+  if (!key) return J({ error: 'not_configured' }, 503);
+  const d = day();
   if (!(await bump(env, `intent:${d}:${ipHash}`, 60))) return J({ error: 'rate_limited', scope: 'device' }, 429);
   if (!(await bump(env, `intent:${d}:all`, 1500))) return J({ error: 'rate_limited', scope: 'global' }, 429);
   if (!(await spend(env, L, 0.5, d))) return J({ error: 'rate_limited', scope: 'budget' }, 429);
@@ -4127,8 +4161,11 @@ export async function aiTurn(req, env, ctx, url) {
   const text = String(b.text || '').slice(0, 200).trim();
   const lang = String(b.lang || 'en').slice(0, 5);
   if (!text) return J({ error: 'bad_request' }, 400);
-  const key = await store(env).get('openai_key'); if (!key) return J({ error: 'not_configured' }, 503);
-  const L = await limits(env), ipHash = await ipHashOf(req), d = day();
+  // Dec 10 speed (squeeze): the key read, the limits read and the
+  // address hash are independent — one round of waits, not three in a row.
+  const [key, L, ipHash] = await Promise.all([store(env).get('openai_key'), limits(env), ipHashOf(req)]);
+  if (!key) return J({ error: 'not_configured' }, 503);
+  const d = day();
   if (!(await bump(env, `turn:${d}:${ipHash}`, L.ipTurnsDay))) return J({ error: 'rate_limited', scope: 'device' }, 429);
   if (!(await bump(env, `turn:${d}:all`, L.globalTurnsDay))) return J({ error: 'rate_limited', scope: 'global' }, 429);
   if (!(await spend(env, L, L.turnReserveCents, d))) return J({ error: 'rate_limited', scope: 'budget' }, 429);

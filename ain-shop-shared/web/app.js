@@ -147,6 +147,41 @@
   function srcLine(p) { return p.price_source === 'store_page' ? t('priceChecked', { store: p.store, ago: ago(p.checked_at) }) : p.price_source === 'store_api' ? t('priceApi', { store: p.store }) : p.price_source === 'memory' ? t('priceMemory', { ago: ago(p.price_seen_at) }) : t('priceSearch'); }
 
   function shortName(p) { try { return window.AIN_TEXT ? AIN_TEXT.shortName(p) : String(p.title || ''); } catch (e) { return String(p.title || ''); } }
+  // One product's list item. Shared by the single list and the
+  // multi-item grouped list (Dec 8): the index i is the product's place
+  // in the flat list, so details, chosen and spot stay in step either way.
+  function productLi(p, i) {
+    var li = document.createElement('li'); li.id = 'p' + i; if (i === S.chosen) li.classList.add('chosen'); if (i === S.spot) { li.classList.add('spot'); li.setAttribute('data-spot', 'kept'); }   // v30: the item being read stays lit
+    var d = S.details[i] || {};
+    var name = shortName(p), img = null;
+    if (p.image && /^https:\/\//.test(p.image)) {   // the store's own product photo (no grey box when there is none)
+      img = document.createElement('img'); img.className = 'img'; img.src = p.image; img.loading = 'lazy'; img.decoding = 'async';
+      img.alt = ''; img.setAttribute('referrerpolicy', 'no-referrer');   // v21: decorative — the name is the heading just above and the photo description (when asked) is its own line, so a screen reader does not hear the name twice
+      img.onerror = function () { this.remove(); li.classList.remove('has-img'); };
+      li.classList.add('has-img');
+    }
+    var box = document.createElement('div');
+    var h = document.createElement('h3'); h.className = 'p-title'; h.textContent = name; box.appendChild(h);
+    var pr = document.createElement('p'); pr.className = 'p-price'; pr.textContent = money(p) + ' · ' + p.store; box.appendChild(pr);
+    var meta = []; if (p.rating != null) meta.push(t('stars', { r: p.rating })); if (p.reviews != null) meta.push(t('reviews', { n: p.reviews })); if (p.in_stock === true) meta.push(t('inStock')); if (p.in_stock === false) meta.push(t('outStock'));
+    if (p.brand && name.toLowerCase().indexOf(String(p.brand).toLowerCase()) < 0) meta.unshift(p.brand); if (p.color) meta.push(p.color);
+    if (meta.length) { var me = document.createElement('p'); me.className = 'p-meta'; me.textContent = meta.join(' · '); box.appendChild(me); }
+    if (p.local) { var lo = document.createElement('p'); lo.className = 'p-meta'; lo.textContent = p.local; box.appendChild(lo); }
+    // v14: how fast — only the store page's own words; when the person asked for the fastest way and the page says nothing: check at checkout
+    if (p.delivery) { var dl = document.createElement('p'); dl.className = 'p-meta p-del'; dl.textContent = '\uD83D\uDE9A ' + t('delStore', { text: p.delivery }); box.appendChild(dl); }
+    else if (S.query && S.query.fast) { var dc = document.createElement('p'); dc.className = 'p-meta p-del none'; dc.textContent = t('delCheck'); box.appendChild(dc); }
+    var sl = document.createElement('p'); sl.className = 'p-src ' + p.price_source; sl.textContent = srcLine(p); box.appendChild(sl);
+    if (d.looks) { var lk = document.createElement('p'); lk.className = 'p-look'; lk.textContent = d.looks; box.appendChild(lk); }
+    var act = document.createElement('div'); act.className = 'p-actions';
+    var a = document.createElement('a'); a.className = 'btn'; a.href = p.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = t('openAt', { store: p.store }); a.setAttribute('aria-describedby', 'newTabNote');   // v21: says the store opens in a new tab
+    a.addEventListener('click', function () { S.chosen = i; li.classList.add('chosen'); if (window.BAIN_HIST) BAIN_HIST.record(p, 'open'); });
+    var dbtn = document.createElement('button'); dbtn.type = 'button'; dbtn.textContent = t('describe'); dbtn.setAttribute('aria-label', t('describe') + ': ' + name);
+    dbtn.addEventListener('click', function () { describeOut(i); });
+    act.appendChild(a); if (window.BAIN_CO) act.appendChild(BAIN_CO.buyButton(i)); act.appendChild(dbtn);
+    li.appendChild(box); if (img) li.appendChild(img); li.appendChild(act);
+    return li;
+  }
+
   function render() {
     if (window.BAIN_CO) try { BAIN_CO.render(); } catch (e) {}
     if (window.BAIN_BC) try { BAIN_BC.i18n(); } catch (e) {}
@@ -160,39 +195,29 @@
     if (sk) { sk.hidden = !S.query; sk.textContent = S.query ? t('results', { q: qx }) : ''; }
     $('where').textContent = S.query && S.query.near ? t('where', { place: S.query.near }) : '';
     ol.innerHTML = '';
+    // Multi-item search (Dec 8): each item's list under its own heading,
+    // with its own count; an item with nothing found says so under its
+    // heading instead of vanishing. The running index keeps product ids,
+    // details, chosen and spot in step with the flat list, exactly as
+    // the single list does below.
+    if (S.groups && S.groups.length) {
+      var gIdx = 0;
+      S.groups.forEach(function (g) {
+        var prods = Array.isArray(g.products) ? g.products : [];
+        var gTotal = (typeof g.total === 'number' ? g.total : prods.length);
+        var gh = document.createElement('li'); gh.className = 'group-h';
+        var hh = document.createElement('h3'); hh.textContent = (g.query || '') + ' · ' + t('resultsCount', { n: gTotal }); gh.appendChild(hh); ol.appendChild(gh);
+        if (!prods.length) { var li0 = document.createElement('li'); li0.textContent = t('noResults'); ol.appendChild(li0); return; }
+        prods.forEach(function (p) {
+          try { ol.appendChild(productLi(p, gIdx++)); } catch (e) {}
+        });
+      });
+      return;
+    }
     if (S.query && !S.results.length) { var li0 = document.createElement('li'); li0.textContent = t('noResults'); ol.appendChild(li0); return; }
     S.results.forEach(function (p, i) {
       // Dec 6 fix 4 (empty screen): one bad item must never blank the whole list — skip it and show the rest.
-      try {
-      var li = document.createElement('li'); li.id = 'p' + i; if (i === S.chosen) li.classList.add('chosen'); if (i === S.spot) { li.classList.add('spot'); li.setAttribute('data-spot', 'kept'); }   // v30: the item being read stays lit
-      var d = S.details[i] || {};
-      var name = shortName(p), img = null;
-      if (p.image && /^https:\/\//.test(p.image)) {   // the store's own product photo (no grey box when there is none)
-        img = document.createElement('img'); img.className = 'img'; img.src = p.image; img.loading = 'lazy'; img.decoding = 'async';
-        img.alt = ''; img.setAttribute('referrerpolicy', 'no-referrer');   // v21: decorative — the name is the heading just above and the photo description (when asked) is its own line, so a screen reader does not hear the name twice
-        img.onerror = function () { this.remove(); li.classList.remove('has-img'); };
-        li.classList.add('has-img');
-      }
-      var box = document.createElement('div');
-      var h = document.createElement('h3'); h.className = 'p-title'; h.textContent = name; box.appendChild(h);
-      var pr = document.createElement('p'); pr.className = 'p-price'; pr.textContent = money(p) + ' · ' + p.store; box.appendChild(pr);
-      var meta = []; if (p.rating != null) meta.push(t('stars', { r: p.rating })); if (p.reviews != null) meta.push(t('reviews', { n: p.reviews })); if (p.in_stock === true) meta.push(t('inStock')); if (p.in_stock === false) meta.push(t('outStock'));
-      if (p.brand && name.toLowerCase().indexOf(String(p.brand).toLowerCase()) < 0) meta.unshift(p.brand); if (p.color) meta.push(p.color);
-      if (meta.length) { var me = document.createElement('p'); me.className = 'p-meta'; me.textContent = meta.join(' · '); box.appendChild(me); }
-      if (p.local) { var lo = document.createElement('p'); lo.className = 'p-meta'; lo.textContent = p.local; box.appendChild(lo); }
-      // v14: how fast — only the store page's own words; when the person asked for the fastest way and the page says nothing: check at checkout
-      if (p.delivery) { var dl = document.createElement('p'); dl.className = 'p-meta p-del'; dl.textContent = '\uD83D\uDE9A ' + t('delStore', { text: p.delivery }); box.appendChild(dl); }
-      else if (S.query && S.query.fast) { var dc = document.createElement('p'); dc.className = 'p-meta p-del none'; dc.textContent = t('delCheck'); box.appendChild(dc); }
-      var sl = document.createElement('p'); sl.className = 'p-src ' + p.price_source; sl.textContent = srcLine(p); box.appendChild(sl);
-      if (d.looks) { var lk = document.createElement('p'); lk.className = 'p-look'; lk.textContent = d.looks; box.appendChild(lk); }
-      var act = document.createElement('div'); act.className = 'p-actions';
-      var a = document.createElement('a'); a.className = 'btn'; a.href = p.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = t('openAt', { store: p.store }); a.setAttribute('aria-describedby', 'newTabNote');   // v21: says the store opens in a new tab
-      a.addEventListener('click', function () { S.chosen = i; li.classList.add('chosen'); if (window.BAIN_HIST) BAIN_HIST.record(p, 'open'); });
-      var dbtn = document.createElement('button'); dbtn.type = 'button'; dbtn.textContent = t('describe'); dbtn.setAttribute('aria-label', t('describe') + ': ' + name);
-      dbtn.addEventListener('click', function () { describeOut(i); });
-      act.appendChild(a); if (window.BAIN_CO) act.appendChild(BAIN_CO.buyButton(i)); act.appendChild(dbtn);
-      li.appendChild(box); if (img) li.appendChild(img); li.appendChild(act); ol.appendChild(li);
-      } catch (e) {}
+      try { ol.appendChild(productLi(p, i)); } catch (e) {}
     });
   }
 
@@ -440,6 +465,7 @@
       // v33: answer the question she just asked first — a yes/no confirmation, or an open question
       // ("how many?", "which one?"). Only consumes the words when something is actually waiting.
       if (window.BAIN_CONVO) { var _pr = BAIN_CONVO.handleReply(v); if (_pr) return; if (BAIN_CONVO.answerAsk && BAIN_CONVO.answerAsk(v)) return; }
+      if (window.BAIN_NAME && BAIN_NAME.typed(v)) return;   // Dec 10: a typed name ("my name is Nati", "forget my name") stays on this phone — never a search, never sent
       if (window.AIN_VCMD && AIN_VCMD.typed(v)) return;   // v28: every button by typing its whole-sentence command ("open settings", "what can I say", "go to checkout"…)
       if (window.AIN_LEGAL && AIN_LEGAL.command(v)) return;   // v23: "delete my data", "delete my account", "מחק את הנתונים שלי" → the yes/no box (never deletes by itself)
       if (window.BAIN_RETURNS && BAIN_RETURNS.command(v)) return;   // v36: "how long do I have to return this?" — before ORDERS, whose "return policy" is a different question
