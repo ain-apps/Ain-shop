@@ -1,0 +1,127 @@
+===== v46 FRESH — bottle fix (US bras/bottles, GB bottles) =====
+[baby bottles GB FRESH] HTTP 200 in 44.8s | cached=false from_memory=false source=web_search partial=false total=0 n=0 stores(0)= error=
+[bras FRESH] HTTP 200 in 55.0s | cached=false from_memory=false source=web_search partial=false total=5 n=5 stores(2)=Amazon, Walmart error=
+  1. SPANX SPANXsupersmooth BRAva Push Up Bra — Amazon — $58.00 [search]
+  2. Wacoal Comfort First Strapless Bra — Amazon — Sale price ranging from $37.00 to $74.00 [search]
+  3. Natori Bliss Perfection Contour Underwire Bra — Amazon — $72.00 [search]
+  4. Wacoal Comfort First Contour Bra — Amazon — $68.00 [search]
+  5. No Boundaries Women’s Lace Push Up Bra — Walmart —  [search]
+[baby bottles US FRESH] HTTP 200 in 61.4s | cached=false from_memory=false source=web_search partial=false total=7 n=7 stores(4)=Target, Best Buy, Albee Baby, Lowe's error=
+  1. Dr. Brown's Options+ Baby Bottle — Target — $6.99 [search]
+  2. MAM Feel Good Glass Baby Bottle - Cream/Clear - 6 fl oz — Target — $12.99 [search]
+  3. NCVI - Baby Bottle Sterilizer and Dryer, 20-Minute Cycle, Up to 8 Bottles - Black — Best Buy — $119.99 [search]
+  4. Comotomo Natural Feel Baby Bottle, 2pk - 8 oz - Green — Albee Baby — $29.99 [search]
+  5. Comotomo Natural Feel Baby Bottle - 5 oz - Green — Albee Baby — $14.99 [search]
+  6. DHMHD 4 Pack Silicone Baby Bottle Sleeves Compatible with Dr Brown 4 oz Glass Bottles — Lowe's —  [search]
+  7. Pigeon PPSU Wide Neck Baby Bottle, 5.4 oz - 2 Pack — Albee Baby —  [search]
+===== v46 FRESH — socks/drywall + clothes =====
+[drywall screws FRESH] HTTP 200 in 52.4s | cached=false from_memory=false source=web_search partial=false total=17 n=17 stores(3)=Walmart, Lowe's, The Home Depot error=
+  1. Grip-Rite #6 x 1-5/8 in. Philips Bugle-Head Coarse Thread Sharp Point Drywall Screw 5lb. — Walmart — $19.97 [store_page]
+  2. Grip-Rite #6 x 1-1/4-in Bugle Fine Thread Drywall Screws 1-lb 238 -Pack — Lowe's — $6.98 [search]
+  3. Fas-n-Tite #6 x 1-1/4-in Bugle Coarse Thread Drywall Screws — Lowe's — $6.98 [search]
+  4. Grip-Rite #6 x 1-5/8-in Bugle Coarse Thread Drywall Screws — The Home Depot — $5.97 [search]
+  5. Grip-Rite #6 x 2-in Bugle Coarse Thread Drywall Screws — The Home Depot — $5.97 [search]
+  6. Grip-Rite #6 x 1-1/4-in Bugle Coarse Thread Drywall Screws — The Home Depot — $49.98 [search]
+  7. Grip-Rite #6 x 1-5/8-in Bugle Coarse Thread Drywall Screws — The Home Depot — $49.98 [search]
+  8. Grip-Rite #6 x 2-in Bugle Coarse Thread Drywall Screws — The Home Depot — $49.98 [search]
+  9. Grip-Rite #6 x 1-1/4-in Bugle Coarse Thread Drywall Screws — The Home Depot — $24.98 [search]
+  10. Grip-Rite #6 x 1-5/8-in Bugle Coarse Thread Drywall Screws — The Home Depot — $24.98 [search]
+  11. Grip-Rite #6 x 2-in Bugle Coarse Thread Drywall Screws — The Home Depot — $24.98 [search]
+  12. Grip-Rite #6 x 1-1/4-in Bugle Coarse Thread Drywall Screws — The Home Depot — $49.48 [search]
+  ... +5 more
+[dress FRESH (clothes)] HTTP 200 in 65.1s | cached=false from_memory=false source=web_search partial=false total=12 n=12 stores(8)=Walmart, Target, Anthropologie, Macy's, Amazon, Wayfair, Lowe's, Best Buy error=
+  1. Women's T-Shirt Dress with Pockets Casual V Neck Sleeveless Sundress Loose Fit Summer Mini Dress — Walmart — $13.99 [store_page]
+  2. Women's Bell Sleeve Satin Maxi Slip Dress - A New Day™ Cream S — Target — $35.00 [search]
+  3. Anthropologie Maeve Wrap Dress — Anthropologie — $128.00 [search]
+  4. Macy's Calvin Klein Sheath Dress — Macy's — $129.99 [search]
+  5. AUSELILY Women Summer Midi Dresses Wrap Short Flutter Sleeve Elegant Dress — Amazon — $29.98 [search]
+  6. Macy's INC International Concepts Dress — Macy's — $79.50 [search]
+  7. Lark Manor™ Lady in Dress - Figurative Bedroom Framed Matted Print Decor — Wayfair — $27.99 [search]
+  8. Halloween Express Womens Basic Dress — Lowe's — $15.97 [search]
+  9. CUPSHE Women's Gingham High Neck Fully Smocked Ruffle Mini Dress Brown, S — Amazon —  [search]
+  10. Lazysmile Womens Long Sleeve Floral Mesh Wedding Guest Short Dress Sky Blue — Amazon —  [search]
+  11. Lynviolrt Women's Bodycon Casual Long Sleeve Tie Waist Fitted Party Dress — Amazon —  [search]
+  12. Dress Gray - DVD — Best Buy —  [search]
+[men's socks size 10 FRESH] HTTP 200 in 67.1s | cached=false from_memory=false source=web_search partial=false total=21 n=21 stores(9)=Walmart, The Home Depot, Menards, Best Buy, Kohl's, Dream Pairs, Bruno Marc, Nortiv 8 & Allswift Shoes, Target, JCPenney, SoccerGarage.com error=
+  1. 6 Pairs Men's Black/White/Gray Sports Athletic Cotton Crew Socks Size 9-11,10-13 — Walmart — $12.98 [store_page]
+  2. Men's 6-12 Cotton Blend Crew Work Sock (10-Pack) — The Home Depot — $22.75 [search]
+  3. Men's 6-12 (Shoe Size) Assorted Polyester Cotton Blend Crew Work Sock (10-Pack) — The Home Depot — $25.00 [search]
+  4. Men's Assorted 10-13 Boot Work Socks - 2 Pair — Menards — $1.99 [search]
+  5. Rockwell Men's Assorted 10-13 Boot Socks - 2 Pairs — Menards — $4.99 [search]
+  6. Activ Pro Men's Crew Charcoal/Grey 10-13 Thermal Socks - 2 Pairs — Menards — $1.99 [search]
+  7. Bond Street® Men's Crew Waffle Grey/Black 10-13 Dress Socks - 5 Pair — Menards — $12.99 [search]
+  8. Heavy Gauge Men's Assorted 10-13 Work Socks - 2 Pair — Menards —  [search]
+  9. Pokémon - Crew Socks - Size 10-13 (2-Count) - Black/Gray — Best Buy —  [search]
+  10. Pokémon - Crew Socks - Size 10-13 (2-Count) - Red/Yellow/Black/White — Best Buy —  [search]
+  11. Men's GOLDTOE® 6-Pack Athletic Short Crew Socks — Kohl's — $7.42 [store_page]
+  12. COOPLUS 10 Pairs Mens Crew Long Socks Cushion Socks Breathable Calf Socks for Men — Walmart — $16.99 [store_page]
+  ... +9 more
+===== v46 FRESH — toys/electronics/kitchen =====
+[headphones FRESH (electronics)] HTTP 200 in 52.7s | cached=false from_memory=false source=web_search partial=false total=38 n=38 stores(3)=Electronic Express, Lowe's, Wayfair error=
+  1. Live 670NC On-Ear Headphones - White — Electronic Express — $129.95 [store_page]
+  2. Live 780NC Headphones - White — Electronic Express — $129.95 [store_page]
+  3. Best Wireless Noise Canceling Headphones - Platinum Silver — Electronic Express — $348.00 [store_page]
+  4. Live 680NC Wireless Noise-Canceling On-Ear Headphones - Black — Electronic Express — $79.95 [store_page]
+  5. Tour One M3 Smart Tx Headphones - Blue — Electronic Express — $179.95 [store_page]
+  6. WH-CH730N Wireless Noise Canceling On-Ear Bluetooth Headphones - Black — Electronic Express — $98.00 [store_page]
+  7. BlackShark V3 X HyperSpeed Gaming Headphones - Black — Electronic Express — $79.99 [store_page]
+  8. Motif II ANC Wireless Headphones - Black — Electronic Express — $219.99 [store_page]
+  9. Tune 780NC Wireless Noise Canceling Over-Ear Headphones - Black — Electronic Express — $149.95 [store_page]
+  10. QuietComfort 2nd Gen Wireless Noise Canceling Over-Ear Headphones - Eucalyptus Green — Electronic Express — $219.00 [store_page]
+  11. Noise Canceling In-Ear Headphones - Pink — Electronic Express — $39.25 [store_page]
+  12. AM/FM Pocket Radio with Headphones - Red — Electronic Express — $12.99 [store_page]
+  ... +26 more
+[blender FRESH (kitchen)] HTTP 200 in 56.4s | cached=false from_memory=false source=web_search partial=false total=22 n=22 stores(6)=Electronic Express, Wayfair, Best Buy, The Home Depot, Menards, Target error=
+  1. EvolutionX 16oz Cordless Compact Blender — Electronic Express — $99.95 [store_page]
+  2. Smart Stick Two-Speed Hand Blender - White P1 — Electronic Express — $59.95 [store_page]
+  3. 48 Oz Hurricane Glass Jar Blender - White — Electronic Express — $189.95 [store_page]
+  4. Pro Plus 1200W Personal Blender - Factory Refurbished — Electronic Express — $79.80 [store_page]
+  5. 4-Speed Blender — Electronic Express — $99.99 [store_page]
+  6. 56 Oz 2-Speed VELOCITY Ultra Blender - Aluminum P1 — Electronic Express — $129.95 [store_page]
+  7. VX3 BlendPilot Blender - Black — Electronic Express — $499.95 [store_page]
+  8. Ultra Personal Blender - Gray — Electronic Express — $169.99 [store_page]
+  9. Waring 2 Speed 48oz. Countertop Blender — Wayfair — $459.00 [search]
+  10. Ninja - Mega Kitchen System 72-Oz. Blender - Black — Best Buy — $174.99 [search]
+  11. Ballarini Tesoro Countertop Blender — Wayfair — $149.99 [search]
+  12. Kenmore Countertop Blender - Electric Mixer — Wayfair — $129.99 [search]
+  ... +10 more
+[lego sets FRESH (toys)] HTTP 200 in 58.3s | cached=false from_memory=false source=web_search partial=false total=0 n=0 stores(0)= error=
+===== v46 FRESH — house/games + index probes =====
+[video game index-probe] HTTP 200 in 1.7s | cached=false from_memory=true source=month_memory partial=false total=7 n=7 stores(1)=YUPLAY error=
+  1. Rambo The Video Game + Baker Team DLC — YUPLAY — $10.81 [store_page]
+  2. The LEGO NINJAGO Movie Video Game — YUPLAY — $2.65 [store_page]
+  3. Monster Energy Supercross 25 - The Official Video Game — YUPLAY — $22.76 [store_page]
+  4. Ghostbusters: The Video Game Remastered — YUPLAY — $4.09 [store_page]
+  5. Ghostbusters: The Video Game Remastered (Nintendo Switch EU) — YUPLAY —  [search]
+  6. Ghostbusters: The Video Game Remastered (Xbox One & Xbox Series X|S) Europe — YUPLAY —  [search]
+  7. JUMANJI: The Video Game (Nintendo Switch EU) — YUPLAY —  [search]
+[perfume index-probe] HTTP 200 in 3.3s | cached=false from_memory=true source=month_memory partial=false total=13 n=13 stores(2)=FragranceShop.com, Perfumania.com error=
+  1. Guess Sexy Skin Solar Warmth Perfume for Women by Guess Fragrance Mist 8.4 oz — FragranceShop.com —  [search]
+  2. Narciso Ambree Perfume for Women by Narciso Rodriguez Eau de Parfum Spray 3.0 oz — FragranceShop.com —  [search]
+  3. Pink Sugar Perfume for Women by Aquolina Hair Fragrance Mist 3.38 oz — FragranceShop.com —  [search]
+  4. Jimmy Choo Illicit Perfume for Women by Jimmy Choo Eau de Parfum 0.15 oz MINI — FragranceShop.com —  [search]
+  5. Untold Perfume for Women by Elizabeth Arden 3 Piece Set — FragranceShop.com —  [search]
+  6. Al Haramain Madinah Perfume for Unisex by Al Haramain Pure Perfume 0.5 oz — FragranceShop.com —  [search]
+  7. Jessica McClintock Perfume for Women by Jessica McClintock Type Perfume Oil 1 oz Roll-on — FragranceShop.com —  [search]
+  8. Coach Dreams Perfume for Women by Coach Eau de Parfum Spray 3.0 oz — FragranceShop.com —  [search]
+  9. Versace Crystal Noir Perfume for Women by Versace Type Perfume Oil 1 oz Roll-on — FragranceShop.com —  [search]
+  10. Twilly Tutti D'Hermes Perfume for Women by Hermes Eau de Parfum Spray 2.8 oz — FragranceShop.com —  [search]
+  11. Narciso Rodriguez All Of Me Intense Perfume for Women by Narciso Rodriguez Eau de Parfum Spray 3.0 oz — FragranceShop.com —  [search]
+  12. Dumont Borouj Amorous Perfume for Unisex by Dumont Eau de Parfum Spray 2.87 oz — FragranceShop.com —  [search]
+  ... +1 more
+[nintendo switch game FRESH (games)] HTTP 200 in 50.7s | cached=false from_memory=false source=web_search partial=false total=0 n=0 stores(0)= error=
+[lamp FRESH (house)] HTTP 200 in 57.1s | cached=false from_memory=false source=web_search partial=false total=22 n=22 stores(9)=Electronic Express, Target, Walmart, Tech For Less, Click & Grow, FUFU&GAGA, YUPLAY, Crate & Barrel, Amazon error=
+  1. Go Smart White and Color Light Portable Table Lamp - White with Sage Green Grip — Electronic Express — $185.99 [store_page]
+  2. Go Smart White and Color Light Portable Table Lamp - Black with Dark Gray Grip — Electronic Express — $185.99 [store_page]
+  3. Matte Ceramic with Raffia Shade Portable Table Lamp Brown (Includes LED Light Bulb) - Threshold™ — Target — $25.00 [search]
+  4. Matte Ceramic with Raffia Shade Portable Table Lamp Ivory (Includes LED Light Bulb) - Threshold™ — Target — $25.00 [search]
+  5. Better Homes & Gardens Portable Rechargeable Milk Glass Table Lamp — Walmart — $14.97 [store_page]
+  6. Gradient Signe Table Lamp - White — Electronic Express — $249.99 [store_page]
+  7. Philips 573709 Hue Gradient Signe Floor Lamp — Tech For Less — $314.97 [store_page]
+  8. NEC Display NP26LP Projector Lamp — Tech For Less — $221.49 [store_page]
+  9. Epson V13H010L87 ELPLP 87 Projector Spare Lamp — Tech For Less — $71.49 [store_page]
+  10. Total Micro ELPLP87-TM 215 Watts UHE Brilliance Projector Lamp — Tech For Less — $43.49 [store_page]
+  11. Epson ELPLP79 V13H010L79 Replacement 215 Watts Projector Lamp — Tech For Less — $23.49 [store_page]
+  12. BENQ 5J.JGR05.001 Replacement Lamp — Tech For Less — $43.49 [store_page]
+  ... +10 more
+DONE

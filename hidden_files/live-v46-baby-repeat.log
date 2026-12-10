@@ -1,0 +1,9 @@
+[baby bottles REPEAT (index-first)] HTTP 200 in 8.3s | cached=false from_memory=true source=month_memory partial=false total=2 n=2 stores(2)=Target, babybrezza.com error=
+  1. Dr. Brown's 8 fl oz Options+ Narrow Anti-Colic Baby Bottle - 6pk — Target — $29.99 [memory]
+  2. Instant Water Warmer For Baby Bottles - Instantly Dispenses Warm Water — babybrezza.com — $69.99 [store_page]
+DONE
+[baby bottle REPEAT singular (index-first probe)] HTTP 200 in 21.2s | cached=false from_memory=false source=web_search partial=true total=3 n=3 stores(2)=UNice, babybrezza.com error=
+  1. Bonus Buy Unice Edge Control Gel Beginner Friendly for Baby Hair Water-based Extra Hold No Flaking 1 Bottle 38ml — UNice —  [search]
+  2. Unice Edge Control Gel for Baby Hair Strong Retention Water-based Extra Hold No Flaking 1 Bottle 38ml — UNice —  [search]
+  3. Instant Water Warmer For Baby Bottles - Instantly Dispenses Warm Water — babybrezza.com —  [search]
+DONE
