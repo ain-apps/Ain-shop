@@ -162,6 +162,10 @@ function freshPage() {
   NATIVE = globalThis.BAIN_NATIVE_LISTEN;
 }
 const posts = (action) => nativePosts.filter((p) => p && p.action === action).length;
+// Build 115: system lines (greeting/nudge/handover) are spoken natively
+// through the wrapper, not WebKit TTS — they arrive as speak posts.
+const saidSystem = (sub) => nativePosts.some((p) => p && p.action === 'speak' && String(p.text).includes(sub)) || spoken.some((x) => x.includes(sub));
+const lastSpeakPost = () => [...nativePosts].reverse().find((p) => p && p.action === 'speak');
 const beeps = (freq) => globalThis.BAIN_BEEPS.played.filter((p) => p.freq === freq).length;
 const aiOn = () => classSet.has('ai-on');
 const lastStatus = () => statusLog[statusLog.length - 1];
@@ -187,9 +191,13 @@ check('onStarted says Listening…', lastStatus() === 'Listening…');
 await advance(9000);   // 15 s after the tap, 9 s after mic-live: past the tap-time deadline
 check('slow start still gets a full 10 s after mic-live', T.active() === true && origToggleCalls === 0);
 await advance(2000);   // 11 s after mic-live: the re-armed watchdog fires
-check('re-armed watchdog hands over after 10 s of real listening', T.active() === false && spoken.some((s) => s.includes('live voice call')));
-await advance(4000);   // Dec 12: handover line finishes (3.5 s cap) before the toggle
-check('handover calls the live-call toggle', origToggleCalls === 1);
+check('re-armed watchdog hands over after 10 s of real listening', T.active() === false && saidSystem('live voice call'));
+// Build 115: the toggle waits for the native handover line to END —
+// it must not fire while she is still saying it (the swallowed line).
+await advance(2000);
+check('handover toggle waits while the line is still speaking', origToggleCalls === 0);
+NATIVE.onSpeech({ id: lastSpeakPost().id, state: 'ended' });
+check('handover calls the live-call toggle when the line ends', origToggleCalls === 1);
 
 // ---- 3. watchdog still hands over when mic-live never comes (web path) ----
 freshPage();
@@ -289,7 +297,7 @@ NATIVE.onStarted({ engine: 'speech-recognizer' });
 check('wake-word turn goes live', aiOn() && beeps(880) === 1);
 T.stop(false);
 NATIVE.onWakeWordSet({ word: 'sunshine' });
-check('wake-word change is read back', spoken.some((s) => s.includes('sunshine')));
+check('wake-word change is read back', saidSystem('sunshine'));
 globalThis.BAIN_APP.S.lang = 'he';
 observers.forEach((o) => { try { o.cb(); } catch (e) {} });   // documentElement lang change
 check('language change warms the new language', nativePosts.some((p) => p.action === 'warmLocale' && p.locale === 'he'));

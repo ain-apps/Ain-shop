@@ -169,6 +169,46 @@
   function lang() { var s = S(); return (s && s.lang) || 'en'; }
   function status(t) { try { var a = APP(); if (a && a.status) a.status(t); } catch (e) {} }
   function speak(text) { awakeHold(); noteNativeActivity(); var c = CONVO(); if (c && c.speak) { try { c.speak(text); return; } catch (e) {} } try { if (root.BAIN_APP && root.BAIN_APP.announce) root.BAIN_APP.announce(text); } catch (e2) {} }
+  // Build 115: system lines (greeting, nudge, handover, name lines)
+  // are spoken NATIVELY through the wrapper (AVSpeechSynthesizer in
+  // the app's own audio session), never through WebKit
+  // speechSynthesis while the native listener owns the mic. WebKit
+  // TTS flipped the shared session (interruptions=2, routeChanges=4
+  // in every build 114 trace), started ~3.85 s late so greeting and
+  // nudge merged, and the handover line was swallowed. The wrapper
+  // reports the line by id (onSpeech started/ended/cancelled), so
+  // speakingNow / barge-in / the idle clock still know she is
+  // talking, and the handover toggle waits for the line to finish.
+  // No bridge (browser): the old WebKit path, unchanged.
+  var nativeSpeech = { seq: 0, id: '', speaking: false, text: '', onDone: null, timer: null };
+  function speakSystem(text, onDone) {
+    awakeHold(); noteNativeActivity();
+    try { var a = APP(); if (a && a.status) a.status(text); if (a && a.announce) a.announce(text); } catch (e) {}
+    if (!nativeBridge()) { speak(text); if (onDone) onDone(false); return false; }
+    var id = 'sys' + (++nativeSpeech.seq);
+    nativeSpeech.id = id; nativeSpeech.speaking = true; nativeSpeech.text = text;
+    nativeSpeech.onDone = onDone || null;
+    if (nativeSpeech.timer) { try { root.clearTimeout(nativeSpeech.timer); } catch (e2) {} }
+    // Safety: a lost ended event must not leave her "talking" forever.
+    nativeSpeech.timer = root.setTimeout(function () {
+      if (nativeSpeech.id !== id) return;
+      nativeSpeech.speaking = false;
+      var cb = nativeSpeech.onDone; nativeSpeech.onDone = null;
+      if (cb) cb(false);
+    }, 20000);
+    nativePost({ action: 'speak', text: text, lang: lang(), id: id });
+    return true;
+  }
+  function nativeSpeechEvent(e) {
+    if (!e || e.id !== nativeSpeech.id) return;
+    if (e.state === 'started') { nativeSpeech.speaking = true; return; }
+    if (e.state === 'ended' || e.state === 'cancelled') {
+      nativeSpeech.speaking = false;
+      if (nativeSpeech.timer) { try { root.clearTimeout(nativeSpeech.timer); } catch (err) {} nativeSpeech.timer = null; }
+      var cb = nativeSpeech.onDone; nativeSpeech.onDone = null;
+      if (cb) cb(e.state === 'ended');
+    }
+  }
   function sessionOn() { return !!session; }
 
   // ---- interrupting the talking (v43) ----
@@ -186,9 +226,20 @@
   // unconditional cancel can catch an utterance that never started,
   // which poisons speechSynthesis on iOS — later answers are then
   // silently dropped for the rest of the page session.
-  function cancelSpeech() { try { var ss = root.speechSynthesis; if (ss && ss.speaking) ss.cancel(); } catch (e) {} }
-  function speakingNow() { try { var ss = root.speechSynthesis; return !!(ss && ss.speaking); } catch (e) { return false; } }
-  function lastSpokenText() { try { var c = CONVO(); if (c && c.lastSpoken) { var ls = c.lastSpoken(); return ls && ls.text ? String(ls.text) : ''; } } catch (e) {} return ''; }
+  function cancelSpeech() {
+    // Build 115: cut the native system line too (barge-in / tap).
+    if (nativeSpeech.speaking) {
+      nativeSpeech.speaking = false; nativeSpeech.onDone = null;
+      if (nativeSpeech.timer) { try { root.clearTimeout(nativeSpeech.timer); } catch (e0) {} nativeSpeech.timer = null; }
+      nativePost({ action: 'stopSpeak' });
+    }
+    try { var ss = root.speechSynthesis; if (ss && ss.speaking) ss.cancel(); } catch (e) {}
+  }
+  function speakingNow() { if (nativeSpeech.speaking) return true; try { var ss = root.speechSynthesis; return !!(ss && ss.speaking); } catch (e) { return false; } }
+  function lastSpokenText() {
+    if (nativeSpeech.speaking && nativeSpeech.text) return nativeSpeech.text;
+    try { var c = CONVO(); if (c && c.lastSpoken) { var ls = c.lastSpoken(); return ls && ls.text ? String(ls.text) : ''; } } catch (e) {} return '';
+  }
   function echoWords(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(function (w) { return w.length > 1; }); }
   function isEchoOf(text, ref) {
     var ws = echoWords(text), rs = {}; if (!ws.length || !ref) return false;
@@ -280,12 +331,12 @@
   // most-important-first (the server caps entry count/length — build
   // 113's session entry was cut off mid-value when keys were sorted).
   var lastDiag = null;
-  var DIAG_TRACE_ORDER = ['stage', 'engine', 'buffers', 'yielded', 'maxRMS', 'firstBufferMs', 'speechMs', 'firstPartialMs', 'finalMs', 'results', 'elapsedMs', 'watchdog', 'restarts', 'lastRestart', 'configChanges', 'interruptions', 'routeChanges', 'engineRunning', 'sessionError', 'engineStartError', 'session', 'tapFormat', 'analyzerFormat', 'preset', 'pinnedLocale', 'supportedLocale', 'assetsInstalled', 'auth'];
+  var DIAG_TRACE_ORDER = ['stage', 'engine', 'buffers', 'yielded', 'maxRMS', 'firstBufferMs', 'lastBufferMs', 'speechMs', 'firstPartialMs', 'finalMs', 'results', 'elapsedMs', 'watchdog', 'restarts', 'lastRestart', 'deafFallback', 'resultsEnded', 'resultsError', 'configChanges', 'interruptions', 'routeChanges', 'engineRunning', 'sessionError', 'engineStartError', 'session', 'tapFormat', 'analyzerFormat', 'preset', 'pinnedLocale', 'supportedLocale', 'assetsInstalled', 'auth'];
   function nativeDiagnostic(d) {
     if (!d || typeof d !== 'object') return;
     lastDiag = d;
     if (DIAG) status('Native ' + (d.stage || '') + ' buf=' + (d.buffers || '?') + ' rms=' + (d.maxRMS || '?') + ' res=' + (d.results || '0'));
-    if (['summary', 'error', 'deaf', 'converter-failed', 'endpoint', 'zero-buffer'].indexOf(d.stage) < 0) return;
+    if (['summary', 'error', 'deaf', 'converter-failed', 'endpoint', 'zero-buffer', 'flow-dead'].indexOf(d.stage) < 0) return;
     try {
       var seen = {}, keys = [];
       DIAG_TRACE_ORDER.forEach(function (k) { if (d[k] != null) { keys.push(k); seen[k] = 1; } });
@@ -365,8 +416,21 @@
       if (!session || session.stopping) return;
       if (session.heardAny) return;   // heard a word: alive — the idle timer governs
       if (first) {
+        // Build 115: never speak the nudge over the greeting (they
+        // merged into one line in build 114). Wait for her to finish,
+        // then nudge; the handover leg still follows.
+        if (speakingNow() && (session.nudgeDefers || 0) < 3) {
+          session.nudgeDefers = (session.nudgeDefers || 0) + 1;
+          session.watchdogTimer = root.setTimeout(function () {
+            if (!session || session.stopping || session.heardAny) return;
+            session.nudged = true;
+            var line = nudgeLine(); session.sysLine = line; speakSystem(line);
+            armWatchdog();
+          }, 1000);
+          return;
+        }
         session.nudged = true;
-        var line = nudgeLine(); session.sysLine = line; speak(line);
+        var line = nudgeLine(); session.sysLine = line; speakSystem(line);
         armWatchdog();
         return;
       }
@@ -409,7 +473,7 @@
       var N0 = root.BAIN_NAME;
       session.expectingName = !!(N0 && !N0.asked());
       markGreeted();
-      speak(line);
+      speakSystem(line);   // Build 115: native voice, right after the beep, mic stays live for barge-in
     }
     status(DIAG ? 'Listening (' + (session.engine || 'phone') + ')…' : 'Listening…');
     awakeHold(); noteNativeActivity();
@@ -441,7 +505,7 @@
     session.nudged = false;    // the new listener gets its own 5 s + nudge (Dec 10 fast start)
     session.listenSaid = true; // the handover line already told him what is happening — no second listen line at mic-live
     session.idleDefers = 0;
-    speak("I can't hear you in the app. Trying the phone's own listening instead.");
+    speakSystem("I can't hear you in the app. Trying the phone's own listening instead.");
     nativePost({ action: 'start', locale: lang() });
     // The label stays as it was and the class stays on (no beep churn
     // mid-handover); the status says Getting ready… until onStarted fires.
@@ -461,18 +525,30 @@
     }
     // Dec 12: the handover line must actually be HEARD before the live
     // call grabs the audio session — it was swallowed every time when
-    // the toggle fired 1.5 s later mid-utterance. Speak it once, wait
-    // for speech to end (poll, 3.5 s cap), then toggle.
-    speak("I can't hear you in the app, so I'll switch to the live voice call instead.");
+    // the toggle fired 1.5 s later mid-utterance.
+    // Build 115: the line is spoken natively and the toggle waits for
+    // its ended event (5 s cap). The old poll toggled at 600 ms when
+    // WebKit TTS had not even started yet (the ~3.85 s start delay),
+    // so the live call swallowed the line. No bridge: old poll path.
     if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e) {} }
-    var waited = 0;
-    var step = function () {
-      waited += 250;
-      if (speakingNow() && waited < 3500) { fallbackTimer = root.setTimeout(step, 250); return; }
-      fallbackTimer = null;
+    var toggled = false;
+    var doToggle = function () {
+      if (toggled) return; toggled = true;
+      if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e3) {} fallbackTimer = null; }
       try { origToggle(); } catch (e2) {}
     };
-    fallbackTimer = root.setTimeout(step, 600);
+    var native = speakSystem("I can't hear you in the app, so I'll switch to the live voice call instead.", function () { doToggle(); });
+    if (native) {
+      fallbackTimer = root.setTimeout(doToggle, 5000);   // cap: never wait forever on a lost event
+    } else {
+      var waited = 0;
+      var step = function () {
+        waited += 250;
+        if (speakingNow() && waited < 3500) { fallbackTimer = root.setTimeout(step, 250); return; }
+        doToggle();
+      };
+      fallbackTimer = root.setTimeout(step, 600);
+    }
   }
   function startNative() {
     // The phone's own listener, via the iPhone wrapper bridge — the
@@ -525,7 +601,7 @@
     // Build 114: native-zero-buffer (mic tap delivered nothing for
     // 3 s, engine restart included) is the same proven-dead case —
     // switchToLiveCall speaks the handover line, then toggles.
-    if (['native-deaf', 'native-zero-buffer', 'converter-failed', 'no-listener-available', 'speech-permission-denied', 'analyzer-ended'].indexOf(code) >= 0) { switchToLiveCall(); return; }
+    if (['native-deaf', 'native-zero-buffer', 'native-flow-dead', 'converter-failed', 'no-listener-available', 'speech-permission-denied', 'analyzer-ended'].indexOf(code) >= 0) { switchToLiveCall(); return; }
     if (!webDead && supported()) { stop(true, true, false); startWeb(); return; }   // keepTalking: the answer still reading is not cut off mid-word (Dec 6 fix 3); resumeWake false: a new listener is starting, not the wake word
     switchToLiveCall();
   }
@@ -848,27 +924,27 @@
       if (c.kind === 'set') {
         session.expectingName = false;
         N.save(c.name);
-        var g = N.greetLine(lang(), c.name); session.sysLine = g; speak(g);
+        var g = N.greetLine(lang(), c.name); session.sysLine = g; speakSystem(g);
         return true;
       }
       if (c.kind === 'skip') {
         session.expectingName = false;
         N.saveSkip();
-        var s = N.skipLine(lang()); session.sysLine = s; speak(s);
+        var s = N.skipLine(lang()); session.sysLine = s; speakSystem(s);
         return true;
       }
       if (c.kind === 'clear') {
         N.clear();
-        var cl = N.clearedLine(lang()); session.sysLine = cl; speak(cl);
+        var cl = N.clearedLine(lang()); session.sysLine = cl; speakSystem(cl);
         return true;
       }
       if (c.kind === 'change') {
         session.expectingName = true;
-        var a = N.askAgainLine(lang()); session.sysLine = a; speak(a);
+        var a = N.askAgainLine(lang()); session.sysLine = a; speakSystem(a);
         return true;
       }
       if (c.kind === 'ask') {
-        var w = N.whatIsLine(lang()); session.sysLine = w; speak(w);
+        var w = N.whatIsLine(lang()); session.sysLine = w; speakSystem(w);
         return true;
       }
     }
@@ -1254,6 +1330,8 @@
     onResult: function (r) { nativeResult(r); },
     onError: function (e) { nativeError(e); },
     onDiagnostic: function (d) { nativeDiagnostic(d); },
+    // Build 115: native system-line life (greeting / nudge / handover).
+    onSpeech: function (e) { nativeSpeechEvent(e); },
     // Dec 12: native finalized on silence endpoint — restart listening
     // for the next turn at once. No re-greeting (listenSaid stands),
     // no beep churn ('ai-on' stays on), watchdog re-armed.
@@ -1285,7 +1363,7 @@
     // Dec 7: the wrapper saved a new wake word — say it back out loud.
     onWakeWordSet: function (e) {
       var w = e && e.word ? String(e.word) : '';
-      speak(w ? 'Your wake word is now ' + w + '.' : 'I didn\'t catch the new wake word.');
+      speakSystem(w ? 'Your wake word is now ' + w + '.' : 'I didn\'t catch the new wake word.');
     },
     // Dec 7: the site finished loading and speech permission is
     // settled — start listening on our own, silently. No beep at
@@ -1318,6 +1396,8 @@
     _nativeDead: function () { return nativeDead; },
     _lastNativeError: function () { return lastNativeError; },
     _lastDiag: function () { return lastDiag; },
+    _speakSystem: speakSystem,
+    _nativeSpeech: function () { return { speaking: nativeSpeech.speaking, text: nativeSpeech.text, id: nativeSpeech.id }; },
     _nativeDiagnostic: nativeDiagnostic,
     _watchdogMs: WATCHDOG_MS,
     _nudgeMs: NUDGE_MS,

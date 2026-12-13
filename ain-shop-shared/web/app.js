@@ -232,7 +232,7 @@
   function searchBody(args, raw) {
     // raw = a background check (price drops): no store move, no place change — the person stays where they are
     if (!raw && window.BAIN_STORES) args = BAIN_STORES.scope(Object.assign({}, args));   // v18: each store keeps its own place; a search made at a store stays in that store
-    var body = { query: args.query, stores: args.stores || [], min_price: args.min_price, max_price: args.max_price, near: args.near || '', near_me: !!args.near_me, country: args.country || 'US', currency: args.currency || 'USD' };
+    var body = { query: args.query, stores: args.stores || [], exclude_stores: args.exclude_stores || [], min_price: args.min_price, max_price: args.max_price, near: args.near || '', near_me: !!args.near_me, country: args.country || 'US', currency: args.currency || 'USD' };
     // v40 (price limit): the saved limit applies to every search that does
     // not name its own budget — never to a background price-drop check,
     // which has its own target price.

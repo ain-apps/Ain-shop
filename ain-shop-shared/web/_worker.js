@@ -674,6 +674,7 @@ Return ONLY JSON, no prose: ${JSON_SHAPE}
 Each url must be ONE product's own page on ${dom} (${PATTERNS[dom] || 'a single product page'}), copied exactly from the search results — never a search, category, brand or deals page, and never a made-up link. Up to 10 products. Never invent prices; leave unknown fields empty. Shopping only: if the request is not for a product someone can buy, return {"products":[],"off_topic":true}.`;
   }
   const stores = q.stores && q.stores.length ? ` Only these stores: ${q.stores.join(', ')}.` : ' Any well-known store or local store.';
+  const excl = q.exclude_stores && q.exclude_stores.length ? ` Do NOT include products from: ${q.exclude_stores.join(', ')}.` : '';
   const near = q.near ? ` The shopper is near ${q.near}; include local stores there that sell it, and the store location if the page says.` : '';
   // Wide search (Dec 8, user: "wide as possible"): the open search is the
   // only path to stores outside the deep-searched list, so it must actually
@@ -682,7 +683,7 @@ Each url must be ONE product's own page on ${dom} (${PATTERNS[dom] || 'a single 
   const wide = (!q.stores || !q.stores.length) ? ` Include products from at least 3 stores outside Walmart, Target, Amazon, Best Buy, Wayfair, Home Depot, Lowe's and Menards when they carry the item — for example baby stores for baby items, clothing stores for clothes, drugstores for health items.` : '';
   const ex = (exclude || []).map(p => String(p.title || p.url || '')).filter(Boolean).slice(0, 12);
   const exNote = ex.length ? ` Do not repeat these products already found: ${ex.map(t => '"' + t.slice(0, 60) + '"').join('; ')}.` : '';
-  return `Find real products for sale that match: "${q.query}".${stores}${price}${near}${fastNote(q)} Country: ${q.country || 'US'}.${wide}${exNote}
+  return `Find real products for sale that match: "${q.query}".${stores}${excl}${price}${near}${fastNote(q)} Country: ${q.country || 'US'}.${wide}${exNote}
 A size or type in the request is a preference, not a strict requirement — include the closest real products even when the size is phrased differently (for example 1/2 in. panels for half inch).
 Return ONLY JSON, no prose: ${JSON_SHAPE}
 Each url must be ONE product's own page (e.g. ${Object.values(PATTERNS).slice(0, 5).join(', ')}), copied exactly from the search results — never a search, category, brand or deals page, and never a made-up link. 12 to 15 products, from as many different stores as possible when none is named — never all from one store. Never invent prices; leave unknown fields empty. Shopping only: if the request is not for a product someone can buy (a question, news, facts, advice), return {"products":[],"off_topic":true} and nothing else.`;
@@ -787,7 +788,9 @@ export function searchPlan(q) {
     : base.deep;
   // measured 2026-10-26: one careful search PER STORE (links taken from real results, at most 2 searches each) in parallel finds
   // 7-14 real products in 10-20 s; one search over all stores took 30-40 s. A quick open search adds local stores when a place is named.
-  const plan = deep.map(d => ({ deep: true, domains: [d] }));
+  // Build 115: an excluded store gets no deep leg at all.
+  const deepAllowed = deep.filter(d => !excludedStore(q, d));
+  const plan = deepAllowed.map(d => ({ deep: true, domains: [d] }));
   plan.push({ big: true, local: !!q.near, quick: !q.near });              // also the fallback when a careful search runs out of time
   return plan;
 }
@@ -1706,6 +1709,22 @@ export function wantsStore(q, name) {
   if (!n) return false;
   return q.stores.some((s) => { const t = flat(String(s).replace(/\.com$/, '')); return !!t && (n.includes(t) || t.includes(n)); });
 }
+// Build 115 (store exclusion, Dec 13: "search again, don't include
+// Amazon" found nothing — exclusion did not exist, and the app stayed
+// stuck at Amazon). Same punctuation-stripped compare as wantsStore,
+// both directions, so "Amazon" excludes amazon.com results and
+// "amazon.com" excludes "Amazon" results.
+export function excludedStore(q, name) {
+  if (!q || !q.exclude_stores || !q.exclude_stores.length) return false;
+  const flat = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const n = flat(name);
+  if (!n) return false;
+  return q.exclude_stores.some((s) => { const t = flat(String(s).replace(/\.com$/, '')); return !!t && (n.includes(t) || t.includes(n)); });
+}
+export function dropExcluded(list, q) {
+  if (!q || !q.exclude_stores || !q.exclude_stores.length) return list;
+  return (list || []).filter(p => !excludedStore(q, p.store));
+}
 // v35 (place choice, 2026-11-19): a place named in a search ("buy in England")
 // is a country name often enough that the worker must know it — the app sends
 // country 'US' by default, so without this the search would still run the US
@@ -1735,7 +1754,8 @@ export function countryFromPlace(place) {
 export function cleanQuery(b) {
   const n = (v) => { const x = parseFloat(v); return isFinite(x) && x >= 0 ? x : null; };
   const stores = (Array.isArray(b.stores) ? b.stores : String(b.stores || '').split(/,| and /)).map(s => clip(s, 40)).filter(Boolean).slice(0, 8);
-  const q = { query: clip(b.query, 200), stores, min_price: n(b.min_price), max_price: n(b.max_price), near: clip(b.near, 100), country: clip(b.country || 'US', 2).toUpperCase(), currency: clip(b.currency || 'USD', 3).toUpperCase(), n: 8, zip: cleanZip(b.zip), fast: b.fast === 'pickup' ? 'pickup' : b.fast === 'delivery' || b.fast === true ? 'delivery' : '' };
+  const exclude_stores = (Array.isArray(b.exclude_stores) ? b.exclude_stores : String(b.exclude_stores || '').split(/,| and /)).map(s => clip(s, 40)).filter(Boolean).slice(0, 8);
+  const q = { query: clip(b.query, 200), stores, exclude_stores, min_price: n(b.min_price), max_price: n(b.max_price), near: clip(b.near, 100), country: clip(b.country || 'US', 2).toUpperCase(), currency: clip(b.currency || 'USD', 3).toUpperCase(), n: 8, zip: cleanZip(b.zip), fast: b.fast === 'pickup' ? 'pickup' : b.fast === 'delivery' || b.fast === true ? 'delivery' : '' };
   const cc = countryFromPlace(q.near); if (cc) q.country = cc;   // v35: a named country beats the default US — the search runs the open web for that place
   return q;
 }
@@ -2266,7 +2286,9 @@ export function indexFirstApplies(fresh, debug) { return debug !== true; }
 async function indexFirstSearch(env, q, L) {
   if (!q || q.country !== 'US') return null;
   try {
-    const cands = await feedCandidatesForD1(q.query, env, L.maxResults || 100, q.stores);
+    const rawCands = await feedCandidatesForD1(q.query, env, L.maxResults || 100, q.stores);
+    const cands = dropExcluded(rawCands, q);
+    if (rawCands) { cands.dbsQueried = rawCands.dbsQueried; cands.dbsMissing = rawCands.dbsMissing; cands.dbsFailed = rawCands.dbsFailed; }
     if (!cands || !cands.length) return null;
     if (!indexFirstReady(cands, L.indexFirstMin || 10)) return null;
     const list = cands.slice(0, L.maxResults || 100);
@@ -2296,7 +2318,7 @@ export async function feedItemsLive(env, q, L, excludeUrls) {
     const items = await feedMatches(env, q.query, 40);
     if (!items.length) return [];
     const enriched = await enrich(env, items, L, []);
-    const out = filterWithCore(enriched, q.query).filter(p => isStoreProductPage(p.url));
+    const out = dropExcluded(filterWithCore(enriched, q.query).filter(p => isStoreProductPage(p.url)), q);
     // Batch 1 fix (Dec 9): the cached/remembered answer ALREADY holds
     // these feed items — the original live search added them through
     // processSearchResults — so adding them again here duplicated them,
@@ -2331,7 +2353,7 @@ export async function processSearchResults(env, web, wm, q, L, fast) {
   const stats = { found: list.length };
   const seen = new Set();
   list = list.filter(p => { if (!looksLikeProductUrl(p.url) || !p.title) { stats.not_product = (stats.not_product || 0) + 1; return false; } if (!isStoreProductPage(p.url)) { stats.not_store_page = (stats.not_store_page || 0) + 1; return false; } const k = normUrl(p.url); if (seen.has(k)) { stats.dup = (stats.dup || 0) + 1; return false; } seen.add(k); return true; });
-  if (q.stores.length) { const n0 = list.length; list = list.filter(p => wantsStore(q, p.store)); stats.other_store = n0 - list.length; }
+  if (q.stores.length || (q.exclude_stores && q.exclude_stores.length)) { const n0 = list.length; list = list.filter(p => wantsStore(q, p.store) && !excludedStore(q, p.store)); stats.other_store = n0 - list.length; }
   // v40 (faster first answer): the FIRST partial skips the page-check
   // (enrich) — reading store pages costs seconds per wave, and the first
   // answer only needs the search's own items, still relevance-filtered and
@@ -2494,7 +2516,7 @@ async function shopSearch(req, env, ctx, url) {
   // feed the index) and option F (fresh searches answer from the index
   // too), so no answer saved under the old main-only-index or
   // live-only-fresh rules is ever served again.
-  const ck = 'sc:v31u:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
+  const ck = 'sc:v31u:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
   // anyone is "popular" — its answer stays in the shared cache for up to 60
@@ -2528,6 +2550,7 @@ async function shopSearch(req, env, ctx, url) {
       const rc = await monthMemoryRecheck(env, hit.products, L, readPage, 12);
       let list = filterWithCore(rc.items, hit.query ? hit.query.query : q.query).filter(p => isStoreProductPage(p.url));   // v43: a remembered review article is still not a product page
       list = list.filter(p => p.price == null || ((q.max_price == null || p.price <= q.max_price * 1.0001) && (q.min_price == null || p.price >= q.min_price)));
+      list = dropExcluded(list, q);   // Build 115: remembered/cached answers honour exclusion too
       // Job 10: the feed is not in the cached answer — add its matches
       // here too, with live prices, so a popular search kept alive by
       // this path still shows the affiliate feed. A feed failure leaves
@@ -2573,6 +2596,7 @@ async function shopSearch(req, env, ctx, url) {
       const rc = await monthMemoryRecheck(env, mm.products, L, readPage, 12);
       let list = filterWithCore(rc.items, q.query).filter(p => isStoreProductPage(p.url));   // v43: a remembered review article is still not a product page
       list = list.filter(p => p.price == null || ((q.max_price == null || p.price <= q.max_price * 1.0001) && (q.min_price == null || p.price >= q.min_price)));
+      list = dropExcluded(list, q);   // Build 115: remembered/cached answers honour exclusion too
       // Job 10: the feed is not in memory — add its matches here too,
       // with live prices, so a remembered search still shows the
       // affiliate feed. A feed failure leaves the remembered answer
@@ -2597,7 +2621,7 @@ async function shopSearch(req, env, ctx, url) {
     const mk = memoryKey('nm', q.query);
     if (mk) {
       const m = await memoryGet(env, mk);
-      if (m && m.facts && m.facts.price_cents && m.facts.store) {
+      if (m && m.facts && m.facts.price_cents && m.facts.store && !excludedStore(q, m.facts.store)) {
         const item = { title: m.facts.name || q.query, price: m.facts.price_cents / 100, price_text: m.facts.price_text || null, store: m.facts.store, url: m.facts.store_url || null, rating: m.facts.rating != null ? m.facts.rating : null, reviews: m.facts.reviews_count != null ? m.facts.reviews_count : null, source: 'memory' };
         return J({ query: q, products: [item], total: 1, searched_at: Date.now(), source: 'shared_memory', from_memory: true, memory_seen_at: m.facts.price_seen_at || m.updated_at, memory_source: m.source || 'shared memory', cents: 0, fresh: false });
       }
@@ -2656,7 +2680,7 @@ async function shopSearch(req, env, ctx, url) {
   if (!(await spend(env, L, L.searchReserveCents, d))) return J({ error: 'rate_limited', scope: 'budget' }, 429);
   // v36 (owner usage page): count this live user search — not a fresh price-drop check, not the owner's own test search
   if (!fresh && !debug) { ctx.waitUntil(usageCount(env, 'search', '')); ctx.waitUntil(usageCount(env, 'query', normName(q.query))); }
-  const wantWalmart = wantsStore(q, 'Walmart');
+  const wantWalmart = wantsStore(q, 'Walmart') && !excludedStore(q, 'Walmart');
   // v34 (speed): the searches run with a cap, so the first results can be
   // spoken in about 15 seconds instead of waiting for the slowest store.
   // A fresh check (price drops) waits for everything, as before.
@@ -4218,6 +4242,8 @@ export async function aiTurn(req, env, ctx, url) {
   if (b.max_price != null && sb.max_price == null) sb.max_price = b.max_price;
   if (Array.isArray(parsed.args.stores) && parsed.args.stores.length) sb.stores = parsed.args.stores;
   if (b.stores && !sb.stores) sb.stores = b.stores;
+  if (Array.isArray(parsed.args.exclude_stores) && parsed.args.exclude_stores.length) sb.exclude_stores = parsed.args.exclude_stores;
+  if (b.exclude_stores && !sb.exclude_stores) sb.exclude_stores = b.exclude_stores;
   if (parsed.args.near) sb.near = parsed.args.near;
   if (b.near_me) sb.near_me = true;
   if (b.zip) sb.zip = b.zip;

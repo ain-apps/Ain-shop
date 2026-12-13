@@ -29,7 +29,8 @@ export function turnInput(lang, text) {
     '"clarify":{"item":"the vague item in their own words, when command is clarify", "options":["one full search phrase per real common type, 2 to 4, e.g. \\"wood screws\\", \\"drywall screws\\", \\"machine screws\\""]}, ' +
     '"queries":["one product query per item, when the shopper lists several items — up to 3, each with its own details, e.g. \\"belt for 8 year old boy\\"; use instead of query when several items are asked for", "..."], ' +
     '"recipe":{"dish":"the dish they want to make, when they ask for a recipe", "ingredients":["one ingredient per item, up to 8, plain product words, e.g. \\"chicken\\", \\"carrots\\""]}, ' +
-    '"max_price":null, "near":null, "stores":[]}}. ' +
+    '"max_price":null, "near":null, "stores":[], "exclude_stores":[]}}. ' +
+    'args.stores names stores to search ONLY in; args.exclude_stores names stores to leave OUT — "not Amazon", "don\'t include Amazon", "other stores", "search again without Amazon" means exclude_stores:["Amazon"] and stores:[]. ' +
     'Rules: only help with shopping (finding products, prices, stores, ' +
     'checkout help, the shopping list, help with this app). Anything else ' +
     '— news, weather, trivia, advice, chat — answer with command "none" and ' +
@@ -125,6 +126,10 @@ export function parseTurnAnswer(txt, rawText) {
   const args = (j.args && typeof j.args === 'object') ? j.args : {};
   // Multi-item: args.queries (up to 3) wins when present; a single
   // query keeps working exactly as before.
+  if (Array.isArray(args.exclude_stores)) {
+    args.exclude_stores = args.exclude_stores.filter(function (x) { return typeof x === 'string' && x.trim(); }).map(function (x) { return x.trim().slice(0, 40); }).slice(0, 8);
+    if (!args.exclude_stores.length) delete args.exclude_stores;
+  } else delete args.exclude_stores;
   const queries = cleanQueries(args.queries);
   if (queries.length) args.queries = queries; else delete args.queries;
   // Ask-to-identify (Dec 8, Job 8): a vague item gets one short question

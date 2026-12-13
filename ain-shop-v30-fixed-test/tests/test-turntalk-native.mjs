@@ -162,6 +162,10 @@ globalThis.webkit = { messageHandlers: {
   ainNativeListen: { postMessage: (m) => { nativeMsgs.push(m); } },
 } };
 
+// Build 115: system lines are spoken natively (speak posts), and the
+// wrapper reports each line's end — simulate that here.
+const saidSystem = (sub) => nativeMsgs.some((m) => m.action === 'speak' && String(m.text).indexOf(sub) >= 0) || convoSaid.some((x) => x.indexOf(sub) >= 0);
+const endNativeSpeech = () => { const m = [...nativeMsgs].reverse().find((x) => x.action === 'speak'); if (m) globalThis.BAIN_NATIVE_LISTEN.onSpeech({ id: m.id, state: 'ended' }); };
 let T = null;
 function fresh() {
   // Fresh page session: re-eval the module so session / webDead /
@@ -200,7 +204,7 @@ check('native session is on', T.active() === true);
 // line come at this moment, not at the tap.
 globalThis.BAIN_NATIVE_LISTEN.onStarted({ engine: 'speech-recognizer' });
 check('mic-live adds ai-on (the high beep)', globalThis.document.body.classList.contains('ai-on'));
-check('mic-live speaks the listening line at once', convoSaid.some((x) => x.indexOf("I'm listening") >= 0));
+check('mic-live speaks the listening line at once, natively (build 115)', saidSystem("I'm listening") && nativeMsgs.some((m) => m.action === 'speak'));
 
 // ---- 2. native transcript runs the turn ----
 globalThis.BAIN_NATIVE_LISTEN.onResult({ text: 'mp3 player', isFinal: true, engine: 'speech-recognizer' });
@@ -234,6 +238,7 @@ T.start();
 await sleep(60);
 check('silent native setup: session is on the native listener', globalThis.BAIN_NATIVE_LISTEN.onStatus().mode === 'native');
 globalThis.BAIN_NATIVE_LISTEN.onStarted({ engine: 'speech-recognizer' });
+endNativeSpeech();   // build 115: greeting line finished natively
 convoSaid = []; origToggleCalls = 0;
 // Dec 10 fast start: the app hearing its own listen line back through
 // the speaker is not his words — it runs no turn and never disarms
@@ -242,12 +247,15 @@ globalThis.BAIN_NATIVE_LISTEN.onResult({ text: T._listenLine(), isFinal: true, e
 await sleep(100);
 check('the app hearing its own listen line back runs no turn', appState.results.length === 0);
 await sleep(5400);   // past the 5 s nudge
-check('silent native listener is nudged out loud at 5 s', convoSaid.some((x) => x.indexOf('Still listening') >= 0));
+endNativeSpeech();
+check('silent native listener is nudged out loud at 5 s', saidSystem('Still listening'));
 await sleep(5000);   // past the 10 s handover
-check('silent native listener is handed over out loud', convoSaid.some((x) => x.indexOf('live voice call') >= 0));
+check('silent native listener is handed over out loud', saidSystem('live voice call'));
 check('silent native listener ends instead of running on', T.active() === false);
 check('the dead native listener is remembered for this page session', T._nativeDead() === true);
-await sleep(2000);
+check('handover toggle waits for the line to end (build 115)', origToggleCalls === 0);
+endNativeSpeech();
+await sleep(100);
 check('silent native listener falls back to the live call', origToggleCalls >= 1);
 
 // ---- 5. both listeners dead: the next tap goes straight to the live call ----
@@ -260,7 +268,8 @@ check('both-dead setup: web fallback is on after the native error', globalThis.B
 convoSaid = []; origToggleCalls = 0;
 await sleep(10500);   // web watchdog: silent web listener hands over to the live call
 check('both-dead setup: the web listener proved dead too', T._webDead() === true && T._nativeDead() === true);
-await sleep(2000);
+endNativeSpeech();   // build 115: handover line finished natively
+await sleep(200);
 check('both-dead setup: fell back to the live call', origToggleCalls >= 1);
 check('both dead: the next tap returns false (live call, no dead end)', T.start() === false);
 
@@ -279,10 +288,41 @@ globalThis.BAIN_NATIVE_LISTEN.onError({ code: 'native-zero-buffer' });
 await sleep(100);
 check('zero-buffer remembers the native listener as dead', T._nativeDead() === true);
 check('zero-buffer does not detour through the web listener', recogCount === recogBefore);
-check('zero-buffer speaks the handover line', convoSaid.some((x) => x.indexOf('live voice call') >= 0));
+check('zero-buffer speaks the handover line', saidSystem('live voice call'));
 check('zero-buffer ends the turn session', T.active() === false);
-await sleep(2000);
+endNativeSpeech();
+await sleep(100);
 check('zero-buffer falls back to the live call', origToggleCalls >= 1);
+
+// ---- 6b. build 115 flow-dead: burst-then-die hands over the same way ----
+// The continuous flow watchdog reports native-flow-dead when buffers
+// stopped for good (build 114: 8 buffers, then the engine died and
+// nothing restarted it). Proven-dead: handover line, then live call.
+fresh();
+T.start();
+await sleep(60);
+globalThis.BAIN_NATIVE_LISTEN.onStarted({ engine: 'speech-analyzer' });
+endNativeSpeech();
+convoSaid = []; origToggleCalls = 0;
+globalThis.BAIN_NATIVE_LISTEN.onError({ code: 'native-flow-dead' });
+await sleep(100);
+check('flow-dead remembers the native listener as dead', T._nativeDead() === true);
+check('flow-dead speaks the handover line natively', saidSystem('live voice call'));
+check('flow-dead ends the turn session', T.active() === false);
+endNativeSpeech();
+await sleep(100);
+check('flow-dead falls back to the live call', origToggleCalls >= 1);
+// flow-dead diagnostic uploads with the new fields
+fresh();
+const failBodies2 = [];
+const realFetch2 = globalThis.fetch;
+globalThis.fetch = async (url, opts) => { failBodies2.push({ url, body: opts && opts.body }); return { json: async () => ({}) }; };
+globalThis.BAIN_NATIVE_LISTEN.onDiagnostic({ stage: 'flow-dead', engine: 'speech-analyzer', buffers: '8', lastBufferMs: '1384', watchdog: 'flow-handover@4s', restarts: '2', deafFallback: 'legacy-recognizer', resultsEnded: 'clean' });
+await sleep(50);
+globalThis.fetch = realFetch2;
+check('flow-dead diagnostic uploads with lastBufferMs/deafFallback', failBodies2.length === 1 && (() => {
+  try { const j = JSON.parse(failBodies2[0].body); return j.trace[0] === 'stage=flow-dead' && j.trace.includes('lastBufferMs=1384') && j.trace.includes('deafFallback=legacy-recognizer') && j.trace.includes('resultsEnded=clean'); } catch (e) { return false; }
+})());
 
 // ---- 7. build 114 zero-buffer diagnostic uploads, key fields first ----
 fresh();

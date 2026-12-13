@@ -296,10 +296,11 @@ origToggleCalls = 0;
 convoSaid = [];
 globalThis.BAIN_NATIVE_LISTEN.onError({ code: 'denied' });
 await sleep(100);
-check('native error is handed over out loud', convoSaid.some((x) => x.indexOf('live voice call') >= 0));
+check('native error is handed over out loud', nativeMsgs.some((m) => m.action === 'speak' && String(m.text).indexOf('live voice call') >= 0) || convoSaid.some((x) => x.indexOf('live voice call') >= 0));
 check('native error ends the session', T.active() === false);
 check('the dead native listener is remembered for this page session', T._nativeDead() === true);
-await sleep(2000);
+{ const m = [...nativeMsgs].reverse().find((x) => x.action === 'speak'); if (m) globalThis.BAIN_NATIVE_LISTEN.onSpeech({ id: m.id, state: 'ended' }); }
+await sleep(200);
 check('native error falls back to the live call', origToggleCalls >= 1);
 
 // ---- summary ----

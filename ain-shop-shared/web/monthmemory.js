@@ -30,7 +30,7 @@ async function sha256hex(s) {
 export async function monthMemoryKey(q) {
   try {
     const h = await sha256hex(JSON.stringify([
-      String(q.query || '').toLowerCase(), q.stores || [],
+      String(q.query || '').toLowerCase(), q.stores || [], q.exclude_stores || [],
       q.min_price != null ? q.min_price : null, q.max_price != null ? q.max_price : null,
       String(q.near || '').toLowerCase(), q.country || 'US', q.zip || '', q.fast || ''
     ]));

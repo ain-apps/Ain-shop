@@ -141,12 +141,26 @@ struct AINShopWebView: UIViewRepresentable {
         Coordinator()
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, AVSpeechSynthesizerDelegate {
         weak var mainWebView: WKWebView?
         // Native listener (SpeechAnalyzer on iOS 26+, SFSpeechRecognizer
         // below that). Dormant until the page asks for it; see
         // handleNativeListen below.
         private let nativeListener = AINNativeListener()
+        // Build 115: system lines (greeting, nudge, handover) are
+        // spoken NATIVELY through the app's own audio session, never
+        // through WebKit speechSynthesis while the native listener
+        // owns the mic. WebKit TTS flipped the shared session
+        // (interruptions=2, routeChanges=4 in every build 114 trace),
+        // started ~3.85 s late, merged greeting+nudge, and the
+        // handover line was swallowed. AVSpeechSynthesizer with
+        // usesApplicationAudioSession plays inside the session the
+        // listener already owns; the mic stays live, so barge-in
+        // over the greeting still works. The page tracks the line
+        // by id through onSpeech events (started/ended/cancelled).
+        private let speechSynth = AVSpeechSynthesizer()
+        private var speechLineId = ""
+        private var speechUtterance: AVSpeechUtterance?
         // The wake word ("Hey AIN Shop") only runs once the page has
         // asked for it (it posts "wakeStart" when a turn session ends).
         // The wrapper remembers that here, so coming back to the
@@ -164,6 +178,10 @@ struct AINShopWebView: UIViewRepresentable {
 
         override init() {
             super.init()
+            speechSynth.delegate = self
+            // Play inside the app's session (the one the listener
+            // owns) instead of taking over / flipping it.
+            speechSynth.usesApplicationAudioSession = true
             // A phone call (or Siri, or an alarm) interrupts the audio:
             // the page pauses the voice and resumes it when the call ends.
             NotificationCenter.default.addObserver(
@@ -351,6 +369,16 @@ struct AINShopWebView: UIViewRepresentable {
                 // at the same time.
                 wakeEnabled = false
                 nativeListener.stopWake()
+            case "speak":
+                // Build 115: speak one system line natively (see
+                // speechSynth above). One line at a time: a new line
+                // stops the old, like conversation.js speak().
+                speakNativeLine(text: dict["text"] as? String ?? "",
+                                lang: dict["lang"] as? String ?? "en",
+                                id: dict["id"] as? String ?? "")
+            case "stopSpeak":
+                // Barge-in / tap: cut the native line at once.
+                if speechSynth.isSpeaking { speechSynth.stopSpeaking(at: .immediate) }
             case "setWakeWord":
                 // The person said "change my wake word to …": keep the
                 // new word on this phone and say it back through the page.
@@ -360,6 +388,67 @@ struct AINShopWebView: UIViewRepresentable {
             default:
                 break
             }
+        }
+
+        /// Build 115: speak one system line through AVSpeechSynthesizer
+        /// in the app's own audio session. Warm female voice first,
+        /// never a known-male voice while another exists — the same
+        /// rule conversation.js pickVoice() applies to WebKit voices.
+        private func speakNativeLine(text: String, lang: String, id: String) {
+            let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !line.isEmpty else {
+                postNativeListenJSON(function: "onSpeech", payload: ["id": id, "state": "ended"])
+                return
+            }
+            if speechSynth.isSpeaking { speechSynth.stopSpeaking(at: .immediate) }
+            let utterance = AVSpeechUtterance(string: line)
+            utterance.voice = Self.pickNativeVoice(lang: lang)
+            utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+            utterance.volume = 1.0
+            speechLineId = id
+            speechUtterance = utterance
+            speechSynth.speak(utterance)
+        }
+
+        private static func pickNativeVoice(lang: String) -> AVSpeechSynthesisVoice? {
+            let want = lang.lowercased().replacingOccurrences(of: "_", with: "-")
+            let wantLang = want.split(separator: "-").first.map(String.init) ?? "en"
+            let femaleNames = ["samantha", "karen", "moira", "tessa", "veena", "fiona", "susan", "zira", "ava", "aria", "jenny", "sonia", "natasha", "kate", "serena", "allison", "joana", "female"]
+            let maleNames = ["alex", "daniel", "fred", "jorge", "thomas", "david", "mark", "james", " male"]
+            var best: AVSpeechSynthesisVoice?
+            var bestScore = Int.min
+            for voice in AVSpeechSynthesisVoice.speechVoices() {
+                let vl = voice.language.lowercased()
+                let name = voice.name.lowercased()
+                var score = 0
+                if vl == want { score += 10 }
+                else if vl.split(separator: "-").first.map(String.init) == wantLang { score += 6 }
+                else { continue }
+                let female = femaleNames.contains { name.contains($0) }
+                let male = maleNames.contains { name.contains($0) }
+                if female && !male { score += 20 }
+                if male { score -= 50 }
+                if score > bestScore { bestScore = score; best = voice }
+            }
+            return best ?? AVSpeechSynthesisVoice(language: want)
+        }
+
+        // AVSpeechSynthesizerDelegate: report the line's life to the
+        // page, so it knows she is talking (barge-in, idle clock) and
+        // when the handover line has actually finished.
+        func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+            guard utterance === speechUtterance else { return }
+            postNativeListenJSON(function: "onSpeech", payload: ["id": speechLineId, "state": "started"])
+        }
+
+        func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+            guard utterance === speechUtterance else { return }
+            postNativeListenJSON(function: "onSpeech", payload: ["id": speechLineId, "state": "ended"])
+        }
+
+        func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+            guard utterance === speechUtterance else { return }
+            postNativeListenJSON(function: "onSpeech", payload: ["id": speechLineId, "state": "cancelled"])
         }
 
         /// Start the wake-word listener (foreground only, never during
@@ -678,6 +767,11 @@ final class AINNativeListener {
         var speechAt: Date?
         var lastSpeechAt: Date?
         var firstBufferAt: Date?
+        /// Build 115: when the most recent tap buffer arrived. The
+        /// continuous flow watchdog reads this — build 114's failure
+        /// was a burst of 8 buffers (~0.68 s) then death, which a
+        /// one-shot "any buffers yet?" check cannot see.
+        var lastBufferAt: Date?
         var firstPartialAt: Date?
         var finalAt: Date?
         var resultCount = 0
@@ -688,6 +782,12 @@ final class AINNativeListener {
         /// increments under tapLock + this lock; the watchdog reads on
         /// the listener queue).
         func bufferCount() -> Int { lock.lock(); defer { lock.unlock() }; return buffers }
+        /// Build 115: seconds since the last tap buffer (nil = none yet),
+        /// and whether any result has streamed — the flow watchdog's inputs.
+        func flowState() -> (lastBufferAge: TimeInterval?, results: Int) {
+            lock.lock(); defer { lock.unlock() }
+            return (lastBufferAt.map { Date().timeIntervalSince($0) }, resultCount)
+        }
         /// One tap buffer's metering, under the lock. Returns which
         /// detector fired: endpoint (speech, results, ~1 s silence) or
         /// deaf (clear speech 3 s, zero partials). Zero buffers can
@@ -696,6 +796,7 @@ final class AINNativeListener {
             lock.lock(); defer { lock.unlock() }
             let now = Date()
             if firstBufferAt == nil { firstBufferAt = now }
+            lastBufferAt = now
             buffers += 1
             if rms > maxRMS { maxRMS = rms }
             if rms > 0.03 {
@@ -734,6 +835,7 @@ final class AINNativeListener {
             if !firstConvertError.isEmpty { f["convertError"] = firstConvertError }
             f["maxRMS"] = String(format: "%.4f", maxRMS)
             f["firstBufferMs"] = ms(firstBufferAt)
+            f["lastBufferMs"] = ms(lastBufferAt)
             f["speechMs"] = ms(speechAt)
             f["firstPartialMs"] = ms(firstPartialAt)
             f["finalMs"] = ms(finalAt)
@@ -946,11 +1048,30 @@ final class AINNativeListener {
     // cannot loop forever; the 3 s handover still bounds a turn.
     private var watchdogItems: [DispatchWorkItem] = []
     /// Generation the watchdog is armed for: an engine restart (same
-    /// generation) must NOT re-arm it, or the 3 s handover deadline
-    /// slips by 1.5 s every restart.
+    /// generation) must NOT re-arm it, or the handover deadline slips
+    /// by 1.5 s every restart.
     private var watchdogGeneration = -1
     private var restartCount = 0
     private var lastRestartAt: Date?
+    // Build 115 — continuous buffer-flow watchdog. Build 114 checked
+    // ONCE at 1.5 s ("any buffers yet?"); the afternoon traces show
+    // the engine delivering 8 buffers starting at ~1.38 s — just in
+    // time to pass — then dying, so listening sat silent ~10 s again.
+    // Now the flow is checked every 500 ms: no new buffer for >1 s
+    // restarts the engine; if flow does not recover after 2 watchdog
+    // restarts, or by ~4 s from listen start with flow still dead,
+    // hand over to the live call out loud. A healthy listen (buffers
+    // flowing, even in silence) never trips it.
+    /// When this turn's listening first started (handover deadline).
+    private var flowStartedAt: Date?
+    /// When the current engine started (grace while it spins up).
+    private var engineStartedAt: Date?
+    /// Restarts the flow watchdog itself has caused this turn.
+    private var flowRestarts = 0
+    /// Build 115: deaf on the analyzer tries the legacy recognizer
+    /// once before the live call (consumed by launchEngine).
+    private var forceLegacyOnce = false
+    private var triedLegacyAfterDeaf = false
     /// Bumped on every engine start/stop: a stale analyze/recognition
     /// completion from a replaced engine must not schedule a wake
     /// restart over the fresh engine (build 114 restart path).
@@ -1047,6 +1168,12 @@ final class AINNativeListener {
             self.interruptCount += 1
             self.diag?.note("interruptions", String(self.interruptCount))
             self.diag?.note("lastInterruption", began ? "began" : "ended")
+            // Build 115: interruption-ended is one of the events that
+            // actually occurs while listening (interruptions=2 in every
+            // build 114 trace; configChanges never fired). If it left
+            // the engine dead, restart at once instead of waiting for
+            // the flow watchdog. A healthy engine is left alone.
+            if !began { self.restartIfEngineDeadLocked(reason: "interruption-ended") }
         }
     }
 
@@ -1057,7 +1184,26 @@ final class AINNativeListener {
             self.routeChangeCount += 1
             self.diag?.note("routeChanges", String(self.routeChangeCount))
             if let r = reasonValue { self.diag?.note("lastRouteReason", String(r)) }
+            // Build 115: same as interruption-ended — routeChanges=4 in
+            // every build 114 trace. Restart only a dead/stale engine;
+            // our own restart's session flip must not retrigger one
+            // (fresh engine + debounce inside restartEngineLocked).
+            self.restartIfEngineDeadLocked(reason: "route-change")
         }
+    }
+
+    /// Queue-only: restart when the live turn engine is stopped or its
+    /// buffer flow has been stale >1 s. No-op for wake mode, a healthy
+    /// engine, or while an endpoint finalize is flushing.
+    private func restartIfEngineDeadLocked(reason: String) {
+        guard _isRunning, !finishing, let mode = activeMode, case .turn = mode else { return }
+        let engineDead = audioEngine.map { !$0.isRunning } ?? true
+        let stale = diag?.flowState().lastBufferAge.map { $0 > 1.0 } ?? false
+        // Before the first buffer the flow watchdog owns the timing
+        // (spin-up grace) — only a stopped engine restarts here.
+        guard engineDead || stale else { return }
+        diag?.note("engineRunning", String(audioEngine?.isRunning ?? false))
+        restartEngineLocked(reason: reason)
     }
 
     /// Build 114: AVAudioEngine stopped itself (hardware/session
@@ -1303,6 +1449,11 @@ final class AINNativeListener {
         cancelWatchdogLocked()
         restartCount = 0
         lastRestartAt = nil
+        flowStartedAt = nil
+        engineStartedAt = nil
+        flowRestarts = 0
+        forceLegacyOnce = false
+        triedLegacyAfterDeaf = false
         interruptCount = 0
         routeChangeCount = 0
         configChangeCount = 0
@@ -1356,13 +1507,13 @@ final class AINNativeListener {
     /// configuration-change signal. Capped and debounced: a flapping
     /// route must not restart-loop, and our own session flip during a
     /// restart must not retrigger one.
-    private func restartEngineLocked(reason: String) {
+    private func restartEngineLocked(reason: String, bypassDebounce: Bool = false) {
         guard let locale = activeLocale, let mode = activeMode else { return }
         guard restartCount < 3 else {
             diag?.note("restartCapped", reason)
             return
         }
-        if let last = lastRestartAt, Date().timeIntervalSince(last) < 1.0 { return }
+        if !bypassDebounce, let last = lastRestartAt, Date().timeIntervalSince(last) < 1.0 { return }
         restartCount += 1
         lastRestartAt = Date()
         diag?.note("restarts", String(restartCount))
@@ -1394,41 +1545,68 @@ final class AINNativeListener {
         }
     }
 
-    /// Build 114 zero-buffer watchdog (turn sessions only): armed when
-    /// the engine starts. At 1.5 s with zero buffers, restart the
-    /// engine once; at 3 s still zero, hand over to the live call
-    /// (the page speaks the handover line) — this is the deaf-detection
-    /// path for the case deaf detection cannot see: no buffers at all,
-    /// so no RMS, so its speech condition can never trigger.
-    private func armZeroBufferWatchdog(generation gen: Int, mode: ListenMode) {
-        guard case .turn(let onEvent) = mode else { return }
+    /// Build 115 continuous buffer-flow watchdog (turn sessions
+    /// only): armed when the engine starts, ticks every 500 ms.
+    /// Flow is dead when no tap buffer has arrived for >1 s (measured
+    /// from the last buffer, or from engine start while none has
+    /// arrived yet — a fresh engine gets its spin-up grace). Dead
+    /// flow restarts the engine; still dead after 2 watchdog restarts
+    /// or ~4 s from listen start hands over to the live call (the
+    /// page speaks the handover line). This covers zero buffers AND
+    /// burst-then-die, which build 114's one-shot check missed.
+    private func armFlowWatchdog(generation gen: Int, mode: ListenMode) {
+        guard case .turn = mode else { return }
         guard watchdogGeneration != gen else { return }
         watchdogGeneration = gen
+        flowStartedAt = Date()
+        flowRestarts = 0
         cancelWatchdogItemsLocked()
-        let restart = DispatchWorkItem { [weak self] in
-            guard let self = self, self.generation == gen, self._isRunning, !self.finishing else { return }
-            guard let d = self.diag else { return }
-            if d.bufferCount() == 0 {
-                d.note("watchdog", "restart@1.5s")
-                self.restartEngineLocked(reason: "zero-buffer")
-            } else {
-                d.note("watchdog", "ok@1.5s")
-            }
+        scheduleFlowTick(generation: gen, mode: mode)
+    }
+
+    private func scheduleFlowTick(generation gen: Int, mode: ListenMode) {
+        let tick = DispatchWorkItem { [weak self] in
+            guard let self = self else { return }
+            self.flowTick(generation: gen, mode: mode)
         }
-        let handover = DispatchWorkItem { [weak self] in
-            guard let self = self, self.generation == gen, self._isRunning, !self.finishing else { return }
-            guard let d = self.diag, d.bufferCount() == 0 else { return }
-            d.note("watchdog", "handover@3s")
-            d.note("engineRunning", String(self.audioEngine?.isRunning ?? false))
+        watchdogItems = [tick]
+        queue.asyncAfter(deadline: .now() + 0.5, execute: tick)
+    }
+
+    /// Queue-only flow check. See armFlowWatchdog.
+    private func flowTick(generation gen: Int, mode: ListenMode) {
+        guard generation == gen, _isRunning, !finishing, case .turn(let onEvent) = mode else { return }
+        guard let d = diag else { return }
+        let now = Date()
+        let flow = d.flowState()
+        // Stale = no buffer for >1 s. Before the first buffer, the
+        // clock runs from engine start (spin-up grace); after a
+        // restart it runs from the restart, so a recovering engine
+        // is not judged by the dead one's last buffer.
+        let reference = [flow.lastBufferAge.map { now.addingTimeInterval(-$0) },
+                         engineStartedAt, lastRestartAt].compactMap { $0 }.max()
+        let staleFor = reference.map { now.timeIntervalSince($0) } ?? 0
+        if staleFor <= 1.0 {
+            scheduleFlowTick(generation: gen, mode: mode)
+            return
+        }
+        // Flow is dead. Hand over when restarts are used up or the
+        // ~4 s deadline has passed; otherwise restart and keep watch.
+        let elapsed = flowStartedAt.map { now.timeIntervalSince($0) } ?? 0
+        if flowRestarts >= 2 || elapsed > 4.0 {
+            d.note("watchdog", "flow-handover")
+            d.note("engineRunning", String(audioEngine?.isRunning ?? false))
             let sessionError = Self.sessionError
             if !sessionError.isEmpty { d.note("sessionError", sessionError) }
-            onEvent(.diagnostic(d.snapshot(stage: "zero-buffer")))
-            self.teardownLocked()
-            onEvent(.error(code: "native-zero-buffer"))
+            onEvent(.diagnostic(d.snapshot(stage: "flow-dead")))
+            teardownLocked()
+            onEvent(.error(code: "native-flow-dead"))
+            return
         }
-        watchdogItems = [restart, handover]
-        queue.asyncAfter(deadline: .now() + 1.5, execute: restart)
-        queue.asyncAfter(deadline: .now() + 3.0, execute: handover)
+        flowRestarts += 1
+        d.note("watchdog", "flow-restart")
+        restartEngineLocked(reason: "flow-dead", bypassDebounce: true)
+        scheduleFlowTick(generation: gen, mode: mode)
     }
 
     private func cancelWatchdogLocked() {
@@ -1452,6 +1630,16 @@ final class AINNativeListener {
                 self.activeLocale = locale
                 self.activeMode = mode
             }
+        }
+        // Build 115: deaf-legacy trial — skip the analyzer once.
+        let forceLegacy: Bool = await runOnListenerQueue { [self] in
+            let f = self.forceLegacyOnce
+            self.forceLegacyOnce = false
+            return f
+        }
+        if forceLegacy {
+            diag?.note("engine", "speech-recognizer (deaf fallback)")
+            return await launchRecognizer(locale: locale, generation: gen, mode: mode)
         }
         if #available(iOS 27, *) {
             if let engine = await launchAnalyzer(locale: locale, generation: gen, mode: mode) { return engine }
@@ -1707,6 +1895,22 @@ final class AINNativeListener {
     private func deafLocked(generation gen: Int, mode: ListenMode, engineName: String) {
         guard generation == gen, case .turn(let onEvent) = mode else { return }
         diag?.note("deaf", engineName)
+        // Build 115: speech reached the mic but the analyzer produced
+        // zero partials (15:55 trace: ~3 s of speech, results=0). Try
+        // the legacy recognizer once before the live call — it tells
+        // us whether the analyzer or the audio is at fault, and it may
+        // simply hear him. Fresh flow window for the new engine; the
+        // page's 10 s watchdog still bounds the turn.
+        if engineName == "speech-analyzer", !triedLegacyAfterDeaf {
+            triedLegacyAfterDeaf = true
+            forceLegacyOnce = true
+            flowStartedAt = Date()
+            flowRestarts = 0
+            diag?.note("deafFallback", "legacy-recognizer")
+            if let d = diag { onEvent(.diagnostic(d.snapshot(stage: "deaf"))) }
+            restartEngineLocked(reason: "deaf-legacy", bypassDebounce: true)
+            return
+        }
         if let d = diag { onEvent(.diagnostic(d.snapshot(stage: "deaf"))) }
         teardownLocked()
         onEvent(.error(code: "native-deaf"))
@@ -1850,6 +2054,15 @@ final class AINNativeListener {
                     let text = String(result.text.characters)
                     sink(text, result.isFinal)
                 }
+                // Build 115: the stream ended WITHOUT an error. Log it
+                // with the result count — zero results + clean end is
+                // a different failure from a thrown error, and build
+                // 114's trace could not tell them apart.
+                let weakSelf = WeakListener(self)
+                self.queue.async {
+                    guard let self = weakSelf.listener, self.generation == gen else { return }
+                    self.diag?.note("resultsEnded", "clean")
+                }
             } catch {
                 // Dec 12: a dead result stream is reported, not swallowed.
                 let e = error as NSError
@@ -1921,7 +2134,8 @@ final class AINNativeListener {
         engineSerial += 1
         let sessionError = Self.sessionError
         if !sessionError.isEmpty { diag?.note("sessionError", sessionError) }
-        armZeroBufferWatchdog(generation: gen, mode: mode)
+        engineStartedAt = Date()
+        armFlowWatchdog(generation: gen, mode: mode)
         return true
     }
 
@@ -2011,7 +2225,8 @@ final class AINNativeListener {
         engineSerial += 1
         let sessionError = Self.sessionError
         if !sessionError.isEmpty { diag?.note("sessionError", sessionError) }
-        armZeroBufferWatchdog(generation: gen, mode: mode)
+        engineStartedAt = Date()
+        armFlowWatchdog(generation: gen, mode: mode)
         return "speech-recognizer"
     }
 

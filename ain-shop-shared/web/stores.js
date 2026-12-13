@@ -134,10 +134,20 @@
   // before a search: a search with no store named, made while at a store, stays in that store; naming one store moves there; several = all stores
   function scope(args) {
     args = args || {}; var st = (args.stores || []).filter(Boolean);
+    // Build 115 (store exclusion): "don't include Amazon" — an excluded
+    // store is never imposed back. Naming only excluded stores, or
+    // being AT an excluded store, searches all stores minus excluded.
+    var ex = (args.exclude_stores || []).filter(Boolean);
+    if (ex.length) {
+      st = st.filter(function (n) { return !ex.some(function (x) { return same(n, x); }); });
+      args.stores = st;
+      var act = active();
+      if (act && ex.some(function (x) { return same(act.name, x); })) moveTo(ALL);
+    }
     if (args.all_stores) { moveTo(ALL); args.stores = []; return args; }
     if (st.length === 1) { var p = ensure(st[0]); if (p) moveTo(p.key); return args; }
     if (st.length > 1) { moveTo(ALL); return args; }
-    var a = active(); if (a) args.stores = [a.name];
+    var a = active(); if (a && !ex.some(function (x) { return same(a.name, x); })) args.stores = [a.name];
     return args;
   }
   // before reading a store's own site ("open Gardner-White"): that store becomes the active place first, so the old place keeps its list
