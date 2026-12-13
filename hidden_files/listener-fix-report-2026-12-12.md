@@ -81,3 +81,76 @@ turntalk.js, ai.js.
 4. If she still doesn't hear: she should say the handover line out
    loud within ~3 s of his speaking and switch to the live call —
    and the native-diag trace on the server will name the stage.
+
+## Build 113 compile fix (Codemagic #27 → rebuild)
+Codemagic build #27 (Xcode 27.2, commit e26d678) FAILED SwiftCompile,
+nothing uploaded. One error: WebView.swift:1475
+`SpeechAnalyzer.Options(modelRetention:)` missing `priority:` —
+init is `init(priority:modelRetention:)`. Fixed with
+`priority: .userInitiated`. Two Sendable-capture warnings (wake-restart
+Task and results-task catch hopping back to the listener queue) fixed
+properly with a WeakListener weak-reference box (weak reads are
+runtime-synchronized; state touched only on the serial queue); same
+pattern applied to the analyze-task catch. Build stays 113 (never
+uploaded). Tests re-run: 509 harness 496/509, v36 75/75,
+verify-shared pass, pausebeep 50/50, interrupt 38/38, ack 15/15,
+conversation 56/56, beeps 13/13, name 56/56, turntalk-native 28/28,
+turntalk 33/33.
+
+## Build 114 — zero-buffer fix (Dec 13, 2026, ~1:07 AM EST, user: "Fix now")
+
+Build 113 test failed the same way (~10.5 s Listening, Connecting, no
+answer), but the native-diag trace named the stage: preset/auth/assets
+all correct, session PlayAndRecord, tap 48000Hz/1ch — and buffers=0,
+yielded=0, maxRMS=0, firstBufferMs=-1. Four attempts that night all
+buffers=0. Deaf detection never fired (keys on speech RMS; no buffers
+= no RMS). Greeting once but ~4.4 s after the beep; beeps clean; no
+doubling. supportedLocale wandered en_CA → en_US → en_AU.
+
+Changes:
+- `WebView.swift` zero-buffer watchdog (turn sessions): buffers==0 at
+  1.5 s → restart engine once (stop → session re-assert → tap → start,
+  same generation, no page flicker); still 0 at 3 s → diag stage
+  `zero-buffer`, error `native-zero-buffer`, page speaks the handover
+  line and switches to the live call. Deadlines don't slip on restart.
+- Configuration-change observer: AVAudioEngine stopped itself (session
+  flip under it) → restart at once. Restarts capped at 3/session,
+  1 s debounce. Wake-restart serial guard so a replaced engine's
+  completion can't tear down the fresh one.
+- Mic contention: no WebRTC getUserMedia warm-up exists in web code
+  (checked) — the contenders are WebKit TTS/beep playback flipping the
+  shared session and our own speaker override. Speaker override now
+  suppressed while the native listener owns the mic
+  (`micIsOwned`), re-applied when listening ends.
+- Diag stage logging: engineRunning at summary/handover, sessionError
+  (setCategory/setActive failures were swallowed), interruptions +
+  routeChanges counts, configChanges, restarts, watchdog outcome,
+  pinnedLocale. Session snapshot shortened (prefixes stripped) —
+  build 113's entry was cut mid-value by the server's 80-char cap.
+- Locale pinned: bare "en" → en_US (phone region when it matches,
+  else fixed default); warm-up and tap share the pinned key, so
+  warmed assets match the resolved locale every tap.
+- Greeting 4.4 s late — cause: silent 'Ready' prime queued ahead of
+  the greeting in speechSynthesis; stuck guard only cleared it at the
+  next speak() after 1500 ms. Fix in conversation.js (shared + test
+  copy): prime marked, cleared at once when a real line speaks; plus
+  a 1.2 s start watchdog that clears + re-speaks a stuck line once.
+- `turntalk.js`: `native-zero-buffer` is proven-dead (straight to live
+  call, handover line spoken); diag trace ordered key-fields-first,
+  `zero-buffer` stage uploads.
+- `_worker.js` cleanFail: per-entry cap 80 → 220, total 2500 → 4000.
+- Build 113 → 114 in both project.pbxproj locations.
+
+Tests: 509 harness **496/509** (unchanged), v36 75/75, verify-shared
+pass, pausebeep 50/50, interrupt 38/38, ack 15/15, conversation
+57/57 (56 + prime check), beeps 13/13, name 56/56, turntalk-native
+35/35 (28 + 7 zero-buffer checks), turntalk 33/33. Swift not compiled
+here — Codemagic is the compile test. New API surface: none beyond
+Foundation/AVFoundation basics (DispatchWorkItem, notification
+observers, string-named config-change notification).
+
+Website deploy needed (parent): shared web turntalk.js +
+conversation.js + _worker.js. TestFlight only; not called fixed until
+the user tests build 114 on his phone. If she still can't hear: the
+handover should now land at ~3 s, and the trace will carry
+engineRunning/sessionError/configChanges/interruptions/routeChanges.
