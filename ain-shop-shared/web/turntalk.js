@@ -276,14 +276,21 @@
   // text — counters, levels, timings, error codes) upload to the same
   // /api/ai/fail store the live call uses, so a silent native failure
   // can never happen again. Summary/error/deaf/endpoint stages only.
+  // Build 114: + zero-buffer stage, and the trace is ordered
+  // most-important-first (the server caps entry count/length — build
+  // 113's session entry was cut off mid-value when keys were sorted).
   var lastDiag = null;
+  var DIAG_TRACE_ORDER = ['stage', 'engine', 'buffers', 'yielded', 'maxRMS', 'firstBufferMs', 'speechMs', 'firstPartialMs', 'finalMs', 'results', 'elapsedMs', 'watchdog', 'restarts', 'lastRestart', 'configChanges', 'interruptions', 'routeChanges', 'engineRunning', 'sessionError', 'engineStartError', 'session', 'tapFormat', 'analyzerFormat', 'preset', 'pinnedLocale', 'supportedLocale', 'assetsInstalled', 'auth'];
   function nativeDiagnostic(d) {
     if (!d || typeof d !== 'object') return;
     lastDiag = d;
     if (DIAG) status('Native ' + (d.stage || '') + ' buf=' + (d.buffers || '?') + ' rms=' + (d.maxRMS || '?') + ' res=' + (d.results || '0'));
-    if (['summary', 'error', 'deaf', 'converter-failed', 'endpoint'].indexOf(d.stage) < 0) return;
+    if (['summary', 'error', 'deaf', 'converter-failed', 'endpoint', 'zero-buffer'].indexOf(d.stage) < 0) return;
     try {
-      var trace = Object.keys(d).sort().map(function (k) { return k + '=' + d[k]; });
+      var seen = {}, keys = [];
+      DIAG_TRACE_ORDER.forEach(function (k) { if (d[k] != null) { keys.push(k); seen[k] = 1; } });
+      Object.keys(d).sort().forEach(function (k) { if (!seen[k]) keys.push(k); });
+      var trace = keys.map(function (k) { return k + '=' + String(d[k]).slice(0, 200); });
       var body = JSON.stringify({ key: 'native-diag', detail: String(d.stage || ''), trace: trace, ua: navigator.userAgent });
       if (navigator.sendBeacon) navigator.sendBeacon('/api/ai/fail', new Blob([body], { type: 'application/json' }));
       else fetch('/api/ai/fail', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
@@ -515,7 +522,10 @@
     // converter refusing buffers, no listener, no permission) goes
     // STRAIGHT to the live call — the web listener is dead in the app
     // (WebKit 321436) and trying it only adds 10 s of silence.
-    if (['native-deaf', 'converter-failed', 'no-listener-available', 'speech-permission-denied', 'analyzer-ended'].indexOf(code) >= 0) { switchToLiveCall(); return; }
+    // Build 114: native-zero-buffer (mic tap delivered nothing for
+    // 3 s, engine restart included) is the same proven-dead case —
+    // switchToLiveCall speaks the handover line, then toggles.
+    if (['native-deaf', 'native-zero-buffer', 'converter-failed', 'no-listener-available', 'speech-permission-denied', 'analyzer-ended'].indexOf(code) >= 0) { switchToLiveCall(); return; }
     if (!webDead && supported()) { stop(true, true, false); startWeb(); return; }   // keepTalking: the answer still reading is not cut off mid-word (Dec 6 fix 3); resumeWake false: a new listener is starting, not the wake word
     switchToLiveCall();
   }

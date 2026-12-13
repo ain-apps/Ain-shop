@@ -264,6 +264,43 @@ await sleep(2000);
 check('both-dead setup: fell back to the live call', origToggleCalls >= 1);
 check('both dead: the next tap returns false (live call, no dead end)', T.start() === false);
 
+// ---- 6. build 114 zero-buffer: straight to the live call, line spoken ----
+// The native watchdog reports native-zero-buffer at 3 s (mic tap
+// delivered nothing, engine restart included). Like native-deaf, that
+// is proven-dead: no web-listener detour, handover line spoken, then
+// the live call toggle.
+fresh();
+T.start();
+await sleep(60);
+globalThis.BAIN_NATIVE_LISTEN.onStarted({ engine: 'speech-analyzer' });
+convoSaid = []; origToggleCalls = 0;
+const recogBefore = recogCount;
+globalThis.BAIN_NATIVE_LISTEN.onError({ code: 'native-zero-buffer' });
+await sleep(100);
+check('zero-buffer remembers the native listener as dead', T._nativeDead() === true);
+check('zero-buffer does not detour through the web listener', recogCount === recogBefore);
+check('zero-buffer speaks the handover line', convoSaid.some((x) => x.indexOf('live voice call') >= 0));
+check('zero-buffer ends the turn session', T.active() === false);
+await sleep(2000);
+check('zero-buffer falls back to the live call', origToggleCalls >= 1);
+
+// ---- 7. build 114 zero-buffer diagnostic uploads, key fields first ----
+fresh();
+const failBodies = [];
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, opts) => { failBodies.push({ url, body: opts && opts.body }); return { json: async () => ({}) }; };
+globalThis.BAIN_NATIVE_LISTEN.onDiagnostic({ stage: 'zero-buffer', engine: 'speech-analyzer', buffers: '0', yielded: '0', maxRMS: '0.0000', watchdog: 'handover@3s', restarts: '1', session: 'owner=listening cat=PlayAndRecord mode=Default in=[BuiltInMic] rate=48000', engineRunning: 'false' });
+await sleep(50);
+globalThis.fetch = realFetch;
+check('zero-buffer diagnostic uploads to /api/ai/fail', failBodies.length === 1 && failBodies[0].url === '/api/ai/fail');
+check('zero-buffer trace leads with stage/engine/buffers', (() => {
+  try {
+    const j = JSON.parse(failBodies[0].body);
+    return j.key === 'native-diag' && j.trace[0] === 'stage=zero-buffer' && j.trace[1] === 'engine=speech-analyzer' && j.trace[2] === 'buffers=0' &&
+      j.trace.some((x) => x.indexOf('session=owner=listening') === 0 && x.indexOf('rate=48000') > 0);
+  } catch (e) { return false; }
+})());
+
 // ---- summary ----
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

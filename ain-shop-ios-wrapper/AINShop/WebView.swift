@@ -123,6 +123,10 @@ struct AINShopWebView: UIViewRepresentable {
     /// receiver (the earpiece). Headphones, Bluetooth and AirPlay are left
     /// alone — the person's earphones are never overruled.
     static func routeToSpeakerIfOnReceiver() {
+        // Build 114: never change the route while the native listener
+        // owns the mic — a route change stops AVAudioEngine delivering
+        // buffers (zero-buffer failure). Re-applied when listening ends.
+        guard !AINNativeListener.micIsOwned else { return }
         let session = AVAudioSession.sharedInstance()
         let onReceiver = session.currentRoute.outputs.contains { $0.portType == .builtInReceiver }
         guard onReceiver else { return }
@@ -680,6 +684,45 @@ final class AINNativeListener {
         var endpointFired = false
         var deafFired = false
         func note(_ k: String, _ v: String) { lock.lock(); fields[k] = v; lock.unlock() }
+        /// Build 114: locked read for the zero-buffer watchdog (the tap
+        /// increments under tapLock + this lock; the watchdog reads on
+        /// the listener queue).
+        func bufferCount() -> Int { lock.lock(); defer { lock.unlock() }; return buffers }
+        /// One tap buffer's metering, under the lock. Returns which
+        /// detector fired: endpoint (speech, results, ~1 s silence) or
+        /// deaf (clear speech 3 s, zero partials). Zero buffers can
+        /// fire neither — that is the watchdog's job (build 114).
+        func meter(rms: Float) -> (endpoint: Bool, deaf: Bool) {
+            lock.lock(); defer { lock.unlock() }
+            let now = Date()
+            if firstBufferAt == nil { firstBufferAt = now }
+            buffers += 1
+            if rms > maxRMS { maxRMS = rms }
+            if rms > 0.03 {
+                if speechAt == nil { speechAt = now }
+                lastSpeechAt = now
+            }
+            if !endpointFired, resultCount > 0, let last = lastSpeechAt,
+               now.timeIntervalSince(last) > 1.0, speechAt != nil {
+                endpointFired = true
+                return (true, false)
+            }
+            if !deafFired, resultCount == 0, let speech = speechAt,
+               now.timeIntervalSince(speech) > 3.0,
+               let last = lastSpeechAt, now.timeIntervalSince(last) < 1.5 {
+                deafFired = true
+                return (false, true)
+            }
+            return (false, false)
+        }
+        /// One recognizer result, under the lock (build 114: meter()
+        /// reads resultCount under the same lock).
+        func noteResult(isFinal: Bool) {
+            lock.lock(); defer { lock.unlock() }
+            if firstPartialAt == nil { firstPartialAt = Date() }
+            if isFinal { finalAt = Date() }
+            resultCount += 1
+        }
         func ms(_ d: Date?) -> String { d.map { String(Int($0.timeIntervalSince(t0) * 1000)) } ?? "-1" }
         func snapshot(stage: String) -> [String: String] {
             lock.lock(); defer { lock.unlock() }
@@ -781,6 +824,30 @@ final class AINNativeListener {
     }
     private static var warmedEntries: [String: WarmedLocale] = [:]
 
+    /// Build 114: pin a region onto a bare language. The page asks for
+    /// "en", and supportedLocale(equivalentTo:) resolved it to en_AU,
+    /// en_CA and en_US on different taps (build 113 traces) — the
+    /// warmed model/assets for one region never matched the next tap's
+    /// resolution. A bare language gets the phone's region when the
+    /// phone speaks that language, else a fixed default region, so the
+    /// resolved locale — and the warmed entry key — is stable.
+    static func pinnedLocale(identifier: String?) -> Locale {
+        let raw = (identifier ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let id = raw.isEmpty ? Locale.current.identifier : raw
+        let parts = id.replacingOccurrences(of: "-", with: "_").split(separator: "_").map(String.init)
+        guard let lang = parts.first, !lang.isEmpty else { return Locale.current }
+        if parts.count > 1, parts[1].count == 2 {
+            return Locale(identifier: "\(lang)_\(parts[1].uppercased())")
+        }
+        let current = Locale.current.identifier.replacingOccurrences(of: "-", with: "_").split(separator: "_").map(String.init)
+        if current.first == lang, current.count > 1, current[1].count == 2 {
+            return Locale(identifier: "\(lang)_\(current[1].uppercased())")
+        }
+        let defaults = ["en": "US", "he": "IL", "es": "US", "pt": "BR", "zh": "CN"]
+        if let region = defaults[lang] { return Locale(identifier: "\(lang)_\(region)") }
+        return Locale(identifier: lang)
+    }
+
     /// Warm the listener up at app launch. Safe to call more than once.
     /// Dec 12 listener fix: warm-up DOES download the system model at
     /// launch when it is missing — serialized in warmLocaleEntry, long
@@ -798,7 +865,7 @@ final class AINNativeListener {
             let status = await Self.requestAuthorization()
             guard status == .authorized else { return }
             if #available(iOS 27, *) {
-                await Self.warmLocaleEntry(Locale(identifier: Locale.current.identifier))
+                await Self.warmLocaleEntry(Self.pinnedLocale(identifier: Locale.current.identifier))
             }
         }
     }
@@ -811,12 +878,16 @@ final class AINNativeListener {
         guard #available(iOS 27, *) else { return }
         let id = (localeIdentifier ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !id.isEmpty else { return }
-        guard warmedEntries[id] == nil else { return }
+        // Build 114: warm under the PINNED identifier, the same key the
+        // tap looks up — warming "en" and tapping "en" used to resolve
+        // to different regions and miss each other.
+        let pinned = pinnedLocale(identifier: id)
+        guard warmedEntries[pinned.identifier] == nil else { return }
         Task {
-            guard warmedEntries[id] == nil else { return }
+            guard warmedEntries[pinned.identifier] == nil else { return }
             let status = await Self.requestAuthorization()
             guard status == .authorized else { return }
-            await Self.warmLocaleEntry(Locale(identifier: id))
+            await Self.warmLocaleEntry(pinned)
         }
     }
 
@@ -861,6 +932,38 @@ final class AINNativeListener {
     private var audioEngine: AVAudioEngine?
     private var resultsTask: Task<Void, Never>?
     private var analyzeTask: Task<Void, Never>?
+    // Build 114 — zero-buffer watchdog + engine restart. Build 113's
+    // trace: engine started, session PlayAndRecord, tap format fine,
+    // but buffers=0 for the whole 10.5 s. The tap never fired (engine
+    // stopped by a configuration change / session flip, or never truly
+    // ran), and deaf detection could not fire — it keys on speech RMS
+    // and there were no buffers to meter. So: if no buffer has arrived
+    // 1.5 s after listen start, restart the engine once; if still none
+    // at 3 s, hand over to the live call out loud. Never 10 s of
+    // silence on a dead tap again. A configuration-change notification
+    // (the canonical "engine stopped" signal) restarts the engine at
+    // once too. Restarts are capped per session so a flapping route
+    // cannot loop forever; the 3 s handover still bounds a turn.
+    private var watchdogItems: [DispatchWorkItem] = []
+    /// Generation the watchdog is armed for: an engine restart (same
+    /// generation) must NOT re-arm it, or the 3 s handover deadline
+    /// slips by 1.5 s every restart.
+    private var watchdogGeneration = -1
+    private var restartCount = 0
+    private var lastRestartAt: Date?
+    /// Bumped on every engine start/stop: a stale analyze/recognition
+    /// completion from a replaced engine must not schedule a wake
+    /// restart over the fresh engine (build 114 restart path).
+    private var engineSerial = 0
+    /// What the live engine was launched with, so a restart relaunches
+    /// the same thing (same generation — the page never sees a flicker).
+    private var activeLocale: Locale?
+    private var activeMode: ListenMode?
+    /// Build 114 diagnostics: interruptions / route changes seen while
+    /// listening (queue-only counters, noted into diag when they move).
+    private var interruptCount = 0
+    private var routeChangeCount = 0
+    private var configChangeCount = 0
     /// Set by the SpeechAnalyzer path: flushes the converter and ends
     /// the input stream so the analyzer can finish on its own.
     private var analyzerStop: (() -> Void)?
@@ -901,7 +1004,27 @@ final class AINNativeListener {
         SFSpeechRecognizer.authorizationStatus() == .authorized
     }
 
+    init() {
+        // Build 114: watch the three ways a running engine dies quietly.
+        // Interruption + route change are logged into diagnostics (the
+        // Coordinator already pauses the page on interruption — this is
+        // evidence, not behaviour). Configuration change is the signal
+        // AVAudioEngine itself sends when it has stopped and must be
+        // restarted; that one acts (see engineConfigChanged).
+        let nc = NotificationCenter.default
+        nc.addObserver(self, selector: #selector(audioInterrupted(_:)),
+                       name: AVAudioSession.interruptionNotification, object: nil)
+        nc.addObserver(self, selector: #selector(audioRouteChanged(_:)),
+                       name: AVAudioSession.routeChangeNotification, object: nil)
+        // String name on purpose: the AVAudioEngineConfigurationChange
+        // constant's Swift spelling varies by SDK; the notification name
+        // itself never changes.
+        nc.addObserver(self, selector: #selector(engineConfigChanged(_:)),
+                       name: Notification.Name("AVAudioEngineConfigurationChangeNotification"), object: nil)
+    }
+
     deinit {
+        NotificationCenter.default.removeObserver(self)
         // The listener lives as long as the web view, so this almost
         // never runs. Minimal synchronous cleanup only: never hop to
         // the queue or retain self from deinit.
@@ -910,6 +1033,48 @@ final class AINNativeListener {
         resultsTask?.cancel()
         recognitionTask?.cancel()
         audioEngine?.stop()
+    }
+
+    // Build 114: interruption / route-change evidence. Counted on the
+    // listener queue and noted into the live session's diagnostics, so
+    // the next trace says whether something grabbed the session or
+    // changed the route while she was listening.
+    @objc private func audioInterrupted(_ note: Notification) {
+        let typeValue = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+        let began = typeValue.flatMap { AVAudioSession.InterruptionType(rawValue: $0) } == .began
+        queue.async { [weak self] in
+            guard let self = self else { return }
+            self.interruptCount += 1
+            self.diag?.note("interruptions", String(self.interruptCount))
+            self.diag?.note("lastInterruption", began ? "began" : "ended")
+        }
+    }
+
+    @objc private func audioRouteChanged(_ note: Notification) {
+        let reasonValue = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+        queue.async { [weak self] in
+            guard let self = self else { return }
+            self.routeChangeCount += 1
+            self.diag?.note("routeChanges", String(self.routeChangeCount))
+            if let r = reasonValue { self.diag?.note("lastRouteReason", String(r)) }
+        }
+    }
+
+    /// Build 114: AVAudioEngine stopped itself (hardware/session
+    /// configuration changed under it — e.g. WebKit flipping the shared
+    /// session for the greeting or the beep). The tap will never fire
+    /// again on this engine; restart it at once instead of sitting
+    /// silent until a watchdog. Only our live engine counts.
+    @objc private func engineConfigChanged(_ note: Notification) {
+        let changed = note.object as? AVAudioEngine
+        queue.async { [weak self] in
+            guard let self = self, let engine = self.audioEngine, changed === engine else { return }
+            guard !self.finishing else { return }
+            self.configChangeCount += 1
+            self.diag?.note("configChanges", String(self.configChangeCount))
+            self.diag?.note("engineRunning", String(engine.isRunning))
+            self.restartEngineLocked(reason: "config-change")
+        }
     }
 
     // --- Dec 7 crash fix: the audio-session mode flips (recognition
@@ -926,10 +1091,33 @@ final class AINNativeListener {
     // rides in every diagnostics snapshot.
     private static var audioOwner = "idle"
     static var currentAudioOwner: String { sessionQueue.sync { audioOwner } }
+    /// Build 114: the last setCategory/setActive failure, verbatim.
+    /// Build 113 swallowed these (catch { }) — a failed session flip
+    /// looks exactly like the zero-buffer failure (engine starts, no
+    /// buffers ever arrive), so the error now rides in every snapshot.
+    private static var lastSessionError = ""
+    static var sessionError: String { sessionQueue.sync { lastSessionError } }
+    /// Build 114: true while the native listener owns the microphone.
+    /// The speaker override (routeToSpeakerIfOnReceiver) must not fire
+    /// then: changing the route mid-listen is a configuration change,
+    /// and AVAudioEngine stops delivering buffers on one. The override
+    /// is re-applied when listening ends (setVoiceChatSession).
+    private static let micOwnedLock = NSLock()
+    private static var micOwned = false
+    static var micIsOwned: Bool { micOwnedLock.lock(); defer { micOwnedLock.unlock() }; return micOwned }
+    static func setMicOwned(_ owned: Bool) { micOwnedLock.lock(); micOwned = owned; micOwnedLock.unlock() }
     private static func sessionSnapshot() -> String {
-        let s = AVAudioSession.sharedInstance()
-        let route = s.currentRoute.inputs.map { $0.portType.rawValue }.joined(separator: ",")
-        return "owner=\(audioOwner) cat=\(s.category.rawValue) mode=\(s.mode.rawValue) in=[\(route)] rate=\(Int(s.sampleRate))"
+        // Build 114: short values. The server caps each trace entry, and
+        // "cat=AVAudioSessionCategoryPlayAndRecord mode=AVAudioSessionModeDefault"
+        // was cut off mid-entry in build 113's trace — mode/route/rate
+        // never arrived. Strip the constant prefixes.
+        sessionQueue.sync {
+            let s = AVAudioSession.sharedInstance()
+            let route = s.currentRoute.inputs.map { $0.portType.rawValue }.joined(separator: ",")
+            let cat = s.category.rawValue.replacingOccurrences(of: "AVAudioSessionCategory", with: "")
+            let mode = s.mode.rawValue.replacingOccurrences(of: "AVAudioSessionMode", with: "")
+            return "owner=\(audioOwner) cat=\(cat) mode=\(mode) in=[\(route)] rate=\(Int(s.sampleRate))"
+        }
     }
 
     /// Recognition mode for the listen: the wrapper runs .voiceChat at
@@ -950,7 +1138,12 @@ final class AINNativeListener {
                 try session.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothHFP, .defaultToSpeaker])
                 try session.setActive(true)
                 audioOwner = "listening"
-            } catch { }
+                lastSessionError = ""
+            } catch {
+                // Build 114: never silent — see lastSessionError above.
+                let e = error as NSError
+                lastSessionError = "recognition:\(e.domain):\(e.code)"
+            }
         }
     }
 
@@ -962,7 +1155,11 @@ final class AINNativeListener {
                 try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetoothHFP, .defaultToSpeaker])
                 try session.setActive(true)
                 audioOwner = "voiceChat"
-            } catch { }
+                lastSessionError = ""
+            } catch {
+                let e = error as NSError
+                lastSessionError = "voiceChat:\(e.domain):\(e.code)"
+            }
         }
         AINShopWebView.routeToSpeakerIfOnReceiver()
     }
@@ -1037,7 +1234,10 @@ final class AINNativeListener {
         // right before engine.start() (Dec 6 fix 2 position). The early
         // flip here was the second of two flips per tap.
         guard isCurrent(gen), !Task.isCancelled else { return }
-        let locale = Locale(identifier: localeIdentifier ?? Locale.current.identifier)
+        // Build 114: pin the region (see pinnedLocale) so the resolved
+        // locale and warmed assets match tap after tap.
+        let locale = Self.pinnedLocale(identifier: localeIdentifier)
+        diag?.note("pinnedLocale", locale.identifier)
         if let engine = await launchEngine(locale: locale, generation: gen, mode: .turn(onEvent: onEvent)) {
             onEvent(.started(engine: engine))
         } else {
@@ -1083,8 +1283,14 @@ final class AINNativeListener {
     private func teardownLocked() {
         // Dec 12: every turn session ends with a diagnostics summary to
         // the page (uploaded to /api/ai/fail) — failure is never silent.
+        // Build 114: the summary also carries whether the engine was
+        // actually running and any session-flip error — the two facts
+        // build 113's trace could not tell us.
         if let d = diag, let cb = onEvent {
             d.note("session", Self.sessionSnapshot())
+            d.note("engineRunning", String(audioEngine?.isRunning ?? false))
+            let sessionError = Self.sessionError
+            if !sessionError.isEmpty { d.note("sessionError", sessionError) }
             cb(.diagnostic(d.snapshot(stage: "summary")))
         }
         diag = nil
@@ -1094,7 +1300,27 @@ final class AINNativeListener {
         startTask = nil
         wakeRestartTask?.cancel()
         wakeRestartTask = nil
+        cancelWatchdogLocked()
+        restartCount = 0
+        lastRestartAt = nil
+        interruptCount = 0
+        routeChangeCount = 0
+        configChangeCount = 0
+        activeLocale = nil
+        activeMode = nil
         _isRunning = false
+        stopEngineLocked(keepResults: false)
+        onEvent = nil
+    }
+
+    /// Build 114: stop just the engine/tap/tasks, keeping the session
+    /// (diag, generation, onEvent) alive — the shared core of teardown,
+    /// endpoint finish, and engine restart. Same crash-fix ORDER as
+    /// teardown always had: taps no-op first, engine stops and tap is
+    /// removed, only then is the converter flushed. keepResults leaves
+    /// the results task / recognition task alive so a final transcript
+    /// can still land (endpoint finish).
+    private func stopEngineLocked(keepResults: Bool) {
         // 1. Taps become no-ops first: no new buffer reaches the
         // converter or the recognition request while we tear down.
         tapLock.lock()
@@ -1106,23 +1332,127 @@ final class AINNativeListener {
             engine.inputNode.removeTap(onBus: 0)
         }
         audioEngine = nil
-        resultsTask?.cancel()
-        resultsTask = nil
+        Self.setMicOwned(false)
+        engineSerial += 1
+        if !keepResults {
+            resultsTask?.cancel()
+            resultsTask = nil
+        }
         // 3. Now flush the converter (it takes the tap lock itself)
         // and end the input stream, so the analyzer can finish.
         analyzerStop?()
         analyzerStop = nil
-        recognitionTask?.cancel()
-        recognitionTask = nil
+        if !keepResults {
+            recognitionTask?.cancel()
+            recognitionTask = nil
+        }
         recognitionRequest?.endAudio()
         recognitionRequest = nil
-        onEvent = nil
+    }
+
+    /// Build 114: restart the engine in place — same session, same
+    /// generation, no page flicker, no second beep/greeting. Used by
+    /// the zero-buffer watchdog (1.5 s, no buffers yet) and by the
+    /// configuration-change signal. Capped and debounced: a flapping
+    /// route must not restart-loop, and our own session flip during a
+    /// restart must not retrigger one.
+    private func restartEngineLocked(reason: String) {
+        guard let locale = activeLocale, let mode = activeMode else { return }
+        guard restartCount < 3 else {
+            diag?.note("restartCapped", reason)
+            return
+        }
+        if let last = lastRestartAt, Date().timeIntervalSince(last) < 1.0 { return }
+        restartCount += 1
+        lastRestartAt = Date()
+        diag?.note("restarts", String(restartCount))
+        diag?.note("lastRestart", reason)
+        let gen = generation
+        stopEngineLocked(keepResults: false)
+        startTask = Task { [weak self] in
+            guard let self = self else { return }
+            let engine = await self.launchEngine(locale: locale, generation: gen, mode: mode)
+            guard self.isCurrent(gen), !Task.isCancelled else { return }
+            if engine == nil {
+                // Neither listener could restart: say so at once instead
+                // of leaving a dead session on screen.
+                let weakSelf = WeakListener(self)
+                self.queue.async {
+                    guard let self = weakSelf.listener, self.generation == gen else { return }
+                    switch mode {
+                    case .turn(let onEvent):
+                        if let d = self.diag { onEvent(.diagnostic(d.snapshot(stage: "error"))) }
+                        self.teardownLocked()
+                        Self.setVoiceChatSession()
+                        onEvent(.error(code: "no-listener-available"))
+                    case .wake:
+                        self._isWakeRunning = false
+                        Self.setVoiceChatSession()
+                    }
+                }
+            }
+        }
+    }
+
+    /// Build 114 zero-buffer watchdog (turn sessions only): armed when
+    /// the engine starts. At 1.5 s with zero buffers, restart the
+    /// engine once; at 3 s still zero, hand over to the live call
+    /// (the page speaks the handover line) — this is the deaf-detection
+    /// path for the case deaf detection cannot see: no buffers at all,
+    /// so no RMS, so its speech condition can never trigger.
+    private func armZeroBufferWatchdog(generation gen: Int, mode: ListenMode) {
+        guard case .turn(let onEvent) = mode else { return }
+        guard watchdogGeneration != gen else { return }
+        watchdogGeneration = gen
+        cancelWatchdogItemsLocked()
+        let restart = DispatchWorkItem { [weak self] in
+            guard let self = self, self.generation == gen, self._isRunning, !self.finishing else { return }
+            guard let d = self.diag else { return }
+            if d.bufferCount() == 0 {
+                d.note("watchdog", "restart@1.5s")
+                self.restartEngineLocked(reason: "zero-buffer")
+            } else {
+                d.note("watchdog", "ok@1.5s")
+            }
+        }
+        let handover = DispatchWorkItem { [weak self] in
+            guard let self = self, self.generation == gen, self._isRunning, !self.finishing else { return }
+            guard let d = self.diag, d.bufferCount() == 0 else { return }
+            d.note("watchdog", "handover@3s")
+            d.note("engineRunning", String(self.audioEngine?.isRunning ?? false))
+            let sessionError = Self.sessionError
+            if !sessionError.isEmpty { d.note("sessionError", sessionError) }
+            onEvent(.diagnostic(d.snapshot(stage: "zero-buffer")))
+            self.teardownLocked()
+            onEvent(.error(code: "native-zero-buffer"))
+        }
+        watchdogItems = [restart, handover]
+        queue.asyncAfter(deadline: .now() + 1.5, execute: restart)
+        queue.asyncAfter(deadline: .now() + 3.0, execute: handover)
+    }
+
+    private func cancelWatchdogLocked() {
+        watchdogGeneration = -1
+        cancelWatchdogItemsLocked()
+    }
+
+    private func cancelWatchdogItemsLocked() {
+        watchdogItems.forEach { $0.cancel() }
+        watchdogItems = []
     }
 
     /// Try the analyzer, then the recognizer. Returns the engine name
     /// on success, nil when neither can run. isRunning / lastEngineName
     /// are set inside the queue hop, so teardown cannot interleave.
     private func launchEngine(locale: Locale, generation gen: Int, mode: ListenMode) async -> String? {
+        // Build 114: remember what is live so a watchdog/config-change
+        // restart relaunches the same thing.
+        await runOnListenerQueue { [self] in
+            if self.generation == gen {
+                self.activeLocale = locale
+                self.activeMode = mode
+            }
+        }
         if #available(iOS 27, *) {
             if let engine = await launchAnalyzer(locale: locale, generation: gen, mode: mode) { return engine }
             guard isCurrent(gen), !Task.isCancelled else { return nil }
@@ -1180,7 +1510,7 @@ final class AINNativeListener {
         }
         Self.setRecognitionSession()
         guard isCurrent(gen), !Task.isCancelled else { return }
-        let locale = Locale(identifier: Locale.current.identifier)
+        let locale = Self.pinnedLocale(identifier: Locale.current.identifier)
         if await launchEngine(locale: locale, generation: gen, mode: .wake) == nil {
             guard isCurrent(gen) else { return }
             await runOnListenerQueue { self._isWakeRunning = false }
@@ -1266,9 +1596,13 @@ final class AINNativeListener {
     /// and wake is still wanted. Never restarts after a stop or after
     /// a turn took over — the generation and flag checks below are the
     /// guards, both re-checked when the restart actually runs.
-    private func scheduleWakeRestart() {
+    private func scheduleWakeRestart(serial: Int) {
         queue.async { [weak self] in
             guard let self = self else { return }
+            // Build 114: a replaced engine's completion (watchdog /
+            // config-change restart already relaunched) must not tear
+            // the fresh engine down.
+            guard self.engineSerial == serial else { return }
             guard self._isWakeRunning else { return }
             guard UIApplication.shared.applicationState == .active else { return }
             self.wakeRestartTask?.cancel()
@@ -1280,7 +1614,7 @@ final class AINNativeListener {
                 let weakSelf = WeakListener(self)
                 self.queue.async {
                     guard let self = weakSelf.listener else { return }
-                    guard self.generation == gen, self._isWakeRunning, !self._isRunning else { return }
+                    guard self.generation == gen, self.engineSerial == serial, self._isWakeRunning, !self._isRunning else { return }
                     guard UIApplication.shared.applicationState == .active else { return }
                     self.startWakeLocked()
                 }
@@ -1299,11 +1633,7 @@ final class AINNativeListener {
             switch mode {
             case .turn(let onEvent):
                 guard self.isCurrent(gen) else { return }
-                if let d = self.diag {
-                    if d.firstPartialAt == nil { d.firstPartialAt = Date() }
-                    if isFinal { d.finalAt = Date() }
-                    d.resultCount += 1
-                }
+                self.diag?.noteResult(isFinal: isFinal)
                 onEvent(.result(text: text, isFinal: isFinal, engine: engineName))
             case .wake:
                 self.queue.sync {
@@ -1337,26 +1667,10 @@ final class AINNativeListener {
     ///    10 s of silence, so the page hands over to the live call.
     private func tapMeter(buffer: AVAudioPCMBuffer, generation gen: Int, mode: ListenMode, engineName: String) {
         guard case .turn = mode, let d = diag else { return }
-        let rms = Self.rmsLevel(buffer)
-        let now = Date()
-        if d.firstBufferAt == nil { d.firstBufferAt = now }
-        d.buffers += 1
-        if rms > d.maxRMS { d.maxRMS = rms }
-        let isSpeech = rms > 0.03
-        if isSpeech {
-            if d.speechAt == nil { d.speechAt = now }
-            d.lastSpeechAt = now
-        }
-        if !d.endpointFired, d.resultCount > 0, let last = d.lastSpeechAt,
-           now.timeIntervalSince(last) > 1.0, d.speechAt != nil {
-            d.endpointFired = true
+        let fired = d.meter(rms: Self.rmsLevel(buffer))
+        if fired.endpoint {
             queue.async { [weak self] in self?.finishEndpointLocked(generation: gen, mode: mode, engineName: engineName) }
-            return
-        }
-        if !d.deafFired, d.resultCount == 0, let speech = d.speechAt,
-           now.timeIntervalSince(speech) > 3.0,
-           let last = d.lastSpeechAt, now.timeIntervalSince(last) < 1.5 {
-            d.deafFired = true
+        } else if fired.deaf {
             queue.async { [weak self] in self?.deafLocked(generation: gen, mode: mode, engineName: engineName) }
         }
     }
@@ -1368,13 +1682,11 @@ final class AINNativeListener {
     private func finishEndpointLocked(generation gen: Int, mode: ListenMode, engineName: String) {
         guard generation == gen, !finishing, case .turn(let onEvent) = mode else { return }
         finishing = true
+        cancelWatchdogLocked()
         diag?.note("endpoint", engineName)
         if let d = diag { onEvent(.diagnostic(d.snapshot(stage: "endpoint"))) }
-        tapLock.lock(); tapLive = false; tapLock.unlock()
-        if let engine = audioEngine { engine.stop(); engine.inputNode.removeTap(onBus: 0) }
-        audioEngine = nil
-        analyzerStop?(); analyzerStop = nil
-        recognitionRequest?.endAudio(); recognitionRequest = nil
+        // keepResults: the final transcript must still land.
+        stopEngineLocked(keepResults: true)
         _isRunning = false
         // Let the final result land (results task / recognizer handler
         // still live, generation unchanged), then tear down + ended.
@@ -1552,6 +1864,10 @@ final class AINNativeListener {
                 }
             }
         }
+        // Build 114: this engine's serial (bumped on start below, and
+        // again on stop) — a stale completion must not restart wake
+        // over a replacement engine.
+        let serial = engineSerial + 1
         self.analyzeTask = Task { [weak self] in
             guard let self = self else { return }
             do {
@@ -1566,7 +1882,7 @@ final class AINNativeListener {
                 }
             }
             if case .wake = mode {
-                self.scheduleWakeRestart()
+                self.scheduleWakeRestart(serial: serial)
             }
         }
         do {
@@ -1599,6 +1915,13 @@ final class AINNativeListener {
         }
         _lastEngineName = "speech-analyzer"
         if case .turn = mode { _isRunning = true }
+        // Build 114: mic owned (no speaker-override route changes),
+        // serial bump, session-flip error into diag, zero-buffer watchdog.
+        Self.setMicOwned(true)
+        engineSerial += 1
+        let sessionError = Self.sessionError
+        if !sessionError.isEmpty { diag?.note("sessionError", sessionError) }
+        armZeroBufferWatchdog(generation: gen, mode: mode)
         return true
     }
 
@@ -1662,6 +1985,7 @@ final class AINNativeListener {
         tapLock.unlock()
         self.audioEngine = engine
         self.recognitionRequest = request
+        let serial = engineSerial + 1
         let sink = resultSink(generation: gen, mode: mode, engineName: "speech-recognizer")
         self.recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
             guard let self = self else { return }
@@ -1676,12 +2000,18 @@ final class AINNativeListener {
                     if let d = self.diag { onEvent(.diagnostic(d.snapshot(stage: "error"))) }
                     onEvent(.error(code: "recognizer-ended"))
                 case .wake:
-                    self.scheduleWakeRestart()
+                    self.scheduleWakeRestart(serial: serial)
                 }
             }
         }
         _lastEngineName = "speech-recognizer"
         if case .turn = mode { _isRunning = true }
+        // Build 114: same wiring as the analyzer path.
+        Self.setMicOwned(true)
+        engineSerial += 1
+        let sessionError = Self.sessionError
+        if !sessionError.isEmpty { diag?.note("sessionError", sessionError) }
+        armZeroBufferWatchdog(generation: gen, mode: mode)
         return "speech-recognizer"
     }
 

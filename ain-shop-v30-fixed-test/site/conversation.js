@@ -321,7 +321,15 @@
         // and never sounds.
         try {
           var prev = st.lastSpeak;
-          if (prev && !prev.started && Date.now() - prev.at > 1500 && (ss.speaking || ss.pending)) {
+          // Build 114: a stalled PRIME never blocks a real line. The
+          // prime is a silent tap-gesture unlock, not content — build
+          // 113's greeting queued behind a prime that never started
+          // and sounded 4.4 s after the beep. Clear it at once; the
+          // 1500 ms wait below is only for real lines.
+          if (prev && prev.prime && !prev.started && (ss.speaking || ss.pending)) {
+            ss.cancel();
+            try { ss.resume(); } catch (e2) {}
+          } else if (prev && !prev.started && Date.now() - prev.at > 1500 && (ss.speaking || ss.pending)) {
             if (ss.speaking) ss.cancel();
             try { ss.resume(); } catch (e2) {}
           }
@@ -333,9 +341,35 @@
         var v = pickVoice(ss.getVoices ? ss.getVoices() : [], speechLang());
         if (v) { try { u.voice = v; } catch (e) {} out.voice = v.name || null; }
         out.via = 'speechSynthesis';
-        st.lastSpeak = { at: Date.now(), started: false };
-        u.onstart = function () { if (st.lastSpeak) st.lastSpeak.started = true; };
+        var rec = { at: Date.now(), started: false, prime: false };
+        st.lastSpeak = rec;
+        u.onstart = function () { rec.started = true; };
         ss.speak(u);
+        // Build 114: start watchdog. If this line has not started in
+        // 1.2 s and the engine still claims speaking/pending, it is
+        // stuck behind a dead utterance (the greeting-behind-prime
+        // delay) — clear once and re-speak this line, instead of
+        // waiting for the next speak() call to notice. Once only, and
+        // only while this is still the latest line.
+        try {
+          var retryTimer = setTimeout(function () {
+            try {
+              if (st.lastSpeak !== rec || rec.started || rec.retried) return;
+              if (!(ss.speaking || ss.pending)) return;
+              rec.retried = true;
+              ss.cancel();
+              try { ss.resume(); } catch (e2) {}
+              var u2 = new root.SpeechSynthesisUtterance(text);
+              u2.lang = u.lang;
+              u2.rate = u.rate; u2.pitch = u.pitch;
+              if (u.voice) { try { u2.voice = u.voice; } catch (e3) {} }
+              rec.at = Date.now();
+              u2.onstart = function () { rec.started = true; };
+              ss.speak(u2);
+            } catch (e4) {}
+          }, 1200);
+          if (retryTimer && retryTimer.unref) retryTimer.unref();
+        } catch (e5) {}
         st.lastSpoken = out; return out;
       }
     } catch (e) {}
@@ -360,8 +394,11 @@
       if (!ss || !root.SpeechSynthesisUtterance) return false;
       var u = new root.SpeechSynthesisUtterance(word || 'Ready');
       u.volume = 0;
-      st.lastSpeak = { at: Date.now(), started: false };
-      u.onstart = function () { if (st.lastSpeak) st.lastSpeak.started = true; };
+      // Build 114: marked as prime, so speak() clears a stalled prime
+      // at once instead of queueing the greeting behind it.
+      var rec = { at: Date.now(), started: false, prime: true };
+      st.lastSpeak = rec;
+      u.onstart = function () { rec.started = true; };
       ss.speak(u);
       return true;
     } catch (e) { return false; }

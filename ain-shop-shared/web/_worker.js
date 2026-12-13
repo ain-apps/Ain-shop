@@ -189,8 +189,11 @@ let failOK = false;
 async function failTable(env) { if (failOK) return; await DBOF(env).prepare('CREATE TABLE IF NOT EXISTS client_fail (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT, at INTEGER, ip TEXT, fkey TEXT, detail TEXT, trace TEXT, ua TEXT)').run(); failOK = true; }
 export function cleanFail(b) {
   const s = (x, n) => String(x == null ? '' : x).replace(/[^\w:.\-\/ ,=+()@]/g, '').slice(0, n);
-  const tr = Array.isArray(b && b.trace) ? b.trace.slice(-40).map(x => s(x, 80)).join(' | ') : '';
-  return { fkey: s(b && b.key, 30), detail: s(b && b.detail, 120), trace: tr.slice(0, 2500), ua: s(b && b.ua, 200) };
+  // Build 114: per-entry cap 80 -> 220 and total 2500 -> 4000. The
+  // native-diag session entry alone was longer than 80 chars and got
+  // cut mid-value, hiding mode/route from the trace.
+  const tr = Array.isArray(b && b.trace) ? b.trace.slice(-40).map(x => s(x, 220)).join(' | ') : '';
+  return { fkey: s(b && b.key, 30), detail: s(b && b.detail, 120), trace: tr.slice(0, 4000), ua: s(b && b.ua, 200) };
 }
 async function clientFail(req, env, url) {
   if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
