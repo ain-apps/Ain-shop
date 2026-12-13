@@ -92,12 +92,24 @@
   // session that ended before the mic ever went live must not swallow
   // the next real start's beep (e.g. the live-call handover's start).
   function clearSilence() { quietNext = false; }
+  var lowTimer = null;
   function stateChange(listening) {
     listening = !!listening;
     if (listening === lastOn) return false;   // no change, no beep
     lastOn = listening;
-    if (listening && quietNext) { quietNext = false; return false; }   // silent auto-start
-    return listening ? playHigh() : playLow();
+    if (listening) {
+      // Dec 12: a stop immediately followed by a start (handover to
+      // the live call) must not overlap low+high into a dual tone —
+      // the pending low beep is cancelled, only the high sounds.
+      if (lowTimer) { try { clearTimeout(lowTimer); } catch (e) {} lowTimer = null; }
+      if (quietNext) { quietNext = false; return false; }   // silent auto-start
+      return playHigh();
+    }
+    // Low beep waits a beat: if listening restarts within 400 ms it
+    // never sounds (see above); a real stop still beeps low.
+    if (lowTimer) { try { clearTimeout(lowTimer); } catch (e2) {} }
+    lowTimer = setTimeout(function () { lowTimer = null; if (!lastOn) playLow(); }, 400);
+    return true;
   }
   function bind() {
     var doc = root.document; if (!doc || !root.MutationObserver) return;

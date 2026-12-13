@@ -46,16 +46,25 @@ B.played.length = 0;
 B._stateChange(true);
 check('listening start plays the high beep', B.played.length === 1 && B.played[0].freq === 880 && B.played[0].ms === 300);
 B._stateChange(false);
+await new Promise((r) => setTimeout(r, 500));   // Dec 12: low beep waits 400 ms (dual-tone guard)
 check('listening stop plays the low beep', B.played.length === 2 && B.played[1].freq === 440 && B.played[1].ms === 300);
 B._stateChange(false);
 check('no change in state plays no beep', B.played.length === 2);
+// Dec 12 dual-tone guard: stop immediately followed by start = high only, no low.
+B.played.length = 0;
+B._stateChange(true); B._stateChange(false); B._stateChange(true);
+await new Promise((r) => setTimeout(r, 500));
+check('handover stop-start plays no low beep (no dual tone)', B.played.filter((x) => x.freq === 440).length === 0 && B.played.filter((x) => x.freq === 880).length === 2);
 
 // silenceNext (the auto-listen path) swallows exactly one start beep.
+B._stateChange(false);
+await new Promise((r) => setTimeout(r, 500));
 B.played.length = 0;
 B.silenceNext();
 B._stateChange(true);
 check('silenceNext swallows one start beep', B.played.length === 0);
 B._stateChange(false);
+await new Promise((r) => setTimeout(r, 500));
 B._stateChange(true);
 check('the next start beeps again', B.played.length === 2 && B.played[1].freq === 880);
 B.clearSilence();

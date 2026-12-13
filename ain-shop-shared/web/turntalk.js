@@ -272,6 +272,26 @@
     var m = nativeBridge();
     if (m) { try { m.postMessage(msg); } catch (e) {} }
   }
+  // Dec 12 listener fix: native diagnostics snapshots (no transcript
+  // text — counters, levels, timings, error codes) upload to the same
+  // /api/ai/fail store the live call uses, so a silent native failure
+  // can never happen again. Summary/error/deaf/endpoint stages only.
+  var lastDiag = null;
+  function nativeDiagnostic(d) {
+    if (!d || typeof d !== 'object') return;
+    lastDiag = d;
+    if (DIAG) status('Native ' + (d.stage || '') + ' buf=' + (d.buffers || '?') + ' rms=' + (d.maxRMS || '?') + ' res=' + (d.results || '0'));
+    if (['summary', 'error', 'deaf', 'converter-failed', 'endpoint'].indexOf(d.stage) < 0) return;
+    try {
+      var trace = Object.keys(d).sort().map(function (k) { return k + '=' + d[k]; });
+      var body = JSON.stringify({ key: 'native-diag', detail: String(d.stage || ''), trace: trace, ua: navigator.userAgent });
+      if (navigator.sendBeacon) navigator.sendBeacon('/api/ai/fail', new Blob([body], { type: 'application/json' }));
+      else fetch('/api/ai/fail', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
+    } catch (e) {}
+  }
+  // Dec 12: she already greeted in the native phase — the live call
+  // must not greet again (the doubling he reported).
+  function markGreeted() { try { root.__bainGreetedAt = Date.now(); } catch (e) {} }
   // Any use while a session is on holds the screen; any use after the
   // session ended restarts the 20-second countdown.
   function pokeUse() { noteNativeActivity(); if (sessionOn()) awakeHold(); }
@@ -381,6 +401,7 @@
       // the next final transcript is the name (or "skip"), not a search.
       var N0 = root.BAIN_NAME;
       session.expectingName = !!(N0 && !N0.asked());
+      markGreeted();
       speak(line);
     }
     status(DIAG ? 'Listening (' + (session.engine || 'phone') + ')…' : 'Listening…');
@@ -424,14 +445,27 @@
   }
   function switchToLiveCall() {
     if (!session) return;
+    var greeted = !!session.listenSaid;
     stop(true, true, false);   // ends the session (and tells the native listener to stop, if it was on); the answer still reading finishes instead of being cut off mid-word (Dec 6 fix 3). resumeWake false: the live call owns the mic now, not the wake listener.
-    speak("I can't hear you in the app, so I'll switch to the live voice call instead.");
-    if (origToggle) {
-      if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e) {} }
-      fallbackTimer = root.setTimeout(function () { fallbackTimer = null; try { origToggle(); } catch (e2) {} }, 1500);
-    } else {
+    if (greeted) markGreeted();   // no second greeting in the live call (Dec 12 doubling fix)
+    if (!origToggle) {
       speak('The microphone is blocked for this page. Allow the microphone in your browser settings, or type your search below.');
+      return;
     }
+    // Dec 12: the handover line must actually be HEARD before the live
+    // call grabs the audio session — it was swallowed every time when
+    // the toggle fired 1.5 s later mid-utterance. Speak it once, wait
+    // for speech to end (poll, 3.5 s cap), then toggle.
+    speak("I can't hear you in the app, so I'll switch to the live voice call instead.");
+    if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e) {} }
+    var waited = 0;
+    var step = function () {
+      waited += 250;
+      if (speakingNow() && waited < 3500) { fallbackTimer = root.setTimeout(step, 250); return; }
+      fallbackTimer = null;
+      try { origToggle(); } catch (e2) {}
+    };
+    fallbackTimer = root.setTimeout(step, 600);
   }
   function startNative() {
     // The phone's own listener, via the iPhone wrapper bridge — the
@@ -477,6 +511,11 @@
     // and its watchdog still hands over to the live call if it stays
     // silent. Only when the web listener has proved dead too does the
     // tap go straight to the live call.
+    // Dec 12: proven-dead native (deaf with speech at the mic,
+    // converter refusing buffers, no listener, no permission) goes
+    // STRAIGHT to the live call — the web listener is dead in the app
+    // (WebKit 321436) and trying it only adds 10 s of silence.
+    if (['native-deaf', 'converter-failed', 'no-listener-available', 'speech-permission-denied', 'analyzer-ended'].indexOf(code) >= 0) { switchToLiveCall(); return; }
     if (!webDead && supported()) { stop(true, true, false); startWeb(); return; }   // keepTalking: the answer still reading is not cut off mid-word (Dec 6 fix 3); resumeWake false: a new listener is starting, not the wake word
     switchToLiveCall();
   }
@@ -1204,6 +1243,18 @@
   root.BAIN_NATIVE_LISTEN = {
     onResult: function (r) { nativeResult(r); },
     onError: function (e) { nativeError(e); },
+    onDiagnostic: function (d) { nativeDiagnostic(d); },
+    // Dec 12: native finalized on silence endpoint — restart listening
+    // for the next turn at once. No re-greeting (listenSaid stands),
+    // no beep churn ('ai-on' stays on), watchdog re-armed.
+    onEnded: function () {
+      if (!session || session.stopping || session.mode !== 'native') return;
+      session.micLive = false;
+      session.heardAny = false;
+      session.nudged = false;
+      nativePost({ action: 'start', locale: lang() });
+      armWatchdog();
+    },
     // Testing only: say which listener is running, on screen — but
     // only when the app was opened for testing (DIAG). speech-analyzer
     // means the new one started, speech-recognizer means it fell back
@@ -1256,6 +1307,8 @@
     _webDead: function () { return webDead; },
     _nativeDead: function () { return nativeDead; },
     _lastNativeError: function () { return lastNativeError; },
+    _lastDiag: function () { return lastDiag; },
+    _nativeDiagnostic: nativeDiagnostic,
     _watchdogMs: WATCHDOG_MS,
     _nudgeMs: NUDGE_MS,
     _listenLine: listenLine, _nudgeLine: nudgeLine, _isSysLine: isSysLine,

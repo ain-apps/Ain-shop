@@ -188,7 +188,7 @@ await advance(9000);   // 15 s after the tap, 9 s after mic-live: past the tap-t
 check('slow start still gets a full 10 s after mic-live', T.active() === true && origToggleCalls === 0);
 await advance(2000);   // 11 s after mic-live: the re-armed watchdog fires
 check('re-armed watchdog hands over after 10 s of real listening', T.active() === false && spoken.some((s) => s.includes('live voice call')));
-await advance(1500);
+await advance(4000);   // Dec 12: handover line finishes (3.5 s cap) before the toggle
 check('handover calls the live-call toggle', origToggleCalls === 1);
 
 // ---- 3. watchdog still hands over when mic-live never comes (web path) ----
@@ -200,7 +200,7 @@ check('web tap starts the web listener', recInstance !== null && recStarts === 1
 check('web tap does NOT beep before onstart', globalThis.BAIN_BEEPS.played.length === 0 && !aiOn());
 await advance(10000);   // onstart never comes: the watchdog fires at 10 s from the tap
 check('watchdog hands over a listener that never reports started', T.active() === false && spoken.some((s) => s.includes('live voice call')));
-await advance(1500);
+await advance(4000);
 check('silent-web handover calls the live-call toggle', origToggleCalls === 1);
 
 // ---- 4. one tap while she talks stops her AND starts listening ----
@@ -245,6 +245,7 @@ T._cancelSpeech();
 check('listening session is on, she is quiet', T.active() === true && T._speakingNow() === false);
 AI.toggle();
 check('tap while listening stops the session', T.active() === false);
+await advance(500);   // Dec 12: low beep waits 400 ms (dual-tone guard)
 check('tap while listening plays the low beep', beeps(440) === 1 && !aiOn());
 
 // ---- 6. auto-listen start is silent ----

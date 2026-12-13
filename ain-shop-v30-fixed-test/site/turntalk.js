@@ -50,17 +50,13 @@
 // page session, so the next tap goes straight to one that works. A
 // session that HAS heard a word is alive — the watchdog stands down and
 // the idle timer governs silence, as before.
-// Dec 10 fast start (his own video test: tap -> live call ~16 s, 10 s of
-// it silence, the app never spoke once in 51 s): the beep, the label and
-// the timers now wait for the mic-live moment (native onStarted / web
-// rec.onstart), exactly as build 110 does on the live site — the beep
-// means the mic is truly live, not just that a tap was taken. At that
-// moment the app also speaks one short line ("I'm listening…"), so a
-// blind listener knows to speak now instead of waiting in silence. If
-// he still says nothing, a spoken nudge comes at 5 s and the handover
-// at 10 s — no silent stretch longer than 5 s. The app's own lines are
-// never mistaken for his words: a final transcript matching the last
-// system line is dropped, and it never disarms the watchdog.
+// Dec 7 build 110 (pause/beep fix): the high beep and "Listening…"
+// used to fire at TAP time, but the microphone only went live seconds
+// later (wake teardown, a "Ready" prime, authorization, audio-session
+// flips, slow locale/model/format checks) — and the 10 s watchdog was
+// already counting from the tap. Now the beep, the label and the timers
+// all wait for the mic-live moment (native onStarted / web onstart),
+// and one tap while she talks stops her AND starts listening again.
 (function (root) {
   'use strict';
   var KEY = 'bain:turnvoice';   // 'off' = live Realtime call; anything else = turn-by-turn (default on)
@@ -91,6 +87,12 @@
   // lines are checked, never any answer the app read back, so the
   // person repeating a product name they just heard still works.
   function isSysLine(text) { return !!(session && session.sysLine && text && isEchoOf(text, session.sysLine)); }
+  // Testing details are OFF for regular users: the page only shows
+  // which listener ran and error codes when the app was opened for
+  // testing (?diag=1, added by the TestFlight wrapper) or the tester
+  // turned it on (localStorage bain:diag = 'on'). Everyone else only
+  // ever sees the simple message.
+  var DIAG = (function () { try { if (/[?&]diag=1/.test(root.location.search)) return true; } catch (e) {} try { return root.localStorage.getItem('bain:diag') === 'on'; } catch (e2) {} return false; })();
   var RESTART_MS = 1000;        // iOS Safari: a 250 ms restart gap was too fast (test link fix #2)
   var STOP_AFTER_GOODBYE_MS = 1500;
 
@@ -108,10 +110,40 @@
     if (!j || typeof j !== 'object') return { speak: null, results: null, stop: false, error: 'bad_response' };
     if (j.error) return { speak: 'The search didn\'t work right now. Please try again.', results: null, stop: false, error: j.error };
     var out = { speak: typeof j.say === 'string' ? j.say : null, results: null, stop: j.command === 'stop', error: null };
+    // Ask-to-identify (Dec 8, Job 8): the server asked what type — the
+    // question rides along so the phone can hold it until the person
+    // answers, then search the type they picked.
+    if (j.command === 'clarify' && j.clarify && typeof j.clarify === 'object') out.clarify = j.clarify;
     if (j.command === 'search' && j.search && Array.isArray(j.search.products)) {
-      out.results = { products: j.search.products, total: j.search.total || j.search.products.length, query: j.search.query || '' };
+      // Build 111: carry the partial flag — a partial list is the first rough
+      // answer, and the page fills the screen in silently when the checked
+      // list lands (renderResults), never speaking a second count.
+      out.results = { products: j.search.products, total: j.search.total || j.search.products.length, query: j.search.query || '', partial: !!j.search.partial };
+      // Multi-item search (Dec 8): the results per item ride along so
+      // the screen can show each item's list under its own heading.
+      if (Array.isArray(j.search.results)) out.results.results = j.search.results;
+      // Recipe to cart (Dec 8, Job 5): the dish and its ingredients ride
+      // along so the phone can offer to add them all with one yes.
+      if (j.search.recipe) out.recipe = j.search.recipe;
     }
     return out;
+  }
+
+  // "change my wake word to sunshine" -> {word:'sunshine'}; "change my
+  // wake word to" with nothing after, or a word too short to ever hear
+  // ("a") -> {word:null} (the page says so out loud instead of sending
+  // a half-heard word to the phone). Anything else -> null. The wrapper
+  // keeps the word on this phone (UserDefaults); the turn never goes to
+  // the server.
+  function wakeWordCommand(text) {
+    var m = /change (?:my |the )?wake ?word to(?:\s+(.+?))?\s*$/i.exec(String(text || ''));
+    if (!m) return null;
+    var w = m[1] ? String(m[1]).replace(/[.,!?]+$/, '').trim() : '';
+    if (!w || !/^[a-zA-Z][a-zA-Z'’\- ]{0,40}$/.test(w)) return { word: null };
+    var n = w.split(/\s+/).filter(function (x) { return x; }).length;
+    if (n < 1 || n > 5) return { word: null };
+    if (w.replace(/[^a-zA-Z]/g, '').length < 3) return { word: null };
+    return { word: w };
   }
 
   // ---------- browser session ----------
@@ -121,6 +153,15 @@
   var fallbackTimer = null;   // the delayed switch to the live call after a blocked error
   var webDead = false;        // this page session proved the web listener starts but never delivers — skip it next tap
   var nativeDead = false;     // this page session proved the wrapper's own listener stays silent or errors — skip it next tap
+  var lastNativeError = '';   // last error code the phone's own listener reported (e.g. converter-failed) — shown on screen, kept for the next test
+  var autoStarted = false;    // Dec 7: the wrapper's onAutoListen already started a turn once this page load — never twice.
+  // Build 111: the same once-only guard now covers the splash tap (onSplashTap) too — one tap starts one turn.
+  function silenceNextBeep() { try { var B = root.BAIN_BEEPS; if (B && B.silenceNext) B.silenceNext(); } catch (e) {} }
+  // Build 110 (D): a session that ends before the mic ever went live
+  // must not leave beeps.js's one-shot quietNext set — the next real
+  // start still beeps. The auto-listen path stays silent: it calls
+  // silenceNextBeep() first, and the swallow happens at mic-live.
+  function clearSilence() { try { var B = root.BAIN_BEEPS; if (B && B.clearSilence) B.clearSilence(); } catch (e) {} }
   function A() { return root.BAIN_AI || null; }
   function APP() { return root.BAIN_APP || null; }
   function CONVO() { return root.BAIN_CONVO || null; }
@@ -160,7 +201,36 @@
   }
   function isEcho(text) { return isEchoOf(text, lastSpokenText()); }
   // Cut the reading off when the person starts talking (not on echo).
-  function bargeIn(text) { if (speakingNow() && text && !isEcho(text)) { cancelSpeech(); return true; } return false; }
+  // Dec 6 fix 3 (cut off mid-sentence): only a FINAL result can cut the
+  // reading off, and only when it is clearly the person — three words
+  // or more, and not her own voice coming back through the speaker.
+  // Interim results are partial and often wrong, and the mic hearing
+  // her own words back and mishearing them used to cancel her
+  // mid-word, then she went quiet. A one- or two-word fragment never
+  // cuts in on its own: a real "stop" still works — it reaches
+  // handleFinal and stops the turn there. Callers only pass final
+  // results here; interim results only update the heard-words line.
+  function bargeIn(text) {
+    if (!speakingNow() || !text) return false;
+    if (echoWords(text).length < 3) return false;
+    if (isEcho(text)) return false;
+    cancelSpeech(); return true;
+  }
+  // Dec 10 name greeting, scoped: while the mic-live listen line — the
+  // greeting, or the first-run name ask — is the line playing, an
+  // interim transcript cuts it at once, so "red shoes" spoken over it
+  // stops it immediately and the final then runs as a normal request.
+  // Scoped to that line only: the line now sounding must BE the listen
+  // line (session.greetingLine, set at mic-live), and the words must
+  // not be the line's own echo. Every other line keeps the Dec 6 fix-3
+  // rule above — interim never cuts, only a final of 3+ words, not echo.
+  function bargeInGreeting(text) {
+    if (!speakingNow() || !text) return false;
+    if (!session || !session.greetingLine) return false;
+    if (!isEchoOf(lastSpokenText(), session.greetingLine)) return false;
+    if (isEcho(text)) return false;
+    cancelSpeech(); return true;
+  }
 
   // ---- screen awake: the 20-second rule (v43) ----
   // The screen stays on while the app is being used — a turn session, the
@@ -202,6 +272,26 @@
     var m = nativeBridge();
     if (m) { try { m.postMessage(msg); } catch (e) {} }
   }
+  // Dec 12 listener fix: native diagnostics snapshots (no transcript
+  // text — counters, levels, timings, error codes) upload to the same
+  // /api/ai/fail store the live call uses, so a silent native failure
+  // can never happen again. Summary/error/deaf/endpoint stages only.
+  var lastDiag = null;
+  function nativeDiagnostic(d) {
+    if (!d || typeof d !== 'object') return;
+    lastDiag = d;
+    if (DIAG) status('Native ' + (d.stage || '') + ' buf=' + (d.buffers || '?') + ' rms=' + (d.maxRMS || '?') + ' res=' + (d.results || '0'));
+    if (['summary', 'error', 'deaf', 'converter-failed', 'endpoint'].indexOf(d.stage) < 0) return;
+    try {
+      var trace = Object.keys(d).sort().map(function (k) { return k + '=' + d[k]; });
+      var body = JSON.stringify({ key: 'native-diag', detail: String(d.stage || ''), trace: trace, ua: navigator.userAgent });
+      if (navigator.sendBeacon) navigator.sendBeacon('/api/ai/fail', new Blob([body], { type: 'application/json' }));
+      else fetch('/api/ai/fail', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
+    } catch (e) {}
+  }
+  // Dec 12: she already greeted in the native phase — the live call
+  // must not greet again (the doubling he reported).
+  function markGreeted() { try { root.__bainGreetedAt = Date.now(); } catch (e) {} }
   // Any use while a session is on holds the screen; any use after the
   // session ended restarts the 20-second countdown.
   function pokeUse() { noteNativeActivity(); if (sessionOn()) awakeHold(); }
@@ -230,7 +320,20 @@
     if (!session) return;
     clearIdle();
     var ms = idleMs(idleS);
-    session.idleTimer = root.setTimeout(function () { stop(true, true); }, ms);   // ~18 s of silence ends the session (a long answer still reading is left to finish)
+    session.idleTimer = root.setTimeout(function () {
+      if (!session) return;
+      // Dec 6 fix 3 (cut off mid-sentence): the turn ends only after a
+      // real gap of silence. While she is still reading an answer, the
+      // silence clock has not started — wait and check again instead of
+      // ending the session under her, or she goes quiet and nothing
+      // restarts the listening. Capped at 3 waits, so a stuck voice
+      // cannot hold the session open forever.
+      if (speakingNow()) {
+        session.idleDefers = (session.idleDefers || 0) + 1;
+        if (session.idleDefers <= 3) { armIdle(session.idleS); return; }
+      }
+      stop(true, true);
+    }, ms);   // ~18 s of silence ends the session (a long answer still reading is left to finish)
   }
 
   // ---- the started-but-silent watchdog (Dec 3 fix) ----
@@ -266,34 +369,55 @@
       else switchToLiveCall();
     }, first ? NUDGE_MS : WATCHDOG_MS - NUDGE_MS);
   }
-  // ---- the mic-live moment (Dec 10 fast start; build 110 on the live site) ----
+  // ---- the mic-live moment (build 110) ----
   // The beep, the "Listening…" label and the timers all belong here —
   // when the listener reports it is actually live (native onStarted /
   // web rec.onstart) — not at tap time. The watchdog and the idle
   // timer are re-armed here, so the 10 s counts from mic-live, not
-  // from the tap. The app also speaks one short line at once, so a
-  // blind listener knows to speak now. Guard: a session that already
-  // ended does nothing. Guard: the line is spoken once per session —
-  // a handover to the other listener already told him what is happening.
+  // from the tap. Guard: a result already heard means the watchdog
+  // already stood down — do not re-arm it; the label still updates.
+  // Guard: a session that already ended does nothing.
+  // Dec 10 fast start: the app also speaks one short line at once, so
+  // a blind listener knows to speak now instead of waiting in silence.
   function micLive(engine) {
     if (!session) return;
     session.micLive = true;
     if (engine) session.engine = engine;
     try { root.document.body.classList.add('ai-on'); } catch (e) {}   // beeps.js fires the high beep on this
     setLabel(true);
-    status('Listening…');
-    awakeHold(); noteNativeActivity();
+    // Dec 10 fast start: speak one short line at once, so a blind
+    // listener knows to speak now. Once per session — a handover to the
+    // other listener already told him what is happening. Spoken before
+    // the status is set, so the status still reads 'Listening…'
+    // (speak() also writes the spoken line to the status).
     if (!session.listenSaid) {
       session.listenSaid = true;
       var line = listenLine(); session.sysLine = line;
+      // Dec 10 name greeting: this listen line is the greeting (or the
+      // first-run name ask) — the one line an interim transcript may
+      // cut (bargeInGreeting). Every later line is an ordinary line.
+      session.greetingLine = line;
       // Dec 10 name greeting: the first-run ask needs an answer back —
       // the next final transcript is the name (or "skip"), not a search.
       var N0 = root.BAIN_NAME;
       session.expectingName = !!(N0 && !N0.asked());
+      markGreeted();
       speak(line);
     }
+    status(DIAG ? 'Listening (' + (session.engine || 'phone') + ')…' : 'Listening…');
+    awakeHold(); noteNativeActivity();
+    // Dec 8 (Job 5 polish): the last cart, read back when he returns —
+    // once per page load, a short line with the count, never the whole
+    // list unprompted ("show my list" reads it all).
+    try { if (root.BAIN_BUYWALK && root.BAIN_BUYWALK.maybeWelcomeBack) root.BAIN_BUYWALK.maybeWelcomeBack(); } catch (e) {}
+    // Job 6: joined a shared list from an invite link — say so once.
+    try { var SH2 = root.BAIN_SHARE; if (SH2 && SH2.takeJoinNotice) { var jn = SH2.takeJoinNotice(); if (jn) speak(jn); } } catch (e) {}
     armIdle(session.idleS);
-    if (!session.heardAny) armWatchdog();
+    // A slow start still gets a full 10 s after mic-live: the watchdog
+    // restarts its nudge cycle here, even if a nudge already spoke
+    // before the mic went live (otherwise the post-mic-live listen
+    // would be only the 5 s left of the tap-time cycle).
+    if (!session.heardAny) { session.nudged = false; armWatchdog(); }
   }
   function switchToNative() {
     if (!session) return;
@@ -306,37 +430,51 @@
     session.rec = null;
     session.mode = 'native';
     session.heardAny = false;
-    session.micLive = false;   // the new listener is not live yet — its onStarted marks it (Dec 10 fast start)
-    session.nudged = false;    // the new listener gets its own 5 s + nudge
+    session.micLive = false;   // the new listener is not live yet — its onStarted marks it (build 110)
+    session.nudged = false;    // the new listener gets its own 5 s + nudge (Dec 10 fast start)
     session.listenSaid = true; // the handover line already told him what is happening — no second listen line at mic-live
+    session.idleDefers = 0;
     speak("I can't hear you in the app. Trying the phone's own listening instead.");
     nativePost({ action: 'start', locale: lang() });
-    setLabel(true);
-    status('Listening…');
+    // The label stays as it was and the class stays on (no beep churn
+    // mid-handover); the status says Getting ready… until onStarted fires.
+    status('Getting ready…');
     awakeHold(); noteNativeActivity();
     armIdle(session.idleS);
     armWatchdog();   // the native listener gets the same 10 seconds to prove it hears
   }
   function switchToLiveCall() {
     if (!session) return;
-    stop(true);   // ends the session (and tells the native listener to stop, if it was on)
-    speak("I can't hear you in the app, so I'll switch to the live voice call instead.");
-    if (origToggle) {
-      if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e) {} }
-      fallbackTimer = root.setTimeout(function () { fallbackTimer = null; try { origToggle(); } catch (e2) {} }, 1500);
-    } else {
+    var greeted = !!session.listenSaid;
+    stop(true, true, false);   // ends the session (and tells the native listener to stop, if it was on); the answer still reading finishes instead of being cut off mid-word (Dec 6 fix 3). resumeWake false: the live call owns the mic now, not the wake listener.
+    if (greeted) markGreeted();   // no second greeting in the live call (Dec 12 doubling fix)
+    if (!origToggle) {
       speak('The microphone is blocked for this page. Allow the microphone in your browser settings, or type your search below.');
+      return;
     }
+    // Dec 12: the handover line must actually be HEARD before the live
+    // call grabs the audio session — it was swallowed every time when
+    // the toggle fired 1.5 s later mid-utterance. Speak it once, wait
+    // for speech to end (poll, 3.5 s cap), then toggle.
+    speak("I can't hear you in the app, so I'll switch to the live voice call instead.");
+    if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e) {} }
+    var waited = 0;
+    var step = function () {
+      waited += 250;
+      if (speakingNow() && waited < 3500) { fallbackTimer = root.setTimeout(step, 250); return; }
+      fallbackTimer = null;
+      try { origToggle(); } catch (e2) {}
+    };
+    fallbackTimer = root.setTimeout(step, 600);
   }
   function startNative() {
     // The phone's own listener, via the iPhone wrapper bridge — the
     // FIRST choice inside the app (the web listener is dead there).
     if (!nativeBridge()) return false;
     primeSpeech();   // same tap-gesture unlock as the web path, so later answers are heard
-    session = { rec: null, mode: 'native', heardAny: false, micLive: false, nudged: false, listenSaid: false, sysLine: null, expectingName: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S };
-    // Dec 10 fast start: no beep, no "Listening…" yet — the mic is not
-    // live. onStarted (micLive) adds 'ai-on', the label, the timers and
-    // the spoken line.
+    session = { rec: null, mode: 'native', heardAny: false, micLive: false, nudged: false, listenSaid: false, sysLine: null, greetingLine: null, expectingName: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
+    // Build 110: no beep, no "Listening…" yet — the mic is not live.
+    // onStarted (micLive) adds 'ai-on', the label and the timers.
     status('Getting ready…');
     awakeHold(); noteNativeActivity();
     nativePost({ action: 'start', locale: lang() });
@@ -345,8 +483,8 @@
     return true;
   }
   // Answers from the wrapper's own listener — the same handling as the
-  // web listener's results: interim words show and can cut in, a final
-  // transcript runs the turn.
+  // web listener's results: interim words show and cut only the
+  // greeting, a final transcript runs the turn.
   function nativeResult(r) {
     if (!session || session.stopping || session.mode !== 'native') return;
     pokeUse();
@@ -356,18 +494,29 @@
     // back through the speaker are not his words — they never disarm
     // the watchdog and never run a turn.
     if (!isSysLine(text) && !session.heardAny) { session.heardAny = true; clearWatchdog(); }
-    if (r.isFinal) { heard(text.trim()); bargeIn(text.trim()); if (text.trim() && !isSysLine(text.trim())) handleFinal(text.trim()); }
-    else { heard(text); bargeIn(text); }
+    if (r.isFinal) { heard(text.trim()); bargeInGreeting(text.trim()); bargeIn(text.trim()); if (text.trim() && (!isSysLine(text.trim()) || isNameAnswer(text.trim()))) handleFinal(text.trim()); }
+    else { heard(text); bargeInGreeting(text); }   // interim cuts only the greeting, never an ordinary line (Dec 6 fix 3)
   }
   function nativeError(e) {
     if (!session || session.stopping || session.mode !== 'native') return;
     nativeDead = true;
+    // The code is kept on the page for the next test, and the fallback
+    // below still runs. On screen, testing builds show the code; regular
+    // users only ever see the simple message — never tech talk.
+    var code = e && e.code ? e.code : 'unknown';
+    lastNativeError = code;
+    status(DIAG ? 'Native listener stopped: ' + code : "Couldn't hear — trying again…");
     // The phone's own listener failed. The web listener is still worth
     // one try — it works in Safari, and it did deliver once in the app —
     // and its watchdog still hands over to the live call if it stays
     // silent. Only when the web listener has proved dead too does the
     // tap go straight to the live call.
-    if (!webDead && supported()) { stop(true); startWeb(); return; }
+    // Dec 12: proven-dead native (deaf with speech at the mic,
+    // converter refusing buffers, no listener, no permission) goes
+    // STRAIGHT to the live call — the web listener is dead in the app
+    // (WebKit 321436) and trying it only adds 10 s of silence.
+    if (['native-deaf', 'converter-failed', 'no-listener-available', 'speech-permission-denied', 'analyzer-ended'].indexOf(code) >= 0) { switchToLiveCall(); return; }
+    if (!webDead && supported()) { stop(true, true, false); startWeb(); return; }   // keepTalking: the answer still reading is not cut off mid-word (Dec 6 fix 3); resumeWake false: a new listener is starting, not the wake word
     switchToLiveCall();
   }
   function nativeStopped() {
@@ -406,14 +555,44 @@
     try { var B = root.BAIN_BEEPS; if (B && B.prime) B.prime(); } catch (e2) {}
   }
 
+  // Build 110 (C): restart listening in ONE tap while she talks.
+  // Native path: no low beep, no wake churn — the session stays on,
+  // 'ai-on' stays on, and a fresh start is posted; the watchdog is
+  // armed as the outer guard and re-armed at mic-live. Web path: the
+  // fallback stop-then-start (a low+high beep pair is acceptable there).
+  function restart() {
+    if (!session) return false;
+    if (session.mode === 'native') {
+      cancelSpeech();
+      clearIdle(); clearWatchdog();
+      if (session.restartTimer) { try { root.clearTimeout(session.restartTimer); } catch (e) {} session.restartTimer = null; }
+      session.heardAny = false;
+      session.micLive = false;
+      session.nudged = false;   // Dec 10 fast start: a restarted listen gets a fresh nudge cycle
+      session.idleDefers = 0;
+      // 'ai-on' stays on: listening continues, so beeps.js fires no low beep.
+      primeSpeech();
+      nativePost({ action: 'start', locale: lang() });
+      armWatchdog();
+      return true;
+    }
+    stop(false, false, false);
+    return start();
+  }
+
   function start() {
     if (session) { stop(false); return; }
+    // Build 110 (E): decide the path FIRST. The native path needs no
+    // wakeStop — the wrapper's start action stands the wake listener
+    // down itself. The web path (and the live-call fallthrough in
+    // wrapAI) still needs it: the two must never hold the mic together.
+    if (!nativeDead && nativeBridge()) return startNative();
+    nativePost({ action: 'wakeStop' });
     // Inside the app the phone's own listener goes first: the web
     // listener starts but never delivers a word in the web view (WebKit
     // bug 321436), so there is no reason to wait 10 seconds to find
     // that out again. In a browser there is no bridge, so the web
     // listener is the only choice, as before.
-    if (!nativeDead && nativeBridge()) return startNative();
     if (webDead) return false;   // both proved dead: wrapAI falls through to the live call
     return startWeb();
   }
@@ -422,14 +601,24 @@
     var SR = root.SpeechRecognition || root.webkitSpeechRecognition;
     if (!SR) return false;
     primeSpeech();
+    // Dec 6 fix 2 (quiet mic): ask the wrapper for the recognition
+    // mode before the web listener starts — the wrapper's voiceChat
+    // mode can starve the web listener of a clean mic feed. No-op in
+    // a browser (no bridge); ignored while the native listener runs.
+    nativePost({ action: 'prepare' });
     var rec;
     try { rec = new SR(); } catch (e) { return false; }
-    session = { rec: rec, mode: 'web', heardAny: false, micLive: false, nudged: false, listenSaid: false, sysLine: null, expectingName: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S };
+    session = { rec: rec, mode: 'web', heardAny: false, micLive: false, nudged: false, listenSaid: false, sysLine: null, greetingLine: null, expectingName: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
     rec.lang = lang();
     rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
-    rec.onstart = function () { if (session && session.mode === 'web') micLive('web'); };   // Dec 10 fast start: the beep, the label and the line wait for the mic, not the tap
+    // Build 110: the mic-live moment — the beep, the label and the
+    // timers wait for this, not for the tap.
+    rec.onstart = function () {
+      if (!session || session.stopping || session.mode !== 'web') return;
+      micLive('web');
+    };
     rec.onresult = function (ev) {
       if (!session || session.stopping || session.mode !== 'web') return;
       pokeUse();   // heard something: that is use — hold the screen
@@ -439,15 +628,14 @@
         var r = ev.results[i];
         if (r.isFinal) finalText += r[0].transcript;
         else {
-          heard(r[0].transcript);
-          bargeIn(r[0].transcript);   // the person started talking while the app was reading: stop it at once
+          heard(r[0].transcript); bargeInGreeting(r[0].transcript);   // Dec 10 name greeting: interim words stop the greeting at once — and only the greeting (Dec 6 fix 3)
         }
         anyText += r[0].transcript;
       }
       // Dec 10 fast start: the app's own lines coming back through the
       // speaker never disarm the watchdog and never run a turn.
       if (anyText && !isSysLine(anyText) && !session.heardAny) { session.heardAny = true; clearWatchdog(); }   // the listener proved it can hear: the watchdog stands down
-      if (finalText.trim()) { heard(finalText.trim()); bargeIn(finalText.trim()); if (!isSysLine(finalText.trim())) handleFinal(finalText.trim()); }
+      if (finalText.trim()) { heard(finalText.trim()); bargeInGreeting(finalText.trim()); bargeIn(finalText.trim()); if (!isSysLine(finalText.trim()) || isNameAnswer(finalText.trim())) handleFinal(finalText.trim()); }
     };
     rec.onerror = function (ev) {
       if (!session || session.stopping || session.mode !== 'web') return;
@@ -460,7 +648,7 @@
         // the microphone the app already has. Only if that call also
         // cannot start does the app offer typing (ai.js says so itself).
         srBlocked = true;
-        stop(true);
+        stop(true, false, false);   // resumeWake false: the live call owns the mic now, not the wake listener
         if (origToggle) {
           speak("The phone's built-in listening is blocked in this app, so I'll switch to the live voice call instead.");
           if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e) {} }
@@ -484,30 +672,149 @@
       }, RESTART_MS);
     };
     try { rec.start(); } catch (e) { session = null; return false; }
-    // Dec 10 fast start: no beep, no "Listening…" yet — the mic is not
-    // live. rec.onstart (micLive) adds 'ai-on', the label, the timers
-    // and the spoken line.
+    // Build 110: no beep, no "Listening…" yet — the mic is not live.
+    // rec.onstart (micLive) adds 'ai-on', the label and the timers.
     status('Getting ready…');
     awakeHold(); noteNativeActivity();   // the screen stays on for the whole session
     armIdle(IDLE_DEFAULT_S);
-    armWatchdog();   // a started-but-silent listener hands over after 10 s (Dec 3 fix)
+    armWatchdog();   // outer guard only — a started-but-silent listener hands over after 10 s (Dec 3 fix)
     return true;
   }
 
-  function stop(quiet, keepTalking) {
+  function stop(quiet, keepTalking, resumeWake) {
     if (!session) return;
     var s = session; session = null;
     s.stopping = true;
+    // Build 110 (D): a session that ended before the mic ever went
+    // live must not swallow the next start's beep — clear beeps.js's
+    // one-shot quietNext (e.g. set by the silent auto-listen start).
+    if (!s.micLive) clearSilence();
     if (s.idleTimer) { try { root.clearTimeout(s.idleTimer); } catch (e) {} }
     if (s.restartTimer) { try { root.clearTimeout(s.restartTimer); } catch (e) {} }
     if (s.watchdogTimer) { try { root.clearTimeout(s.watchdogTimer); } catch (e) {} }
     if (s.mode === 'native') nativePost({ action: 'stop' });   // the phone's own listener stops too
+    else if (s.mode === 'web') nativePost({ action: 'unprepare' });   // voice-chat mode back for spoken answers (Dec 6 fix 2)
     try { if (s.rec) s.rec.stop(); } catch (e2) {}
     if (!keepTalking) cancelSpeech();   // tapping / hanging up stops the voice at once; the idle timeout lets a long answer finish
     try { root.document.body.classList.remove('ai-on'); } catch (e3) {}   // beeps.js fires the low beep on this
     setLabel(false);
     if (!quiet) status('');
     awakePoke();   // the session is over: the screen may go dark 20 s after the last use
+    // The turn is over: the wake word listens again, so the person can
+    // say "Hey AIN Shop" instead of tapping. Handovers pass resumeWake
+    // false — the live call or a new listener owns the mic there.
+    if (resumeWake !== false) nativePost({ action: 'wakeStart' });
+  }
+
+  // ---------- ask-to-identify (Dec 8, Job 8) ----------
+  // The server asked what type a vague item is ("What kind of screws —
+  // wood screws, drywall screws, or machine screws?"). The question is
+  // held here until the person answers: a type word, an ordinal ("the
+  // second one") or "any"/"all" resolves it into a search for that type;
+  // "never mind" drops it; anything else is a fresh request and the
+  // question is forgotten. One question, one answer, then search —
+  // questions never stack. An unclear short answer that shares a word
+  // with the question ("inch") is asked once more, never twice. With
+  // several items, the full list rides along and only the vague item is
+  // replaced; the next vague item, if any, gets its own question on the
+  // next turn.
+  var pendingClarify = null;   // { item, options, queries?, question, asked }
+  function setPendingClarify(c, question) {
+    if (!c || typeof c !== 'object') { pendingClarify = null; return; }
+    var item = typeof c.item === 'string' ? c.item.trim() : '';
+    var options = (Array.isArray(c.options) ? c.options : []).map(function (o) { return String(o || '').trim(); }).filter(Boolean);
+    if (!item || options.length < 2) { pendingClarify = null; return; }
+    pendingClarify = { item: item, options: options, question: typeof question === 'string' ? question : '', asked: 1 };
+    if (Array.isArray(c.queries) && c.queries.length > 1) pendingClarify.queries = c.queries.map(function (q) { return String(q || '').trim(); }).filter(Boolean);
+  }
+  function clarifyNorm(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}\s/]/gu, ' ').replace(/\s+/g, ' ').trim(); }
+  function resolveClarifyText(item, chosen, queries) {
+    if (Array.isArray(queries) && queries.length > 1) {
+      var replaced = false;
+      var list = queries.map(function (q) {
+        if (!replaced && clarifyNorm(q) === clarifyNorm(item)) { replaced = true; return chosen || q; }
+        return q;
+      });
+      if (!replaced && chosen) {
+        // the vague item may be phrased differently in the list — replace
+        // the entry that contains its words
+        var iw = clarifyNorm(item).split(' ').filter(Boolean);
+        for (var i = 0; i < list.length; i++) {
+          var qw = clarifyNorm(list[i]);
+          if (iw.length && iw.every(function (w) { return qw.indexOf(w) >= 0; })) { list[i] = chosen; replaced = true; break; }
+        }
+      }
+      return list.join(', ');
+    }
+    return chosen || item;
+  }
+  // every word in the question — the item plus all the options — so an
+  // unclear short answer sharing one of them can be recognised as a
+  // misheard answer instead of a fresh request.
+  function clarifyWords(item, options) {
+    var out = clarifyNorm(item).split(' ').filter(Boolean);
+    (options || []).forEach(function (o) { clarifyNorm(o).split(' ').forEach(function (w) { if (out.indexOf(w) < 0) out.push(w); }); });
+    return out;
+  }
+  // Pure decision: what an answer to the type question means.
+  // -> { resolved: '<text to search>' } | { cancel: true } |
+  //    { resolved: null, reask: true } (unclear short answer sharing a
+  //    word with the question — ask it once more) |
+  //    { resolved: null } (not an answer — a fresh request; the caller
+  //    clears the pending question and falls through to normal handling).
+  function resolveClarifyAnswer(text, clarify) {
+    if (!clarify || !Array.isArray(clarify.options) || !clarify.options.length) return { resolved: null };
+    var t = clarifyNorm(text);
+    if (/^(never mind|forget it|cancel|stop|nevermind)\s*$/.test(t)) return { cancel: true };
+    var item = String(clarify.item || '').trim();
+    var options = clarify.options.map(function (o) { return String(o || '').trim(); }).filter(Boolean);
+    if (!item || !options.length) return { resolved: null };
+    // "any" / "all": the broad item, as first asked
+    if (/^(any|all|any kind|any of them|all of them|doesn'?t matter|don'?t care)\b/.test(t)) return { resolved: resolveClarifyText(item, null, clarify.queries) };
+    // ordinal: "the first one", "second", "number 2"
+    var idx = -1;
+    var ord = /^(?:the\s+)?(first|second|third|fourth|1st|2nd|3rd|4th|number\s*(\d+)|(\d+))\b/.exec(t);
+    if (ord) {
+      var words = { first: 0, second: 1, third: 2, fourth: 3, '1st': 0, '2nd': 1, '3rd': 2, '4th': 3 };
+      if (words[ord[1]] != null) idx = words[ord[1]];
+      else if (ord[2]) idx = parseInt(ord[2], 10) - 1;
+      else if (ord[3]) idx = parseInt(ord[3], 10) - 1;
+    }
+    // otherwise match by the option's distinguishing words (the option
+    // minus the item words): "wood" picks "wood screws", "half inch"
+    // picks "half inch drywall", "5/8" picks "5/8 inch drywall". The
+    // option with the most distinguishing words present wins; a single
+    // distinguishing word is enough when it is the option's only one.
+    if (idx < 0 || idx >= options.length) {
+      var itemWords = clarifyNorm(item).split(' ').filter(Boolean);
+      var best = -1, bestCount = 0;
+      for (var i = 0; i < options.length; i++) {
+        var o = clarifyNorm(options[i]);
+        if (t === o || t.indexOf(o) >= 0) { best = i; bestCount = 99; break; }
+        var distinct = o.split(' ').filter(function (w) { return itemWords.indexOf(w) < 0; });
+        if (!distinct.length) continue;
+        var count = distinct.filter(function (w) { return t.indexOf(w) >= 0; }).length;
+        // qualifies: every distinguishing word, at least two of them,
+        // the only one there is — or the FIRST one, which is the word
+        // that tells this type apart ("5/8" for "5/8 inch drywall",
+        // "kitchen" for "kitchen faucet"). A shared word alone ("inch")
+        // never qualifies on its own, so it falls through to the re-ask.
+        var qualifies = count === distinct.length || count >= 2 || distinct.length === 1 || t.indexOf(distinct[0]) >= 0;
+        if (count > 0 && qualifies && count > bestCount) { best = i; bestCount = count; }
+      }
+      idx = best;
+    }
+    if (idx >= 0 && idx < options.length) return { resolved: resolveClarifyText(item, options[idx], clarify.queries) };
+    // no type matched: a short answer sharing a word with the question
+    // ("inch", "screws") is a misheard answer, not a new request — ask
+    // once more. Anything else is a fresh request.
+    var tw = t.split(' ').filter(Boolean);
+    if (tw.length >= 1 && tw.length <= 3) {
+      var qw = {};
+      clarifyWords(item, options).forEach(function (w) { qw[w] = 1; });
+      if (tw.some(function (w) { return w.length > 2 && qw[w]; })) return { resolved: null, reask: true };
+    }
+    return { resolved: null };
   }
 
   // ---- the name (Dec 10, name.js — on this phone only) ----
@@ -518,35 +825,42 @@
   // said instead of a name marks the ask done and falls through).
   // Barge-in: this runs only on FINAL transcripts — an interim "red
   // shoes" while the greeting plays already cut the greeting off via
-  // bargeIn(), and the final then runs here as a normal request.
+  // bargeInGreeting(), and the final then runs here as a normal request.
   function handleNameAnswer(text) {
     var N = root.BAIN_NAME; if (!N) return false;
     var c = N.classify(text, { expecting: !!session.expectingName, has: N.has() });
-    if (c.kind === 'set') {
-      session.expectingName = false;
-      N.save(c.name);
-      var g = N.greetLine(lang(), c.name); session.sysLine = g; speak(g);
-      return true;
-    }
-    if (c.kind === 'skip') {
-      session.expectingName = false;
-      N.saveSkip();
-      var s = N.skipLine(lang()); session.sysLine = s; speak(s);
-      return true;
-    }
-    if (c.kind === 'clear') {
-      N.clear();
-      var cl = N.clearedLine(lang()); session.sysLine = cl; speak(cl);
-      return true;
-    }
-    if (c.kind === 'change') {
-      session.expectingName = true;
-      var a = N.askAgainLine(lang()); session.sysLine = a; speak(a);
-      return true;
-    }
-    if (c.kind === 'ask') {
-      var w = N.whatIsLine(lang()); session.sysLine = w; speak(w);
-      return true;
+    if (c.kind === 'none') {
+      // The app hearing its own ask/greeting back is not an answer:
+      // never mark the ask done on an echo.
+      if (isSysLine(text)) return false;
+      // fall through to the deflect / noise logic below
+    } else {
+      if (c.kind === 'set') {
+        session.expectingName = false;
+        N.save(c.name);
+        var g = N.greetLine(lang(), c.name); session.sysLine = g; speak(g);
+        return true;
+      }
+      if (c.kind === 'skip') {
+        session.expectingName = false;
+        N.saveSkip();
+        var s = N.skipLine(lang()); session.sysLine = s; speak(s);
+        return true;
+      }
+      if (c.kind === 'clear') {
+        N.clear();
+        var cl = N.clearedLine(lang()); session.sysLine = cl; speak(cl);
+        return true;
+      }
+      if (c.kind === 'change') {
+        session.expectingName = true;
+        var a = N.askAgainLine(lang()); session.sysLine = a; speak(a);
+        return true;
+      }
+      if (c.kind === 'ask') {
+        var w = N.whatIsLine(lang()); session.sysLine = w; speak(w);
+        return true;
+      }
     }
     // 'none': not a name answer. If the app just asked and they answered
     // with a real request (not noise), the ask is done — they chose to
@@ -559,6 +873,10 @@
     return false;
   }
   function expectingName() { return !!(session && session.expectingName); }
+  // a name answer, even when it looks like echo (the ask line offers
+  // the word "skip"): the onresult guards below let it through to
+  // handleFinal, which sorts echo from answer.
+  function isNameAnswer(text) { var N = root.BAIN_NAME; return !!(N && session && N.classify(text, { expecting: !!session.expectingName, has: N.has() }).kind !== 'none'); }
   function answerName(text) {
     // the typed answer to the spoken ask (name.js typed()): same
     // handling as the spoken answer, no turn, nothing sent.
@@ -569,15 +887,50 @@
 
   function handleFinal(text) {
     if (!session) return;
-    if (isSysLine(text)) return;   // Dec 10 fast start: the app hearing its own listen line / nudge back is not his words — no turn, no idle-clock restart
     // Dec 10 name greeting: a name answer / change / forget is handled
-    // on the phone and never becomes a search or a server turn.
+    // on the phone and never becomes a search or a server turn. This
+    // runs BEFORE the echo guard: the ask line itself offers the word
+    // "skip", so a one-word "skip" looks like echo — but it is the
+    // answer. A real echo (the whole line heard back) classifies as
+    // 'none' and handleNameAnswer refuses it without marking the ask.
     if (root.BAIN_NAME && (session.expectingName || root.BAIN_NAME.classify(text, { expecting: false, has: root.BAIN_NAME.has() }).kind !== 'none')) {
       if (handleNameAnswer(text)) return;
     }
+    if (isSysLine(text)) return;   // Dec 10 fast start: the app hearing its own listen line / nudge back is not his words — no turn, no idle-clock restart
+    session.idleDefers = 0;   // a word was heard: the silence clock restarts fresh (Dec 6 fix 3)
     armIdle(session.idleS);   // something was heard: the silence clock restarts
+    // Dec 7: "change my wake word to …" never goes to the server — the
+    // wrapper keeps the word on this phone and says it back (through
+    // onWakeWordSet). A half-heard word gets a spoken "I didn't catch
+    // it" instead of saving something wrong.
+    var wake = wakeWordCommand(text);
+    if (wake) {
+      if (wake.word) nativePost({ action: 'setWakeWord', word: wake.word });
+      else speak('I didn\'t catch the new wake word. Say: change my wake word to, then the word you want.');
+      return;
+    }
     var I = root.BAIN_INTENT;
     if (I && I.noise && I.noise(text)) return;   // a cough, a name, background talk — keep listening
+    // Ask-to-identify (Dec 8, Job 8): the answer to the type question
+    // wins over everything else — it was just asked. A type word, an
+    // ordinal or "any"/"all" resolves it into a search; "never mind"
+    // drops it; an unclear short answer sharing a word with the
+    // question is asked once more; anything else is a fresh request and
+    // the question is forgotten.
+    if (pendingClarify) {
+      var cr = resolveClarifyAnswer(text, pendingClarify);
+      if (cr.cancel) { pendingClarify = null; speak('Okay, forget that.'); return; }
+      if (cr.resolved) { var rt = cr.resolved; pendingClarify = null; postTurn(rt); return; }
+      if (cr.reask && pendingClarify.asked < 2) { pendingClarify.asked++; if (pendingClarify.question) speak(pendingClarify.question); return; }
+      pendingClarify = null;   // fresh request — fall through below
+    }
+    // Dec 8 (Jobs 4+5): the list, the buy walk and the other on-phone
+    // commands ("add it", "show my list", "buy them one by one",
+    // "undo that", "what am I running low on") are answered on the
+    // phone itself — the list lives here, not on the server — and a
+    // walk's "next" must win over the results paging below.
+    var BW = root.BAIN_BUYWALK;
+    if (BW && BW.handleText) { try { if (BW.handleText(text)) return; } catch (e) {} }
     if (I && I.quick) {
       var qk = I.quick(text);
       if (qk === 'stop') { speak('Goodbye.'); root.setTimeout(function () { stop(false); }, STOP_AFTER_GOODBYE_MS); return; }
@@ -615,38 +968,166 @@
     return body;
   }
 
+  // One short line for the wait: the heard words back, so the person
+  // knows it heard them right. English says the words; other languages
+  // use the translated "Searching stores…" line.
+  function ackLine(text) {
+    var q = String(text || '').replace(/[.,!?]+$/, '').trim();
+    if (q.length > 40) q = q.slice(0, 40).trim();
+    if (!q) q = 'that';
+    try {
+      var I = root.BAIN_I18N;
+      if (I && I.lang && I.lang() !== 'en' && I.t) return I.t('searching');
+    } catch (e) {}
+    return 'Looking for ' + q + '.';
+  }
+
   function postTurn(text) {
     var body = turnBody(text);
+    // Speed (build 111 follow-up): never leave the person in silence
+    // while the answer is on its way. One second with no answer, say
+    // one short line so they know it heard them — "Looking for drywall."
+    // A fast (cached) answer lands before the second is up, so it never
+    // speaks over a quick reply; a slow search gets the line, and the
+    // answer cuts it off when it lands (conversation.js speak() cancels
+    // a line still being read). Cleared on answer and on error, so it
+    // never fires twice for one turn.
+    var ackDone = false;
+    var ackTimer = root.setTimeout(function () { if (!ackDone) speak(ackLine(text)); }, 1000);
     root.fetch('/api/ai/turn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        if (!session) return;
+        ackDone = true;
+        try { root.clearTimeout(ackTimer); } catch (e) {}
         var d = handleTurn(j);
-        session.idleS = (j && typeof j.idle_s === 'number') ? j.idle_s : IDLE_DEFAULT_S;
+        // Ask-to-identify (Dec 8, Job 8): the server asked what type —
+        // hold the question until the person answers it. Set before the
+        // question is spoken, so an answer that cuts in still resolves.
+        if (d.clarify) setPendingClarify(d.clarify, d.speak);
+        // Recipe to cart (Dec 8, Job 5): the phone holds the offer to
+        // add all the ingredients with one yes — the server already
+        // asked the question in its spoken answer.
+        if (d.recipe && d.results && d.results.results) { try { var BW = root.BAIN_BUYWALK; if (BW && BW.setPendingRecipe) BW.setPendingRecipe(d.recipe, d.results.results); } catch (e) {} }
+        // Dec 6 fix 4 (empty screen): a slow search can outlast the
+        // session — the idle timer ends it while the answer is still on
+        // its way. The answer is still good: show the results and read
+        // them even though the session is over. Only the silence clock
+        // needs a live session.
+        if (session) session.idleS = (j && typeof j.idle_s === 'number') ? j.idle_s : IDLE_DEFAULT_S;
         if (d.results) renderResults(d.results);
         if (d.speak) speak(d.speak);
         if (d.error) status(d.speak || '');
+        if (!session) return;
+        session.idleDefers = 0;
         if (d.stop) root.setTimeout(function () { stop(false); }, STOP_AFTER_GOODBYE_MS);
         else armIdle(session.idleS);
       })
       .catch(function () {
-        if (!session) return;
+        ackDone = true;
+        try { root.clearTimeout(ackTimer); } catch (e) {}
         speak('The search didn\'t work right now. Please try again.');
-        armIdle(session.idleS);
+        if (session) armIdle(session.idleS);
       });
   }
 
+  var fillSeq = 0;   // Build 111: a new search cancels the fill-in still asking for the last one
   function renderResults(r) {
+    fillSeq++;   // this search replaces any fill-in still asking for the last one
     var s = S(); if (!s) return;
+    // Multi-item search (Dec 8): each item's list under its own heading.
+    // The flat list stays too (anything that reads s.results still sees
+    // every product, in item order), and each item is remembered as its
+    // own search. A partial item fills in on its own, like the single
+    // path below, without touching the other items.
+    if (r.results && Array.isArray(r.results) && r.results.length > 1) {
+      var groups = r.results.map(function (g) {
+        return { query: g.query || '', products: Array.isArray(g.products) ? g.products.slice() : [], total: (typeof g.total === 'number' ? g.total : (Array.isArray(g.products) ? g.products.length : 0)), partial: !!g.partial };
+      });
+      var flat = [], totalAll = 0, anyPartial = false;
+      groups.forEach(function (g) { g.products.forEach(function (p) { flat.push(p); }); totalAll += g.total; if (g.partial) anyPartial = true; });
+      try { var F = root.BAIN_FAVORITES; if (F && F.isFavorite) flat.sort(function (a, b) { return (F.isFavorite(b.store) ? 1 : 0) - (F.isFavorite(a.store) ? 1 : 0); }); } catch (e) {}
+      s.groups = groups;
+      s.results = flat;
+      s.total = totalAll;
+      s.query = { query: groups.map(function (g) { return g.query; }).filter(function (q) { return q; }).join(' · ') };
+      s.shown = flat.length;
+      s.partial = anyPartial;
+      try { var C = CONVO(); if (C && C.rememberSearch) groups.forEach(function (g) { C.rememberSearch(g.query, g.products); }); } catch (e2) {}
+      try { var a = APP(); if (a && a.render) a.render(); } catch (e3) {}
+      try { var rs = root.document && root.document.getElementById('resultsSec'); if (rs && !rs.hidden && rs.scrollIntoView) rs.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e4) {}
+      groups.forEach(function (g, gi) { if (g.partial) fillInGroup(g.query, gi, fillSeq); });
+      return;
+    }
+    s.groups = null;   // a single search clears any grouped view
     var list = r.products.slice();
     try { var F = root.BAIN_FAVORITES; if (F && F.isFavorite) list.sort(function (a, b) { return (F.isFavorite(b.store) ? 1 : 0) - (F.isFavorite(a.store) ? 1 : 0); }); } catch (e) {}
     s.results = list;
     s.total = r.total;
     s.query = { query: r.query };
     s.shown = Math.min(3, list.length);
-    s.partial = false;
+    s.partial = !!r.partial;
     try { var C = CONVO(); if (C && C.rememberSearch) C.rememberSearch(r.query, list); } catch (e2) {}
     try { var a = APP(); if (a && a.render) a.render(); } catch (e3) {}
+    // Dec 6 fix 4: the results must be ON the screen, not below it —
+    // bring them into view, the same as a typed search does.
+    try { var rs = root.document && root.document.getElementById('resultsSec'); if (rs && !rs.hidden && rs.scrollIntoView) rs.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e4) {}
+    // Build 111 (one count, spoken once): a partial list is only the first
+    // rough answer — the checked list lands in the cache a few seconds
+    // later, and the screen fills in by itself, silently. No second spoken
+    // count, ever: the voice already read the first three, and the number
+    // on screen simply becomes the final one. Same 4-second poll as the
+    // typed search's fill-in (app.js), a free cache hit each time.
+    if (r.partial) fillInResults(r.query);
+  }
+
+  // Multi-item fill-in: one partial item's checked list lands the same
+  // way as the single path, but only that item's group is replaced —
+  // the other items' lists are never touched. seq is the renderResults
+  // call's own number (shared by every group of that search), so one
+  // group's poll never cancels another's.
+  function fillInGroup(query, gi, seq) {
+    var tries = 0;
+    (function poll() {
+      if (seq !== fillSeq || tries++ >= 11) return;   // about 45 seconds, then stop asking
+      root.setTimeout(function () {
+        if (seq !== fillSeq) return;
+        root.fetch('/api/shop/search', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: query }) })
+          .then(function (resp) { return resp.json(); })
+          .then(function (j2) {
+            if (seq !== fillSeq) return;
+            if (!j2 || j2.error) return;
+            if (j2.partial) { poll(); return; }
+            var s = S(); if (!s || !s.groups || !s.groups[gi]) return;
+            s.groups[gi] = { query: (j2.query && j2.query.query) || query, products: j2.products || [], total: (typeof j2.total === 'number' ? j2.total : (j2.products || []).length), partial: false };
+            var flat = [], totalAll = 0;
+            s.groups.forEach(function (g) { g.products.forEach(function (p) { flat.push(p); }); totalAll += g.total; });
+            s.results = flat;
+            s.total = totalAll;
+            s.partial = s.groups.some(function (g) { return g.partial; });
+            try { var a = APP(); if (a && a.render) a.render(); } catch (e) {}
+          })
+          .catch(function () { /* a failed poll just stops asking; the partial list stays */ });
+      }, 4000);
+    })();
+  }
+
+  function fillInResults(query) {
+    var seq = ++fillSeq, tries = 0;
+    (function poll() {
+      if (seq !== fillSeq || tries++ >= 11) return;   // about 45 seconds, then stop asking
+      root.setTimeout(function () {
+        if (seq !== fillSeq) return;
+        root.fetch('/api/shop/search', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: query }) })
+          .then(function (resp) { return resp.json(); })
+          .then(function (j2) {
+            if (seq !== fillSeq) return;
+            if (!j2 || j2.error) return;
+            if (j2.partial) { poll(); return; }
+            renderResults({ products: j2.products || [], total: (typeof j2.total === 'number' ? j2.total : (j2.products || []).length), query: (j2.query && j2.query.query) || query, partial: false });
+          })
+          .catch(function () { /* a failed poll just stops asking; the partial list stays */ });
+      }, 4000);
+    })();
   }
 
   // ---------- the Talk button ----------
@@ -656,10 +1137,25 @@
     origToggle = orig;   // the fallback target when built-in listening is blocked
     a.toggle = function () {
       if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e) {} fallbackTimer = null; }   // a fresh tap cancels a pending switch
-      if (a.active && a.active()) return orig();        // a live call is on: the tap ends it, as before
-      if (sessionOn()) { stop(false); return; }          // tap stops the listening AND the talking at once
-      if (speakingNow()) { cancelSpeech(); return; }     // the session is over but an answer is still reading: tap stops it; a second tap starts listening
+      if (a.active && a.active()) {
+        // Ending a live call: the wake word listens again afterwards.
+        var ended = orig();
+        nativePost({ action: 'wakeStart' });
+        return ended;
+      }
+      // Build 110 (B): one tap while she talks stops her AND starts
+      // listening again — no second tap. Session on + talking: restart
+      // in place. Session on + quiet: stop, as before. Session off +
+      // talking: stop her and fall through to start listening.
+      if (sessionOn()) {
+        if (speakingNow()) { restart(); return; }
+        stop(false); return;          // tap stops the listening AND the talking at once
+      }
+      if (speakingNow()) { cancelSpeech(); }   // fall through to start listening — no second tap
       if (on() && supported() && !srBlocked) { if (start()) return; }   // blocked before: straight to the live call, no repeat dead end
+      // Starting the live call: the wake listener stands down — the
+      // call owns the microphone now.
+      nativePost({ action: 'wakeStop' });
       return orig();                                     // off, or no speech recognition, or blocked: the live call, as before
     };
     a._turnWrapped = true;
@@ -708,28 +1204,37 @@
       try { o2.observe(dlg, { attributes: true, attributeFilter: ['open', 'lang'] }); } catch (e) {}
     }
     if (doc.documentElement && root.MutationObserver) {
-      var o3 = new root.MutationObserver(function () { texts(); });
+      var o3 = new root.MutationObserver(function () { texts(); postWarmLocale(); });
       try { o3.observe(doc.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (e) {}
     }
   }
 
-  // Dec 10 fast start (option A): warm the app's language on the phone
-  // before the first tap, so the first tap skips the locale / model /
-  // format checks. The wrapper already warms the phone's own locale at
-  // launch; this is the page side — the app's chosen language. It also
-  // warms the phone's voice list, so the first spoken line does not wait
-  // for voices to load. Both are cheap no-ops when the bridge is absent.
+  // Build 110 (F): warm the app's chosen language in the wrapper, so
+  // the first tap skips the slow locale/model/format checks. The
+  // wrapper dedups (a locale already warmed is skipped), so posting
+  // on every language change is cheap. No-op in a browser (no bridge).
   function postWarmLocale() { nativePost({ action: 'warmLocale', locale: lang() }); }
-  function warmAtBoot() {
-    try { if (root.speechSynthesis && root.speechSynthesis.getVoices) root.speechSynthesis.getVoices(); } catch (e) {}
-    try { if (nativeBridge()) postWarmLocale(); } catch (e2) {}
-  }
+  // Dec 10 fast start (option A): warm the phone's voice list at
+  // launch too, so the first spoken line does not wait for voices to
+  // load. Cheap no-op where speechSynthesis is absent.
+  function warmVoices() { try { if (root.speechSynthesis && root.speechSynthesis.getVoices) root.speechSynthesis.getVoices(); } catch (e) {} }
 
   function bind() {
     wrapAI();
     bindSettings();
     bindActivity();   // any tap / key counts as use for the 20-second screen rule
-    warmAtBoot();     // Dec 10 fast start: warm the speech model at launch, not at the first tap
+    postWarmLocale();   // build 110 (F): warm the app's language before the first tap
+    warmVoices();   // Dec 10 fast start (option A): warm the voice list before the first tap
+    // Job 6: an invite link (?share=<code>&name=<name>) joins this phone
+    // to the family shared list; a phone already on a shared list pulls
+    // the latest items quietly. The join itself is spoken once, at
+    // mic-live (micLive, next to the welcome-back line).
+    try { var SH = root.BAIN_SHARE; if (SH && SH.joinFromUrl) SH.joinFromUrl(root.location.search || ''); } catch (e) {}
+    try { var BW = root.BAIN_BUYWALK; if (BW && BW.syncSharedQuiet) BW.syncSharedQuiet(); } catch (e) {}
+    // Build 111: NO auto-listen fallback any more. The logo screen waits
+    // for a tap, and nothing listens — not even the wake word — until the
+    // person taps once. A turn ending posts wakeStart itself (stop()), so
+    // "Hey AIN Shop" works from the first turn on.
   }
 
   // The wrapper calls these when its own listener answers — the page
@@ -738,9 +1243,62 @@
   root.BAIN_NATIVE_LISTEN = {
     onResult: function (r) { nativeResult(r); },
     onError: function (e) { nativeError(e); },
-    onStarted: function (e) { if (session && session.mode === 'native') micLive(e && e.engine ? e.engine : 'phone'); },   // Dec 10 fast start: the mic is live — beep, label, timers, spoken line
+    onDiagnostic: function (d) { nativeDiagnostic(d); },
+    // Dec 12: native finalized on silence endpoint — restart listening
+    // for the next turn at once. No re-greeting (listenSaid stands),
+    // no beep churn ('ai-on' stays on), watchdog re-armed.
+    onEnded: function () {
+      if (!session || session.stopping || session.mode !== 'native') return;
+      session.micLive = false;
+      session.heardAny = false;
+      session.nudged = false;
+      nativePost({ action: 'start', locale: lang() });
+      armWatchdog();
+    },
+    // Testing only: say which listener is running, on screen — but
+    // only when the app was opened for testing (DIAG). speech-analyzer
+    // means the new one started, speech-recognizer means it fell back
+    // to the old one (the speech model is not on the phone). If nothing
+    // ever shows here on a test build, the start message never reached
+    // the wrapper. Regular users only ever see plain 'Listening…'.
+    // Build 110: the mic-live moment — the beep, the label and the
+    // timers wait for this. An auto-listen start stays silent: its
+    // silenceNextBeep() is swallowed here, when 'ai-on' is added.
+    // A stale onStarted after the session ended does nothing.
+    onStarted: function (e) { if (!session || session.mode !== 'native') return; micLive(e && e.engine ? e.engine : 'phone'); },
     onStopped: function () { nativeStopped(); },
-    onStatus: function () { return session ? { mode: session.mode, active: true } : { active: false }; }
+    onStatus: function () { return session ? { mode: session.mode, active: true } : { active: false }; },
+    // Dec 7: the wrapper heard the wake word ("Hey AIN Shop", or the
+    // word the person set): start a normal listening turn, no tap
+    // needed. The turn's own start stands the wake listener down again.
+    onWakeWord: function () { if (!session) start(); },
+    // Dec 7: the wrapper saved a new wake word — say it back out loud.
+    onWakeWordSet: function (e) {
+      var w = e && e.word ? String(e.word) : '';
+      speak(w ? 'Your wake word is now ' + w + '.' : 'I didn\'t catch the new wake word.');
+    },
+    // Dec 7: the site finished loading and speech permission is
+    // settled — start listening on our own, silently. No beep at
+    // opening (silenceNext): the first beep is skipped and the voice
+    // itself says the app is listening when the person speaks.
+    // Build 111: the wrapper no longer posts this — the logo screen
+    // waits for a tap (onSplashTap below). Kept for an older wrapper
+    // and for the tests; a second call still never starts twice.
+    onAutoListen: function () {
+      if (session || autoStarted) return;
+      autoStarted = true;
+      silenceNextBeep();
+      start();
+    },
+    // Build 111: the person tapped anywhere on the logo screen — start
+    // listening right away, WITH the beep when the mic goes live (no
+    // silenceNextBeep here: a tap is the person's own gesture, so they
+    // must hear the beep that says the mic is truly live).
+    onSplashTap: function () {
+      if (session || autoStarted) return;
+      autoStarted = true;
+      start();
+    }
   };
 
   var api = { on: on, setOn: setOn, supported: supported, idleMs: idleMs, handleTurn: handleTurn,
@@ -748,11 +1306,19 @@
     _srBlocked: function () { return srBlocked; },
     _webDead: function () { return webDead; },
     _nativeDead: function () { return nativeDead; },
+    _lastNativeError: function () { return lastNativeError; },
+    _lastDiag: function () { return lastDiag; },
+    _nativeDiagnostic: nativeDiagnostic,
     _watchdogMs: WATCHDOG_MS,
     _nudgeMs: NUDGE_MS,
     _listenLine: listenLine, _nudgeLine: nudgeLine, _isSysLine: isSysLine,
     _expectingName: expectingName, _answerName: answerName, _handleNameAnswer: handleNameAnswer,
-    _isEchoOf: isEchoOf, _cancelSpeech: cancelSpeech, _speakingNow: speakingNow, _bargeIn: bargeIn,
+    _isEchoOf: isEchoOf, _cancelSpeech: cancelSpeech, _speakingNow: speakingNow, _bargeIn: bargeIn, _bargeInGreeting: bargeInGreeting,
+    _restart: restart,
+    _pendingClarify: function () { return pendingClarify; },
+    _setPendingClarify: setPendingClarify,
+    _resolveClarify: resolveClarifyAnswer,
+    _wakeWordCommand: wakeWordCommand,
     _awakeHold: awakeHold, _awakePoke: awakePoke, _pokeUse: pokeUse };
   root.BAIN_TURNTALK = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

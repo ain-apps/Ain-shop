@@ -376,6 +376,10 @@ struct AINShopWebView: UIViewRepresentable {
                 postNativeListenJSON(function: "onResult", payload: ["text": text, "isFinal": isFinal, "engine": engine])
             case .error(let code):
                 postNativeListenJSON(function: "onError", payload: ["code": code])
+            case .diagnostic(let fields):
+                postNativeListenJSON(function: "onDiagnostic", payload: fields)
+            case .ended(let engine):
+                postNativeListenJSON(function: "onEnded", payload: ["engine": engine])
             }
         }
 
@@ -642,7 +646,65 @@ final class AINNativeListener {
         case started(engine: String)
         case result(text: String, isFinal: Bool, engine: String)
         case error(code: String)
+        /// Dec 12 listener fix: one diagnostics snapshot (stage + fields).
+        /// Never carries transcript text — lengths and timings only — so
+        /// the page can upload it to /api/ai/fail and a silent failure
+        /// can never happen again.
+        case diagnostic([String: String])
+        /// The engine ended on its own after finalizing (silence
+        /// endpoint): the page restarts listening for the next turn.
+        case ended(engine: String)
     }
+
+    // MARK: - Diagnostics (Dec 12 listener fix)
+    /// Per-session counters, updated from the real-time audio tap under
+    /// a lock, read when a snapshot is emitted. This is what was
+    /// missing for a week of guessing: buffers tapped vs yielded,
+    /// mic level, conversion errors, and the times of first buffer /
+    /// first partial / final.
+    final class Diag {
+        private let lock = NSLock()
+        let t0 = Date()
+        var fields: [String: String] = [:]
+        var buffers = 0
+        var yielded = 0
+        var convertFailures = 0
+        var firstConvertError = ""
+        var maxRMS: Float = 0
+        var speechAt: Date?
+        var lastSpeechAt: Date?
+        var firstBufferAt: Date?
+        var firstPartialAt: Date?
+        var finalAt: Date?
+        var resultCount = 0
+        var endpointFired = false
+        var deafFired = false
+        func note(_ k: String, _ v: String) { lock.lock(); fields[k] = v; lock.unlock() }
+        func ms(_ d: Date?) -> String { d.map { String(Int($0.timeIntervalSince(t0) * 1000)) } ?? "-1" }
+        func snapshot(stage: String) -> [String: String] {
+            lock.lock(); defer { lock.unlock() }
+            var f = fields
+            f["stage"] = stage
+            f["buffers"] = String(buffers)
+            f["yielded"] = String(yielded)
+            f["convertFailures"] = String(convertFailures)
+            if !firstConvertError.isEmpty { f["convertError"] = firstConvertError }
+            f["maxRMS"] = String(format: "%.4f", maxRMS)
+            f["firstBufferMs"] = ms(firstBufferAt)
+            f["speechMs"] = ms(speechAt)
+            f["firstPartialMs"] = ms(firstPartialAt)
+            f["finalMs"] = ms(finalAt)
+            f["results"] = String(resultCount)
+            f["elapsedMs"] = String(Int(Date().timeIntervalSince(t0) * 1000))
+            return f
+        }
+    }
+    /// Diagnostics of the live turn session (nil in wake mode).
+    private var diag: Diag?
+    /// True while an endpoint finalize is flushing: no double finish.
+    private var finishing = false
+    /// Product words the recognizer should expect (shopping names).
+    static let contextualPhrases = ["AIN Shop", "baby bottles", "running shoes", "drywall screws", "headphones", "sneakers", "perfume", "groceries", "diapers", "stroller"]
 
     /// True on iOS 27+, where the SpeechAnalyzer path exists.
     /// (The path needs iOS 27, not 26: AnalyzerInputConverter, which
@@ -710,14 +772,13 @@ final class AINNativeListener {
     private static var warmedEntries: [String: WarmedLocale] = [:]
 
     /// Warm the listener up at app launch. Safe to call more than once.
-    /// Dec 7 crash fix: this used to DOWNLOAD the system speech model
-    /// here when it was missing — against this file's own "no model
-    /// download" rule, and a large download racing the first listen's
-    /// asset check on the same asset store. Now it only CHECKS whether
-    /// the model is already on the phone (Siri / dictation usually
-    /// have it there). If it is not, warm-up simply leaves modelReady
-    /// false and the first tap uses SFSpeechRecognizer — the same
-    /// listener Safari uses — exactly as before.
+    /// Dec 12 listener fix: warm-up DOES download the system model at
+    /// launch when it is missing — serialized in warmLocaleEntry, long
+    /// before any tap, so it cannot race a listen (the Dec 7 concern).
+    /// A missing model was one ranked cause of total silence: the tap
+    /// fell back to a recognizer that also had no assets. If the
+    /// download is deferred, nothing is cached and the tap falls back
+    /// exactly as before, with diagnostics saying why.
     /// Build 110: the launch warm-up now also caches the best audio
     /// format, and warmLocaleEntry() is shared with warmLocale().
     static func warmUp() {
@@ -753,16 +814,28 @@ final class AINNativeListener {
     /// entry only when the system model is already on the phone.
     @available(iOS 27, *)
     private static func warmLocaleEntry(_ locale: Locale) async {
-        guard let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else { return }
-        let transcriber = SpeechTranscriber(locale: supported, preset: .progressiveTranscription)
-        if (try? await AssetInventory.assetInstallationRequest(supporting: [transcriber])) != nil {
-            // The system model is not on the phone yet: do NOT
-            // download it — the tap falls back to the old
-            // listener, and the system fetches the model on its
-            // own schedule. Nothing is cached for this locale.
-            return
+        guard let supported = await DictationTranscriber.supportedLocale(equivalentTo: locale) else { return }
+        // Dec 12 listener fix: DictationTranscriber with the streaming
+        // preset (.progressiveShortDictation: volatile results +
+        // frequent finalization), warmed at launch — download the
+        // system model NOW if it is missing (serialized here at launch,
+        // never on tap, never racing a listen), then prepareToAnalyze
+        // so the first tap does not cold-start the model.
+        let transcriber = DictationTranscriber(locale: supported, preset: .progressiveShortDictation)
+        if let request = try? await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
+            try? await request.downloadAndInstall()
+            if (try? await AssetInventory.assetInstallationRequest(supporting: [transcriber])) != nil {
+                // Still not installed (deferred/failed): nothing cached;
+                // the tap falls back to the old listener, and diagnostics
+                // will say assets were missing.
+                return
+            }
         }
         let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
+        if let format = format {
+            let analyzer = SpeechAnalyzer(modules: [transcriber])
+            try? await analyzer.prepareToAnalyze(in: format)
+        }
         warmedLocale = supported
         modelReady = true
         warmedEntries[locale.identifier] = WarmedLocale(locale: supported, modelReady: true, audioFormat: format)
@@ -836,20 +909,37 @@ final class AINNativeListener {
     // Every call below goes through it with .sync; the queue never
     // calls back into anything that touches it, so it cannot deadlock.
     private static let sessionQueue = DispatchQueue(label: "com.natimedwed.ainshop.audio-session")
+    // Dec 12 listener fix — one AudioCoordinator: every audio-session
+    // change goes through here and records who owns the session
+    // (idle / listening / voiceChat), so greeting, listening and the
+    // live call serialize instead of contending. The owner string
+    // rides in every diagnostics snapshot.
+    private static var audioOwner = "idle"
+    static var currentAudioOwner: String { sessionQueue.sync { audioOwner } }
+    private static func sessionSnapshot() -> String {
+        let s = AVAudioSession.sharedInstance()
+        let route = s.currentRoute.inputs.map { $0.portType.rawValue }.joined(separator: ",")
+        return "owner=\(audioOwner) cat=\(s.category.rawValue) mode=\(s.mode.rawValue) in=[\(route)] rate=\(Int(s.sampleRate))"
+    }
 
     /// Recognition mode for the listen: the wrapper runs .voiceChat at
-    /// launch (for spoken answers), and that mode can hand the input
-    /// node a format the analyzer's converter rejects — every buffer
-    /// is then dropped silently. .measurement is Apple's mode for
-    /// speech recognition: a clean, unprocessed mic feed. The voice-chat
-    /// mode is put back in stop(), so spoken answers still come out of
-    /// the loud speaker.
+    /// launch (for spoken answers). For listening we switch to
+    /// .playAndRecord/.default (Dec 12: .measurement stripped the gain
+    /// and speech arrived near-silent). The voice-chat mode is put
+    /// back in stop(), so spoken answers still come out of the loud
+    /// speaker. All flips go through the AudioCoordinator queue above.
     private static func setRecognitionSession() {
         sessionQueue.sync {
             do {
                 let session = AVAudioSession.sharedInstance()
-                try session.setCategory(.playAndRecord, mode: .measurement, options: [.allowBluetoothHFP, .defaultToSpeaker])
+                // Dec 12 listener fix: .default, NOT .measurement.
+                // .measurement strips gain/noise processing — speech at
+                // shopping distance arrives near-silent (RMS ~0.01) and
+                // the recognizer never endpoints or emits. .default
+                // keeps the phone's level processing on.
+                try session.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothHFP, .defaultToSpeaker])
                 try session.setActive(true)
+                audioOwner = "listening"
             } catch { }
         }
     }
@@ -861,6 +951,7 @@ final class AINNativeListener {
                 let session = AVAudioSession.sharedInstance()
                 try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetoothHFP, .defaultToSpeaker])
                 try session.setActive(true)
+                audioOwner = "voiceChat"
             } catch { }
         }
         AINShopWebView.routeToSpeakerIfOnReceiver()
@@ -904,6 +995,8 @@ final class AINNativeListener {
             self._isWakeRunning = false
             self.onWake = nil
             self.onEvent = onEvent
+            self.diag = Diag()
+            self.finishing = false
             let gen = self.generation
             self.startTask = Task { [weak self] in
                 guard let self = self else { return }
@@ -921,7 +1014,11 @@ final class AINNativeListener {
         // when it is .notDetermined (see authorizationIfDetermined).
         let status = await Self.authorizationIfDetermined()
         guard isCurrent(gen), !Task.isCancelled else { return }
+        diag?.note("auth", String(describing: status))
+        diag?.note("locale", localeIdentifier ?? Locale.current.identifier)
+        diag?.note("analyzerSupported", String(Self.supportsSpeechAnalyzer))
         guard status == .authorized else {
+            if let d = diag { onEvent(.diagnostic(d.snapshot(stage: "error"))) }
             onEvent(.error(code: "speech-permission-denied"))
             return
         }
@@ -935,6 +1032,7 @@ final class AINNativeListener {
             onEvent(.started(engine: engine))
         } else {
             guard isCurrent(gen) else { return }
+            if let d = diag { onEvent(.diagnostic(d.snapshot(stage: "error"))) }
             Self.setVoiceChatSession()
             onEvent(.error(code: "no-listener-available"))
         }
@@ -973,6 +1071,14 @@ final class AINNativeListener {
     /// NOT cancelled: it finalizes the analyzer after the input stream
     /// ends, then ends by itself.
     private func teardownLocked() {
+        // Dec 12: every turn session ends with a diagnostics summary to
+        // the page (uploaded to /api/ai/fail) — failure is never silent.
+        if let d = diag, let cb = onEvent {
+            d.note("session", Self.sessionSnapshot())
+            cb(.diagnostic(d.snapshot(stage: "summary")))
+        }
+        diag = nil
+        finishing = false
         generation += 1
         startTask?.cancel()
         startTask = nil
@@ -1039,6 +1145,7 @@ final class AINNativeListener {
     private func startWakeLocked() {
         guard !_isRunning else { return }
         teardownLocked()
+        diag = nil
         _isWakeRunning = true
         wakeBuffer = ""
         let gen = generation
@@ -1181,6 +1288,11 @@ final class AINNativeListener {
             switch mode {
             case .turn(let onEvent):
                 guard self.isCurrent(gen) else { return }
+                if let d = self.diag {
+                    if d.firstPartialAt == nil { d.firstPartialAt = Date() }
+                    if isFinal { d.finalAt = Date() }
+                    d.resultCount += 1
+                }
                 onEvent(.result(text: text, isFinal: isFinal, engine: engineName))
             case .wake:
                 self.queue.sync {
@@ -1193,12 +1305,96 @@ final class AINNativeListener {
         }
     }
 
+
+    // MARK: - Mic metering, silence endpoint, deaf detection (Dec 12)
+
+    /// RMS level of one tap buffer (channel 0). 0 when unreadable.
+    private static func rmsLevel(_ buffer: AVAudioPCMBuffer) -> Float {
+        guard let ch = buffer.floatChannelData, buffer.frameLength > 0 else { return 0 }
+        let n = Int(buffer.frameLength)
+        var sum: Float = 0
+        for i in 0..<n { let v = ch[0][i]; sum += v * v }
+        return (sum / Float(n)).squareRoot()
+    }
+
+    /// Called from the audio tap (tapLock held) for every buffer, both
+    /// engines. Updates diagnostics, detects speech, and fires:
+    ///  - endpoint: speech was heard, results streamed, then ~1 s of
+    ///    silence -> finalize properly (never cancel as normal stop);
+    ///  - deaf: clear speech for 3 s but not one partial result -> the
+    ///    recognizer is starved/dead; error out at once instead of
+    ///    10 s of silence, so the page hands over to the live call.
+    private func tapMeter(buffer: AVAudioPCMBuffer, generation gen: Int, mode: ListenMode, engineName: String) {
+        guard case .turn = mode, let d = diag else { return }
+        let rms = Self.rmsLevel(buffer)
+        let now = Date()
+        if d.firstBufferAt == nil { d.firstBufferAt = now }
+        d.buffers += 1
+        if rms > d.maxRMS { d.maxRMS = rms }
+        let isSpeech = rms > 0.03
+        if isSpeech {
+            if d.speechAt == nil { d.speechAt = now }
+            d.lastSpeechAt = now
+        }
+        if !d.endpointFired, d.resultCount > 0, let last = d.lastSpeechAt,
+           now.timeIntervalSince(last) > 1.0, d.speechAt != nil {
+            d.endpointFired = true
+            queue.async { [weak self] in self?.finishEndpointLocked(generation: gen, mode: mode, engineName: engineName) }
+            return
+        }
+        if !d.deafFired, d.resultCount == 0, let speech = d.speechAt,
+           now.timeIntervalSince(speech) > 3.0,
+           let last = d.lastSpeechAt, now.timeIntervalSince(last) < 1.5 {
+            d.deafFired = true
+            queue.async { [weak self] in self?.deafLocked(generation: gen, mode: mode, engineName: engineName) }
+        }
+    }
+
+    /// Queue-only: silence endpoint. Stop the tap/engine, flush the
+    /// analyzer / end recognizer audio so the final result is
+    /// delivered, give it a moment, then end the session and tell the
+    /// page (it restarts listening for the next turn, no re-greeting).
+    private func finishEndpointLocked(generation gen: Int, mode: ListenMode, engineName: String) {
+        guard generation == gen, !finishing, case .turn(let onEvent) = mode else { return }
+        finishing = true
+        diag?.note("endpoint", engineName)
+        if let d = diag { onEvent(.diagnostic(d.snapshot(stage: "endpoint"))) }
+        tapLock.lock(); tapLive = false; tapLock.unlock()
+        if let engine = audioEngine { engine.stop(); engine.inputNode.removeTap(onBus: 0) }
+        audioEngine = nil
+        analyzerStop?(); analyzerStop = nil
+        recognitionRequest?.endAudio(); recognitionRequest = nil
+        _isRunning = false
+        // Let the final result land (results task / recognizer handler
+        // still live, generation unchanged), then tear down + ended.
+        DispatchQueue.global().asyncAfter(deadline: .now() + 1.2) { [weak self] in
+            guard let self = self else { return }
+            self.queue.async { [weak self] in
+                guard let self = self, self.generation == gen else { return }
+                let cb = self.onEvent
+                self.teardownLocked()
+                cb?(.ended(engine: engineName))
+            }
+        }
+    }
+
+    /// Queue-only: speech is reaching the mic but the recognizer has
+    /// produced nothing — declare it deaf now (diagnostics first),
+    /// instead of the old 10-second silent watchdog.
+    private func deafLocked(generation gen: Int, mode: ListenMode, engineName: String) {
+        guard generation == gen, case .turn(let onEvent) = mode else { return }
+        diag?.note("deaf", engineName)
+        if let d = diag { onEvent(.diagnostic(d.snapshot(stage: "deaf"))) }
+        teardownLocked()
+        onEvent(.error(code: "native-deaf"))
+    }
+
     // MARK: - SpeechAnalyzer (iOS 26+)
 
     // Follows Apple's SpeechAnalyzer documentation example:
-    // SpeechTranscriber module -> AssetInventory check -> AsyncStream of
-    // AnalyzerInput fed by AVAudioEngine through AnalyzerInputConverter
-    // -> analyzer.analyzeSequence -> results from transcriber.results.
+    // DictationTranscriber (.progressiveShortDictation) -> AssetInventory
+    // check -> AsyncStream of AnalyzerInput fed by AVAudioEngine through
+    // AnalyzerInputConverter -> analyzer.start -> transcriber.results.
     // Requires iOS 27: AnalyzerInputConverter is iOS 27+, so on iOS 26
     // this function is never called and the caller falls back to
     // SFSpeechRecognizer. Returns false when the new path cannot run,
@@ -1214,9 +1410,10 @@ final class AINNativeListener {
         let supportedLocale: Locale
         if let w = warmed {
             supportedLocale = w.locale
-        } else if let s = await SpeechTranscriber.supportedLocale(equivalentTo: locale) {
+        } else if let s = await DictationTranscriber.supportedLocale(equivalentTo: locale) {
             supportedLocale = s
         } else {
+            diag?.note("analyzer", "locale-unsupported")
             return nil
         }
         guard isCurrent(gen), !Task.isCancelled else { return nil }
@@ -1227,14 +1424,21 @@ final class AINNativeListener {
         // preset "for immediate transcription of live audio" (volatile
         // and fast results): partial words stream while he speaks, so
         // the watchdog stands down at the first word.
-        let transcriber = SpeechTranscriber(locale: supportedLocale, preset: .progressiveTranscription)
+        // Dec 12: DictationTranscriber .progressiveShortDictation —
+        // volatile results stream while he speaks AND finalization is
+        // frequent, and it honours contextualStrings (product names).
+        let transcriber = DictationTranscriber(locale: supportedLocale, preset: .progressiveShortDictation)
+        diag?.note("preset", "progressiveShortDictation")
+        diag?.note("supportedLocale", supportedLocale.identifier)
         // A warmed entry already confirmed the model is on the phone
         // for this language: skip the check. Otherwise: if the system
         // model is not on the phone, assetInstallationRequest returns a
         // request — the old listener runs instead (warmUp no longer
         // downloads the model at launch — Dec 7 crash fix).
         let modelOnPhone = warmed?.modelReady == true
+        diag?.note("assetsInstalled", String(modelOnPhone))
         if !modelOnPhone, let _ = try? await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
+            diag?.note("analyzer", "assets-missing")
             return nil
         }
         guard isCurrent(gen), !Task.isCancelled else { return nil }
@@ -1247,8 +1451,10 @@ final class AINNativeListener {
             audioFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
         }
         guard let audioFormat = audioFormat else {
+            diag?.note("analyzer", "no-audio-format")
             return nil
         }
+        diag?.note("analyzerFormat", "\(Int(audioFormat.sampleRate))Hz/\(audioFormat.channelCount)ch")
         guard isCurrent(gen), !Task.isCancelled else { return nil }
         // Engine setup runs on the listener queue: teardown cannot
         // interleave between creating the engine and starting it.
@@ -1262,68 +1468,57 @@ final class AINNativeListener {
     /// Queue-only: build the analyzer engine and start it. Returns false
     /// when the engine cannot start (the caller falls back).
     @available(iOS 27, *)
-    private func beginAnalyzerEngine(transcriber: SpeechTranscriber, audioFormat: AVAudioFormat, generation gen: Int, mode: ListenMode) -> Bool {
+    private func beginAnalyzerEngine(transcriber: DictationTranscriber, audioFormat: AVAudioFormat, generation gen: Int, mode: ListenMode) -> Bool {
         let (inputSequence, inputBuilder) = AsyncStream.makeStream(of: AnalyzerInput.self)
-        let analyzer = SpeechAnalyzer(modules: [transcriber])
+        // Dec 12: model stays lingering between taps; contextual
+        // strings bias recognition toward shopping words.
+        let analyzer = SpeechAnalyzer(modules: [transcriber], options: SpeechAnalyzer.Options(modelRetention: .lingering))
         let converter = AnalyzerInputConverter(analyzerFormat: audioFormat)
+        let context = AnalysisContext()
+        context.contextualStrings = [.general: Self.contextualPhrases]
+        Task { try? await analyzer.setContext(context) }
+        Task { try? await analyzer.prepareToAnalyze(in: audioFormat) }
 
+        // Dec 12 listener fix — ORDER: audio session FIRST (recognition
+        // mode, .default), only then create the engine and read/install
+        // the tap. The old code installed the tap with the format read
+        // under .voiceChat and flipped the session afterwards: a stale
+        // format the converter could reject buffer after buffer.
+        // Tap format nil = the live hardware format.
+        Self.setRecognitionSession()
         let engine = AVAudioEngine()
         let inputNode = engine.inputNode
-        // Count buffers the converter refuses instead of dropping them
-        // silently: if the tap's format is not what the converter
-        // accepts, every buffer is skipped, the analyzer gets nothing
-        // and emits nothing — a clean compile and zero transcription,
-        // with no error anywhere. After 25 refused buffers, say so.
-        // Dec 7 crash fix: the tap converts only while tapLive, under
-        // the tap lock — teardown takes the same lock to flush, so
-        // convert() and flush() can never run at the same time.
-        var convertFailures = 0
-        inputNode.installTap(onBus: 0, bufferSize: 4096, format: inputNode.outputFormat(forBus: 0)) { [weak self] buffer, _ in
+        diag?.note("engine", "speech-analyzer")
+        diag?.note("session", Self.sessionSnapshot())
+        diag?.note("tapFormat", "\(Int(inputNode.outputFormat(forBus: 0).sampleRate))Hz/\(inputNode.outputFormat(forBus: 0).channelCount)ch")
+        inputNode.installTap(onBus: 0, bufferSize: 4096, format: nil) { [weak self] buffer, _ in
             guard let self = self else { return }
             self.tapLock.lock()
             defer { self.tapLock.unlock() }
             guard self.tapLive else { return }
+            self.tapMeter(buffer: buffer, generation: gen, mode: mode, engineName: "speech-analyzer")
             do {
                 let inputs = try converter.convert(buffer, at: nil)
                 for input in inputs { inputBuilder.yield(input) }
+                if let d = self.diag { d.yielded += inputs.count }
             } catch {
-                convertFailures += 1
-                if convertFailures == 25, case .turn(let onEvent) = mode {
-                    onEvent(.error(code: "converter-failed"))
+                // Never silent: count every refused buffer, keep the
+                // first error verbatim for diagnostics.
+                if let d = self.diag {
+                    d.convertFailures += 1
+                    if d.firstConvertError.isEmpty {
+                        let e = error as NSError
+                        d.firstConvertError = "\(e.domain):\(e.code)"
+                    }
+                    if d.convertFailures == 25, case .turn(let onEvent) = mode {
+                        onEvent(.diagnostic(d.snapshot(stage: "converter-failed")))
+                        onEvent(.error(code: "converter-failed"))
+                    }
                 }
             }
         }
-        // Dec 6 fix 2 (quiet mic): set the recognition mode again right
-        // here, after every await and after anything the page played
-        // (the "Ready" prime, the beep) — the session must be in
-        // recognition mode at the exact moment the engine starts taking
-        // the mic, or the words come through quiet and wrong.
-        Self.setRecognitionSession()
-        do {
-            try engine.start()
-        } catch {
-            inputNode.removeTap(onBus: 0)
-            return false
-        }
-        tapLock.lock()
-        tapLive = true
-        tapLock.unlock()
-        self.audioEngine = engine
-        // No removeTap in here any more: teardown already removed the
-        // tap before calling this (Dec 7 crash fix 2), so no tap can
-        // be converting when the flush runs.
-        self.analyzerStop = { [weak self] in
-            guard let self = self else { return }
-            self.tapLock.lock()
-            defer { self.tapLock.unlock() }
-            do {
-                let tail = try converter.flush()
-                for input in tail { inputBuilder.yield(input) }
-            } catch {
-                // Nothing left to flush; the stream still ends below.
-            }
-            inputBuilder.finish()
-        }
+        // Results task BEFORE the engine starts, so no early volatile
+        // result can be missed.
         let sink = resultSink(generation: gen, mode: mode, engineName: "speech-analyzer")
         self.resultsTask = Task { [weak self] in
             guard let self = self else { return }
@@ -1333,29 +1528,61 @@ final class AINNativeListener {
                     sink(text, result.isFinal)
                 }
             } catch {
-                // Result stream ended with the session; nothing to do.
+                // Dec 12: a dead result stream is reported, not swallowed.
+                let e = error as NSError
+                self.queue.async { [weak self] in
+                    guard let self = self, self.generation == gen else { return }
+                    self.diag?.note("resultsError", "\(e.domain):\(e.code)")
+                    if case .turn(let onEvent) = mode, !self.finishing {
+                        if let d = self.diag { onEvent(.diagnostic(d.snapshot(stage: "error"))) }
+                        onEvent(.error(code: "analyzer-ended"))
+                    }
+                }
             }
         }
         self.analyzeTask = Task { [weak self] in
             guard let self = self else { return }
             do {
-                let lastSampleTime = try await analyzer.analyzeSequence(inputSequence)
-                if let lastSampleTime {
-                    try await analyzer.finalizeAndFinish(through: lastSampleTime)
-                } else {
-                    await analyzer.cancelAndFinishNow()
-                }
+                try await analyzer.start(inputSequence: inputSequence)
+                try await analyzer.finalizeAndFinishThroughEndOfInput()
             } catch {
-                // Analysis ended (stopped or failed); the fallback in
-                // start() already covers a failed start, and a stop in
-                // progress needs no error here.
+                let e = error as NSError
+                self.queue.async { [weak self] in
+                    guard let self = self, self.generation == gen else { return }
+                    self.diag?.note("analyzeError", "\(e.domain):\(e.code)")
+                }
             }
-            // The analyzer path ended on its own: in wake mode, listen
-            // for the wake word again. A turn ends through stop(), so
-            // nothing restarts here for a turn.
             if case .wake = mode {
                 self.scheduleWakeRestart()
             }
+        }
+        do {
+            engine.prepare()
+            try engine.start()
+        } catch {
+            let e = error as NSError
+            diag?.note("engineStartError", "\(e.domain):\(e.code)")
+            inputNode.removeTap(onBus: 0)
+            return false
+        }
+        tapLock.lock()
+        tapLive = true
+        tapLock.unlock()
+        self.audioEngine = engine
+        self.analyzerStop = { [weak self] in
+            guard let self = self else { return }
+            self.tapLock.lock()
+            defer { self.tapLock.unlock() }
+            do {
+                let tail = try converter.flush()
+                for input in tail { inputBuilder.yield(input) }
+            } catch {
+                if let d = self.diag, d.firstConvertError.isEmpty {
+                    let e = error as NSError
+                    d.firstConvertError = "flush:\(e.domain):\(e.code)"
+                }
+            }
+            inputBuilder.finish()
         }
         _lastEngineName = "speech-analyzer"
         if case .turn = mode { _isRunning = true }
@@ -1377,30 +1604,43 @@ final class AINNativeListener {
     /// Queue-only: build the recognizer engine and start it. Returns the
     /// engine name on success, nil when it cannot run.
     private func beginRecognizerEngine(locale: Locale, generation gen: Int, mode: ListenMode) -> String? {
-        guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.isAvailable else {
+        guard let recognizer = SFSpeechRecognizer(locale: locale) else {
+            diag?.note("recognizer", "no-recognizer-for-locale")
             return nil
         }
+        diag?.note("recognizerAvailable", String(recognizer.isAvailable))
+        diag?.note("supportsOnDevice", String(recognizer.supportsOnDeviceRecognition))
+        guard recognizer.isAvailable else { return nil }
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
+        // Dec 12: on-device only when the phone actually supports it
+        // for this locale; otherwise server recognition (never a
+        // silent asset-less on-device request).
+        request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
+        request.contextualStrings = Self.contextualPhrases
+        diag?.note("requiresOnDevice", String(request.requiresOnDeviceRecognition))
+        // Session FIRST, then engine/tap (see analyzer path).
+        Self.setRecognitionSession()
         let engine = AVAudioEngine()
         let inputNode = engine.inputNode
-        // Dec 7 crash fix: same tap lock as the analyzer path — the tap
-        // appends only while tapLive, so endAudio() in teardown can
-        // never race an append.
-        inputNode.installTap(onBus: 0, bufferSize: 1024, format: inputNode.outputFormat(forBus: 0)) { [weak self] buffer, _ in
+        diag?.note("engine", "speech-recognizer")
+        diag?.note("session", Self.sessionSnapshot())
+        diag?.note("tapFormat", "\(Int(inputNode.outputFormat(forBus: 0).sampleRate))Hz/\(inputNode.outputFormat(forBus: 0).channelCount)ch")
+        inputNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
             guard let self = self else { return }
             self.tapLock.lock()
             defer { self.tapLock.unlock() }
             guard self.tapLive else { return }
+            self.tapMeter(buffer: buffer, generation: gen, mode: mode, engineName: "speech-recognizer")
             request.append(buffer)
+            if let d = self.diag { d.yielded += 1 }
         }
-        // Dec 6 fix 2 (quiet mic): same as the analyzer path — the
-        // recognition mode must hold at the exact moment the engine
-        // starts taking the mic.
-        Self.setRecognitionSession()
         do {
+            engine.prepare()
             try engine.start()
         } catch {
+            let e = error as NSError
+            diag?.note("engineStartError", "\(e.domain):\(e.code)")
             inputNode.removeTap(onBus: 0)
             return nil
         }
@@ -1414,19 +1654,15 @@ final class AINNativeListener {
             guard let self = self else { return }
             if let result = result {
                 sink(result.bestTranscription.formattedString, result.isFinal)
-            } else if error != nil {
+            } else if let error = error {
+                let e = error as NSError
                 switch mode {
                 case .turn(let onEvent):
-                    // Ended without a result (including a normal stop):
-                    // tell the page the native path ended so it can use
-                    // its own web voice path. Never a dead mic. The
-                    // generation check drops the event when the session
-                    // already ended (a stop cancels the task, which
-                    // fires this handler with an error).
                     guard self.isCurrent(gen) else { return }
+                    self.diag?.note("recognizerError", "\(e.domain):\(e.code)")
+                    if let d = self.diag { onEvent(.diagnostic(d.snapshot(stage: "error"))) }
                     onEvent(.error(code: "recognizer-ended"))
                 case .wake:
-                    // The wake engine ended on its own: listen again.
                     self.scheduleWakeRestart()
                 }
             }

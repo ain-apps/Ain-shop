@@ -1103,6 +1103,19 @@
   function localGreet(line) {
     st.localGreetText = line; st.localGreetAt = Date.now();
     try { APP().sayNative(line); } catch (e) {}
+    // Dec 12: greetHeard only when the phone voice ACTUALLY starts —
+    // the old optimistic flag stood the watchdog down while the
+    // greeting was silently swallowed, and she sat mute.
+    var tries = 0;
+    var poll = setInterval(function () {
+      tries++;
+      try {
+        if (window.speechSynthesis && speechSynthesis.speaking) {
+          st.greetHeard = true; clearTimeout(st.greetT); clearInterval(poll); return;
+        }
+      } catch (e) {}
+      if (tries >= 20 || !active()) clearInterval(poll);
+    }, 200);
   }
   function cancelLocalGreet() {
     // barge-in on the local greeting: stop the phone voice at once.
@@ -1121,12 +1134,17 @@
     if (st.speaking || st.greetHeard) return;   // the voice already sounded — nothing to do
     st.greetWatchdogFired = true;
     trace('greet:fallback');
-    try { APP().sayNative(greetLine()); } catch (e) {}   // the phone's own voice greets, so he is never left in silence
+    // Dec 12: ONE greeting path at a time (the old code spoke by phone
+    // AND asked the model, so she greeted twice). First ask the model
+    // once more; only if that also stays silent does the phone speak.
     if (!st.greetRetried) {
       st.greetRetried = true;
       send({ type: 'response.create', response: { instructions: greeting() } });
-      clearTimeout(st.greetT); st.greetT = setTimeout(greetWatchdog, GREET_WATCHDOG_MS);   // one more chance, then the phone's greeting stands
+      clearTimeout(st.greetT); st.greetT = setTimeout(greetWatchdog, GREET_WATCHDOG_MS);
+      return;
     }
+    try { APP().sayNative(greetLine()); } catch (e) {}   // last resort: the phone's own voice, once
+    st.greetHeard = true;
   }
   function opened() {
     st.state = 'on'; st.t0 = Date.now(); st.lastAct = Date.now(); ui();
@@ -1144,14 +1162,21 @@
       st.greetHeard = false; st.greetRetried = false; st.greetWatchdogFired = false; st.greetReported = false;
       st.expectingName = false; st.localGreetText = null; st.localGreetAt = 0;
       var NM0 = window.BAIN_NAME;
-      if (NM0 && NM0.has()) {
+      if (window.__bainGreetedAt && Date.now() - window.__bainGreetedAt < 90000) {
+        // Dec 12 doubling fix: she already greeted in the native phase
+        // before handing over — no greeting again here. Mic is live;
+        // she is listening. (Name ask, if pending, already happened.)
+        st.greetHeard = true;
+        trace('greet:already-said');
+      } else if (NM0 && NM0.has()) {
         // Name known: the phone greets by name at once (local voice,
         // 2–3 s of warm-up while the call settles) and the Realtime
         // greeting is NOT asked for — no double greeting. The mic is
         // already live, so talking over it stops it (speech_started →
         // cancelLocalGreet, plus the transcript echo guard).
         localGreet(NM0.greetLine(lang()));
-        st.greetHeard = true;   // the greeting sounded: the watchdog stands down
+        // greetHeard is set by localGreet only when speech actually
+        // starts (Dec 12); until then the watchdog stays armed.
       } else {
         if (NM0 && !NM0.asked()) st.expectingName = true;   // the AI's greeting asks the name; nameTurn intercepts the answer
         send({ type: 'response.create', response: { instructions: greeting() } });
