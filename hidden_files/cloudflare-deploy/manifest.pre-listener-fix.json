@@ -1,0 +1,622 @@
+{
+ "/.assetsignore": {
+  "hash": "b78d7ae5ac63be30298114c147fa6aae",
+  "size": 11
+ },
+ "/admin-page.js": {
+  "hash": "4063fe5772b91940b9fef7de4b345f51",
+  "size": 7675
+ },
+ "/ai.js": {
+  "hash": "b750dd49541469799526846269c351cf",
+  "size": 226525
+ },
+ "/answers.js": {
+  "hash": "cc9aae597f6494e7cefbb94be2b4ce8a",
+  "size": 5777
+ },
+ "/app.js": {
+  "hash": "f5d1912945554f9e6eb1b8128b55e088",
+  "size": 43197
+ },
+ "/attributes.js": {
+  "hash": "67bd937f37fa6f4646ee6c57811295ae",
+  "size": 21064
+ },
+ "/barcode.js": {
+  "hash": "27813d9bf74c921a50587c8f7dce5c41",
+  "size": 27842
+ },
+ "/beeps.js": {
+  "hash": "d81ce6699f9ad83fe90df068861e4d60",
+  "size": 10273
+ },
+ "/boot.js": {
+  "hash": "eee2c48edba549408294081820a4b720",
+  "size": 712
+ },
+ "/buywalk.js": {
+  "hash": "8d9f8b08022c12ec5fdfc683341a2648",
+  "size": 113277
+ },
+ "/callpause.js": {
+  "hash": "ed6ecddca2c880e8b84297b81925f9e1",
+  "size": 4558
+ },
+ "/cheaproute.js": {
+  "hash": "7eafb6ec72cc639aaf46b60dff83340e",
+  "size": 7602
+ },
+ "/checkout.js": {
+  "hash": "f34475abb6ca49369ebf553b067ca4d8",
+  "size": 25108
+ },
+ "/checkoutsteps.js": {
+  "hash": "389f40312fe34a1eb6a3c193ed5b201c",
+  "size": 4604
+ },
+ "/contact-page.js": {
+  "hash": "33ccd144896b6d8b97d338204c8338a6",
+  "size": 2890
+ },
+ "/conversation.js": {
+  "hash": "ad45b0aecbdcbbb9b30c9eb1772a3be6",
+  "size": 23395
+ },
+ "/corrections.js": {
+  "hash": "3f7b3134c72de9f0dd9ba4ba279d3825",
+  "size": 4004
+ },
+ "/coupons.js": {
+  "hash": "93ac106f1eb084dfd156a276d9230c50",
+  "size": 3290
+ },
+ "/dealssummary.js": {
+  "hash": "b14afe53036f491f5928aaa008988326",
+  "size": 21805
+ },
+ "/emptysearch.js": {
+  "hash": "4342ddf7e4e9133adfd0442632586555",
+  "size": 7400
+ },
+ "/favorites.js": {
+  "hash": "380ef2bfe7f928378b795b07bb734972",
+  "size": 16430
+ },
+ "/feed-cj-allswift.json": {
+  "hash": "b67800a966b000962937075397eb62d0",
+  "size": 74219
+ },
+ "/feed-cj-amore-mall.json": {
+  "hash": "faecda928db2422a8a60dafd85530dd4",
+  "size": 944732
+ },
+ "/feed-cj-aootek.json": {
+  "hash": "aaae12498beb6d8490050b6dd325e8b2",
+  "size": 10146
+ },
+ "/feed-cj-aurzen.json": {
+  "hash": "3420b2cc7d217cd4c131b3c539dbb7ba",
+  "size": 27484
+ },
+ "/feed-cj-bc-babycare.json": {
+  "hash": "13d22dd6795841cdce8d004d59fee0c6",
+  "size": 175467
+ },
+ "/feed-cj-bruno-marc.json": {
+  "hash": "fa6f387055fcaddc9939c3aff8222694",
+  "size": 353221
+ },
+ "/feed-cj-cashmere.json": {
+  "hash": "acc9c95e343d86ababd24d627f418fff",
+  "size": 525393
+ },
+ "/feed-cj-click-grow.json": {
+  "hash": "8d10f7c2f84ddf1eefefd0ffcf8d92ed",
+  "size": 71389
+ },
+ "/feed-cj-cobra-golf.json": {
+  "hash": "9e94cd0b521e1e28769678580267cddd",
+  "size": 484784
+ },
+ "/feed-cj-creality-au.json": {
+  "hash": "5afa6439b0ffb265bca432b78aad103c",
+  "size": 400455
+ },
+ "/feed-cj-creality-ca.json": {
+  "hash": "524ea05f0592e91c85a7971a41255136",
+  "size": 810796
+ },
+ "/feed-cj-creality-de.json": {
+  "hash": "28421ee8ece5a417ef93c4c96c3d5751",
+  "size": 491217
+ },
+ "/feed-cj-creality-es.json": {
+  "hash": "a2a9c99882a296706076a23b0eee1d69",
+  "size": 568492
+ },
+ "/feed-cj-creality-eu.json": {
+  "hash": "ddb7290d945bd8cfd1820835b4757ecc",
+  "size": 440574
+ },
+ "/feed-cj-creality-fr.json": {
+  "hash": "dcb1b1d0d817f24cee4b919b7d675e0f",
+  "size": 671733
+ },
+ "/feed-cj-creality-jp.json": {
+  "hash": "e5d21e7005c6457ac7baf573e5fcc6dd",
+  "size": 293664
+ },
+ "/feed-cj-creality-mx.json": {
+  "hash": "796a7c6d9b8f005dc13303401cc3ef1a",
+  "size": 253597
+ },
+ "/feed-cj-creality-uk.json": {
+  "hash": "8819be37e837bc46195ea137fad583a0",
+  "size": 377759
+ },
+ "/feed-cj-creality-us.json": {
+  "hash": "832b228b03fbdb5a1de6a8011f88f3ec",
+  "size": 1241402
+ },
+ "/feed-cj-destira.json": {
+  "hash": "23595f43bc35772594687cb92be539b4",
+  "size": 162395
+ },
+ "/feed-cj-diecast.json": {
+  "hash": "9c97ef12ec83e1818712fc099086f6f4",
+  "size": 4905092
+ },
+ "/feed-cj-durango.json": {
+  "hash": "01d67250066ac00b1eb9b49b6619862e",
+  "size": 118831
+ },
+ "/feed-cj-ee.json": {
+  "hash": "095773b90992fd83abbc65a1c9f7d5cf",
+  "size": 2637508
+ },
+ "/feed-cj-fragranceshop.json": {
+  "hash": "e9b86677c16c7d018cf674d76d079158",
+  "size": 3038777
+ },
+ "/feed-cj-fufu-gaga.json": {
+  "hash": "160a56a4f1b9870bf3ad6e81a6def278",
+  "size": 826954
+ },
+ "/feed-cj-gamefly-rentals.json": {
+  "hash": "54f1bed2921f120d8c92ed5eb4358a59",
+  "size": 1566190
+ },
+ "/feed-cj-gamefly-sales.json": {
+  "hash": "2d5ab9cd23c426decb25af1da94b2d19",
+  "size": 2427285
+ },
+ "/feed-cj-homsee.json": {
+  "hash": "9b2e30646da124c4c5d169189a7019c0",
+  "size": 252999
+ },
+ "/feed-cj-horow-us.json": {
+  "hash": "149bd4958bd58f819a4c65d19ea6d892",
+  "size": 96491
+ },
+ "/feed-cj-jeulia.json": {
+  "hash": "987e1311f5b4ff6233e1842556a31f5c",
+  "size": 9403006
+ },
+ "/feed-cj-kincmo.json": {
+  "hash": "ba4ab80f172b3151263ae6dc8f2a5fc3",
+  "size": 630890
+ },
+ "/feed-cj-mova-us.json": {
+  "hash": "b65d7a493891f5cd84d7be58c9446a99",
+  "size": 84676
+ },
+ "/feed-cj-nortiv8.json": {
+  "hash": "5890299f6f5bd6162d10c35c24d7510f",
+  "size": 246998
+ },
+ "/feed-cj-perfumania.json": {
+  "hash": "ba5a1ea6063f75cc90b726d33c0db33f",
+  "size": 2455358
+ },
+ "/feed-cj-pinemeadow.json": {
+  "hash": "980c01ae540fb915fbfe17427ad77116",
+  "size": 31437
+ },
+ "/feed-cj-puma-golf.json": {
+  "hash": "49ed7f8f5433440f96904b600692677e",
+  "size": 3500105
+ },
+ "/feed-cj-rse-bgmgirl.json": {
+  "hash": "ea8933b809aaf6fb3f6b1af5eccc421d",
+  "size": 146408
+ },
+ "/feed-cj-rse-iseehair.json": {
+  "hash": "a78d83324b03f3cc723459f261f70b07",
+  "size": 159130
+ },
+ "/feed-cj-soccergarage.json": {
+  "hash": "32b9306a4496ebbea09773ee08471bc0",
+  "size": 1304413
+ },
+ "/feed-cj-switchbot-us.json": {
+  "hash": "c529275c88d97e59495684247d0fd9fc",
+  "size": 9721
+ },
+ "/feed-cj-tfl.json": {
+  "hash": "d66df7b5d2ca3f7443ff0fd7cdf9f363",
+  "size": 2829121
+ },
+ "/feed-cj-topoak.json": {
+  "hash": "f410165c76486fe09d57c3e34dd1a095",
+  "size": 45491
+ },
+ "/feed-cj-torras-ca.json": {
+  "hash": "e71a63d16e14bc386b583e041e2ef3f8",
+  "size": 331361
+ },
+ "/feed-cj-torras-de.json": {
+  "hash": "a3d5f4be4d04aa13a3a0358ef7eccf2b",
+  "size": 261596
+ },
+ "/feed-cj-torras-enus.json": {
+  "hash": "c762388e751e6159fc32c7f4a52e4fab",
+  "size": 407682
+ },
+ "/feed-cj-torras-sg.json": {
+  "hash": "a57a2c64acdf7aa832916b39f8e19218",
+  "size": 333804
+ },
+ "/feed-cj-torras-uk.json": {
+  "hash": "790c36ede2cac75ced758258307197df",
+  "size": 328139
+ },
+ "/feed-cj-torras-us.json": {
+  "hash": "a20ae597a950a12ace77dd52c037a6ca",
+  "size": 329509
+ },
+ "/feed-cj-ugreen-de.json": {
+  "hash": "ba3622924c6cf91a55ecee0077626e13",
+  "size": 135812
+ },
+ "/feed-cj-ugreen-eu.json": {
+  "hash": "acc1ced8746c91cdd2b477927e88e1a1",
+  "size": 197580
+ },
+ "/feed-cj-ugreen-fr.json": {
+  "hash": "9a3e32362825826d9345d78700e1e63f",
+  "size": 325645
+ },
+ "/feed-cj-ugreen-nas.json": {
+  "hash": "1af4bfe2f2e9d1393ce90324bb9c37e0",
+  "size": 30917
+ },
+ "/feed-cj-ugreen-uk.json": {
+  "hash": "618207eec8e4d5ea996f8c0616a89f47",
+  "size": 374405
+ },
+ "/feed-cj-ugreen-us.json": {
+  "hash": "a80de58305f144028ccc80ee8c57cde8",
+  "size": 99330
+ },
+ "/feed-cj-unice-seo.json": {
+  "hash": "69ac8ca5881c6d56b4ae44dfb42b1abc",
+  "size": 1119073
+ },
+ "/feed-cj-unice.json": {
+  "hash": "96da513f96ae4865bd78761dc9cb3fd5",
+  "size": 410694
+ },
+ "/feed-cj-vy-jewelry.json": {
+  "hash": "f8e297a55afdb553d9a3f5592f9656f0",
+  "size": 103594
+ },
+ "/feed-cj-watchgang.json": {
+  "hash": "3ef92fe22075d425e9aebdb2a73bf0db",
+  "size": 7807875
+ },
+ "/feed-cj-xsense-us.json": {
+  "hash": "24c0a8bbb1fe311e3789811278c4adbb",
+  "size": 76522
+ },
+ "/feed-cj-yuplay.json": {
+  "hash": "450420a189cb300733abae9f22464e67",
+  "size": 5898466
+ },
+ "/feedback.js": {
+  "hash": "ae5c487f4823a6d11361d986ef1965c0",
+  "size": 19723
+ },
+ "/feedindex.js": {
+  "hash": "86db16ce49278b34b26909a11fcfcb4b",
+  "size": 13525
+ },
+ "/feedreader.js": {
+  "hash": "ce4cbdee1632a8191aafd1c8f91be151",
+  "size": 11864
+ },
+ "/history.js": {
+  "hash": "a007af93d0f5b085721ab0c27c69ab59",
+  "size": 14761
+ },
+ "/home.js": {
+  "hash": "152ec90a8d52230f713929d71a03efb4",
+  "size": 817
+ },
+ "/i18n.js": {
+  "hash": "33a61b28d4f98a39c613e3669693735a",
+  "size": 1814489
+ },
+ "/icons/apple-touch-icon.png": {
+  "hash": "9efa294eb16b081a9d683ce633587028",
+  "size": 24457
+ },
+ "/icons/icon-192.png": {
+  "hash": "45261969e4134a266fb85a11bcfbee6d",
+  "size": 26634
+ },
+ "/icons/icon-512.png": {
+  "hash": "3fa3f477ab37945b515f70e55ee04c5f",
+  "size": 85982
+ },
+ "/icons/logo-512.png": {
+  "hash": "3fa3f477ab37945b515f70e55ee04c5f",
+  "size": 85982
+ },
+ "/icons/maskable-512.png": {
+  "hash": "09b6d544c111a344220312094c9fa7f0",
+  "size": 69657
+ },
+ "/intent.js": {
+  "hash": "821f5923142b8023bea275406346d14e",
+  "size": 13855
+ },
+ "/join-page.js": {
+  "hash": "d6c603899690621fa115a1a588031ada",
+  "size": 3052
+ },
+ "/keepawake.mp4": {
+  "hash": "31a88185597e511ea3eef03d956aaed4",
+  "size": 1777
+ },
+ "/koshersymbols.js": {
+  "hash": "69ab9afbcad9ba94bd0ae7fb895a5856",
+  "size": 6433
+ },
+ "/langfallback.js": {
+  "hash": "00578fc2a7c4a54ebdba7acc512984e8",
+  "size": 27077
+ },
+ "/legal-common.js": {
+  "hash": "4b6470414f3f388b477650684a6947a3",
+  "size": 14474
+ },
+ "/location.js": {
+  "hash": "0b0f66dc9697df6313f672dc052c90e7",
+  "size": 17959
+ },
+ "/manifest.webmanifest": {
+  "hash": "52ee6496f091850099d114a729ab360c",
+  "size": 714
+ },
+ "/memory.js": {
+  "hash": "59186fc715bd7e861965e76e96b779ed",
+  "size": 7889
+ },
+ "/miniplayer.js": {
+  "hash": "a626e8573fab8511d5d5523a5624033d",
+  "size": 6252
+ },
+ "/monthmemory.js": {
+  "hash": "8bdfbbab19e7b84ef96d3f9a81c60755",
+  "size": 9327
+ },
+ "/name.js": {
+  "hash": "f81e016561d264494e3739c9880c5bc9",
+  "size": 14544
+ },
+ "/noisegate.js": {
+  "hash": "ed90e57a43dad74409ea684f0045e96d",
+  "size": 10007
+ },
+ "/og.png": {
+  "hash": "996aaf3e1cda603c75f6ce1cf9dcfa93",
+  "size": 23187
+ },
+ "/orders.js": {
+  "hash": "15a6e6d889963ad08c885a47fc8a18c8",
+  "size": 15249
+ },
+ "/package.json": {
+  "hash": "a3e820bf1715afda0b535dd848a22362",
+  "size": 32
+ },
+ "/pages/admin.html": {
+  "hash": "308fc9038198d0e22e7e01c79e1cf51d",
+  "size": 3144
+ },
+ "/pages/contact.html": {
+  "hash": "01cb6dd3c0f6169e17320509b986cf0e",
+  "size": 7823
+ },
+ "/pages/index.html": {
+  "hash": "32f783bfc00ffd8e879358256b74c116",
+  "size": 18522
+ },
+ "/pages/join.html": {
+  "hash": "aa67a39a3e37c1bd7987720da0a32e36",
+  "size": 2958
+ },
+ "/pages/privacy.html": {
+  "hash": "09196e9aa15340dfb2e85b1264f1e1bf",
+  "size": 28006
+ },
+ "/pages/share.html": {
+  "hash": "faecce4993cebb67d7c4ab9f10b96506",
+  "size": 1055
+ },
+ "/pages/terms.html": {
+  "hash": "1e4d18d3e7c5cc6f882ac18f84b423fb",
+  "size": 13679
+ },
+ "/pay.js": {
+  "hash": "61acebfdd359154a179d373c1ec33f2e",
+  "size": 11402
+ },
+ "/plans.js": {
+  "hash": "703dbf097d59cf5cb2374bcf673f5261",
+  "size": 28462
+ },
+ "/pricehistory.js": {
+  "hash": "6af961fd68422df3570cf60210aeadcf",
+  "size": 4798
+ },
+ "/pricelimit.js": {
+  "hash": "c35d2a6321eda9bd119f4964a750846b",
+  "size": 14889
+ },
+ "/pricespeech.js": {
+  "hash": "1529de1fd00c0390695b7645c00fd53f",
+  "size": 6917
+ },
+ "/privacy-page.js": {
+  "hash": "4bca62c1d7f41986df5f096b2f6a8c1c",
+  "size": 2101
+ },
+ "/reminders.js": {
+  "hash": "c9139875c93686427b75aa3a4e8e2f6a",
+  "size": 11569
+ },
+ "/reorder.js": {
+  "hash": "bfc145afcfa1a6e19be9d4fb9fdb7b10",
+  "size": 16360
+ },
+ "/returns.js": {
+  "hash": "94921ffaed7cf4dddc30e6b1fb893224",
+  "size": 6980
+ },
+ "/returntop.js": {
+  "hash": "2f8c4b142bbff7543357bb8befda6b5a",
+  "size": 8893
+ },
+ "/reviews.js": {
+  "hash": "db22ee40f0391af63ca46d161289e98c",
+  "size": 3832
+ },
+ "/roundup.js": {
+  "hash": "26aa41ee13d30c6c128cea0925d17c3e",
+  "size": 6909
+ },
+ "/searchcore.js": {
+  "hash": "2b4af511a135c50829f0488d0d0e1e67",
+  "size": 30225
+ },
+ "/share-page.js": {
+  "hash": "fefdeec6bf7dda42ca5afcd60a720c38",
+  "size": 1890
+ },
+ "/sharelist.js": {
+  "hash": "08eb2afac7abb356ec9fd4a94169319e",
+  "size": 6946
+ },
+ "/shelves.js": {
+  "hash": "30c1c15a9d6ced21f722138e80ea74f3",
+  "size": 10069
+ },
+ "/shoppinglist.js": {
+  "hash": "4d19a97903181144c1b0e5d664990941",
+  "size": 14491
+ },
+ "/show.js": {
+  "hash": "9d4a34562d30500fe2a66b852ba4fa15",
+  "size": 17343
+ },
+ "/sizes.js": {
+  "hash": "3a545d1b94d7ca56f319f2cb4a1ebb24",
+  "size": 4745
+ },
+ "/storecall.js": {
+  "hash": "a570ea68560620bb397f4362cbbd5313",
+  "size": 1940
+ },
+ "/storeinfo.js": {
+  "hash": "4c071d39b8b37150e563f134b7efd937",
+  "size": 10032
+ },
+ "/stores.js": {
+  "hash": "7a64947b6d88fe6cd177065fd3371969",
+  "size": 20627
+ },
+ "/styles.css": {
+  "hash": "2b8940eea517580f3a2a88abfa598bd0",
+  "size": 25310
+ },
+ "/sw.js": {
+  "hash": "23501b18dd94830bfbe218cadd31cd3e",
+  "size": 1810
+ },
+ "/tab-site.json": {
+  "hash": "0dfc3a3a27977352566f8f2e04ba20dc",
+  "size": 215
+ },
+ "/teaching-cases.json": {
+  "hash": "a8f94589ce4eca4dbdc214f4371ffef8",
+  "size": 2647
+ },
+ "/teaching.js": {
+  "hash": "16acf30a004cf00d73a7bae232620ae2",
+  "size": 6218
+ },
+ "/terms-page.js": {
+  "hash": "6aa85235b3e02dd4a508fcd99b68ab70",
+  "size": 2059
+ },
+ "/textkit.js": {
+  "hash": "8b38a40c7f51dccc80ab8555f89441cc",
+  "size": 14209
+ },
+ "/tour.js": {
+  "hash": "308cbd73f1d37f9dc082210ac6b38fa0",
+  "size": 10024
+ },
+ "/tracking.js": {
+  "hash": "77dafe75ac7d5e7bda3c06d4a037e0d1",
+  "size": 6094
+ },
+ "/turntalk.js": {
+  "hash": "467c910adae375c97e15d5aa5e81314d",
+  "size": 75119
+ },
+ "/turnvoice.js": {
+  "hash": "08e994ae6296ebad6ac89e2ce87f0f3c",
+  "size": 14428
+ },
+ "/usage.js": {
+  "hash": "3a46bca1689c15ba79ecf1c3e2f28474",
+  "size": 1173
+ },
+ "/vcmd-i18n.js": {
+  "hash": "0c2d8e8e028dd2ae1a970a3b48b64a37",
+  "size": 1093711
+ },
+ "/vcmd.js": {
+  "hash": "16d924103f7e66428710bab8e6059319",
+  "size": 29610
+ },
+ "/vendor/zxing-reader.js": {
+  "hash": "ffd72d59d54082194f7c086b384dcd93",
+  "size": 37951
+ },
+ "/vendor/zxing-wasm-LICENSE.txt": {
+  "hash": "fb506e4ade12d7a9efa67c9d76a9a28c",
+  "size": 1068
+ },
+ "/vendor/zxing_reader.wasm": {
+  "hash": "5003fb4b88c4fbd1fd518a2fd8c8ad36",
+  "size": 946860
+ },
+ "/watchlist.js": {
+  "hash": "93647addc4db9b22bc5b1f8abc2bb0c9",
+  "size": 28150
+ }
+}
