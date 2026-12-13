@@ -726,6 +726,16 @@ final class AINNativeListener {
     // on every teardown, makes a stale async start Task abort instead
     // of starting an engine after its session was stopped.
     private let queue = DispatchQueue(label: "com.natimedwed.ainshop.native-listen")
+    /// Weak-reference box for hopping from a Task back onto the
+    /// listener queue: a weak reference read is synchronized by the
+    /// runtime, so the box is safe to capture in a @Sendable closure,
+    /// and all listener state is then touched only on the serial
+    /// queue. (Build 113 compile fix: capturing self directly in
+    /// those closures warned as non-Sendable.)
+    private final class WeakListener: @unchecked Sendable {
+        weak var listener: AINNativeListener?
+        init(_ listener: AINNativeListener) { self.listener = listener }
+    }
     private var generation = 0
     /// The in-flight start Task (turn or wake): cancelled on teardown so
     /// it cannot resume later and resurrect a stopped session.
@@ -1267,8 +1277,9 @@ final class AINNativeListener {
                 try? await Task.sleep(nanoseconds: 500_000_000)
                 guard let self = self else { return }
                 guard !Task.isCancelled else { return }
-                self.queue.async { [weak self] in
-                    guard let self = self else { return }
+                let weakSelf = WeakListener(self)
+                self.queue.async {
+                    guard let self = weakSelf.listener else { return }
                     guard self.generation == gen, self._isWakeRunning, !self._isRunning else { return }
                     guard UIApplication.shared.applicationState == .active else { return }
                     self.startWakeLocked()
@@ -1472,7 +1483,7 @@ final class AINNativeListener {
         let (inputSequence, inputBuilder) = AsyncStream.makeStream(of: AnalyzerInput.self)
         // Dec 12: model stays lingering between taps; contextual
         // strings bias recognition toward shopping words.
-        let analyzer = SpeechAnalyzer(modules: [transcriber], options: SpeechAnalyzer.Options(modelRetention: .lingering))
+        let analyzer = SpeechAnalyzer(modules: [transcriber], options: SpeechAnalyzer.Options(priority: .userInitiated, modelRetention: .lingering))
         let converter = AnalyzerInputConverter(analyzerFormat: audioFormat)
         let context = AnalysisContext()
         context.contextualStrings = [.general: Self.contextualPhrases]
@@ -1530,8 +1541,9 @@ final class AINNativeListener {
             } catch {
                 // Dec 12: a dead result stream is reported, not swallowed.
                 let e = error as NSError
-                self.queue.async { [weak self] in
-                    guard let self = self, self.generation == gen else { return }
+                let weakSelf = WeakListener(self)
+                self.queue.async {
+                    guard let self = weakSelf.listener, self.generation == gen else { return }
                     self.diag?.note("resultsError", "\(e.domain):\(e.code)")
                     if case .turn(let onEvent) = mode, !self.finishing {
                         if let d = self.diag { onEvent(.diagnostic(d.snapshot(stage: "error"))) }
@@ -1547,8 +1559,9 @@ final class AINNativeListener {
                 try await analyzer.finalizeAndFinishThroughEndOfInput()
             } catch {
                 let e = error as NSError
-                self.queue.async { [weak self] in
-                    guard let self = self, self.generation == gen else { return }
+                let weakSelf = WeakListener(self)
+                self.queue.async {
+                    guard let self = weakSelf.listener, self.generation == gen else { return }
                     self.diag?.note("analyzeError", "\(e.domain):\(e.code)")
                 }
             }
