@@ -34,6 +34,7 @@
   // ---- spoken text: BAIN_CONVO first, BAIN_APP's voice second ----
   function speak(text) {
     if (!text) return '';
+    try { if (root.__AIN_ROUTE_SPEAK) { root.__AIN_ROUTE_SPEAK(text); return text; } } catch (eR) {}
     var c = C();
     if (c && typeof c.speak === 'function') { try { c.speak(text); } catch (e) {} return text; }
     var A = APP();
@@ -265,15 +266,18 @@
     if (/^(?:please\s+)?(?:clear|empty)\s+(?:my\s+)?shopping\s+list\.?$/.test(text)) {
       return requestClear() === 'ask' ? 'ask' : 'none';
     }
+    // build 119: deal-watching FIRST — the list pattern below also
+    // matches "watch my shopping list for deals", which made this
+    // branch dead code (audit Dec 14).
+    if (/watch\s+(?:my\s+)?shopping\s+list\s+for\s+deals|watch\s+for\s+deals\s+on\s+(?:my\s+)?shopping\s+list|watch\s+(?:my\s+)?shopping\s+list|deals?\s+on\s+(?:my\s+)?shopping\s+list/.test(text)) {
+      var w = watchAll();
+      return w.queued ? 'watch-queued' : 'watch';
+    }
     if (/(what'?s|what is)\s+on\s+(?:my\s+)?shopping\s+list|read\s+(?:my\s+)?shopping\s+list|show\s+(?:my\s+)?shopping\s+list|(?:my\s+)?shopping\s+list/.test(text)) {
       var s = listSentence();
       if (load().length) lastMentioned = load()[load().length - 1].name;
       speak(s);
       return 'list';
-    }
-    if (/watch\s+(?:my\s+)?shopping\s+list\s+for\s+deals|watch\s+for\s+deals\s+on\s+(?:my\s+)?shopping\s+list|watch\s+(?:my\s+)?shopping\s+list/.test(text)) {
-      var w = watchAll();
-      return w.queued ? 'watch-queued' : 'watch';
     }
     return null;
   }

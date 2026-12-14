@@ -1426,6 +1426,10 @@
       var sp = I.speed(text);
       if (sp) { var a = APP(); if (a && a.speedCmd) { var r = a.speedCmd(sp); if (r && r.msg) speak(r.msg); } return; }
     }
+    // Build 119: one command table — every feature command that
+    // works in the live call or typed box works here too, spoken in
+    // this path's one voice. A search falls through untouched.
+    if (root.BAIN_COMMANDS && BAIN_COMMANDS.handle(text, 'turn', speak)) return;
     // Build 117: a short/garbled final is read back once before any
     // search (see needsRepeatBack). The question is a system line:
     // its echo is dropped, and re-listening waits for it to finish.

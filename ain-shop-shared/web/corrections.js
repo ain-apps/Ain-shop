@@ -47,7 +47,7 @@
     for (var i = 0; i < w.length; i++) if (text.indexOf(w[i]) >= 0) { hit = true; break; }
     if (!hit) return null;
     var m = t('corrOpening', { email: EMAIL }); APP().status(m); APP().announce(m);
-    if (!(window.BAIN_AI && BAIN_AI.active())) APP().sayNative(t('corrOpening', { email: EMAIL.replace(/\./g, ' . ').replace('@', ' @ ') }));
+    if ((window.__AIN_ROUTE_SPEAK || !(window.BAIN_AI && BAIN_AI.active()))) APP().sayNative(t('corrOpening', { email: EMAIL.replace(/\./g, ' . ').replace('@', ' @ ') }));
     setTimeout(open, 2500); return 'report';
   }
   window.BAIN_CORR = { EMAIL: EMAIL, SUBJECT: SUBJECT, AI_LINE_UNTIL: AI_LINE_UNTIL, aiLineOn: aiLineOn, mailto: mailto, open: open, spoken: spoken, context: context, render: render, command: command };

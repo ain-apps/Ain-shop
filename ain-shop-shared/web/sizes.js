@@ -55,13 +55,13 @@
       var A2 = root.BAIN_APP, msg;
       if (fm[2]) { var k2 = normKind(fm[2]); msg = forget(k2) ? 'Forgotten — your ' + k2 + ' size is deleted from this phone.' : 'No ' + k2 + ' size was saved.'; }
       else { save({}); msg = 'Forgotten — all your sizes are deleted from this phone.'; }
-      if (A2) { A2.status(msg); A2.announce(msg); if (!(root.BAIN_AI && root.BAIN_AI.active && root.BAIN_AI.active())) A2.sayNative(msg); }
+      if (A2) { A2.status(msg); A2.announce(msg); if ((root.__AIN_ROUTE_SPEAK || !(root.BAIN_AI && root.BAIN_AI.active && root.BAIN_AI.active()))) A2.sayNative(msg); }
       return true;
     }
     if (!/^my\b/.test(t) && !/\bsize\s*(is|to|:|=)/.test(t) && !/^set\b/.test(t)) return false;
     var p = parse(raw); if (!p) return false;
     var r = set(p.kind, p.value); if (!r) return false;
-    var A = root.BAIN_APP; if (A) { var s = 'Saved — your ' + r.kind + ' size is ' + r.value + '.'; A.status(s); A.announce(s); if (!(root.BAIN_AI && root.BAIN_AI.active && root.BAIN_AI.active())) A.sayNative(s); }
+    var A = root.BAIN_APP; if (A) { var s = 'Saved — your ' + r.kind + ' size is ' + r.value + '.'; A.status(s); A.announce(s); if ((root.__AIN_ROUTE_SPEAK || !(root.BAIN_AI && root.BAIN_AI.active && root.BAIN_AI.active()))) A.sayNative(s); }
     return true;
   }
   function sizesRule() {

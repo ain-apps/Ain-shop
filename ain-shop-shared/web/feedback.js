@@ -92,7 +92,7 @@
     try { A.announce(text); } catch (e) {}
     // Inside a voice call the AI voice speaks the returned sentence;
     // sayNative is only for when no call is active.
-    try { if (!(root.BAIN_AI && root.BAIN_AI.active())) A.sayNative(text); } catch (e) {}
+    try { if ((root.__AIN_ROUTE_SPEAK || !(root.BAIN_AI && root.BAIN_AI.active()))) A.sayNative(text); } catch (e) {}
   }
 
   // ---- storage: on this phone only, nothing sent anywhere ----

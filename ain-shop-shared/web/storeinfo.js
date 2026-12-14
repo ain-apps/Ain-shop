@@ -115,7 +115,7 @@
     var loc = root.BAIN_LOC && BAIN_LOC.get ? BAIN_LOC.get() : null;
     about(m[1].trim(), loc && loc.zip, loc && loc.city).then(function (o) {
       var s = o && o.facts ? describe(o.facts) : 'I do not know that store.';
-      A.status(s); A.announce(s); if (!(root.BAIN_AI && root.BAIN_AI.active && root.BAIN_AI.active())) A.sayNative(s);
+      A.status(s); A.announce(s); if ((root.__AIN_ROUTE_SPEAK || !(root.BAIN_AI && root.BAIN_AI.active && root.BAIN_AI.active()))) A.sayNative(s);
     });
     return true;
   }

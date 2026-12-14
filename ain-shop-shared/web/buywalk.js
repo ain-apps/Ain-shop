@@ -81,6 +81,7 @@
     // Before, buywalk spoke via BAIN_CONVO (WebKit), so list lines
     // alternated voices with answers. Browser (no bridge): turntalk
     // falls back to the same WebKit path as before.
+    try { if (root.__AIN_ROUTE_SPEAK) { root.__AIN_ROUTE_SPEAK(text); return; } } catch (eR) {}
     try { var T = root.BAIN_TURNTALK; if (T && T.speak) { T.speak(text); return; } } catch (e0) {}
     try { var c = CONVO(); if (c && c.speak) { c.speak(text); return; } } catch (e) {}
     try { var a = APP(); if (a) { if (a.status) a.status(text); if (a.announce) a.announce(text); if (a.sayNative) a.sayNative(text); } } catch (e2) {}

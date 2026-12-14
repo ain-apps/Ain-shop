@@ -387,7 +387,7 @@
       sayNative(p.title + '. ' + txt);
     });
   }
-  function sayNative(txt) { try { if (!window.speechSynthesis) return; if (speechSynthesis.speaking) speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(txt); u.lang = I.speech(); speechSynthesis.speak(u); } catch (e) {} }   // Dec 3 fix: cancel only while actually talking — an unconditional cancel poisons speechSynthesis on iOS when it catches an utterance that never started.
+  function sayNative(txt) { try { if (window.__AIN_ROUTE_SPEAK) { window.__AIN_ROUTE_SPEAK(txt); return; } } catch (e0) {} try { if (!window.speechSynthesis) return; if (speechSynthesis.speaking) speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(txt); u.lang = I.speech(); speechSynthesis.speak(u); } catch (e) {} }   // Dec 3 fix: cancel only while actually talking — an unconditional cancel poisons speechSynthesis on iOS when it catches an utterance that never started.
 
   // ---- choosing: the store's own page opens; the person pays the store there ----
   function open(i, fromTap) {
@@ -460,38 +460,13 @@
       if (speedTyped(v)) return;   // v27: "faster", "wait longer", "normal speed", "what's my speed?"
       if (answersTyped(v)) return;   // v37: "short answers", "long answers", "tell me more", "what are my answers?"
       if (pricelimitTyped(v)) return;   // v40: "don't show me anything over fifty dollars", "no price limit", "what's my price limit?"
-      if (window.BAIN_RATINGS && BAIN_RATINGS.command(v)) return;   // build 119: yes/no to the ratings ask
-      if (window.BAIN_TOUR && BAIN_TOUR.command(v)) return;   // v40: "skip the tour", "replay the tour", "turn the tour off/on"
-      if (window.BAIN_REMIND && BAIN_REMIND.command(v)) return;   // v40: "remind me to buy milk tomorrow", "what are my reminders", "cancel the milk reminder"
-      // v33: answer the question she just asked first — a yes/no confirmation, or an open question
-      // ("how many?", "which one?"). Only consumes the words when something is actually waiting.
       if (window.BAIN_CONVO) { var _pr = BAIN_CONVO.handleReply(v); if (_pr) return; if (BAIN_CONVO.answerAsk && BAIN_CONVO.answerAsk(v)) return; }
       if (window.BAIN_NAME && BAIN_NAME.typed(v)) return;   // Dec 10: a typed name ("my name is Nati", "forget my name") stays on this phone — never a search, never sent
-      if (window.AIN_VCMD && AIN_VCMD.typed(v)) return;   // v28: every button by typing its whole-sentence command ("open settings", "what can I say", "go to checkout"…)
-      if (window.AIN_LEGAL && AIN_LEGAL.command(v)) return;   // v23: "delete my data", "delete my account", "מחק את הנתונים שלי" → the yes/no box (never deletes by itself)
-      if (window.BAIN_RETURNS && BAIN_RETURNS.command(v)) return;   // v36: "how long do I have to return this?" — before ORDERS, whose "return policy" is a different question
-      if (window.BAIN_TRACK && BAIN_TRACK.command(v)) return;   // v40: "track 1Z…" / "where is my order 9400…" — a tracking number is read aloud; plain "where is my order" falls through to ORDERS
-      if (window.BAIN_COSTEPS && BAIN_COSTEPS.command(v)) return;   // v40: "read the checkout steps"
-      if (window.BAIN_ORDERS && BAIN_ORDERS.command(v)) return;   // v22: "track my Walmart order", "where is my order", "return an item"
-      if (window.BAIN_LOC && BAIN_LOC.command(v)) return;   // "fastest delivery milk", "pickup near me", "what's open near me", "forget my location"
-      if (window.BAIN_HIST && BAIN_HIST.command(v)) return;   // "what did I buy last time", "buy the same milk again", "clear my history"
-      if (window.BAIN_WATCH && BAIN_WATCH.command(v)) return;   // v32: "remember this item", "remember I'm looking for … below $…", "check my watched items"
-      if (window.BAIN_BC && BAIN_BC.command(v)) return;   // v36: "this barcode is …" / "<digits> is …" — teach a barcode
-      if (window.BAIN_SIZES && BAIN_SIZES.command && BAIN_SIZES.command(v)) return;   // v36: "my shirt size is large"
-      if (window.BAIN_MEMORY && BAIN_MEMORY.command(v)) return;   // v36: "where is the ketchup in Walmart?"
-      if (window.BAIN_STOREINFO && BAIN_STOREINFO.command && BAIN_STOREINFO.command(v)) return;   // v36: "tell me about Walmart"
-      if (window.BAIN_FAVORITES && BAIN_FAVORITES.command(v)) return;   // v33: "add Walmart to my favorites", "my favorite stores"
-      if (window.BAIN_SHOPLIST && BAIN_SHOPLIST.command(v)) return;   // v33: "add milk to my shopping list", "what's on my list"
-      if (window.BAIN_REORDER && BAIN_REORDER.command(v)) return;   // v33: "reorder the coffee", "buy it again"
-      if (window.BAIN_DEALS && BAIN_DEALS.command(v)) return;   // v33: "what deals at Walmart", "any deals today"
-      if (window.BAIN_SAVINGS && BAIN_SAVINGS.command(v)) return;   // build 118: "how much have I saved" — real recorded savings only
-      if (window.BAIN_FEED && BAIN_FEED.command(v)) return;   // v33: "that was helpful", "that one was wrong"
-      if (window.BAIN_ROUNDUP && BAIN_ROUNDUP.command(v)) return;   // v33: "what dropped today", "daily roundup"
-      if (window.BAIN_CORR && BAIN_CORR.command(v)) return;   // "report a mistake"
-      if (window.BAIN_STORES && BAIN_STORES.command(v)) return;   // v18: "go to Walmart", "other store", "all stores", "all my carts"
+      if (window.BAIN_COMMANDS && BAIN_COMMANDS.handle(v, 'typed')) return;   // build 119: one command table, same in typed / turn / call
       if (window.BAIN_LANGFALLBACK) { tryLangFallback(v); return; }   // v33: natural phrasing in any language; a product falls through to a search
       typedSearch(v);
     });
+    try { if (window.BAIN_SHOPLIST && BAIN_SHOPLIST.flushQueuedWatch) BAIN_SHOPLIST.flushQueuedWatch(); } catch (e) {}   // build 119: a queued deal-watch request is never lost
     if (window.BAIN_TOUR) BAIN_TOUR.maybePlay();   // v40: the first-run voice tour, once, shortly after the app opens (skippable, Settings can turn it off)
     if (window.BAIN_REMIND) BAIN_REMIND.speakDue();   // v40: reminders due now (waits for the tour when it is playing)
   }

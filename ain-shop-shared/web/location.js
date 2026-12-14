@@ -63,7 +63,7 @@
   }
 
   // ---- the one question: a dialog with big buttons, also spoken ----
-  function say(txt) { if (window.BAIN_AI && BAIN_AI.active()) return; var A = APP(); if (!A) return; A.sayNative(txt); A.announce(txt); }
+  function say(txt) { if (!window.__AIN_ROUTE_SPEAK && window.BAIN_AI && BAIN_AI.active()) return; var A = APP(); if (!A) return; A.sayNative(txt); A.announce(txt); }
   function tell(txt) { var A = APP(); if (A) A.status(txt); say(txt); }
   function showZip(on) { var f = $('locZipForm'); if (f) f.hidden = !on; var e = $('locErr'); if (e) e.textContent = ''; if (on) { var i = $('locZip'); if (i) try { i.focus(); } catch (x) {} } }
   function i18n() {

@@ -96,7 +96,7 @@
   // ---- the "Buy again" list on the home screen (only when there is history) ----
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function btn(txt, fn, cls) { var b = el('button', cls || '', txt); b.type = 'button'; b.addEventListener('click', function (ev) { ev.stopPropagation(); fn(); }); return b; }
-  function say(txt) { if (window.BAIN_AI && BAIN_AI.active()) return; APP().sayNative(txt); APP().announce(txt); }
+  function say(txt) { if (!window.__AIN_ROUTE_SPEAK && window.BAIN_AI && BAIN_AI.active()) return; APP().sayNative(txt); APP().announce(txt); }
   function againTap(i) {
     var e = all()[i]; if (!e) return;
     if (window.BAIN_AI && BAIN_AI.active()) { BAIN_AI.tell('The user tapped Buy again on item ' + (i + 1) + ' of their history (' + (e.name || e.title) + ', ' + e.store + '). Call reorder_item with item ' + (i + 1) + ' and tell them the result.'); return; }

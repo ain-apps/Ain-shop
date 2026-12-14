@@ -260,7 +260,7 @@
     var convo = C();
     if (convo && typeof convo.speak === 'function') { try { convo.speak(text); return text; } catch (e) {} }
     var A = APP();
-    try { if (A) { A.status(text); A.announce(text); if (!(root.BAIN_AI && root.BAIN_AI.active && root.BAIN_AI.active())) A.sayNative(text); } } catch (e) {}
+    try { if (A) { A.status(text); A.announce(text); if ((root.__AIN_ROUTE_SPEAK || !(root.BAIN_AI && root.BAIN_AI.active && root.BAIN_AI.active()))) A.sayNative(text); } } catch (e) {}
     return text;
   }
   function remember(text, jobs, results) {

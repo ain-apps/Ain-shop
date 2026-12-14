@@ -86,7 +86,7 @@
       var name = store || 'the store';
       var line = 'Sorry it arrived wrong. ' + o.text +
         ' I will open ' + name + ' now. Go to your orders there and choose return or refund for this item. The store makes the label and the refund — I cannot do that part for you.';
-      if (A) { A.status(line); A.announce(line); if (!(root.BAIN_AI && root.BAIN_AI.active())) A.sayNative(line); }
+      if (A) { A.status(line); A.announce(line); if ((root.__AIN_ROUTE_SPEAK || !(root.BAIN_AI && root.BAIN_AI.active()))) A.sayNative(line); }
       var url = itemUrl || null;
       if (!url && store) { var d = find(store); }
       if (url) { try { root.open(url, '_blank'); } catch (e) {} }
@@ -103,7 +103,7 @@
     }
     if (!store) {
       var q = 'Which store did it come from? Say the store name, and I will read its return window and open its page.';
-      A.status(q); A.announce(q); if (!(root.BAIN_AI && root.BAIN_AI.active())) A.sayNative(q);
+      A.status(q); A.announce(q); if ((root.__AIN_ROUTE_SPEAK || !(root.BAIN_AI && root.BAIN_AI.active()))) A.sayNative(q);
       return true;
     }
     guide(store, url);
@@ -118,7 +118,7 @@
     var A = root.BAIN_APP; if (!A) return false;
     var S = A.S || {}, cur = (S.results && S.chosen >= 0) ? S.results[S.chosen] : null;
     var store = (cur && cur.store) || (root.BAIN_CO && root.BAIN_CO.current() && root.BAIN_CO.current().info && root.BAIN_CO.current().info.store) || null;
-    window(store, S.chosen >= 0 ? S.chosen : null).then(function (o) { A.status(o.text); A.announce(o.text); if (!(root.BAIN_AI && root.BAIN_AI.active())) A.sayNative(o.text); });
+    window(store, S.chosen >= 0 ? S.chosen : null).then(function (o) { A.status(o.text); A.announce(o.text); if ((root.__AIN_ROUTE_SPEAK || !(root.BAIN_AI && root.BAIN_AI.active()))) A.sayNative(o.text); });
     return true;
   }
   function forAI() { return 'Return windows: "how long do I have to return this?" — the item page first, then the store’s standard window, then a live lookup; say plainly when it is not known.'; }

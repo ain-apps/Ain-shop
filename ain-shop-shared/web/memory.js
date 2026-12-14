@@ -84,7 +84,7 @@
     var m = text.match(/^(?:where is|which aisle(?: is)?|what aisle(?: is)?)\s+(.+?)\s+(?:in|at)\s+(.+)$/);
     if (!m) return false;
     var A = root.BAIN_APP; if (!A) return false;
-    lookup(m[1].trim(), m[2].trim()).then(function (r) { var s = describe(r, m[1].trim(), m[2].trim()); A.status(s); A.announce(s); if (!(root.BAIN_AI && root.BAIN_AI.active())) A.sayNative(s); });
+    lookup(m[1].trim(), m[2].trim()).then(function (r) { var s = describe(r, m[1].trim(), m[2].trim()); A.status(s); A.announce(s); if ((root.__AIN_ROUTE_SPEAK || !(root.BAIN_AI && root.BAIN_AI.active()))) A.sayNative(s); });
     return true;
   }
   function forAI() { return 'Shared memory: "where is the ketchup in Walmart?" — the aisle a shopper taught, the last price seen, the rating. Aisles are user-taught only; say plainly when nobody taught one. Sharing a taught fact needs the person’s yes first (memory_share).'; }
