@@ -297,3 +297,93 @@ Codemagic build needed for Swift + build number. TestFlight only;
 nothing to the App Store; not called fixed until the user tests build
 116 on his phone with no Muse call running (tap once, full sentence,
 second thing without tapping, repeated taps).
+
+## Build 116 website deploy (Dec 14, 2026, ~8:42 AM EST)
+Deployed to ain-shop.natimedwed.workers.dev, deployment
+3c41cfe4617a4c7e954fc35b535f03f7 (modified 2026-12-14T13:42:43Z).
+Assets: exactly 1 bucket (turntalk.js bc098c26…, 96,822 bytes), upload
+HTTP 201. Worker bundle rebuilt with esbuild (--bundle --format=esm
+--keep-names --minify --sourcemap) from shared _worker.js, sha256
+6411ba1b9a1a19d76f7fd514fd385313faacd3c31757fd680259b3494c9fcd8b,
+238,531 bytes; gzip+base64 108,540 chars, arguments-json 110,070
+bytes, 21,002 headroom. Driver: deploy-build116.py; manifest backup
+manifest.pre-build116.json; bundle _worker.bundle.b116.js.
+Verified live: homepage HTTP 200; /turntalk.js byte-identical to
+shared (sha256 bc098c26…), specNotePartial + speculative_query
+present; PUT response spec=true, excl=true; live search "red shoes"
+HTTP 200 in 4.8 s, 98 products, source feed_index, 0 cents;
+speculative POST 200 in 0.59 s, 98 products from cache, 0 cents.
+Codemagic build for head 6c40650 still to start (live browser;
+email-code sign-in may need the user). TestFlight only; not called
+fixed until the user tests build 116 on his phone, no call running.
+
+## Build 117 (Dec 14, 2026, approved ~3:38 PM EST)
+Build 116 phone test (no call running): mic works, turns close in
+2.9–6.8 s, but every turn endpointed silence-complete at 0.5 s and
+sentences were chopped into garbled searches ("black skinny slim
+skinny slim", "skinny skinny"); two voices alternated (native system
+lines vs WebKit answers) interrupting each other; re-listen heard her
+own answer and answered herself (6 finals in 30 s); one turn-start
+death after the 500 ms retry ('!int') with no live-call handover in
+records. Kitchen faucet search worked end to end. Speculation
+spec_miss=1, spec_hit=0 (finals were fragments; no harm shown).
+
+Fixes:
+1. Endpointing: complete-silence 0.5 s → 0.9 s; a partial is
+   "complete" only with >= 3 content words, a known shopping noun
+   ("red shoes", "kitchen faucet"), or a lone command word ("yes",
+   "stop"); fragments default to incomplete (2.5 s). Same rule in
+   turntalk.js completeness() and Swift Diag.completeness(). Hard cap
+   kept 12 s micro-pause / 15 s unconditional.
+2. Echo guard: re-listen deferred while she is speaking, restart at
+   speech end + ~300 ms (nativeSpeechEvent wakes the waiter; tap
+   still restarts at once); finals matching a line she just spoke
+   (recentSpoken, ~20 s) are dropped — near-identical, a large chunk
+   of a longer line, or the repeat-back question heard back. A short
+   genuine repeat ("red shoes") still searches. Echo finals no
+   longer disarm the watchdog. Cap-fallback final bypasses the echo
+   check (the progress line just spoke those words — caught by the
+   speculative suite).
+3. One voice: speak() routes answers/acks through the native
+   synthesizer (same voice/rate as system lines) whenever the bridge
+   exists; browser/no-bridge path unchanged WebKit. Native-speech
+   safety timer scales with line length (~90 ms/char, 20 s floor).
+   Barge-in over a native answer verified in tests (stopSpeak + new
+   turn). Residual: buywalk.js say() still speaks via BAIN_CONVO
+   (WebKit) — list/buy-walk lines may still use the second voice.
+4. Turn-start '!int': two retries, 500 ms then 1.5 s backoff
+   (turnStartRetry diag counts 1, 2); page logs native-diag
+   handover=live-call-opened when the live-call toggle actually
+   fires; endpointReason/completeness/turnStartRetry/handover/code
+   moved to the front of the diag trace order so server caps cannot
+   truncate them.
+5. Repeat-back: short/garbled final (repeated words, or <3 content
+   words with no shopping noun) is read back once ("Black skinny —
+   right?") and she listens for yes (search as heard), no ("Okay,
+   say it again."), or a correction (missing words merge in,
+   deduped: "black skinny" + "tie" → "black skinny tie"). A full new
+   request replaces the fragment. Clear requests never repeat back.
+   No speculation while a repeat-back answer is pending.
+6. Build 116 → 117 in both project.pbxproj locations.
+
+Tests (all green): 509 harness 496/509, v36 75/75, verify-shared
+pass, pausebeep 51/51, interrupt 38/38, ack 15/15, conversation
+53/53 deploy + 57/57 test-copy, beeps 13/13, name 56/56,
+turntalk-native 41/41, turntalk 33/33, store-exclusion 22/22,
+speculative-search 50/50, build117-voice 42/42 (new: fragment not
+complete, echo final dropped, no re-listen during answer + 300 ms,
+one-voice routing, repeat-back garbled-only + yes/no/correction,
+barge-in over native answer, handover log, Swift guards). Harness
+updates for one voice: ack/speculative capture native speak posts;
+pausebeep tap-stop accepts stopSpeak; turntalk-native/turntalk
+answer checks expect native post. Swift not compiled here —
+Codemagic is the compile test. New Swift surface: Set literals,
+contains(where:), String(retries), ternary nanoseconds — standard.
+
+Website deploy needed (parent): shared web turntalk.js only
+(test-copy site/turntalk.js synced byte-identical). Codemagic build
+needed for Swift + build number. TestFlight only; nothing to the App
+Store; not called fixed until the user tests build 117 on his phone
+with no Muse call running (tap once, full sentence about a black
+skinny tie, second thing without tapping, repeated taps; a garbled
+hearing should repeat back and wait for yes/no/correction).
