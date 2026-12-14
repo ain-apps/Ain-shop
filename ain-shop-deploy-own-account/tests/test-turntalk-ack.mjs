@@ -103,7 +103,7 @@ function freshPage() {
   globalThis.BAIN_INTENT = { noise: () => false, quick: () => null, speed: () => null };
   globalThis.BAIN_AWAKE = { on: () => {}, poke: () => {}, state: () => ({ want: false, held: false, how: '', video: false }) };
   nativePosts = []; bridgeOn = true;
-  const nativeHandler = { postMessage: (m) => { nativePosts.push(m); } };
+  const nativeHandler = { postMessage: (m) => { nativePosts.push(m); if (m && m.action === 'speak') spoken.push(m.text); } };  // build 117: answers/acks spoken natively
   globalThis.webkit = {
     messageHandlers: {
       ainActive: { postMessage: () => {} },

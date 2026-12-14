@@ -221,7 +221,7 @@ check('answer is being read', T._speakingNow() === true);
 const cancelsBeforeRestart = cancels;
 const startsBeforeRestart = posts('start');
 AI.toggle();   // one tap while she talks
-check('one tap stops her talking', cancels > cancelsBeforeRestart && T._speakingNow() === false);
+check('one tap stops her talking', (cancels > cancelsBeforeRestart || posts('stopSpeak') > 0) && T._speakingNow() === false);  // build 117: answer is native, stopSpeak stops her
 check('one tap restarts listening (session stays on)', T.active() === true && posts('start') === startsBeforeRestart + 1);
 check('native restart: no low beep, ai-on stays on', beeps(440) === 0 && aiOn());
 check('native restart: no extra wakeStop, no stop post', posts('wakeStop') === 0 && posts('stop') === 0);
@@ -238,7 +238,7 @@ T.stop(true, true);   // idle stop: the answer keeps reading, session over
 check('idle stop leaves her talking', T.active() === false && T._speakingNow() === true);
 const cancelsBeforeOffTap = cancels;
 AI.toggle();
-check('tap with no session stops her AND starts listening', cancels > cancelsBeforeOffTap && T.active() === true);
+check('tap with no session stops her AND starts listening', (cancels > cancelsBeforeOffTap || posts('stopSpeak') > 0) && T.active() === true);
 
 // ---- 5. tap while listening and she is NOT talking still stops the session ----
 freshPage();

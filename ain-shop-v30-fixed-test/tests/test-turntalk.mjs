@@ -289,7 +289,7 @@ globalThis.BAIN_NATIVE_LISTEN.onResult({ text: 'mp3 player', isFinal: true, engi
 await sleep(100);
 check('native transcript runs the search and renders it', appState.results.length === 1 &&
   appState.results[0].name === 'IPlatinum Q6 Kosher 32GB MP3 Player');
-check('native transcript answer is spoken', convoSaid.some((x) => x.indexOf('IPlatinum Q6') >= 0));
+check('native transcript answer is spoken natively, one voice (build 117)', nativeMsgs.some((m) => m.action === 'speak' && /IPlatinum Q6/.test(m.text)) && !convoSaid.some((x) => x.indexOf('IPlatinum Q6') >= 0));
 
 // ---- the native listener errors: hand over to the live call, out loud ----
 origToggleCalls = 0;

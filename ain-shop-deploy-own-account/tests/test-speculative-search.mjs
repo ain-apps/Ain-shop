@@ -90,7 +90,7 @@ function freshPage() {
   nativePosts = [];
   globalThis.webkit = { messageHandlers: {
     ainActive: { postMessage: () => {} },
-    ainNativeListen: { postMessage: (m) => { nativePosts.push(m); } },
+    ainNativeListen: { postMessage: (m) => { nativePosts.push(m); if (m && m.action === 'speak') spoken.push(m.text); } },  // build 117 one voice
   } };
   fetchLog = [];
   specResponder = () => SPEC_OK;
@@ -254,12 +254,12 @@ check('server hint counted hit/miss', /spec_hit/.test(workerSrc) && /spec_miss/.
 check('server speculative month-memory no recheck', /speculative && !debug/.test(workerSrc) && /!fresh && !debug && !speculative/.test(workerSrc));
 
 // ---- Swift endpoint/cap/retry (source; Codemagic compiles) ----
-check('swift completeness thresholds 0.5/2.5/1.0', /c == "complete" \? 0\.5 : \(c == "incomplete" \? 2\.5 : 1\.0\)/.test(swiftSrc));
+check('swift completeness thresholds 0.9/2.5/1.0 (build 117)', /c == "complete" \? 0\.9 : \(c == "incomplete" \? 2\.5 : 1\.0\)/.test(swiftSrc));
 check('swift cap 12 s micro-pause + 15 s hard', /span >= 12\.0, silence >= 0\.3/.test(swiftSrc) && /span >= 15\.0/.test(swiftSrc));
 check('swift turn-start retry 500 ms', /turnStartRetry/.test(swiftSrc) && /Task\.sleep\(nanoseconds: 500_000_000\)/.test(swiftSrc));
 check('swift finish action wired', /case "finish":/.test(swiftSrc) && /func finishTurn\(\)/.test(swiftSrc));
 check('swift diag endpointReason, no transcript upload', /endpointReason/.test(swiftSrc) && !/f\["lastPartialText"\]/.test(swiftSrc));
-check('build 116 in both pbxproj spots', (pbxSrc.match(/CURRENT_PROJECT_VERSION = 116/g) || []).length === 2);
+check('build 117 in both pbxproj spots', (pbxSrc.match(/CURRENT_PROJECT_VERSION = 117/g) || []).length === 2);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

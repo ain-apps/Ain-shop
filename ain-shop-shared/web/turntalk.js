@@ -168,7 +168,32 @@
   function S() { var a = APP(); return a && a.S ? a.S : null; }
   function lang() { var s = S(); return (s && s.lang) || 'en'; }
   function status(t) { try { var a = APP(); if (a && a.status) a.status(t); } catch (e) {} }
-  function speak(text) { awakeHold(); noteNativeActivity(); var c = CONVO(); if (c && c.speak) { try { c.speak(text); return; } catch (e) {} } try { if (root.BAIN_APP && root.BAIN_APP.announce) root.BAIN_APP.announce(text); } catch (e2) {} }
+  // Build 117 echo guard: every line she speaks (system line, ack,
+  // answer) is remembered briefly, so a final transcript that is her
+  // own voice coming back through the speaker is dropped instead of
+  // answered — build 116 heard her own answers, endpointed on them,
+  // and answered herself back-and-forth (6 finals in 30 s).
+  var recentSpoken = [];   // {text, at}, newest last, ~20 s memory
+  function noteSpoken(text) {
+    if (!text) return;
+    recentSpoken.push({ text: String(text), at: Date.now() });
+    while (recentSpoken.length > 6) recentSpoken.shift();
+  }
+  // Build 117 one voice: answers and acks go through the SAME native
+  // synthesizer as the greeting/nudge/handover (same voice, same
+  // rate) whenever the wrapper bridge exists. Build 115 moved only
+  // the system lines natively; answers stayed on WebKit speak(), so
+  // two voices alternated and interrupted each other (user, Dec 14:
+  // "2 different voices answering back-and-forth"). No bridge
+  // (browser): the old WebKit path, unchanged. Barge-in still works:
+  // nativeSpeech.speaking tracks the answer, cancelSpeech() posts
+  // stopSpeak, and a genuine final cuts her off (bargeIn).
+  function speak(text) {
+    awakeHold(); noteNativeActivity();
+    if (nativeBridge()) { speakSystem(text); return; }
+    noteSpoken(text);
+    var c = CONVO(); if (c && c.speak) { try { c.speak(text); return; } catch (e) {} } try { if (root.BAIN_APP && root.BAIN_APP.announce) root.BAIN_APP.announce(text); } catch (e2) {}
+  }
   // Build 115: system lines (greeting, nudge, handover, name lines)
   // are spoken NATIVELY through the wrapper (AVSpeechSynthesizer in
   // the app's own audio session), never through WebKit
@@ -182,7 +207,7 @@
   // No bridge (browser): the old WebKit path, unchanged.
   var nativeSpeech = { seq: 0, id: '', speaking: false, text: '', onDone: null, timer: null };
   function speakSystem(text, onDone) {
-    awakeHold(); noteNativeActivity();
+    awakeHold(); noteNativeActivity(); noteSpoken(text);
     try { var a = APP(); if (a && a.status) a.status(text); if (a && a.announce) a.announce(text); } catch (e) {}
     if (!nativeBridge()) { speak(text); if (onDone) onDone(false); return false; }
     var id = 'sys' + (++nativeSpeech.seq);
@@ -190,12 +215,15 @@
     nativeSpeech.onDone = onDone || null;
     if (nativeSpeech.timer) { try { root.clearTimeout(nativeSpeech.timer); } catch (e2) {} }
     // Safety: a lost ended event must not leave her "talking" forever.
+    // Build 117: answers ride this path too and can be long — the cap
+    // scales with the line (~90 ms/char, 20 s floor) so a long answer
+    // is never declared finished while she is still reading it.
     nativeSpeech.timer = root.setTimeout(function () {
       if (nativeSpeech.id !== id) return;
       nativeSpeech.speaking = false;
       var cb = nativeSpeech.onDone; nativeSpeech.onDone = null;
       if (cb) cb(false);
-    }, 20000);
+    }, Math.max(20000, String(text).length * 90));
     nativePost({ action: 'speak', text: text, lang: lang(), id: id });
     return true;
   }
@@ -207,6 +235,13 @@
       if (nativeSpeech.timer) { try { root.clearTimeout(nativeSpeech.timer); } catch (err) {} nativeSpeech.timer = null; }
       var cb = nativeSpeech.onDone; nativeSpeech.onDone = null;
       if (cb) cb(e.state === 'ended');
+      // Build 117: a deferred re-listen starts its +300 ms clock the
+      // moment she actually finishes, not at the next poll.
+      if (session && session.relistenStep) {
+        if (session.relistenTimer) { try { root.clearTimeout(session.relistenTimer); } catch (err2) {} session.relistenTimer = null; }
+        var stepFn = session.relistenStep;
+        root.setTimeout(stepFn, 0);
+      }
     }
   }
   function sessionOn() { return !!session; }
@@ -251,6 +286,27 @@
     return hit / (ws.length - 1) >= 0.5;
   }
   function isEcho(text) { return isEchoOf(text, lastSpokenText()); }
+  // Build 117: is this FINAL her own recent line heard back? Strict
+  // on purpose — a near-identical line, a large chunk of a longer
+  // line, or the repeat-back question heard back ("black skinny
+  // right"). A short genuine repeat ("red shoes" after an answer
+  // that mentioned red shoes) is NOT echo and still searches.
+  function isEchoFinal(text) {
+    var fw = echoWords(text);
+    if (!fw.length) return false;
+    var norm = fw.join(' ');
+    var now = Date.now();
+    for (var i = recentSpoken.length - 1; i >= 0; i--) {
+      var line = recentSpoken[i];
+      if (now - line.at > 20000) continue;
+      var lw = echoWords(line.text);
+      if (!lw.length) continue;
+      if (norm === lw.join(' ')) return true;
+      if (fw.indexOf('right') >= 0 && isEchoOf(text, line.text)) return true;
+      if (fw.length >= 4 && fw.length >= lw.length * 0.5 && isEchoOf(text, line.text)) return true;
+    }
+    return false;
+  }
   // Cut the reading off when the person starts talking (not on echo).
   // Dec 6 fix 3 (cut off mid-sentence): only a FINAL result can cut the
   // reading off, and only when it is clearly the person — three words
@@ -331,7 +387,7 @@
   // most-important-first (the server caps entry count/length — build
   // 113's session entry was cut off mid-value when keys were sorted).
   var lastDiag = null;
-  var DIAG_TRACE_ORDER = ['stage', 'engine', 'buffers', 'yielded', 'maxRMS', 'firstBufferMs', 'lastBufferMs', 'speechMs', 'firstPartialMs', 'finalMs', 'results', 'elapsedMs', 'watchdog', 'restarts', 'lastRestart', 'deafFallback', 'resultsEnded', 'resultsError', 'configChanges', 'interruptions', 'routeChanges', 'engineRunning', 'sessionError', 'engineStartError', 'session', 'tapFormat', 'analyzerFormat', 'preset', 'pinnedLocale', 'supportedLocale', 'assetsInstalled', 'auth'];
+  var DIAG_TRACE_ORDER = ['stage', 'handover', 'code', 'endpointReason', 'completeness', 'turnStartRetry', 'engine', 'buffers', 'yielded', 'maxRMS', 'firstBufferMs', 'lastBufferMs', 'speechMs', 'firstPartialMs', 'finalMs', 'results', 'elapsedMs', 'watchdog', 'restarts', 'lastRestart', 'deafFallback', 'resultsEnded', 'resultsError', 'configChanges', 'interruptions', 'routeChanges', 'engineRunning', 'sessionError', 'engineStartError', 'session', 'tapFormat', 'analyzerFormat', 'preset', 'pinnedLocale', 'supportedLocale', 'assetsInstalled', 'auth'];
   function nativeDiagnostic(d) {
     if (!d || typeof d !== 'object') return;
     lastDiag = d;
@@ -535,6 +591,11 @@
     var doToggle = function () {
       if (toggled) return; toggled = true;
       if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e3) {} fallbackTimer = null; }
+      // Build 117: prove the handover actually opened the live call.
+      // Dec 14 a turn-start death ('!int', retry included) left no
+      // live call in the records — now the toggle itself uploads a
+      // native-diag trace, so a missing handover can never be silent.
+      nativeDiagnostic({ stage: 'error', handover: 'live-call-opened', code: lastNativeError || '' });
       try { origToggle(); } catch (e2) {}
     };
     var native = speakSystem("I can't hear you in the app, so I'll switch to the live voice call instead.", function () { doToggle(); });
@@ -565,6 +626,36 @@
     armWatchdog();   // outer guard only — re-armed at mic-live
     return true;
   }
+  // Build 117 echo guard: do not restart listening while she is
+  // still speaking. Build 116 restarted at once on endpoint; the mic
+  // heard her own answer, endpointed on it, and she answered herself
+  // back-and-forth. Now the restart waits until the spoken line has
+  // finished + ~300 ms. A genuine barge-in final that lands while
+  // the mic is already live still cuts her off (bargeIn), and a tap
+  // still restarts at once (restart()).
+  function scheduleRelisten() {
+    if (!session || session.stopping || session.mode !== 'native') return;
+    if (session.relistenTimer) return;
+    var mine = session;
+    var step = function () {
+      if (!session || session !== mine || session.stopping || session.mode !== 'native') return;
+      if (speakingNow()) { mine.relistenTimer = root.setTimeout(step, 200); return; }
+      mine.relistenStep = null;
+      mine.relistenTimer = root.setTimeout(function () {
+        mine.relistenTimer = null;
+        if (!session || session !== mine || session.stopping || session.mode !== 'native') return;
+        if (speakingNow()) { scheduleRelisten(); return; }   // a new line started in the gap
+        session.micLive = false;
+        session.heardAny = false;
+        session.nudged = false;
+        specReset();
+        nativePost({ action: 'start', locale: lang() });
+        armWatchdog();
+      }, 300);
+    };
+    mine.relistenStep = step;   // speech-ended event wakes it at once (nativeSpeechEvent)
+    step();
+  }
   // Answers from the wrapper's own listener — the same handling as the
   // web listener's results: interim words show and cut only the
   // greeting, a final transcript runs the turn.
@@ -576,7 +667,7 @@
     // Dec 10 fast start: the app's own lines (listen line, nudge) coming
     // back through the speaker are not his words — they never disarm
     // the watchdog and never run a turn.
-    if (!isSysLine(text) && !session.heardAny) { session.heardAny = true; clearWatchdog(); }
+    if (!isSysLine(text) && !isEchoFinal(text) && !session.heardAny) { session.heardAny = true; clearWatchdog(); }
     if (r.isFinal) { heard(text.trim()); bargeInGreeting(text.trim()); bargeIn(text.trim()); if (text.trim() && (!isSysLine(text.trim()) || isNameAnswer(text.trim()))) handleFinal(text.trim()); }
     else { heard(text); bargeInGreeting(text); specNotePartial(text); }   // interim cuts only the greeting, never an ordinary line (Dec 6 fix 3); build 116: stable partials start the speculative search
   }
@@ -612,6 +703,7 @@
     // call if nothing is ever heard.
     session.restartTimer = root.setTimeout(function () {
       if (!session || session.stopping || session.mode !== 'native') return;
+      if (speakingNow()) { scheduleRelisten(); return; }   // build 117 echo guard
       nativePost({ action: 'start', locale: lang() });
     }, RESTART_MS);
   }
@@ -662,20 +754,36 @@
     }
     return out.join(' ');
   }
-  // Completeness-aware endpointing (build 116): does this partial sound
-  // finished? A trailing conjunction / preposition / filler / article
-  // ("shoes for…", "red and…", "size…") waits longer; a complete
-  // shopping intent ends on a short silence. The Swift meter applies
-  // the same rule to the real silence signal (0.5 s complete, 2.5 s
-  // incomplete, 1 s unknown); this copy drives the page cap backstop
-  // and is the tested reference for the word list.
+  // Completeness-aware endpointing (build 116, tightened build 117):
+  // does this partial sound finished? A trailing conjunction /
+  // preposition / filler / article ("shoes for…", "red and…",
+  // "size…") waits longer. Build 116 called every other fragment
+  // "complete" and closed the turn after 0.5 s of silence, chopping
+  // sentences into pieces ("black skinny slim skinny slim" — Dec 14
+  // test). Now a partial is complete only with >= 3 content words, a
+  // known shopping noun ("red shoes", "kitchen faucet"), or a lone
+  // command word ("yes", "stop"); fragments default to incomplete
+  // and get the full 2.5 s. The Swift meter applies the same rule to
+  // the real silence signal (0.9 s complete, 2.5 s incomplete, 1 s
+  // unknown); this copy is the tested reference for the word lists —
+  // keep the two in step.
   var INCOMPLETE_TAIL = { and: 1, or: 1, but: 1, for: 1, with: 1, without: 1, to: 1, the: 1, a: 1, an: 1, of: 1, in: 1, on: 1, at: 1, by: 1, from: 1, than: 1, then: 1, if: 1, because: 1, um: 1, uh: 1, er: 1, size: 1, number: 1, color: 1, colour: 1 };
+  var SHOPPING_NOUNS = { shoes: 1, shoe: 1, sneakers: 1, sneaker: 1, boots: 1, boot: 1, sandals: 1, tie: 1, ties: 1, dress: 1, dresses: 1, shirt: 1, shirts: 1, pants: 1, jeans: 1, jacket: 1, coat: 1, hat: 1, gloves: 1, socks: 1, faucet: 1, faucets: 1, bottle: 1, bottles: 1, diapers: 1, diaper: 1, stroller: 1, headphones: 1, earbuds: 1, perfume: 1, screws: 1, screw: 1, drywall: 1, lamp: 1, chair: 1, table: 1, sofa: 1, bed: 1, phone: 1, laptop: 1, tv: 1, watch: 1, bag: 1, toys: 1, toy: 1, lego: 1, curtains: 1, curtain: 1, rug: 1, pillow: 1, blanket: 1, towel: 1, soap: 1, shampoo: 1, toothbrush: 1, player: 1, groceries: 1, milk: 1, bread: 1, eggs: 1, cheese: 1, chicken: 1, coffee: 1, stroller: 1, crib: 1, bike: 1, bicycle: 1, helmet: 1, glasses: 1, sunglasses: 1, wallet: 1, belt: 1, skirt: 1, sweater: 1, hoodie: 1, shorts: 1, underwear: 1, bra: 1, bras: 1, makeup: 1, lipstick: 1, toys: 1, game: 1, games: 1, book: 1, books: 1, charger: 1, cable: 1, battery: 1, batteries: 1, fridge: 1, oven: 1, washer: 1, dryer: 1, vacuum: 1, blender: 1, toaster: 1, microwave: 1, sink: 1, toilet: 1, shower: 1, mirror: 1, desk: 1, couch: 1, mattress: 1, sheets: 1, diapers: 1, wipes: 1, formula: 1, pacifier: 1 };
+  var COMMAND_WORDS = { yes: 1, no: 1, stop: 1, next: 1, back: 1, any: 1, all: 1, cancel: 1, goodbye: 1, thanks: 1, okay: 1, ok: 1, right: 1, correct: 1, sure: 1, yeah: 1, nope: 1 };
+  function hasShoppingNoun(contentWords) {
+    for (var i = 0; i < contentWords.length; i++) if (SHOPPING_NOUNS[contentWords[i]]) return true;
+    return false;
+  }
   function completeness(text) {
     var w = specWords(text);
     if (!w.length) return 'unknown';
     if (INCOMPLETE_TAIL[w[w.length - 1]]) return 'incomplete';
-    if (!specContentWords(text).length) return 'unknown';
-    return 'complete';
+    var content = specContentWords(text);
+    if (!content.length) return 'incomplete';
+    if (content.length >= 3) return 'complete';
+    if (hasShoppingNoun(content)) return 'complete';
+    if (content.length === 1 && COMMAND_WORDS[content[0]]) return 'complete';
+    return 'incomplete';
   }
   // Speak-from-cache guard: the final words must be the speculative
   // words (same content-word set). "red shoes" speculated, "red shoes
@@ -769,7 +877,7 @@
         spec.capFallbackTimer = root.setTimeout(function () {
           if (!session || session.stopping) return;
           if (spec.lastFinalAt && Date.now() - spec.lastFinalAt < 4000) return;
-          handleFinal(heardText);
+          handleFinal(heardText, { fromCap: true });   // build 117: the cap's own heard words are never echo/repeat-back (the progress line just spoke them)
           // Dedupe armed only AFTER the cap's own final ran, so the
           // late native final for the same words cannot search twice.
           spec.capFinalText = heardText; spec.capFinalAt = Date.now();
@@ -779,7 +887,7 @@
     var stable = specStablePrefix(spec.prevPartial, t);
     spec.prevPartial = t;
     spec.lastPartial = t;
-    if (session.expectingName || pendingClarify) return;
+    if (session.expectingName || pendingClarify || pendingRepeat) return;
     if (speakingNow() && isEcho(t)) return;
     var query = specCleanQuery(stable);
     if (specContentWords(query).length < 2) return;
@@ -865,6 +973,7 @@
       cancelSpeech();
       clearIdle(); clearWatchdog();
       if (session.restartTimer) { try { root.clearTimeout(session.restartTimer); } catch (e) {} session.restartTimer = null; }
+      if (session.relistenTimer) { try { root.clearTimeout(session.relistenTimer); } catch (e5) {} session.relistenTimer = null; }
       session.heardAny = false;
       session.micLive = false;
       specReset();   // build 116: fresh speculation for the restarted listen
@@ -934,7 +1043,7 @@
       }
       // Dec 10 fast start: the app's own lines coming back through the
       // speaker never disarm the watchdog and never run a turn.
-      if (anyText && !isSysLine(anyText) && !session.heardAny) { session.heardAny = true; clearWatchdog(); }   // the listener proved it can hear: the watchdog stands down
+      if (anyText && !isSysLine(anyText) && !isEchoFinal(anyText) && !session.heardAny) { session.heardAny = true; clearWatchdog(); }   // the listener proved it can hear: the watchdog stands down (build 117: her own echo never proves it)
       if (finalText.trim()) { heard(finalText.trim()); bargeInGreeting(finalText.trim()); bargeIn(finalText.trim()); if (!isSysLine(finalText.trim()) || isNameAnswer(finalText.trim())) handleFinal(finalText.trim()); }
     };
     rec.onerror = function (ev) {
@@ -985,6 +1094,7 @@
     if (!session) return;
     var s = session; session = null;
     s.stopping = true;
+    pendingRepeat = null;   // build 117: no repeat-back question outlives the session
     specReset();   // build 116: no speculation outlives the session
     // Build 110 (D): a session that ended before the mic ever went
     // live must not swallow the next start's beep — clear beeps.js's
@@ -993,6 +1103,7 @@
     if (s.idleTimer) { try { root.clearTimeout(s.idleTimer); } catch (e) {} }
     if (s.restartTimer) { try { root.clearTimeout(s.restartTimer); } catch (e) {} }
     if (s.watchdogTimer) { try { root.clearTimeout(s.watchdogTimer); } catch (e) {} }
+    if (s.relistenTimer) { try { root.clearTimeout(s.relistenTimer); } catch (e4) {} s.relistenTimer = null; }
     if (s.mode === 'native') nativePost({ action: 'stop' });   // the phone's own listener stops too
     else if (s.mode === 'web') nativePost({ action: 'unprepare' });   // voice-chat mode back for spoken answers (Dec 6 fix 2)
     try { if (s.rec) s.rec.stop(); } catch (e2) {}
@@ -1186,7 +1297,59 @@
     return handleNameAnswer(text);
   }
 
-  function handleFinal(text) {
+  // ---- repeat-back on fragments (build 117) ----
+  // Dec 14 test: one sentence about a black skinny tie was chopped
+  // into searches like "black skinny slim skinny slim" and "skinny
+  // skinny" — she searched fragments she had misheard instead of
+  // checking. Now a short or garbled final (repeated words, or fewer
+  // than 3 content words with no shopping noun) is read back once —
+  // "Black skinny — right?" — and she listens for yes, no, or the
+  // missing word before searching. A clear full request ("red
+  // shoes", "kitchen faucet", "I want red shoes") never repeats back.
+  var pendingRepeat = null;   // { text, query }
+  function needsRepeatBack(text) {
+    var content = specContentWords(text);
+    if (!content.length) return false;
+    var seen = {};
+    for (var i = 0; i < content.length; i++) {
+      if (seen[content[i]]) return true;   // repeated word: garbled
+      seen[content[i]] = 1;
+    }
+    if (content.length >= 3) return false;
+    if (hasShoppingNoun(content)) return false;
+    if (content.length === 1 && COMMAND_WORDS[content[0]]) return false;
+    return true;
+  }
+  function repeatLine(text) {
+    var seen = {}, words = [];
+    specContentWords(text).forEach(function (w) { if (!seen[w]) { seen[w] = 1; words.push(w); } });
+    var q = words.join(' ') || specCleanQuery(text) || String(text || '').trim();
+    return q.charAt(0).toUpperCase() + q.slice(1) + ' — right?';
+  }
+  // Resolve the answer to the repeat-back question.
+  // -> {search: text} | {again: true} | null (fresh request, fall through)
+  function resolveRepeatAnswer(text, pending) {
+    var w = specWords(text);
+    var joined = w.join(' ');
+    if (/^(yes|yeah|yep|yup|right|correct|ok|okay|sure|that s right|thats right)$/.test(joined)) {
+      return { search: pending.text };
+    }
+    if (/^(no|nope|nah|not right|wrong)$/.test(joined)) return { again: true };
+    var content = specContentWords(text);
+    if (!content.length) return null;
+    var orig = specContentWords(pending.text);
+    var shares = content.some(function (x) { return orig.indexOf(x) >= 0; });
+    // A full new request (noun + 3 content words, nothing shared)
+    // replaces the fragment instead of merging into it.
+    if (!shares && content.length >= 3 && hasShoppingNoun(content)) return null;
+    // A correction: the missing word(s) merge in, duplicates dropped
+    // ("black skinny" + "tie" -> "black skinny tie").
+    var seen = {}, merged = [];
+    orig.concat(content).forEach(function (x) { if (!seen[x]) { seen[x] = 1; merged.push(x); } });
+    return { search: merged.join(' ') };
+  }
+
+  function handleFinal(text, opts) {
     if (!session) return;
     // Build 116 cap dedupe: the cap fallback already ran this exact
     // turn on the heard words — the native final landing after it
@@ -1203,6 +1366,15 @@
       if (handleNameAnswer(text)) return;
     }
     if (isSysLine(text)) return;   // Dec 10 fast start: the app hearing its own listen line / nudge back is not his words — no turn, no idle-clock restart
+    if (!(opts && opts.fromCap) && isEchoFinal(text)) return;   // build 117: her own answer heard back is not his words either — drop it, never answer herself
+    // Build 117 repeat-back: the answer to "… — right?" wins first.
+    if (pendingRepeat) {
+      var pr = pendingRepeat;
+      var rr = resolveRepeatAnswer(text, pr);
+      if (rr && rr.search) { pendingRepeat = null; session.idleDefers = 0; armIdle(session.idleS); postTurn(rr.search); return; }
+      if (rr && rr.again) { pendingRepeat = null; session.idleDefers = 0; armIdle(session.idleS); speak('Okay, say it again.'); return; }
+      pendingRepeat = null;   // fresh request — fall through below
+    }
     session.idleDefers = 0;   // a word was heard: the silence clock restarts fresh (Dec 6 fix 3)
     armIdle(session.idleS);   // something was heard: the silence clock restarts
     // Dec 7: "change my wake word to …" never goes to the server — the
@@ -1245,6 +1417,16 @@
     if (I && I.speed) {
       var sp = I.speed(text);
       if (sp) { var a = APP(); if (a && a.speedCmd) { var r = a.speedCmd(sp); if (r && r.msg) speak(r.msg); } return; }
+    }
+    // Build 117: a short/garbled final is read back once before any
+    // search (see needsRepeatBack). The question is a system line:
+    // its echo is dropped, and re-listening waits for it to finish.
+    if (!(opts && opts.fromCap) && needsRepeatBack(text)) {
+      pendingRepeat = { text: text, query: specCleanQuery(text) };
+      var rl = repeatLine(text);
+      session.sysLine = rl;
+      speak(rl);
+      return;
     }
     postTurn(text);
   }
@@ -1564,6 +1746,11 @@
     // no beep churn ('ai-on' stays on), watchdog re-armed.
     onEnded: function () {
       if (!session || session.stopping || session.mode !== 'native') return;
+      // Build 117 echo guard: if she is speaking (the answer, the
+      // repeat-back question), the restart waits until she finishes
+      // + ~300 ms — restarting into her own voice is what made her
+      // answer herself. Quiet: restart at once, as before.
+      if (speakingNow()) { scheduleRelisten(); return; }
       session.micLive = false;
       session.heardAny = false;
       session.nudged = false;
@@ -1634,11 +1821,14 @@
     _isEchoOf: isEchoOf, _cancelSpeech: cancelSpeech, _speakingNow: speakingNow, _bargeIn: bargeIn, _bargeInGreeting: bargeInGreeting,
     _restart: restart,
     _specCleanQuery: specCleanQuery, _specContentWords: specContentWords, _specStablePrefix: specStablePrefix,
-    _specMatch: specMatch, _completeness: completeness, _specNotePartial: specNotePartial,
+    _specMatch: specMatch, _specNotePartial: specNotePartial,
     _specHintFor: specHintFor, _specReset: specReset,
     _specState: function () { return { attempts: spec.attempts, outcome: spec.outcome, stableQuery: spec.stableQuery, result: spec.result, capUsed: spec.capUsed }; },
     _specDebounceMs: SPEC_DEBOUNCE_MS, _turnCapMs: TURN_CAP_MS,
     _pendingClarify: function () { return pendingClarify; },
+    _needsRepeatBack: needsRepeatBack, _repeatLine: repeatLine,
+    _pendingRepeat: function () { return pendingRepeat; },
+    _isEchoFinal: isEchoFinal, _completeness: completeness,
     _setPendingClarify: setPendingClarify,
     _resolveClarify: resolveClarifyAnswer,
     _wakeWordCommand: wakeWordCommand,

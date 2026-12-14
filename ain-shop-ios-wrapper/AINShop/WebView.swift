@@ -393,7 +393,11 @@ struct AINShopWebView: UIViewRepresentable {
             }
         }
 
-        /// Build 115: speak one system line through AVSpeechSynthesizer
+        /// Build 115, widened build 117: speak one line through
+        /// AVSpeechSynthesizer — system lines AND answers/acks now
+        /// ride this same synthesizer, voice and rate (one voice;
+        /// WebKit answers alternating with native system lines was
+        /// the "2 different voices" the user reported Dec 14).
         /// in the app's own audio session. Warm female voice first,
         /// never a known-male voice while another exists — the same
         /// rule conversation.js pickVoice() applies to WebKit voices.
@@ -797,12 +801,18 @@ final class AINNativeListener {
             lock.lock(); defer { lock.unlock() }
             return (lastBufferAt.map { Date().timeIntervalSince($0) }, resultCount)
         }
-        /// Build 116 completeness: does the latest partial sound
-        /// finished? Trailing conjunction / preposition / filler /
-        /// article ("shoes for…", "red and…", "size…") = incomplete,
-        /// wait longer so hesitant speakers are never cut off; a
-        /// complete shopping intent ends on a short silence. Same word
-        /// list as turntalk.js completeness() — keep the two in step.
+        /// Build 116 completeness, tightened build 117: does the
+        /// latest partial sound finished? Trailing conjunction /
+        /// preposition / filler / article ("shoes for…", "red and…",
+        /// "size…") = incomplete, wait longer so hesitant speakers are
+        /// never cut off. Build 116 called every other fragment
+        /// "complete" and closed the turn after 0.5 s of silence,
+        /// chopping sentences into pieces ("black skinny slim skinny
+        /// slim" — Dec 14 test). Now complete needs >= 3 content
+        /// words, a known shopping noun ("red shoes", "kitchen
+        /// faucet"), or a lone command word ("yes", "stop");
+        /// fragments default to incomplete (2.5 s). Same word lists
+        /// as turntalk.js completeness() — keep the two in step.
         func completeness() -> String {
             let words = lastPartialText.lowercased()
                 .components(separatedBy: CharacterSet.alphanumerics.inverted)
@@ -813,11 +823,54 @@ final class AINNativeListener {
                 "than", "then", "if", "because", "um", "uh", "er",
                 "size", "number", "color", "colour"]
             if tail.contains(last) { return "incomplete" }
-            return "complete"
+            // Content words: the spoken wrapper stripped, stop words
+            // dropped — same rule as turntalk.js specContentWords.
+            let lead: Set<String> = ["i", "want", "need", "would", "like",
+                "looking", "look", "find", "search", "show", "get", "buy",
+                "give", "me", "please", "can", "you", "could", "for",
+                "a", "an", "the", "some"]
+            var rest = words
+            while rest.count > 1, let first = rest.first, lead.contains(first) {
+                rest.removeFirst()
+            }
+            let stop: Set<String> = ["i", "me", "my", "the", "a", "an",
+                "please", "for", "to", "of", "in", "on", "at", "with",
+                "and", "or", "some", "any", "want", "need", "looking",
+                "look", "find", "search", "show", "get", "buy", "give",
+                "can", "you", "could", "would", "like", "um", "uh", "er"]
+            let content = rest.filter { !stop.contains($0) }
+            if content.isEmpty { return "incomplete" }
+            if content.count >= 3 { return "complete" }
+            let nouns: Set<String> = ["shoes", "shoe", "sneakers", "sneaker",
+                "boots", "boot", "sandals", "tie", "ties", "dress",
+                "dresses", "shirt", "shirts", "pants", "jeans", "jacket",
+                "coat", "hat", "gloves", "socks", "faucet", "faucets",
+                "bottle", "bottles", "diapers", "diaper", "stroller",
+                "headphones", "earbuds", "perfume", "screws", "screw",
+                "drywall", "lamp", "chair", "table", "sofa", "bed",
+                "phone", "laptop", "tv", "watch", "bag", "toys", "toy",
+                "lego", "curtains", "curtain", "rug", "pillow", "blanket",
+                "towel", "soap", "shampoo", "toothbrush", "player",
+                "groceries", "milk", "bread", "eggs", "cheese", "chicken",
+                "coffee", "crib", "bike", "bicycle", "helmet", "glasses",
+                "sunglasses", "wallet", "belt", "skirt", "sweater",
+                "hoodie", "shorts", "underwear", "bra", "bras", "makeup",
+                "lipstick", "game", "games", "book", "books", "charger",
+                "cable", "battery", "batteries", "fridge", "oven",
+                "washer", "dryer", "vacuum", "blender", "toaster",
+                "microwave", "sink", "toilet", "shower", "mirror", "desk",
+                "couch", "mattress", "sheets", "wipes", "formula",
+                "pacifier"]
+            if content.contains(where: { nouns.contains($0) }) { return "complete" }
+            let commands: Set<String> = ["yes", "no", "stop", "next",
+                "back", "any", "all", "cancel", "goodbye", "thanks",
+                "okay", "ok", "right", "correct", "sure", "yeah", "nope"]
+            if content.count == 1, commands.contains(content[0]) { return "complete" }
+            return "incomplete"
         }
         /// One tap buffer's metering, under the lock. Returns which
         /// detector fired: endpoint (speech, results, then silence —
-        /// build 116: 0.5 s after a complete intent, 2.5 s after an
+        /// build 117: 0.9 s after a complete intent, 2.5 s after an
         /// incomplete tail, 1 s when unknown; hard turn cap ~12 s at
         /// a micro-pause, 15 s no matter what) or deaf (clear speech
         /// 3 s, zero partials). Zero buffers can fire neither — that
@@ -850,7 +903,7 @@ final class AINNativeListener {
                     return (true, false)
                 }
                 let c = completeness()
-                let need = c == "complete" ? 0.5 : (c == "incomplete" ? 2.5 : 1.0)
+                let need = c == "complete" ? 0.9 : (c == "incomplete" ? 2.5 : 1.0)
                 if silence > need {
                     endpointFired = true
                     endpointReason = "silence-" + c
@@ -1440,16 +1493,20 @@ final class AINNativeListener {
         let locale = Self.pinnedLocale(identifier: localeIdentifier)
         diag?.note("pinnedLocale", locale.identifier)
         var engine = await launchEngine(locale: locale, generation: gen, mode: .turn(onEvent: onEvent))
-        if engine == nil {
-            // Build 116 turn-start retry: Dec 13 evening two re-listens
-            // died at birth (engineStartError / sessionError '!int' —
-            // cannot interrupt others while another call held the
-            // session) with no retry and no spoken handover. One retry
-            // after ~500 ms; if it still fails, the error below makes
-            // the page speak the handover line and switch to the live
-            // call — never a silent death.
-            diag?.note("turnStartRetry", "1")
-            try? await Task.sleep(nanoseconds: 500_000_000)
+        // Build 116 turn-start retry, lengthened build 117: re-listens
+        // died at birth (engineStartError / sessionError '!int' —
+        // cannot interrupt others while another call held the
+        // session). Dec 14 the single 500 ms retry still failed and
+        // no live-call handover followed in the records. Two retries
+        // now, 500 ms then 1.5 s backoff; if both fail, the error
+        // below makes the page speak the handover line and switch to
+        // the live call, and the page logs handover=live-call-opened
+        // when the toggle actually fires — never a silent death.
+        var retries = 0
+        while engine == nil, retries < 2 {
+            retries += 1
+            diag?.note("turnStartRetry", String(retries))
+            try? await Task.sleep(nanoseconds: retries == 1 ? 500_000_000 : 1_500_000_000)
             guard isCurrent(gen), !Task.isCancelled else { return }
             engine = await launchEngine(locale: locale, generation: gen, mode: .turn(onEvent: onEvent))
         }
