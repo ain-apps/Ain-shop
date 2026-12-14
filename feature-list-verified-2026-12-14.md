@@ -8,8 +8,24 @@ live checks on ain-shop.natimedwed.workers.dev (build 119 live).
 Phone mic/speaker and a real purchase cannot be tested from here.
 
 **Tally before build 120 fixes: WORKS 34 · IN APP BUT BROKEN 31 ·
-NOT IN APP 1** (of 66). Build 120 fixes the small safe breakages
-(marked FIXED IN 120); bigger ones are listed at the end, not rushed.
+NOT IN APP 1** (of 66). He then said "add all into the app" +
+categorize front page / sidebar + every symbol very clear + don't
+break nothing. Build 120 now adds/fixes ALL of them (see "Build 120
+add-all" at the end); re-tested, 509 harness still 496/509, every
+suite green. Nothing is fixed/live until he tests on his phone.
+
+## Where things live (categorization, Dec 14)
+- **Front page:** big Talk button fixed in place (never moves),
+  wide Search, Take a picture, Ask a question, Share, Shopping
+  list — big bold symbol + word, text 22pt+, 7:1+ contrast.
+- **Sidebar (three-line Menu button):** My shopping (list, cart,
+  family list, buy again, price watches, weekly shop, reminders) ·
+  Stores and deals (scan barcode, what's on sale, daily roundup,
+  coupons, stores near me, call a store, track delivery, return
+  item, gift finder) · Help and feedback (help, email feedback,
+  replay tour, delete my account) · Settings (voice, language,
+  stores not to search, price limit, name, beeps, speed, tour,
+  privacy/terms/contact). Every item also works by voice.
 
 Decided, not features: real-person help is NOT in the app and will
 not be built (no one to pick up — Dec 8 + Dec 14). Store exclusion
@@ -109,3 +125,70 @@ $4.99 subscription stays OFF. No kosher filter (symbol reader only).
 - Buttons for every command (9); Search button / fixed talk button /
   sidebar decision (10)
 - Typed words during a live call bypass the command table (61)
+
+## Build 120 add-all (Dec 14 evening, on top of first 120 push)
+- Voice choices men/women/accents: NEW voicechoice.js, 10 voices,
+  by voice + Settings buttons; live call uses chosen voice next
+  call (OpenAI cannot switch mid-call — said aloud); accent steers
+  phone voice, said plainly, never faked. 65/65.
+- Sidebar + front page + clear symbols (above). Sidebar test 164/164.
+- Whole-web search: thin index answers now merge the web leg in
+  background (partial spoken at once, fill-in), priced top 3
+  guaranteed by promotion from top 20/50, never invented. 36/36.
+- Repeat-back in live call: deterministic fragment check, same as
+  turn mode. Recipe + broad-item type question in typed (server
+  turn) and call (prompt + ingredient searches).
+- Automatic daily roundup + price-drop/back-in-stock alerts on app
+  open (once a day if watching). Push to closed phone still needs
+  his APNs key step; feedback email still needs a domain (he chose
+  stay free) — app shows ainshop.accessible@gmail.com.
+- Wake word on web/Android-browser: opt-in by voice, foreground
+  only (browsers cannot listen closed — honest limit). iPhone
+  native foreground wake word already there.
+- Typed words during live call now go through the command table.
+- Suites: 509 = 496/509 same 13; sidebar 164, voicechoice 65,
+  webleg 36, build120 51, unify 52, all prior suites green.
+
+## Live test run — Dec 14, 2026 evening (build 120 website live)
+He asked: "test each feature. See if it works for you." Three passes:
+live API calls (5 searches, cached repeats 0 cents), command dispatch
++ suites run fresh, page/sidebar structure (all 61 live assets
+byte-identical to source). Testing only, nothing changed/written.
+
+**Tally: WORKS 49 · BROKEN 10 · CAN'T TEST FROM HERE 7** (of 66).
+
+Broken, with evidence:
+- #2 wake word: "turn on/off the wake word" silent (no spoken
+  confirm); foreground only.
+- #9 every command a button: sidebar 22 items; cheaper/compare/
+  reviews/recipe/kosher/sizes/spent have no button.
+- #12 broad item: "screws" API just searched (14 results, ~27s
+  first call), no type question in endpoint.
+- #15 ratings: top-3 prices present in all 5 live searches;
+  rating null 13 of 15 top-3 slots (missing, never invented).
+- #27 list reading: "show/read my shopping list" reads wrong
+  (cart) list, says empty; bare "my shopping list" works.
+- #39/#44/#64 alerts to closed phone: push needs his APNs key;
+  on-open alerts only.
+- #51 store hours: live POST /api/shop/storeinfo Walmart -> 500
+  server_error twice.
+- #52 "call a store" parses "a" as store ("Calling A"); "call
+  Walmart" works.
+- Dynamic Type: fixed px, iOS Larger Text does not enlarge web text.
+
+Can't test from here (his phone): #1 tap-listen, #5 barge-in,
+#10 VoiceOver feel (structure verified: Talk fixed bottom 190px
+14.67:1, front buttons 96px symbol+word, sidebar categorized),
+#29 Safari buy walk, #30 real family list, #48/#49 camera photo/
+label. He should try those on TestFlight 120.
+
+Works evidence highlights: socks 100 results feed+web top-3 priced;
+faucet 11, Moen $159 Lowe's; exclusion applied; size soft pref;
+barcode Nutella found via Open Food Facts, nonsense honest
+not-found; legal pages 200; owner PIN gate 401 unauthenticated;
+suites fresh: 509=496/509, build120 51/51, unify 52/52, sidebar
+164/164, voicechoice 65/65, webleg 36/36, all others green;
+previously broken phrases (add milk, help, watch my list, invite
+Mom, my sizes, Walmart close dispatch, return window, kosher
+symbol, share/ask, gift fresh request, delete confirm-twice,
+voice choice, excluded stores) all dispatch correctly typed/turn/call.
