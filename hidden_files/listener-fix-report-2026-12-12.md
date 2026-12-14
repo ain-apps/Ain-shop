@@ -649,3 +649,56 @@ synced: commands.js, app.js, turntalk.js, ai.js, shoppinglist.js
 byte-identical; guard patches in dealssummary/corrections/feedback/
 history/location; commands script tag. No Swift changes. TestFlight
 only; not fixed until the user tests.
+
+## Build 120 (Dec 14, 2026 evening) — Settings excluded stores + feature accuracy fixes
+
+User decisions: excluded stores belong in Settings — default search
+all stores including Amazon; a person chooses stores not to be
+searched; voice exclusion stays, not advertised. "Now go through
+every feature... We have it in the app? Test it out see if they all
+work." All 66 combined-list items tested (dispatch typed/turn/call,
+suites, safe live checks): WORKS 34, IN APP BUT BROKEN 31, NOT IN
+APP 1 (voice choices men/women/accents). Verified list:
+files/feature-list-verified-2026-12-14.md. Real-person help confirmed
+absent by decision; subscription off; no kosher filter.
+
+1. New excludedstores.js: Settings section "Stores not to search"
+   (list, add input+button, per-store undo, clear all), voice
+   add/remove/list/clear with standing words only ("don't search
+   Amazon anymore", "search Amazon again", "search everywhere
+   again") so one-off search exclusion is untouched. Phone-only
+   localStorage ain.excludedStores, max 8. Every search merges it
+   (app.js searchBody, turntalk turnBody incl. speculative, live
+   call via app search); a store named on purpose overrides for
+   that search only (applyToExclude + worker turn override).
+   Command table entry in all modes; spoken confirm each change.
+2. Accuracy fixes (small/safe): sizes query; call-store + share/ask
+   voice (table); help/about voice; kosher "this" parse; returns
+   window before guide; store hours/phone phrases; tracking speech
+   route in call; duplicate rating; watch-my-list/add-milk phrases;
+   barcode before tracking (teach not stolen as FedEx); aisle
+   store split + teach-aisle phrase; invite-to-family-list phrase;
+   add ordinal/number to cart; gift flow drops on fresh request;
+   tell-me-more in turn mode; typed send feedback; savings record
+   on buy tap (real was-price only); delete first confirm spoken +
+   turn yes/no; storeinfo fetch guard.
+3. Build 119 -> 120 both pbxproj locations.
+
+Tests: 509 harness 496/509 (same 13); build120 51/51 (new),
+build119-unify 50/50, build119 51/51, build118 59/59,
+build117-voice 42/42, speculative 50/50, store-exclusion 22/22,
+buywalk 45/45, shoppinglist 53/53, favorites 56/56, conversation
+53/53, turntalk ack/interrupt/pausebeep 15/38/51, v36 75/75,
+watchlist/feedback/dealssummary/roundup/reorder/pricespeech
+34/45/40/21/36/30, ai-awake 9/9, verify-shared pass. Pre-existing:
+test-turntalk-multi 33/34 (per-item answer; fails without build 120
+changes too). Bigger items left listed in the verified feature list.
+
+Website deploy needed (parent): shared web excludedstores.js (new),
+commands.js, app.js, turntalk.js, ai.js, _worker.js, sizes.js,
+storecall.js, menu.js, tour.js, koshersymbols.js, returns.js,
+storeinfo.js, tracking.js, pricespeech.js, shoppinglist.js,
+memory.js, buywalk.js, legal-common.js, pages/index.html.
+Test copy synced (same js files + index section/script tag + worker
+override hunk). No Swift changes except build number. TestFlight
+only; not fixed until the user tests.
