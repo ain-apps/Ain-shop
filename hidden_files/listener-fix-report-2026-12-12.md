@@ -387,3 +387,89 @@ Store; not called fixed until the user tests build 117 on his phone
 with no Muse call running (tap once, full sentence about a black
 skinny tie, second thing without tapping, repeated taps; a garbled
 hearing should repeat back and wait for yes/no/correction).
+
+## Build 118 (Dec 14, 2026, approved ~4:08–4:12 PM EST)
+
+Narrate the hunt, voice feedback email, new screen layout, come-back
+psychology, buywalk one-voice residual, build 117 → 118. On top of
+117 (main 1bc6a04a); 117's TestFlight build untouched.
+
+1. Narrate the hunt (turntalk.js + worker progress): while searching
+   she speaks REAL progress only — speculative total only on an
+   exact-match hit ("Found 42 so far. Checking the best prices."),
+   honest elapsed lines ("Still checking more stores."), and during
+   partial fill-in one line with real pending store names + real best
+   price ("Still checking Best Buy and Costco. Best so far $34.99 at
+   Target."). Worker webSearch now reports legsDone; progressOf()
+   derives stores_total/done/pending from the plan's own domains;
+   partial + final search responses and the turn response carry
+   progress. Visual #huntBox: line + "Checking X…" chips. Barge-in:
+   any final stops narration instantly; answer arrival clears timers;
+   build 111 one-count rule kept (full list still silent). "Quiet
+   while you search" / "talk me through it" toggle (bain:narrate).
+   Live-call path has no client progress events — narration is
+   turn-path only.
+2. Voice feedback email: "send feedback" / "I want email" (+ Hebrew,
+   Spanish, French, German, Portuguese, Russian, Arabic, Chinese,
+   Japanese, Hindi triggers) → dictate → read back → yes → POST
+   /api/feedback. Worker stores every feedback in D1 feedback_msgs
+   (never lost) and emails ainshop.accessible@gmail.com ONLY when an
+   env.SEND_EMAIL binding (Cloudflare Email Sending) is configured —
+   no such binding exists yet and nothing was signed up for; until
+   the owner configures a verified sending domain + destination,
+   she honestly says "Saved. Thank you — AIN Shop will read your
+   feedback." (never claims sent). Failure keeps words in
+   bain:feedback-pending and offers retry. Includes language + app
+   UA/build line. Live call: send_feedback tool (dictate → read back
+   → yes) + savings_tally tool. NOTE: corrections.js/report_mistake
+   still point at the old ainshop.corrections@mail.tab.bot — left
+   unchanged, flagged for a decision.
+3. Screen layout (user approved ~4:12 PM EST, research
+   ain-shop-screen-design-20261214): greeting line + "More options"
+   button (words + icon, settings/help only) top; large status line
+   + hunt progress; big talk button fixed center-lower (min-height
+   240px, state-labeled, never moves); 2×2 grid ≥96px icon+word
+   buttons (Take a picture, Shopping list, Ask a question, Share);
+   grouped sections below, each an h2 rotor heading — My shopping
+   (My cart, Family list, Buy again, Price watches) · Stores and
+   deals (Scan barcode, Track, Return) · Help and feedback (Email us
+   feedback, Help, Settings). menu.js wires every button to the same
+   handler as its voice command. No hamburger main nav, no tab bar.
+4. Come-back psychology (approved ~4:12 PM EST): savings tally
+   (savings.js) records ONLY a real was-price minus chosen price on a
+   confirmed add; "You've saved $X this month" spoken then and on
+   "how much have I saved"; no records = silence, never invented.
+   Price-drop watches already existed (watchlist.js: fresh-only,
+   same item/store, drop vs first-seen) — verified + tested, button
+   added. Top-3 order name/price/real-rating/store in
+   composeSearchSpeech + pricespeech; rating only when the listing
+   has one. Double-check before add kept and strengthened
+   (summaryLine: name, price, rating, store, "Add it?"). No fake
+   scarcity/spin/guilt anywhere.
+5. One-voice residual fixed: buywalk.js say() and pricespeech speak()
+   route through BAIN_TURNTALK.speak (native synthesizer) first.
+6. Build 117 → 118 in both project.pbxproj locations. No Swift
+   changes in 118 (Codemagic still needed for the build number).
+
+Tests (all green): 509 harness 496/509, v36 75/75, verify-shared
+pass (contract + regenerated Android ApiEndpoints.kt for
+/api/feedback), pausebeep 51/51, interrupt 38/38, ack 15/15,
+conversation 53/53 deploy + 57/57 test-copy, beeps 13/13, name
+56/56, turntalk-native 41/41, turntalk 33/33, store-exclusion
+22/22, speculative-search 50/50, build117-voice 42/42, buywalk
+45/45, pricespeech 30/30, watchlist 34/34, build118 59/59 (new:
+narration real-only + barge-in, feedback dictate/read-back/confirm/
+cancel/failure-kept, layout labels/headings, buywalk one-voice,
+savings real-only, watch drop-only, top-3 order, double-check,
+build bump). Two 117-suite build-number assertions updated 117→118.
+
+Website deploy needed (parent, after 117 clears): shared web
+_worker.js, turntalk.js, buywalk.js, ai.js, app.js, pricespeech.js,
+turnvoice.js, savings.js (new), menu.js (new), pages/index.html,
+styles.css. Test-copy synced: turntalk.js, ai.js, turnvoice.js
+byte-identical; pricespeech.js patched in place (pre-existing
+humanized divergence kept). Codemagic for build number. TestFlight
+only; nothing to the App Store; not called fixed until the user
+tests 118 himself. Open owner step: configure Cloudflare Email
+Sending (SEND_EMAIL binding) for feedback to actually email;
+until then feedback is stored in D1 feedback_msgs.
