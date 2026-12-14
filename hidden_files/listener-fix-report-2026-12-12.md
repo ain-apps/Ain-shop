@@ -597,3 +597,55 @@ app.js, legal-common.js, watchlist.js (its index.html is the older
 layout — restored untouched; delete button is shared-layout only,
 voice command works there). Codemagic needed for Swift push code.
 TestFlight only; not fixed until the user tests.
+
+### Build 119 unify — one command table + deal-watching (approved Dec 14 ~4:47 PM EST)
+
+Feature audit (85 approved: 75 live, 10 built-not-wired): root cause
+was features split between turn-by-turn, live call, and typed box.
+
+1. commands.js (new): ONE table, 26 feature commands (ratings, tour,
+   reminders, buywalk, vcmd, delete, returns, tracking, checkout
+   steps, orders, location, history, watch, barcode, sizes, memory,
+   storeinfo, favorites, shoppinglist, reorder, deals, savings,
+   feed, roundup, corrections, stores), each with its modes. Typed
+   box, turntalk handleFinal, and ai.js tableTurn all call
+   BAIN_COMMANDS.handle(text, mode, speak). Every entry runs in
+   typed+turn+call except vcmd (in a call cmdTurn runs it, AI_IN_CALL
+   tools stay with the AI). Parity test fails if a mode is missing.
+2. One voice while a command runs: caller passes its speak (native
+   synthesizer in turn mode, call voice in a call); __AIN_ROUTE_SPEAK
+   routes module speech (app.sayNative, buywalk.say,
+   shoppinglist.speak, and the "not in a call" guards in returns,
+   sizes, dealssummary, memory, storeinfo, corrections, feedback,
+   history, location) there for 30 s so async lines land in the
+   same voice. Fixed a pre-existing ai.js syntax error from the
+   add-ons ("that store's orders page" unescaped).
+3. Deal-watching was dead code: shoppinglist command() matched
+   "watch my shopping list for deals" as a list read before the
+   watch branch. Watch branch now first (+ "deals on my shopping
+   list"); items handed to BAIN_WATCH.addByQuery (deduped there);
+   queued request flushed on app init, never lost. Real drops only
+   (watchlist fresh-check rules unchanged).
+4. Items 3–10 of the brief (delete confirm-twice, tour, push,
+   owner PIN, ratings, returns, fit memory, feedback address) were
+   already done in the build 119 email + add-ons sections above.
+   Build stays 119.
+
+Tests (all green): 509 harness 496/509 (same pass set as baseline),
+build119-unify 47/47 (new: parity every mode, dispatch, route set
+before handler, all three paths use table, deal-watch reachable +
+queued flush), build119 51/51, build118 59/59, build117-voice
+42/42, speculative-search 50/50, store-exclusion 22/22, v36 75/75,
+conversation 53/53, ack 15/15, interrupt 38/38, pausebeep 51/51,
+buywalk 45/45, pricespeech 30/30, watchlist 34/34, feedback 45/45,
+shoppinglist 53/53, dealssummary 40/40, turntalk-native 41/41,
+turntalk 33/33, name 56/56, beeps 13/13, verify-shared pass.
+
+Website deploy needed (parent): shared web commands.js (new),
+app.js, turntalk.js, ai.js, shoppinglist.js, buywalk.js, returns.js,
+sizes.js, dealssummary.js, memory.js, storeinfo.js, corrections.js,
+feedback.js, history.js, location.js, pages/index.html. Test copy
+synced: commands.js, app.js, turntalk.js, ai.js, shoppinglist.js
+byte-identical; guard patches in dealssummary/corrections/feedback/
+history/location; commands script tag. No Swift changes. TestFlight
+only; not fixed until the user tests.
