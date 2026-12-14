@@ -244,6 +244,7 @@
     if (args.fast) body.fast = args.fast === 'pickup' ? 'pickup' : 'delivery';
     // v32: a price-drop check asks for a genuinely fresh search — the server skips its cache read and write for it (never a cached answer)
     if (args.fresh) body.fresh = true;
+    if (args.broad_ok) body.broad_ok = true;   // build 121: type question asked, answered "any/all" — search the broad item, never re-ask
     var la = window.BAIN_LOC && BAIN_LOC.args();
     if (la && la.zip && !body.near && (args.near_me || body.fast || BAIN_LOC.consent() === 'yes' || (BAIN_LOC.get() || {}).how === 'typed')) { body.zip = la.zip; body.loc = la.loc; }
     if (!body.near && !body.zip && args.near_me && S.place) { body.near = [S.place.city, S.place.region, S.place.country].filter(Boolean).join(', '); body.loc = { city: S.place.city, region: S.place.region, country: S.place.country }; }
@@ -262,6 +263,7 @@
   // in place: the top 3 already spoken stay where they are, the rest appear
   // below them and by asking for more.
   function fillIn(body) {
+    body = Object.assign({}, body, { broad_ok: true });   // build 121: a fill-in re-searches what already searched — never a type question mid-fill
     var seq = ++fillSeq, tries = 0;
     (function poll() {
       if (seq !== fillSeq || tries++ >= 11) { if (seq === fillSeq) S.partial = false; return; }   // about 45 seconds, then stop asking
@@ -269,7 +271,7 @@
         if (seq !== fillSeq) return;
         postJSON('/api/shop/search', body, 50000).then(function (j2) {
           if (seq !== fillSeq) return;
-          if (!j2 || j2.error) { S.partial = false; return; }
+          if (!j2 || j2.error || j2.clarify) { S.partial = false; return; }
           if (j2.partial) { poll(); return; }
           S.results = rankResults(j2.products || []);
           S.total = (typeof j2.total === 'number' && j2.total >= 0) ? j2.total : S.results.length;
@@ -289,6 +291,23 @@
     var body = searchBody(args);
     return postJSON('/api/shop/search', body, 50000).then(function (j) {
       if (j.error) { status(''); return j; }
+      // Build 121: broad item, no type named — the server asks one type
+      // question instead of searching. Ask it (status + voice), hold it
+      // for the answer (turntalk resolves a type word / "any"), and do
+      // NOT render an empty 0-results list. In a live call ai.js returns
+      // the question for her to ask verbatim, so the phone voice stays
+      // quiet there (one voice, never two).
+      if (j.clarify) {
+        var cq = j.say || '';
+        status(cq); announce(cq);
+        try { var TT = window.BAIN_TURNTALK; if (TT && TT._setPendingClarify) TT._setPendingClarify(j.clarify, j.say); } catch (eC) {}
+        try {
+          var TTa = window.BAIN_TURNTALK;
+          if (cq && TTa && TTa.active && TTa.active() && TTa.speak) TTa.speak(cq);
+          else if (cq && (window.__AIN_ROUTE_SPEAK || !(window.BAIN_AI && BAIN_AI.active()))) sayNative(cq);
+        } catch (eS) {}
+        return j;
+      }
       S.results = j.products || []; S.total = (typeof j.total === 'number' && j.total >= 0) ? j.total : S.results.length; S.partial = !!j.partial;   // v34: the server's true count of good matches (before the top-3 cut); old answers without it fall back to the list length
       S.query = j.query || body; S.shown = 0; S.chosen = -1; S.spot = -1; S.details = {}; S.searchedAt = j.searched_at || Date.now();
       fillSeq++;   // a new search cancels any fill-in still asking for the last one
@@ -342,6 +361,7 @@
     var sp = window.BAIN_STORES && BAIN_STORES.active();   // v18: at a store read from its own site, a typed search looks inside that store
     var run = sp && sp.site && !(args.stores && args.stores.length) ? storeOpen({ site: sp.site, query: args.query }) : search(args);
     return run.then(function (j) {
+      if (j && j.clarify) return j;   // build 121: the type question was asked — no empty-search ask, no 0-results focus
       if (j && j.error) { var m = j.error === 'off_topic' ? t('offTopic') : j.error === 'rate_limited' ? t('limit') : j.error === 'offline' ? t('offline') : t('noResults'); status(m); announce(m); return j; }
       // v38: an empty typed search asks back once — "Do you mean you're looking for X?" — the phone
       // voice asks it (BAIN_CONVO.askConfirm, so a typed yes/no answers it); yes searches the cleaned
@@ -466,6 +486,28 @@
       e.preventDefault(); var v = $('typeIn').value.trim(); if (!v) return; $('typeIn').value = '';
       // typing never switches the microphone on: during a voice conversation the words join it; otherwise they are a plain search
       if (window.BAIN_AI && BAIN_AI.active()) return BAIN_AI.sendText(v);
+      // Build 121: a typed answer to the broad-item type question
+      // ("wood", "the second one", "any") resolves the held question —
+      // the same resolver the spoken answer uses. "any/all" resolves to
+      // the bare item and re-posts with broad_ok so it searches instead
+      // of asking again; a fresh request clears the question and falls
+      // through to normal handling below.
+      var TC = window.BAIN_TURNTALK;
+      if (TC && TC._pendingClarify && TC._resolveClarify) {
+        var pc = TC._pendingClarify();
+        if (pc) {
+          var cr = TC._resolveClarify(v, pc);
+          if (cr.cancel) { TC._setPendingClarify(null); status('Okay, forget that.'); announce('Okay, forget that.'); sayNative('Okay, forget that.'); return; }
+          if (cr.resolved) {
+            var bare = String(cr.resolved).trim().toLowerCase() === String(pc.item || '').trim().toLowerCase();
+            TC._setPendingClarify(null);
+            if (TC.askServer) { TC.askServer(cr.resolved, bare ? { broad_ok: true } : undefined); return; }
+            typedSearch(cr.resolved, bare ? { broad_ok: true } : undefined); return;
+          }
+          if (cr.reask && pc.asked < 2) { pc.asked++; if (pc.question) { status(pc.question); announce(pc.question); sayNative(pc.question); } return; }
+          TC._setPendingClarify(null);   // fresh request — fall through
+        }
+      }
       if (speedTyped(v)) return;   // v27: "faster", "wait longer", "normal speed", "what's my speed?"
       if (answersTyped(v)) return;   // v37: "short answers", "long answers", "tell me more", "what are my answers?"
       if (pricelimitTyped(v)) return;   // v40: "don't show me anything over fifty dollars", "no price limit", "what's my price limit?"
@@ -478,12 +520,33 @@
         sayNative('You can email us at ainshop.accessible@gmail.com.'); status('ainshop.accessible@gmail.com'); return;
       }
       if (window.BAIN_COMMANDS && BAIN_COMMANDS.handle(v, 'typed')) return;   // build 119: one command table, same in typed / turn / call
+      // Build 120: typed recipe + broad-item type question go through the
+      // same server turn as turn-by-turn (clarify/recipe/search), instead
+      // of searching "make chicken soup" or plain "screws" as products.
+      if (/^(make|cook|bake|recipe for|i want to make|i'?m making)\b/i.test(v) || /^(screws|faucets|concrete|drywall|nails|bolts|paint|glue|tape|batteries|light bulbs?|filters?|pipes?|valves?|hinges?)$/i.test(v.trim())) {
+        var T1 = window.BAIN_TURNTALK;
+        if (T1 && T1.askServer) { T1.askServer(v); return; }
+      }
       if (window.BAIN_LANGFALLBACK) { tryLangFallback(v); return; }   // v33: natural phrasing in any language; a product falls through to a search
       typedSearch(v);
     });
     try { if (window.BAIN_SHOPLIST && BAIN_SHOPLIST.flushQueuedWatch) BAIN_SHOPLIST.flushQueuedWatch(); } catch (e) {}   // build 119: a queued deal-watch request is never lost
     if (window.BAIN_TOUR) BAIN_TOUR.maybePlay();   // v40: the first-run voice tour, once, shortly after the app opens (skippable, Settings can turn it off)
     if (window.BAIN_REMIND) BAIN_REMIND.speakDue();   // v40: reminders due now (waits for the tour when it is playing)
+    // Build 120: automatic daily roundup + alerts on open (price drops,
+    // back in stock, brand news ride the same check). Once a day, only
+    // when there is something watched, after the greeting/tour settles.
+    // Push to a closed phone still needs the APNs key (owner step).
+    setTimeout(function () {
+      try {
+        var last = +localStorage.getItem('bain:roundupLast') || 0;
+        if (Date.now() - last < 20 * 3600e3) return;
+        var has = window.BAIN_WATCH && BAIN_WATCH.all && BAIN_WATCH.all().length;
+        if (!has || !window.BAIN_ROUNDUP) return;
+        localStorage.setItem('bain:roundupLast', String(Date.now()));
+        BAIN_ROUNDUP.roundup();
+      } catch (e) {}
+    }, 6000);
   }
   window.BAIN_APP = { S: S, t: t, shortName: shortName, typedSearch: typedSearch, status: status, announce: announce, search: search, searchRaw: searchRaw, noticeSeen: noticeSeen, markNotice: markNotice, storeOpen: storeOpen, partners: partners, details: details, open: open, where: where, render: render, setLang: setLang, langOrder: langOrder, openLang: openLang, closeLang: closeLang, langOpen: langOpen, sayNative: sayNative, setSpeed: setSpeed, speedOf: speedOf, speedCmd: speedCmd, money: money, srcLine: srcLine, ago: ago };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

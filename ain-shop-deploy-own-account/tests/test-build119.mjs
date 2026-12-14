@@ -160,7 +160,7 @@ function freshPage() {
 }
 
 // ---- build bump ----
-check('build 120 in both pbxproj locations', (pbxSrc.match(/CURRENT_PROJECT_VERSION = 120;/g) || []).length === 2);
+check('build 121 in both pbxproj locations', (pbxSrc.match(/CURRENT_PROJECT_VERSION = 121;/g) || []).length === 2);
 check('no build 118 left in pbxproj', !/CURRENT_PROJECT_VERSION = 118;/.test(pbxSrc));
 
 

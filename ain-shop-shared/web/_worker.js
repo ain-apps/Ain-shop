@@ -6,14 +6,20 @@
 // Year-long search memory lives in its own module (monthmemory.js, v41) so
 // this file only wires it: lookup before the live search, remember after it.
 import { monthMemoryKey, monthMemoryRemember, monthMemoryLookup, monthMemoryRecheck, monthMemoryPrune } from './monthmemory.js';
-import { turnInput, parseTurnAnswer, composeSearchSpeech, composeMultiSearchSpeech, clarifyQuestion, popularKey, popularTtl, nanoCents } from './turnvoice.js';
+import { turnInput, parseTurnAnswer, composeSearchSpeech, composeMultiSearchSpeech, clarifyQuestion, broadItemClarify, popularKey, popularTtl, nanoCents } from './turnvoice.js';
 import { searchIndex } from './feedindex.js'; // CJ feed index (Job 10): free product search from the pre-built feed, no AI cost
 import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandidates, verdictFor, searchFeedCandidates } from './searchcore.js'; // D.1 step 1: new search core
 import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
 import { planForCountry, PRESERVE_PARAMS, resolveQueryNode, nodeVocabTokens } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
 import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
 const MODEL = 'gpt-realtime-2.1-mini';
-const VOICE = 'marin';
+const VOICE = 'marin';   // build 120: the default live-call voice (a warm woman's voice); the person can choose another by voice
+// Build 120 voice choices: the ten OpenAI Realtime voices. The phone sends
+// its saved choice as ?voice= when the call opens; anything not on this
+// list falls back to marin. (OpenAI cannot change the voice mid-call once
+// she has spoken, so a change during a call applies to the next call.)
+export const REALTIME_VOICES = ['marin', 'coral', 'sage', 'shimmer', 'cedar', 'ash', 'echo', 'ballad', 'verse', 'alloy'];
+export function realtimeVoice(v) { v = String(v || '').toLowerCase().trim(); return REALTIME_VOICES.includes(v) ? v : VOICE; }
 const SETUP_HASH = 'ded63fdf25efa2c8ec6483e4ad46bddf7719279746e4e55a4b46a4a5ddbb0fa3';
 const OA = 'https://api.openai.com/v1';
 const UA_BROWSER = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
@@ -35,7 +41,7 @@ export const DEFAULTS = {
   // always re-checked on the store page before being read out.
   popularSearchCacheS: 3600, popularSearchHits: 3,
   searchModel: 'gpt-4.1', deepSearchModel: 'gpt-5-mini', quickSearchModel: 'gpt-4.1-mini', deepTimeoutMs: 22000, searchContext: 'low', visionModel: 'gpt-4.1-mini',
-  searchCacheS: 300, detailsCacheS: 21600, pageTimeoutMs: 3500, maxResults: 100, firstResultsCapMs: 20000, thinWaveMin: 40, indexFirstMin: 10,   // v44 (2026-12-09, user approved "keep making it better compared to other apps"): maxResults was 20 (hold 24) so a search could never return more than 24 — now 100 (hold 104), a step toward the hundreds he wants. 100, not 200-300, because enrich reads store pages 4 at a time at up to 3.5 s each: a 100-item hold costs ~90 s of background page reads, while 300 would cost ~4 minutes and risk the worker's background budget; the first answer (top 3, spoken fast) is unaffected — it still comes from the first finished job. thinWaveMin was 12, now 40, so a thin first round still triggers wave 2 against the bigger cap. Feed supply rises with it (feedMatches 8 -> 40) so the extra slots can actually fill from the D1 index instead of only from live pages.
+  searchCacheS: 300, detailsCacheS: 21600, pageTimeoutMs: 3500, maxResults: 100, firstResultsCapMs: 20000, thinWaveMin: 40, indexFirstMin: 10, indexRichMin: 80, indexRichStores: 4,   // build 120 chunk C: an index answer stands alone only when rich (>=80 items, >=4 stores, priced top 3); thinner than that, the whole-web leg also runs (background merge, same caps) — see indexRichness()   // v44 (2026-12-09, user approved "keep making it better compared to other apps"): maxResults was 20 (hold 24) so a search could never return more than 24 — now 100 (hold 104), a step toward the hundreds he wants. 100, not 200-300, because enrich reads store pages 4 at a time at up to 3.5 s each: a 100-item hold costs ~90 s of background page reads, while 300 would cost ~4 minutes and risk the worker's background budget; the first answer (top 3, spoken fast) is unaffected — it still comes from the first finished job. thinWaveMin was 12, now 40, so a thin first round still triggers wave 2 against the bigger cap. Feed supply rises with it (feedMatches 8 -> 40) so the extra slots can actually fill from the D1 index instead of only from live pages.
   // v45 (2026-12-09, user decided: stay on D1 only, make it work like Shopify): indexFirstMin is how many VERIFIED D1 products the index must hold before a search answers from the index at once instead of going live — 10, so thin index coverage (bras 0, baby bottles ~0 real, drywall 0) still falls through to the live web path, while strong coverage (perfume 5,044, shoes 1,995) answers in seconds.
   // cost estimate (USD per 1M tokens; gpt-realtime-mini list prices + transcription), cents per web search call
   pAudioIn: 10, pAudioInCached: 0.3, pTextIn: 0.6, pTextInCached: 0.06, pAudioOut: 20, pTextOut: 2.4,
@@ -465,7 +471,7 @@ async function openSession(req, env, ctx, url) {
     instructions: sessionInstructions(lang),
     audio: {
       input: { noise_reduction: { type: 'far_field' }, transcription: { model: 'gpt-4o-mini-transcribe' }, turn_detection: { type: 'semantic_vad', eagerness: 'medium', create_response: true, interrupt_response: true } },
-      output: { voice: VOICE }
+      output: { voice: realtimeVoice(url.searchParams.get('voice')) }   // build 120: the person's saved voice choice, allowlisted, marin by default
     }
   };
   const fd = new FormData(); fd.set('sdp', sdp); fd.set('session', JSON.stringify(session));
@@ -482,7 +488,7 @@ async function openSession(req, env, ctx, url) {
   const answer = await r.text();
   const loc = r.headers.get('location') || '', id = (loc.match(/calls\/([^/?#]+)/) || [])[1] || ('unknown-' + Date.now());
   await renameSlot(env, tmpId, id);
-  return new Response(answer, { status: 201, headers: { 'content-type': 'application/sdp', 'cache-control': 'no-store', 'x-bain-call': id, 'x-bain-max-seconds': String(L.maxSessionS), 'access-control-expose-headers': 'x-bain-call, x-bain-max-seconds' } });
+  return new Response(answer, { status: 201, headers: { 'content-type': 'application/sdp', 'cache-control': 'no-store', 'x-bain-call': id, 'x-bain-max-seconds': String(L.maxSessionS), 'x-bain-voice': session.audio.output.voice, 'access-control-expose-headers': 'x-bain-call, x-bain-max-seconds, x-bain-voice' } });
 }
 async function heartbeat(req, env, ctx, url, end) {
   if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
@@ -513,14 +519,26 @@ async function heartbeat(req, env, ctx, url, end) {
 // Every adapter returns products in ONE shape (normProduct). Today's default is "web": OpenAI web search finds real product pages
 // at any store, then each page the store's robots.txt allows is read for the live price. "walmart_affiliate" is the official Walmart
 // Affiliate API (search + affiliate tracking links), switched on with config once Walmart approves the account.
+// Build 121 (ratings coverage): one place that decides a rating is real.
+// Accepts the field names real sources use (web-search JSON, Walmart
+// averageRating/customerRating, schema.org ratingValue) and a stated
+// scale (bestRating 10 -> halved to stars). 0, >5 with no scale, and
+// non-numbers are null — a rating is never invented or guessed.
+export function validRating(v, best) {
+  const n = parseFloat(v); if (!isFinite(n) || n <= 0) return null;
+  const b = parseFloat(best);
+  const scaled = isFinite(b) && b > 5 ? (n / b) * 5 : n;
+  if (scaled <= 0 || scaled > 5) return null;
+  return Math.round(scaled * 10) / 10;
+}
 export function normProduct(p) {
   const priceNum = typeof p.price === 'number' ? p.price : parsePrice(p.price_text || p.price);
   return {
     title: clip(deent(p.title), 200), store: clip(deent(p.store), 60), url: String(p.url || ''), price: priceNum, currency: p.currency || 'USD',
     price_text: clip(p.price_text || (priceNum != null ? priceNum.toFixed(2) : ''), 60),
     price_source: p.price_source || 'search', checked_at: p.checked_at || null,
-    rating: p.rating != null && !isNaN(parseFloat(p.rating)) ? Math.round(parseFloat(p.rating) * 10) / 10 : null,
-    reviews: p.reviews != null && !isNaN(parseInt(String(p.reviews).replace(/[, ]/g, ''), 10)) ? parseInt(String(p.reviews).replace(/[, ]/g, ''), 10) : null,
+    rating: validRating(p.rating != null ? p.rating : (p.averageRating != null ? p.averageRating : (p.customerRating != null ? p.customerRating : (p.ratingValue != null ? p.ratingValue : p.stars))), p.bestRating),
+    reviews: (() => { const rv = p.reviews != null ? p.reviews : (p.numberOfReviews != null ? p.numberOfReviews : (p.reviewCount != null ? p.reviewCount : p.ratingCount)); const n = rv != null ? parseInt(String(rv).replace(/[, ]/g, ''), 10) : NaN; return isFinite(n) && n > 0 ? n : null; })(),
     image: p.image || null, brand: clip(p.brand, 80), color: clip(p.color, 80), notes: clip(p.notes, 400),
     in_stock: p.in_stock == null ? null : !!p.in_stock, seller: clip(p.seller, 80), source: p.source || 'web', affiliate: !!p.affiliate,
     local: clip(p.local, 160), short: clip(deent(p.short_name || p.short || ''), 70),
@@ -697,7 +715,13 @@ export function parseGeneric(html) {
     const im = [].concat(prod.image || [])[0]; out.image = typeof im === 'string' ? im : (im && (im.url || im.contentUrl)) || null;
     let off = [].concat(prod.offers || [])[0]; if (off && off.offers) off = [].concat(off.offers)[0];
     if (off) { const pv = off.price != null ? off.price : off.lowPrice; out.price = pv != null ? parseFloat(pv) : null; out.currency = off.priceCurrency || null; if (off.availability) out.in_stock = /InStock|LimitedAvailability|OnlineOnly/i.test(off.availability); }
-    if (prod.aggregateRating) { out.rating = parseFloat(prod.aggregateRating.ratingValue) || null; out.reviews = parseInt(prod.aggregateRating.reviewCount || prod.aggregateRating.ratingCount, 10) || null; }
+    // Build 121: aggregateRating arrives as an object, an array, on the
+    // offers, or on another Product node in the @graph — all are the
+    // store's own stated rating. bestRating scales it (9/10 = 4.5 stars).
+    const aggOf = (x) => { if (!x) return null; const a = [].concat(x.aggregateRating || [])[0]; if (a && a.ratingValue != null) return a; const offs = [].concat(x.offers || []).flatMap(o => o && o.offers ? [].concat(o.offers) : [o]).filter(Boolean); for (const o of offs) { const oa = [].concat(o.aggregateRating || [])[0]; if (oa && oa.ratingValue != null) return oa; } return null; };
+    let agg = aggOf(prod);
+    if (!agg) for (const x of all) { if (x && x !== prod && /Product/i.test([].concat(x['@type'] || []).join(' '))) { agg = aggOf(x); if (agg) break; } }
+    if (agg) { out.rating = validRating(agg.ratingValue, agg.bestRating); out.reviews = parseInt(agg.reviewCount || agg.ratingCount, 10) || null; }
     // v36 (reviews read aloud): the written reviews the store itself publishes in its product data (JSON-LD), up to 6 — never invented
     var rv = [].concat(prod.review || []); if (rv.length) { out.reviews_text = rv.filter(function (r) { return r && (r.reviewBody || r.text); }).slice(0, 6).map(function (r) { var rr = (r.reviewRating && r.reviewRating.ratingValue != null) ? parseFloat(r.reviewRating.ratingValue) : (r.ratingValue != null ? parseFloat(r.ratingValue) : null); return { text: clip(String(r.reviewBody || r.text || '').replace(/<[^>]+>/g, ' '), 300), rating: isFinite(rr) ? rr : null, author: (r.author && (r.author.name || r.author)) ? String(r.author.name || r.author).slice(0, 40) : null, date: r.datePublished ? String(r.datePublished).slice(0, 10) : null }; }).filter(function (r) { return r.text; }); }
     ['material', 'size', 'width', 'height', 'depth', 'weight', 'model', 'sku'].forEach(k => { const v = prod[k]; if (v) out.specs.push(k + ': ' + clip(typeof v === 'object' ? (v.value != null ? v.value + ' ' + (v.unitText || v.unitCode || '') : JSON.stringify(v)) : v, 80)); });
@@ -738,6 +762,24 @@ export function parseGeneric(html) {
   if (out.price == null) {
     const kp = html.match(/Price:\s*"\$([\d,]+(?:\.\d{1,2})?)"/);
     if (kp) out.price = parseFloat(kp[1].replace(/,/g, ''));
+  }
+  // Build 121: pages with no JSON-LD rating often still state one —
+  // microdata (itemprop ratingValue/reviewCount) or the Next.js data
+  // (averageRating/customerRating + numberOfReviews/reviewCount, the
+  // same fields parseWalmart reads). First stated value wins, exactly
+  // like the price fallbacks above; no match means rating stays null.
+  if (out.rating == null) {
+    const md = html.match(/itemprop=["']ratingValue["'][^>]*?(?:content=["']([\d.]+)["']|>([\d.]+)<)/i);
+    if (md) out.rating = validRating(md[1] || md[2]);
+    if (out.rating != null && out.reviews == null) { const rc = html.match(/itemprop=["'](?:reviewCount|ratingCount)["'][^>]*?(?:content=["']([\d,]+)["']|>([\d,]+)<)/i); if (rc) out.reviews = parseInt(String(rc[1] || rc[2]).replace(/,/g, ''), 10) || null; }
+  }
+  if (out.rating == null) {
+    const nd2 = html.match(/<script[^>]+id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
+    if (nd2) {
+      const rm = nd2[1].match(/"(?:averageRating|customerRating)"\s*:\s*"?([\d.]+)"?/);
+      if (rm) out.rating = validRating(rm[1]);
+      if (out.rating != null && out.reviews == null) { const rc2 = nd2[1].match(/"(?:numberOfReviews|reviewCount|reviewsCount)"\s*:\s*"?([\d,]+)"?/); if (rc2) out.reviews = parseInt(rc2[1].replace(/,/g, ''), 10) || null; }
+    }
   }
   out.description = out.description || clip(meta('og:description') || meta('description') || '', 600);
   return out;
@@ -788,7 +830,7 @@ export function domainFor(store) {
   for (const k of Object.keys(STORE_DOMAINS)) if (k.replace(/[^a-z0-9]/g, '') === flat) return STORE_DOMAINS[k];
   return (/\.[a-z]{2,}$/.test(s) ? s.replace(/^www\./, '') : null);
 }
-const JSON_SHAPE = '{"products":[{"title":"","short_name":"what a person hears: brand + what it is + one key detail (size, strength, count), max 7 words, no marketing words, e.g. NXMY folding reading glasses, +3.5","store":"","price":"as shown on the page, with currency symbol","url":"","rating":null,"reviews":null,"color":"","brand":"","notes":"size, material, key features from the listing","local":"store location / pickup if the page says, else empty","delivery":"how fast it can arrive or be picked up, copied word for word from the store page (e.g. Pickup today, Arrives tomorrow, Same-day delivery, Ships in 2 days) — only if the page says it, else empty; never estimate"}]}';
+const JSON_SHAPE = '{"products":[{"title":"","short_name":"what a person hears: brand + what it is + one key detail (size, strength, count), max 7 words, no marketing words, e.g. NXMY folding reading glasses, +3.5","store":"","price":"as shown on the page, with currency symbol","url":"","rating":"stars as shown on the page, e.g. 4.5, or null when the page shows no rating - never guess","reviews":"number of reviews as shown on the page, or null","color":"","brand":"","notes":"size, material, key features from the listing","local":"store location / pickup if the page says, else empty","delivery":"how fast it can arrive or be picked up, copied word for word from the store page (e.g. Pickup today, Arrives tomorrow, Same-day delivery, Ships in 2 days) — only if the page says it, else empty; never estimate"}]}';
 export function searchPrompt(q, store, variant, exclude) {
   const price = (q.min_price != null ? ` Minimum price ${q.min_price} ${q.currency || 'USD'}.` : '') + (q.max_price != null ? ` Maximum price ${q.max_price} ${q.currency || 'USD'}.` : '');
   if (store) {
@@ -2417,6 +2459,136 @@ export function indexFirstReady(list, min) {
 // decision is explicit: the gate deliberately does not depend on it.
 export function indexFirstApplies(fresh, debug) { return debug !== true; }
 
+// Build 120 chunk C (Dec 14, user: search actually whole-web + prices
+// on the top 3). Verified live Dec 14: "running shoes" answered from
+// the feed index alone (48 items, 5 stores) and "earbuds" (59 items,
+// 3 stores) — indexFirstMin (10) was the ONLY gate, so a thin index
+// short-circuited the whole web, and the spoken top 3 carried
+// price=null because feed rows start priceless, enrich() keeps a row
+// whose page yields no price (price_source 'search', price still
+// null), and nothing re-ranked after the price check. The helpers
+// below are pure so the merge/richness rules are unit-tested with
+// mocked legs (tests/test-search-webleg.mjs); shopSearch wires them.
+export function priceWithinLimits(p, q) {
+  if (!p || p.price == null) return true;   // unknown price stays, marked unknown — never invented
+  if (q && q.max_price != null && p.price > q.max_price * 1.0001) return false;
+  if (q && q.min_price != null && p.price < q.min_price) return false;
+  return true;
+}
+// Promote just enough priced items (from the first `window`, in their
+// existing rank order) so the spoken top 3 carry real prices when at
+// least 3 priced items exist there. Order is otherwise untouched: a
+// priced #1 stays #1, displaced unpriced items land right after the
+// top 3, and when fewer than 3 priced items exist nothing is faked.
+export function ensurePricedTop3(list, window) {
+  const items = Array.isArray(list) ? list.slice() : [];
+  const headN = Math.min(3, items.length);
+  const head = items.slice(0, headN);
+  const unpricedHead = head.filter((p) => !p || p.price == null);
+  if (!unpricedHead.length) return items;
+  const win = Math.max(headN, window || 20);
+  const donors = [];
+  for (let i = headN; i < Math.min(win, items.length) && donors.length < unpricedHead.length; i++) {
+    if (items[i] && items[i].price != null) donors.push(items[i]);
+  }
+  if (!donors.length) return items;
+  const used = new Set(donors);
+  const demoted = [];
+  const newHead = head.map((p) => {
+    if (p && p.price != null) return p;
+    const d = donors.shift();
+    if (!d) return p;
+    demoted.push(p);
+    return d;
+  });
+  return newHead.concat(demoted, items.slice(headN).filter((p) => !used.has(p)));
+}
+// Build 121 (ratings coverage, verified live Dec 14: rating null in
+// 13 of 15 top-3 slots): the same promotion for ratings, after prices.
+// A priced+rated donor from the first `window` replaces a priced but
+// unrated top-3 slot; a price is never sacrificed for a rating, order
+// is otherwise untouched, and when no rated donor exists the rating
+// stays null — never invented. Feed rows carry no rating at all, so
+// donors are web/Walmart/page-checked items that really state one.
+export function ensureRatedTop3(list, window) {
+  const items = Array.isArray(list) ? list.slice() : [];
+  const headN = Math.min(3, items.length);
+  const head = items.slice(0, headN);
+  const unratedHead = head.filter((p) => p && p.price != null && validRating(p.rating) == null);
+  if (!unratedHead.length) return items;
+  const win = Math.max(headN, window || 20);
+  const donors = [];
+  for (let i = headN; i < Math.min(win, items.length) && donors.length < unratedHead.length; i++) {
+    if (items[i] && items[i].price != null && validRating(items[i].rating) != null) donors.push(items[i]);
+  }
+  if (!donors.length) return items;
+  const used = new Set(donors);
+  const demoted = [];
+  const newHead = head.map((p) => {
+    if (!p || p.price == null || validRating(p.rating) != null) return p;
+    const d = donors.shift();
+    if (!d) return p;
+    demoted.push(p);
+    return d;
+  });
+  return newHead.concat(demoted, items.slice(headN).filter((p) => !used.has(p)));
+}
+export function ensurePricedRatedTop3(list, window) {
+  return ensureRatedTop3(ensurePricedTop3(list, window), window);
+}
+// Is the index answer rich enough to stand alone, or thin enough that
+// the whole-web leg must also run? Rich = a near-full list (the index
+// could fill the 100 cap), from several stores, with real prices on
+// the spoken top 3. A named-store search expects one store, so the
+// store bar follows the request. Thresholds live in DEFAULTS
+// (indexRichMin / indexRichStores) so they are one config change.
+export function indexRichness(list, q, L) {
+  const items = Array.isArray(list) ? list : [];
+  const stores = new Set(items.map((p) => String((p && p.store) || '').trim().toLowerCase()).filter(Boolean));
+  const pricedTop = items.slice(0, 20).filter((p) => p && p.price != null).length;
+  const minTotal = (L && L.indexRichMin) || 80;
+  const named = q && Array.isArray(q.stores) ? q.stores.length : 0;
+  const minStores = named ? Math.min(named, (L && L.indexRichStores) || 4) : ((L && L.indexRichStores) || 4);
+  const reasons = [];
+  if (items.length < minTotal) reasons.push('total');
+  if (stores.size < minStores) reasons.push('stores');
+  if (pricedTop < Math.min(3, items.length)) reasons.push('prices');
+  return { total: items.length, stores: stores.size, priced_top: pricedTop, thin: reasons.length > 0, reasons };
+}
+// Merge the affiliate index list with the whole-web list: interleaved
+// by rank (affiliate first within each pair, so web stores surface
+// early instead of after every feed row), deduped by page, excluded
+// stores and out-of-limit prices dropped, capped, priced top 3.
+export function mergeSearchLists(indexList, webList, q, max) {
+  const a = Array.isArray(indexList) ? indexList : [];
+  const b = Array.isArray(webList) ? webList : [];
+  const seen = new Set();
+  const out = [];
+  const cap = max || 100;
+  for (let i = 0; i < Math.max(a.length, b.length) && out.length < cap; i++) {
+    for (const p of [a[i], b[i]]) {
+      if (!p || out.length >= cap) continue;
+      const k = normUrl(p.url || '') || (String(p.store || '') + '|' + String(p.title || '').toLowerCase().slice(0, 60));
+      if (seen.has(k)) {
+        // Build 121: the same page from the other leg may state what the
+        // kept copy lacks (a feed row has no rating; the web copy of the
+        // same page often does). Fill only missing fields — real data
+        // from the duplicate, never invented, kept copy never mutated.
+        const idx = out.findIndex((x) => (normUrl(x.url || '') || (String(x.store || '') + '|' + String(x.title || '').toLowerCase().slice(0, 60))) === k);
+        if (idx >= 0) {
+          const kept = Object.assign({}, out[idx]);
+          ['rating', 'reviews', 'price', 'price_text', 'image', 'brand', 'color', 'in_stock'].forEach((f) => { if ((kept[f] == null || kept[f] === '') && p[f] != null && p[f] !== '') kept[f] = p[f]; });
+          out[idx] = kept;
+        }
+        continue;
+      }
+      seen.add(k);
+      out.push(p);
+    }
+  }
+  return ensurePricedRatedTop3(dropExcluded(out, q || {}).filter((p) => priceWithinLimits(p, q)));
+}
+
 // The index-first answer, or null when the index is too thin (the caller
 // falls through to the live web path unchanged). US only — the feeds are
 // US stores; a GB query must go live. The returned list carries the
@@ -2490,8 +2662,8 @@ export async function processSearchResults(env, web, wm, q, L, fast) {
   }
   let list = [].concat((wm && wm.items) || [], web.items || [], feedItems).map(p => Object.assign({}, p, { url: p.source === 'walmart_affiliate' ? p.url : canonUrl(String(p.url || '')), store: storeName(p.url, p.store) }));
   const stats = { found: list.length };
-  const seen = new Set();
-  list = list.filter(p => { if (!looksLikeProductUrl(p.url) || !p.title) { stats.not_product = (stats.not_product || 0) + 1; return false; } if (!isStoreProductPage(p.url)) { stats.not_store_page = (stats.not_store_page || 0) + 1; return false; } const k = normUrl(p.url); if (seen.has(k)) { stats.dup = (stats.dup || 0) + 1; return false; } seen.add(k); return true; });
+  const seen = new Map();
+  list = list.filter(p => { if (!looksLikeProductUrl(p.url) || !p.title) { stats.not_product = (stats.not_product || 0) + 1; return false; } if (!isStoreProductPage(p.url)) { stats.not_store_page = (stats.not_store_page || 0) + 1; return false; } const k = normUrl(p.url); if (seen.has(k)) { stats.dup = (stats.dup || 0) + 1; const kept = seen.get(k); ['rating', 'reviews', 'price', 'price_text', 'image', 'brand', 'color', 'in_stock'].forEach((f) => { if ((kept[f] == null || kept[f] === '') && p[f] != null && p[f] !== '') kept[f] = p[f]; }); return false; } seen.set(k, p); return true; });   // build 121: a duplicate leg's stated rating/price fills the kept copy's gaps
   if (q.stores.length || (q.exclude_stores && q.exclude_stores.length)) { const n0 = list.length; list = list.filter(p => wantsStore(q, p.store) && !excludedStore(q, p.store)); stats.other_store = n0 - list.length; }
   // v40 (faster first answer): the FIRST partial skips the page-check
   // (enrich) — reading store pages costs seconds per wave, and the first
@@ -2575,7 +2747,7 @@ export async function processSearchResults(env, web, wm, q, L, fast) {
   // (up to the 104 the pipeline holds), so the count and the items on the phone
   // always agree: the rest are there by scrolling, or by asking for more.
   const total = list.length;
-  list = list.slice(0, L.maxResults + 4).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
+  list = ensurePricedRatedTop3(list.slice(0, L.maxResults + 4).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p));   // build 120 chunk C: spoken top 3 carry real prices when priced items exist in the top 20
   return { list, total, stats, why };
 }
 // Build 118 (narrate the hunt): the real state of one search, for the
@@ -2612,6 +2784,21 @@ async function shopSearch(req, env, ctx, url) {
   // are never spoken from speculation — the final turn re-runs and
   // answers from the warmed cache only on an exact query match.
   const speculative = b.speculative === true;
+  // Build 121 (Job 8 on every path): a broad item with no type named
+  // ("screws", "I need faucets") gets ONE short spoken type question
+  // from this endpoint itself — typed/API searches used to just search
+  // (verified live Dec 14). No search runs, no cap or budget is touched.
+  // Never for speculation (a partial prefix must not trigger a question),
+  // never for a fresh price-drop check (that item was already chosen),
+  // and never when the caller says the type question was already asked
+  // and answered "any" (broad_ok) or the query itself says any/all/
+  // options (broadItemClarify returns null then). The answer shape
+  // matches the turn clarify ({command, clarify:{item,options}, say})
+  // so the phone's pending-clarify handling can hold it as-is.
+  if (!speculative && !fresh && b.broad_ok !== true) {
+    const bc = broadItemClarify(q.query);
+    if (bc) return J({ query: q, products: [], total: 0, command: 'clarify', needs_type: true, clarify: { item: bc.item, options: bc.options }, say: bc.question, cents: 0 });
+  }
   if (offTopicQuery(q.query)) {
     if (speculative) return J({ query: q, products: [], total: 0, speculative: true, miss: true, cents: 0 });
     return J(Object.assign({ query: q, products: [] }, OFF_TOPIC_ANSWER), 422);   // shopping only, decided on the server
@@ -2685,7 +2872,13 @@ async function shopSearch(req, env, ctx, url) {
   // feed the index) and option F (fresh searches answer from the index
   // too), so no answer saved under the old main-only-index or
   // live-only-fresh rules is ever served again.
-  const ck = 'sc:v31u:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
+  // v31v: bumped again for build 120 chunk C (thin index answers now
+  // merge the whole-web leg in the background and the spoken top 3 are
+  // priced first) so no thin feed-index-only answer saved under the old
+  // rules is ever served again.
+  // v31w: bumped for build 121 (rated top-3 promotion) so no answer
+  // cached under the old ordering is served again.
+  const ck = 'sc:v31w:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
   // anyone is "popular" — its answer stays in the shared cache for up to 60
@@ -2736,7 +2929,7 @@ async function shopSearch(req, env, ctx, url) {
       // 24 -> 31 -> 38...). Only genuinely new feed items are added.
       let feedAdded = 0;
       try { const seen = new Set(list.map(p => normUrl(p.url))); const fl = (await feedP).filter(p => !seen.has(normUrl(p.url))); if (fl.length) { list = list.concat(fl); feedAdded = fl.length; } } catch (e) {}
-      list = sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
+      list = ensurePricedRatedTop3(sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p));   // build 120 chunk C: priced top 3 on cached/remembered answers too
       if (list.length) {
         const res = { query: hit.query || q, products: list, total: list.length, searched_at: hit.searched_at, source: hit.source || 'web_search', from_memory: false, cached: true, popular: true, price_rechecked: rc.rechecked, price_rechecked_of: hit.products.length, cents: 0, fresh: false };
         ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0 })), { expirationTtl: cacheTtl }).catch(() => {}));
@@ -2792,7 +2985,7 @@ async function shopSearch(req, env, ctx, url) {
       // in the remembered answer (same duplication as longServe).
       let feedAdded = 0;
       try { const seen = new Set(list.map(p => normUrl(p.url))); const fl = (await feedP).filter(p => !seen.has(normUrl(p.url))); if (fl.length) { list = list.concat(fl); feedAdded = fl.length; } } catch (e) {}
-      list = sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
+      list = ensurePricedRatedTop3(sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p));   // build 120 chunk C: priced top 3 on cached/remembered answers too
       if (list.length) {
         const res = { query: q, products: list, total: list.length, searched_at: Date.now(), memory_searched_at: mm.searched_at, source: 'month_memory', from_memory: true, memory_seen_at: mm.searched_at, memory_source: 'search memory', price_rechecked: rc.rechecked, price_rechecked_of: mm.products.length, cents: 0, fresh: false };
         ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: cacheTtl }).catch(() => {}));
@@ -2839,23 +3032,110 @@ async function shopSearch(req, env, ctx, url) {
   if (indexFirstApplies(fresh, debug)) {
     const idxList = await indexFirstSearch(env, q, L);
     if (idxList && idxList.length) {
-      const top = await enrich(env, idxList.slice(0, 20), L, []);
-      const rest = idxList.slice(20).map((p) => Object.assign({}, p, { price_source: 'index' }));
-      const list = top.concat(rest);
+      // Build 120 chunk C: price-check the top 20 as before, and keep
+      // checking further index rows (10 at a time, up to 50) until at
+      // least 3 real prices exist for the spoken top 3 — feed rows
+      // whose pages yield no price used to fill the top 3 priceless.
+      let checked = await enrich(env, idxList.slice(0, 20), L, []);
+      let checkedN = Math.min(20, idxList.length);
+      // Build 121: keep checking while the spoken top 3 cannot yet be
+      // priced — and, for a real (non-speculative, non-fresh) search,
+      // one extra chunk (to 30) while fewer than 3 checked items are
+      // priced AND rated, so ensurePricedRatedTop3 has real donors.
+      // Speculation stays on the old cheap bound; a fresh price check
+      // does not need ratings. Ratings are only ever read off the
+      // store page by enrich — never invented.
+      const pricedN = () => checked.filter((p) => p.price != null).length;
+      const ratedN = () => checked.filter((p) => p.price != null && validRating(p.rating) != null).length;
+      while ((pricedN() < 3 && checkedN < Math.min(50, idxList.length)) ||
+             (!speculative && !fresh && ratedN() < 3 && checkedN < Math.min(30, idxList.length))) {
+        const chunk = idxList.slice(checkedN, checkedN + 10);
+        checkedN += chunk.length;
+        checked = checked.concat(await enrich(env, chunk, L, []));
+      }
+      const rest = idxList.slice(checkedN).map((p) => Object.assign({}, p, { price_source: 'index' }));
+      const list = ensurePricedRatedTop3(dropExcluded(checked.concat(rest), q)
+        .filter((p) => priceWithinLimits(p, q))
+        .map((p) => (p.rating === undefined ? Object.assign({}, p, { rating: null }) : p)));
+      const rich = indexRichness(list, q, L);
       const res = { query: q, products: list, total: list.length, searched_at: Date.now(), source: 'feed_index', from_memory: false, cached: false, popular: popular, cents: 0, fresh: fresh, speculative: speculative,
+        index_richness: rich,
         index_dbs: idxList.dbsQueried || [], index_dbs_missing: (idxList.dbsMissing || []).concat(idxList.dbsFailed || []) };
-      if (!fresh) {
-        ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: cacheTtl }).catch(() => {}));
-        ctx.waitUntil((async () => { const mk = await monthMemoryKey(q); if (mk) await monthMemoryRemember(env, mk, list, list.length); })().catch(() => {}));
+      // Build 120 chunk C (whole-web): a THIN index (few items, few
+      // stores, or no priced top 3 — "running shoes" 48 items/5
+      // stores, "earbuds" 59/3, verified Dec 14) no longer
+      // short-circuits the web. The index answer is spoken at once
+      // as a partial (the existing v34 fill-in: the phone polls the
+      // cache for ~45 s), and the whole-web leg runs in the
+      // background under the SAME per-phone/global/budget caps as a
+      // live search, then merges into the cache + month memory.
+      // Rich index answers are unchanged: no web leg, no AI cost,
+      // no caps touched. Speculation stays cheap-path only (never
+      // starts the web leg; a thin speculative answer is not cached
+      // or remembered, so the real turn still runs the web leg).
+      // Fresh price-drop checks keep the fast index answer with its
+      // priced top 3. If the caps/budget refuse the web leg, the
+      // index answer stands as final — never a 429 over a good list.
+      if (rich.thin && !speculative && !fresh) {
+        const capped = !(await bump(env, `srch:${d}:${ipHash}`, L.ipSearchesDay))
+          || !(await bump(env, `srch:${d}:all`, L.globalSearchesDay))
+          || !(await spend(env, L, L.searchReserveCents, d));
+        if (!capped) {
+          if (!debug) { ctx.waitUntil(usageCount(env, 'search', '')); ctx.waitUntil(usageCount(env, 'query', normName(q.query))); }
+          const partialRes = Object.assign({}, res, { partial: true, web_pending: true, progress: progressOf({ plan: searchPlan(q), legsDone: [] }) });   // real pending stores for the hunt narration
+          await store(env).put(ck, JSON.stringify(Object.assign({}, partialRes, { cents: 0 })), { expirationTtl: L.searchCacheS }).catch(() => {});
+          ctx.waitUntil((async () => {
+            try {
+              const wantWalmart2 = wantsStore(q, 'Walmart') && !excludedStore(q, 'Walmart');
+              const [web2, wm2] = await Promise.all([webSearch(env, key, q, L, { capMs: 0 }), wantWalmart2 ? walmartAffiliate(env, q, L) : Promise.resolve(null)]);
+              let out2 = await processSearchResults(env, web2, wm2, q, L);
+              let merged = mergeSearchLists(list, out2.list, q, L.maxResults || 100);
+              let cents2 = web2.cents || 0;
+              // Still thin after the merge: one wave-2 round, exactly
+              // like the live path's thin-list rule.
+              if (merged.length < (L.thinWaveMin || 12) && web2.finish) {
+                const full2 = await web2.finish(true, true);
+                out2 = await processSearchResults(env, full2, wm2, q, L);
+                merged = mergeSearchLists(list, out2.list, q, L.maxResults || 100);
+                cents2 = full2.cents || cents2;
+              }
+              const fullRes = { query: q, products: merged, total: merged.length, searched_at: Date.now(), source: 'feed_index+web_search', from_memory: false, cached: false, popular: popular, cents: cents2, fresh: false,
+                index_richness: rich, index_dbs: res.index_dbs, index_dbs_missing: res.index_dbs_missing };
+              await store(env).put(ck, JSON.stringify(Object.assign({}, fullRes, { cents: 0, popular: popular })), { expirationTtl: cacheTtl });
+              if (!debug) await memoryRememberSearch(env, merged).catch(() => {});
+              if (!debug) { const mk4 = await monthMemoryKey(q); if (mk4) await monthMemoryRemember(env, mk4, merged, merged.length); }
+              await settle(env, d, L.searchReserveCents, cents2);
+            } catch (e) {
+              // The web leg died: keep the index answer, marked final
+              // so the phone stops polling — never delete a good list.
+              try { await store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: L.searchCacheS }); } catch (_) {}
+              try { await settle(env, d, L.searchReserveCents, 0); } catch (_) {}
+            }
+          })());
+          return J(partialRes);
+        }
+        // Caps/budget refused: fall through to the final index answer
+        // below (short cache, no month memory — a later search may
+        // still get its web leg).
+        res.web_capped = true;
+      }
+      if (!fresh && !(speculative && rich.thin)) {
+        // A thin final answer (caps refused) is cached only briefly
+        // and never written to month memory, so it cannot poison a
+        // year of repeats; rich answers keep the old behaviour.
+        const ttl = rich.thin ? L.searchCacheS : cacheTtl;
+        ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: ttl }).catch(() => {}));
+        if (!rich.thin) ctx.waitUntil((async () => { const mk = await monthMemoryKey(q); if (mk) await monthMemoryRemember(env, mk, list, list.length); })().catch(() => {}));
         ctx.waitUntil((async () => {
           try {
-            const more = await enrich(env, idxList.slice(20, 50), L, []);
+            const more = await enrich(env, idxList.slice(checkedN, 50), L, []);
             const byUrl = new Map(more.map((p) => [normUrl(p.url), p]));
             // An item enrich dropped was dead or not a product page, so it
             // leaves the cached list too; items past 50 were never checked
             // and stay as the index gave them.
-            const merged = list.filter((p, i) => i < 20 || byUrl.has(normUrl(p.url))).map((p) => byUrl.get(normUrl(p.url)) || p);
-            await store(env).put(ck, JSON.stringify(Object.assign({}, res, { products: merged, total: merged.length, cents: 0, popular: popular })), { expirationTtl: cacheTtl });
+            const checkedUrls = new Set(idxList.slice(checkedN, 50).map((p) => normUrl(p.url)));
+            const merged = ensurePricedRatedTop3(list.filter((p) => !checkedUrls.has(normUrl(p.url)) || byUrl.has(normUrl(p.url))).map((p) => byUrl.get(normUrl(p.url)) || p));
+            await store(env).put(ck, JSON.stringify(Object.assign({}, res, { products: merged, total: merged.length, cents: 0, popular: popular })), { expirationTtl: ttl });
           } catch (e) {}
         })());
       }
@@ -3019,25 +3299,35 @@ function cleanStoreFacts(store, f, urls) {
     nearest, sources: srcs, searched_at: Date.now() };
 }
 async function shopStoreInfo(req, env, ctx, url) {
+  // Build 121 (#51, verified live Dec 14: 500 server_error twice): this
+  // endpoint must never 500. Any failure answers honestly unknown (the
+  // phone then speaks its verified directory facts and says plainly
+  // what it does not know) — never invented hours/address/phone.
+  try { return await shopStoreInfo_(req, env, ctx, url); }
+  catch (e) {
+    return J({ store: null, online_only: null, locations_us: null, locations_worldwide: null, phone: null, phone_tel: null, hours_note: null, delivers: null, delivery_note: null, return_days: null, return_note: null, nearest: null, sources: [], error: 'lookup_failed', unknown: true });
+  }
+}
+async function shopStoreInfo_(req, env, ctx, url) {
   if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
   let b = {}; try { b = await req.json(); } catch (e) {}
-  const store = String(b.store || '').slice(0, 60).trim(); if (!store) return J({ error: 'bad_request' }, 400);
+  const storeQ = String(b.store || '').slice(0, 60).trim(); if (!storeQ) return J({ error: 'bad_request' }, 400);   // build 121: was `const store`, shadowing store(env) — every call threw 'store is not a function' -> 500
   const zip = String(b.zip || '').slice(0, 20).trim(), city = String(b.city || '').slice(0, 60).trim();
   const key = await store(env).get('openai_key'); if (!key) return J({ error: 'not_configured' }, 503);
   const L = await limits(env), ipHash = await ipHashOf(req), d = day();
-  const ck = 'si:' + (await sha256hex(store.toLowerCase() + '|' + zip + '|' + city.toLowerCase())).slice(0, 32);
+  const ck = 'si:' + (await sha256hex(storeQ.toLowerCase() + '|' + zip + '|' + city.toLowerCase())).slice(0, 32);
   const hit = await kvJSON(env, ck, null); if (hit) return J(Object.assign(hit, { cached: true, cents: 0 }));
   if (!(await bump(env, `si:${d}:${ipHash}`, L.ipStoreInfoDay))) return J({ error: 'rate_limited', scope: 'device' }, 429);
   if (!(await bump(env, `si:${d}:all`, L.globalStoreInfoDay))) return J({ error: 'rate_limited', scope: 'global' }, 429);
   if (!(await spend(env, L, L.storeInfoReserveCents, d))) return J({ error: 'rate_limited', scope: 'budget' }, 429);
   const place = zip || city ? ' The person is near ' + [zip, city].filter(Boolean).join(' ') + ': also find the NEAREST open location of this store to that place (street address, distance in miles, today\'s hours, that location\'s phone) — from the store\'s own locator or a maps listing, never a guess.' : ' No place was given, so nearest is null.';
-  const prompt = 'Use web search to find verified facts about the store "' + store + '".' + place + '\nReturn ONLY JSON, no prose: ' + STOREINFO_SHAPE + '\nRules: every fact must come from a real page you found — a store locator, the store\'s own site, or a reliable directory. online_only is true only when the store has no public walk-in stores at all (Amazon, eBay, Etsy, Wayfair are online-only). locations_us / locations_worldwide are numbers of stores, or null when you cannot verify them. phone is the store\'s public customer-service phone number, or null. hours_note is the usual store hours in one short phrase (e.g. "most stores 8 AM to 10 PM"), or null when hours vary too much to say. delivers is true when the store delivers or ships to the home, false when it does not, null when unknown. return_days is the standard return window in days, or null; return_note adds the exceptions in one short phrase (e.g. "electronics 30 days"). nearest is null when no place was given or no location could be verified — never invent an address. Never invent any fact: when you cannot verify it, use null. Include the 1-3 page URLs the facts came from in sources.';
+  const prompt = 'Use web search to find verified facts about the store "' + storeQ + '".' + place + '\nReturn ONLY JSON, no prose: ' + STOREINFO_SHAPE + '\nRules: every fact must come from a real page you found — a store locator, the store\'s own site, or a reliable directory. online_only is true only when the store has no public walk-in stores at all (Amazon, eBay, Etsy, Wayfair are online-only). locations_us / locations_worldwide are numbers of stores, or null when you cannot verify them. phone is the store\'s public customer-service phone number, or null. hours_note is the usual store hours in one short phrase (e.g. "most stores 8 AM to 10 PM"), or null when hours vary too much to say. delivers is true when the store delivers or ships to the home, false when it does not, null when unknown. return_days is the standard return window in days, or null; return_note adds the exceptions in one short phrase (e.g. "electronics 30 days"). nearest is null when no place was given or no location could be verified — never invent an address. Never invent any fact: when you cannot verify it, use null. Include the 1-3 page URLs the facts came from in sources.';
   const r = await oneSearch(key, L.quickSearchModel, prompt, null, L, {});
   ctx.waitUntil(settle(env, d, L.storeInfoReserveCents, r.cents || 0).catch(() => {}));
   if (r.error) return J({ error: r.error === 'no_credit' ? 'no_credit' : 'lookup_failed' }, r.error === 'no_credit' ? 402 : 502);
-  let f = null; try { const a = r.text.indexOf('{'), z = r.text.lastIndexOf('}'); if (a >= 0 && z > a) f = JSON.parse(r.text.slice(a, z + 1)); } catch (e) {}
+  let f = null; try { const txt = String(r.text || ''); const a = txt.indexOf('{'), z = txt.lastIndexOf('}'); if (a >= 0 && z > a) f = JSON.parse(txt.slice(a, z + 1)); } catch (e) {}
   if (!f || typeof f !== 'object') return J({ error: 'lookup_failed' }, 502);
-  const res = cleanStoreFacts(store, f, r.urls);
+  const res = cleanStoreFacts(storeQ, f, r.urls);
   ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0 })), { expirationTtl: L.storeInfoCacheS }).catch(() => {}));
   return J(Object.assign(res, { cents: r.cents || 0 }));
 }
@@ -4447,15 +4737,17 @@ export async function aiTurn(req, env, ctx, url) {
   if (b.zip) sb.zip = b.zip;
   if (b.loc) sb.loc = b.loc;
   if (b.fast) sb.fast = true;
+  if (b.broad_ok === true) sb.broad_ok = true;   // build 121: the type question was asked and answered "any" — search the broad item
   // One shopSearch per query, in parallel — wall time stays about one
   // search, not one per item. Same cache, same per-phone caps, same
   // max_price/stores/near handling per item as the single path. One
   // item failing never drops the others. Shared by the multi-item
   // search and the recipe-to-cart search below.
   const runSearches = async (qs) => {
+    // build 121: multi-item/recipe items are already resolved — broad_ok, no type question per ingredient
     const runOne = async (q) => {
       try {
-        const sres = await shopSearch(new Request(new URL('/api/shop/search', url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({}, sb, { query: q })) }), env, ctx, url);
+        const sres = await shopSearch(new Request(new URL('/api/shop/search', url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({}, sb, { query: q, broad_ok: true })) }), env, ctx, url);
         return await sres.json();
       } catch (e) { return null; }
     };
@@ -4497,6 +4789,12 @@ export async function aiTurn(req, env, ctx, url) {
     sr = await sres.json();
   } catch (e) { sr = null; }
   if (!sr || sr.error) return J({ say: 'The search didn\'t work right now. Please try again.', command: 'search', search: { error: (sr && sr.error) || 'search_failed' }, idle_s: idleS, turn_model: L.turnModel });
+  // Build 121: the search endpoint itself asked the Job 8 type question
+  // (the model searched a broad item instead of clarifying) — speak it
+  // exactly like a model clarify, same shape for the phone.
+  if (sr.clarify && sr.clarify.item && Array.isArray(sr.clarify.options)) {
+    return J({ say: sr.say || clarifyQuestion(sr.clarify.item, sr.clarify.options), command: 'clarify', clarify: { item: sr.clarify.item, options: sr.clarify.options }, idle_s: idleS, turn_model: L.turnModel });
+  }
   // Build 111 (one count, spoken once): a partial answer is the first
   // rough list, not the final one — its count must never be spoken as if
   // it were final, or the person hears two different numbers for one

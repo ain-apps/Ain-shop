@@ -721,7 +721,7 @@
   function searchFetch(query, maxPrice, fresh) {
     var f = root.fetch;
     if (!f) return Promise.resolve(null);
-    var body = { query: query };
+    var body = { query: query, broad_ok: true };   // build 121: a re-search (cheaper one, fair price, deals) searches what was already asked — never a type question with no one to answer it
     if (maxPrice != null && isFinite(maxPrice)) body.max_price = maxPrice;
     if (fresh) body.fresh = true;   // Job 7: a saved-search or family-deals check is genuinely live, never cached
     return f('/api/shop/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -1349,8 +1349,13 @@
     if (/^(undo( that)?|take that back)\s*$/.test(t)) return undoLast();
     // "read my last cart"
     if (/^(read my last cart|what was (on|in) my last cart|my last cart)\s*$/.test(t)) return readLastCart();
-    // "show my list"
-    if (/^(show|read|what'?s on|what is on|whats on)\s+(my\s+)?(shopping\s+)?list\s*$/.test(t) || t === 'my list') return readList();
+    // "show my list" — the cart/product list. Build 121: an explicit
+    // "shopping list" is the shoppinglist.js list ("add milk" goes
+    // there), so those words must NOT be claimed here; they fall
+    // through the command table to BAIN_SHOPLIST. Before this,
+    // "show my shopping list" read this (empty) cart and said
+    // "Your list is empty" while milk sat on the shopping list.
+    if (/^(show|read|what'?s on|what is on|whats on)\s+(my\s+)?list\s*$/.test(t) || t === 'my list') return readList();
     // "show the family list" — the shared list, with who added what
     if (/^(show|read|what'?s on|what is on|whats on)\s+(the )?(family|shared|our)( shopping)? list\s*$/.test(t) || t === 'family list' || t === 'the family list' || t === 'shared list') return readFamilyList();
     // "buy them one by one" / "buy the family list one by one"

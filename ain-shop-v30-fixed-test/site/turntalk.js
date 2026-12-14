@@ -1406,7 +1406,7 @@
     if (pendingClarify) {
       var cr = resolveClarifyAnswer(text, pendingClarify);
       if (cr.cancel) { pendingClarify = null; speak('Okay, forget that.'); return; }
-      if (cr.resolved) { var rt = cr.resolved; pendingClarify = null; postTurn(rt); return; }
+      if (cr.resolved) { var rt = cr.resolved; var bare = clarifyNorm(rt) === clarifyNorm(pendingClarify.item); pendingClarify = null; postTurn(rt, bare ? { broad_ok: true } : undefined); return; }   // build 121: "any/all" = the bare item — broad_ok so the server searches it instead of re-asking
       if (cr.reask && pendingClarify.asked < 2) { pendingClarify.asked++; if (pendingClarify.question) speak(pendingClarify.question); return; }
       pendingClarify = null;   // fresh request — fall through below
     }
@@ -1760,8 +1760,9 @@
     return true;
   }
 
-  function postTurn(text) {
+  function postTurn(text, opts) {
     var body = turnBody(text);
+    if (opts && opts.broad_ok) body.broad_ok = true;   // build 121: type question answered "any/all"
     // Build 116: the speculative hint rides along only when the final
     // words match the held speculative query exactly (specHintFor) —
     // the server then answers from the warmed cache. No match, no
@@ -1883,11 +1884,11 @@
       if (seq !== fillSeq || tries++ >= 11) return;   // about 45 seconds, then stop asking
       root.setTimeout(function () {
         if (seq !== fillSeq) return;
-        root.fetch('/api/shop/search', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: query }) })
+        root.fetch('/api/shop/search', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: query, broad_ok: true }) })   // build 121: fill-in re-search never re-asks the type question
           .then(function (resp) { return resp.json(); })
           .then(function (j2) {
             if (seq !== fillSeq) return;
-            if (!j2 || j2.error) return;
+            if (!j2 || j2.error || j2.clarify) return;
             if (j2.partial) { poll(); return; }
             var s = S(); if (!s || !s.groups || !s.groups[gi]) return;
             s.groups[gi] = { query: (j2.query && j2.query.query) || query, products: j2.products || [], total: (typeof j2.total === 'number' ? j2.total : (j2.products || []).length), partial: false };
@@ -1909,11 +1910,11 @@
       if (seq !== fillSeq || tries++ >= 11) return;   // about 45 seconds, then stop asking
       root.setTimeout(function () {
         if (seq !== fillSeq) return;
-        root.fetch('/api/shop/search', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: query }) })
+        root.fetch('/api/shop/search', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: query, broad_ok: true }) })   // build 121: fill-in re-search never re-asks the type question
           .then(function (resp) { return resp.json(); })
           .then(function (j2) {
             if (seq !== fillSeq) return;
-            if (!j2 || j2.error) return;
+            if (!j2 || j2.error || j2.clarify) return;
             if (j2.partial) { poll(); return; }
             renderResults({ products: j2.products || [], total: (typeof j2.total === 'number' ? j2.total : (j2.products || []).length), query: (j2.query && j2.query.query) || query, partial: false });
           })
@@ -2123,7 +2124,7 @@
     _specState: function () { return { attempts: spec.attempts, outcome: spec.outcome, stableQuery: spec.stableQuery, result: spec.result, capUsed: spec.capUsed }; },
     _specDebounceMs: SPEC_DEBOUNCE_MS, _turnCapMs: TURN_CAP_MS,
     _pendingClarify: function () { return pendingClarify; },
-    speak: speak, startFeedback: feedbackStart,
+    speak: speak, startFeedback: feedbackStart, askServer: postTurn,
     _feedbackTrigger: feedbackTrigger, _feedbackHandle: feedbackHandle,
     _emailAddressCommand: emailAddressCommand, _feedbackEmail: FEEDBACK_EMAIL,
     _pendingFeedback: function () { return pendingFeedback; },

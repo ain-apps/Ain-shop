@@ -192,3 +192,36 @@ previously broken phrases (add milk, help, watch my list, invite
 Mom, my sizes, Walmart close dispatch, return window, kosher
 symbol, share/ask, gift fresh request, delete confirm-twice,
 voice choice, excluded stores) all dispatch correctly typed/turn/call.
+
+## Build 121 fixes (Dec 14 evening, user: "Fix the broken ones and test")
+Fixed + re-tested locally; not live until parent deploys/builds and
+he tests on his phone.
+- #51 store hours: `const store` shadowed store(env) helper, every
+  storeinfo call 500. Now real facts or honest unknown, HTTP 200,
+  never invented.
+- #27 list reading: buywalk regex claimed "show/read my shopping
+  list" and read the cart. Shopping-list phrases now reach the
+  shopping list in typed/turn/call; cart phrases unchanged.
+- #52 call a store: generic name asks "Which store?" and dials
+  nothing; answer heard via pending state; named stores still dial.
+- #2 wake word: on/off now speaks confirmation in all modes,
+  honest foreground-only limit.
+- #9 buttons: 7 new sidebar buttons (recipe, spent this month,
+  cheaper, compare, reviews, kosher symbol, my sizes) — 29 total,
+  clear symbol + word, VoiceOver labeled.
+- #12 broad item: Job 8 in search endpoint + client wiring —
+  "screws" asks kind on typed/turn/call/API; type named or
+  any/all/options searches; speculative/fresh never ask.
+- #15 ratings: priced+rated promotion into top 3, duplicate-leg
+  fill, broader page-rating parsing. Local coverage 0/15 -> 15/15
+  when donors in top 20; extraction 1/8 -> 7/8 shapes. Never
+  invented; live gain depends on real donors.
+- Dynamic Type: text scales with iOS Larger Text (rem off
+  -apple-system-body, px floor keeps approved large sizes).
+- #39/#44/#64 closed-phone alerts: still needs his APNs Auth Key
+  (.p8) + Push capability + worker env; honest on-open alerts.
+Tests: build121 53/53, routing 61/61, client 34/34, sidebar
+217/217, build120 51/51, unify 52/52, voicechoice 65/65, webleg
+36/36, speculative 50/50, 509 harness 496/509 unchanged.
+Pre-existing failures untouched: job8 5, month-memory 3,
+wide-search 3, build111 1, search-place 1, turntalk-multi 1.

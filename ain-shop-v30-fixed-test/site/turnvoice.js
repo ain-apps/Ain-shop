@@ -109,6 +109,66 @@ export function clarifyQuestion(item, options) {
   return 'What kind of ' + it + ' — ' + rest + ', or ' + last + '?';
 }
 
+// Build 121 (Job 8 on every path): the deterministic broad-item table.
+// The turn model used to be the only place the type question could come
+// from, so a typed/API search for plain "screws" just searched (verified
+// live Dec 14). This table is the same items the typed box already routed
+// to the server turn (app.js) plus the turn prompt's own examples, with
+// their real common types as full search phrases. _worker.js asks this
+// before any search runs; the model path is unchanged for anything not
+// listed here. Options are types, never brands or invented facts.
+export const BROAD_ITEMS = {
+  'screws': ['wood screws', 'drywall screws', 'machine screws'],
+  'screw': ['wood screws', 'drywall screws', 'machine screws'],
+  'faucets': ['kitchen faucet', 'bathroom faucet', 'utility faucet'],
+  'faucet': ['kitchen faucet', 'bathroom faucet', 'utility faucet'],
+  'concrete': ['concrete mix', 'concrete patch', 'concrete sealer'],
+  'drywall': ['half inch drywall', '5/8 inch drywall', 'quarter inch drywall'],
+  'nails': ['framing nails', 'finish nails', 'roofing nails'],
+  'nail': ['framing nails', 'finish nails', 'roofing nails'],
+  'bolts': ['hex bolts', 'carriage bolts', 'anchor bolts'],
+  'bolt': ['hex bolts', 'carriage bolts', 'anchor bolts'],
+  'paint': ['interior paint', 'exterior paint', 'spray paint'],
+  'glue': ['wood glue', 'super glue', 'hot glue sticks'],
+  'tape': ['duct tape', 'masking tape', 'packing tape', 'electrical tape'],
+  'batteries': ['AA batteries', 'AAA batteries', '9 volt batteries', 'coin cell batteries'],
+  'battery': ['AA batteries', 'AAA batteries', '9 volt batteries', 'coin cell batteries'],
+  'light bulbs': ['LED light bulbs', 'smart light bulbs', 'flood light bulbs'],
+  'light bulb': ['LED light bulbs', 'smart light bulbs', 'flood light bulbs'],
+  'filters': ['furnace filters', 'water filters', 'air filters'],
+  'filter': ['furnace filters', 'water filters', 'air filters'],
+  'pipes': ['PVC pipes', 'copper pipes', 'drain pipes'],
+  'pipe': ['PVC pipes', 'copper pipes', 'drain pipes'],
+  'valves': ['ball valves', 'gate valves', 'check valves'],
+  'valve': ['ball valves', 'gate valves', 'check valves'],
+  'hinges': ['door hinges', 'cabinet hinges', 'piano hinges'],
+  'hinge': ['door hinges', 'cabinet hinges', 'piano hinges'],
+};
+// Words that do not name a type: asking words around the item, and
+// preference words (cheap/best) that still leave the type unknown.
+// Anything else left over ("wood", "AA", "tape measure", "paint brush")
+// means a type or a different product was named — search at once.
+const BROAD_FILLER = /^(please|i need|i want|i am looking for|i'm looking for|looking for|buy|get me|get|find me|find|search for|search|show me|show|some|a|an|the|cheap|cheapest|best|good|quality|new|for me|near me|online)\b\s*/;
+// "any/all/options" means: do not ask, search the broad item as asked.
+const BROAD_ANY = /\b(any|all|options?|whatever|doesn'?t matter|don'?t care|any kind|every kind|show me options)\b/;
+// broadItemClarify(query) -> {item, options, question} when the query is
+// a broad item with no type named, else null (search normally). Pure.
+export function broadItemClarify(query) {
+  let t = String(query || '').toLowerCase().replace(/[.,!?;:]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  if (BROAD_ANY.test(t)) return null;
+  // a budget does not name a type ("screws under 10 dollars")
+  t = t.replace(/\b(under|below|less than|up to|max|maximum)\s*\$?\s*\d+(\.\d+)?\s*(dollars?|bucks?)?\b/g, ' ').replace(/\s+/g, ' ').trim();
+  let prev;
+  do { prev = t; t = t.replace(BROAD_FILLER, '').trim(); } while (t !== prev && t);
+  t = t.replace(/\s+(please|for me|near me|online)$/, '').trim();
+  const options = BROAD_ITEMS[t];
+  if (!options) return null;
+  const question = clarifyQuestion(t, options);
+  if (!question) return null;
+  return { item: t, options: options.slice(), question };
+}
+
 // Parse the nano model's answer. Returns {say, command, args} or null
 // when the model did not answer in the shape we can trust. The caller
 // answers 502 (ai_bad_answer) on null, the same as /api/ai/intent.

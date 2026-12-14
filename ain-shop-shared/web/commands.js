@@ -38,6 +38,8 @@
     { id: 'callstore', g: 'BAIN_CALL', m: 'command', modes: ALL },
     { id: 'menu', g: 'BAIN_MENU', m: 'command', modes: ALL },
     { id: 'excludedstores', g: 'BAIN_EXCLUDED', m: 'command', modes: ALL },   // build 120: Settings excluded stores (standing words only; one-off search exclusion untouched)
+    { id: 'voicechoice', g: 'BAIN_VOICECHOICE', m: 'command', modes: ALL },   // build 120: men/women/accent voice choices by voice
+    { id: 'wakeword', g: 'BAIN_WAKEWORD', m: 'command', modes: ALL },   // build 120: Hey AIN Shop on/off (foreground)
     { id: 'favorites', g: 'BAIN_FAVORITES', m: 'command', modes: ALL },
     { id: 'shoppinglist', g: 'BAIN_SHOPLIST', m: 'command', modes: ALL },
     { id: 'reorder', g: 'BAIN_REORDER', m: 'command', modes: ALL },
@@ -66,7 +68,9 @@
       var mod = root[e.g];
       if (!mod || typeof mod[e.m] !== 'function') continue;
       var r = null;
-      try { r = mod[e.m](v); } catch (err) { r = null; }
+      // Build 121: pass the caller's voice too — wakeword/voicechoice
+      // command(text, speak) confirmations were silent without it.
+      try { r = mod[e.m](v, speak); } catch (err) { r = null; }
       if (r) return e.id;
     }
     return null;

@@ -36,10 +36,56 @@
   <h1><img class="logo" src="icons/icon-192.png" alt="" aria-hidden="true" width="44" height="44" style="border-radius:10px;vertical-align:middle;padding:0;background:none"><span data-i18n="appName">AIN Shop</span></h1>
   <button id="payBtn" type="button" class="small payBtn" aria-haspopup="dialog" aria-controls="payDlg" data-i18n="payBtn" hidden>Plan</button>
   <button id="langBtn" type="button" class="small langBtn" aria-haspopup="dialog" aria-controls="langDlg" aria-label="Language"><span class="globe" aria-hidden="true">🌐</span><span>English</span></button>
-  <button id="moreBtn" type="button" class="small moreBtn" aria-haspopup="dialog" aria-controls="langDlg" aria-label="More options: settings and help"><span aria-hidden="true">☰</span> More options</button>
+  <button id="moreBtn" type="button" class="small moreBtn" aria-haspopup="dialog" aria-controls="sideDlg" aria-expanded="false" aria-label="Menu: More options, settings and help"><span class="menuIco" aria-hidden="true">☰</span><span>Menu</span></button>
 </header>
+<dialog id="sideDlg" class="sideDlg" aria-labelledby="sideH">
+  <div class="sideHead"><h2 id="sideH" tabindex="-1">Menu</h2><button id="sideClose" type="button" class="small sideClose" aria-label="Close menu"><span class="menuIco" aria-hidden="true">✕</span><span>Close</span></button></div>
+  <section class="groupSec" aria-labelledby="grpShopH">
+    <h2 id="grpShopH">My shopping</h2>
+    <button id="sbListBtn" type="button" class="camBtn sideBtn icoBtn ico-list" aria-label="Shopping list">Shopping list</button>
+    <button id="cartBtn" type="button" class="camBtn sideBtn icoBtn coBtn" aria-label="My cart">My cart</button>
+    <button id="familyBtn" type="button" class="camBtn sideBtn icoBtn ico-family" aria-label="Family list">Family list</button>
+    <button id="histBtn" type="button" class="camBtn sideBtn icoBtn ico-again" aria-label="Buy again">Buy again</button>
+    <button id="watchBtn" type="button" class="camBtn sideBtn icoBtn ico-tag" aria-label="Price watches: check for price drops">Price watches</button>
+    <button id="weeklyBtn" type="button" class="camBtn sideBtn icoBtn ico-cal" aria-label="Weekly shop: buy my usual things">Weekly shop</button>
+    <button id="remindBtn" type="button" class="camBtn sideBtn icoBtn ico-bell" aria-label="Reminders: what are my reminders">Reminders</button>
+    <button id="recipeBtn" type="button" class="camBtn sideBtn icoBtn ico-recipe" aria-label="Recipe to cart: say a dish and its ingredients go on your list">Recipe to cart</button>
+    <button id="spentBtn" type="button" class="camBtn sideBtn icoBtn ico-receipt" aria-label="Spent this month: how much did I spend this month">Spent this month</button>
+  </section>
+  <section class="groupSec" aria-labelledby="grpStoresH">
+    <h2 id="grpStoresH">Stores and deals</h2>
+    <button id="bcBtn" type="button" class="camBtn sideBtn icoBtn bcBtn" data-i18n="bcBtn">Scan barcode</button>
+    <button id="saleBtn" type="button" class="camBtn sideBtn icoBtn ico-sale" aria-label="What's on sale">What's on sale</button>
+    <button id="roundupBtn" type="button" class="camBtn sideBtn icoBtn ico-sun" aria-label="Daily roundup: what dropped today">Daily roundup</button>
+    <button id="couponBtn" type="button" class="camBtn sideBtn icoBtn ico-ticket" aria-label="Coupons: find me a coupon">Coupons</button>
+    <button id="nearBtn" type="button" class="camBtn sideBtn icoBtn ico-pin" aria-label="Stores near me">Stores near me</button>
+    <button id="callBtn" type="button" class="camBtn sideBtn icoBtn ico-phone" aria-label="Call a store">Call a store</button>
+    <button id="ordTrack" type="button" class="camBtn sideBtn icoBtn ordBtn ordTrackIco" aria-controls="ordSec" data-i18n="ordTrackBtn">Track my delivery</button>
+    <button id="ordReturn" type="button" class="camBtn sideBtn icoBtn ordBtn ordReturnIco" aria-controls="ordSec" data-i18n="ordReturnBtn">Return an item</button>
+    <button id="cheaperBtn" type="button" class="camBtn sideBtn icoBtn ico-cheaper" aria-label="Find a cheaper one">Find a cheaper one</button>
+    <button id="compareBtn" type="button" class="camBtn sideBtn icoBtn ico-compare" aria-label="Compare these side by side">Compare these</button>
+    <button id="reviewsBtn" type="button" class="camBtn sideBtn icoBtn ico-star" aria-label="Reviews: what do buyers say about this">Reviews</button>
+    <button id="kosherBtn" type="button" class="camBtn sideBtn icoBtn ico-kosher" aria-label="Kosher symbol: what kosher symbol does this have">Kosher symbol</button>
+    <button id="giftBtn" type="button" class="camBtn sideBtn icoBtn ico-gift" aria-label="Gift finder: find a gift for someone">Gift finder</button>
+  </section>
+  <section class="groupSec" aria-labelledby="grpHelpH">
+    <h2 id="grpHelpH">Help and feedback</h2>
+    <button id="helpBtn" type="button" class="camBtn sideBtn icoBtn ico-help" aria-label="Help: what can I say">Help: what can I say</button>
+    <button id="fbBtn" type="button" class="camBtn sideBtn icoBtn ico-mail" aria-label="Email us feedback by voice">Email us feedback</button>
+    <button id="tourBtn" type="button" class="camBtn sideBtn icoBtn ico-play" aria-label="Replay the tour">Replay the tour</button>
+    <button id="deleteBtn" type="button" class="camBtn sideBtn icoBtn ico-trash" aria-label="Delete my account and my data">Delete my account</button>
+  </section>
+  <section class="groupSec" aria-labelledby="grpSettingsH">
+    <h2 id="grpSettingsH">Settings</h2>
+    <button id="setBtn" type="button" class="camBtn sideBtn icoBtn setBtn setIco" aria-haspopup="dialog" aria-controls="langDlg" data-i18n="settingsBtn">Settings</button>
+    <button id="sbLangBtn" type="button" class="camBtn sideBtn icoBtn ico-globe" aria-haspopup="dialog" aria-controls="langDlg" aria-label="Language">Language</button>
+    <button id="sizesBtn" type="button" class="camBtn sideBtn icoBtn ico-ruler" aria-label="My sizes: what are my sizes">My sizes</button>
+    <p class="hint sideHint">Voice, language, stores not to search, price limit, your name, listening beeps, response speed and the tour are all in Settings.</p>
+    <p class="sideLinks"><a class="sideLink" href="/privacy">Privacy</a><a class="sideLink" href="/terms">Terms</a><a class="sideLink" href="/contact">Contact</a><a class="sideLink" href="mailto:ainshop.accessible@gmail.com">Email ainshop.accessible@gmail.com</a></p>
+  </section>
+</dialog>
 <dialog id="langDlg" class="langDlg" aria-labelledby="langTitle" aria-describedby="langHint">
-  <div class="langHead"><h2 id="langTitle">Choose your language</h2><button id="langClose" type="button" class="small">Close</button></div>
+  <div class="langHead"><h2 id="langTitle" tabindex="-1">Choose your language</h2><button id="langClose" type="button" class="small">Close</button></div>
   <p id="langHint" class="hint"></p>
   <section id="setSec" class="setSec" aria-labelledby="setH">
     <h2 id="setH" tabindex="-1">Settings</h2>
@@ -82,6 +128,17 @@
         <button id="priceClear" type="button" class="big speedBtn">No price limit</button>
       </div>
       <p id="priceHint" class="hint">Never show anything over this price. Set it by voice: "don't show me anything over fifty dollars".</p>
+    </div>
+    <div id="voiceSec" class="speedSec" role="group" aria-labelledby="voiceH">
+      <h3 id="voiceH">Her voice</h3>
+      <div class="speedBtns">
+        <button type="button" class="big speedBtn" data-voicecmd="use a woman voice">Woman voice</button>
+        <button type="button" class="big speedBtn" data-voicecmd="use a man voice">Man voice</button>
+        <button type="button" class="big speedBtn" data-voicecmd="what voices do you have">Hear the voices</button>
+        <button type="button" class="big speedBtn" data-voicecmd="turn on wake word">Wake word on</button>
+        <button type="button" class="big speedBtn" data-voicecmd="turn off wake word">Wake word off</button>
+      </div>
+      <p id="voiceHint" class="hint">Say "change your voice to a man", "British accent", or "what voices do you have". Wake word: say "Hey AIN Shop" while the app is open.</p>
     </div>
     <div id="exclSec" class="speedSec" role="group" aria-labelledby="exclH">
       <h3 id="exclH">Stores not to search</h3>
@@ -157,34 +214,14 @@
   </button>
   <p id="talkHint" class="hint" data-i18n="talkHint">Starts a voice conversation.</p>
   <div class="mainGrid" role="group" aria-label="Main actions">
-    <button id="camBtn" type="button" class="mainBtn camIco" data-i18n="camBtn" aria-label="Take a picture">Take a picture</button>
-    <button id="listBtn" type="button" class="mainBtn listIco" aria-label="Shopping list">Shopping list</button>
-    <button id="askBtn" type="button" class="mainBtn askIco" aria-label="Ask a question">Ask a question</button>
-    <button id="shareBtn" type="button" class="mainBtn shareIco" aria-label="Share AIN Shop">Share</button>
+    <button id="searchBtn" type="button" class="mainBtn searchBtn icoBtn ico-search" aria-label="Search: type what you want to buy">Search</button>
+    <button id="camBtn" type="button" class="mainBtn icoBtn camIco" data-i18n="camBtn" aria-label="Take a picture">Take a picture</button>
+    <button id="askBtn" type="button" class="mainBtn icoBtn ico-ask" aria-label="Ask a question">Ask a question</button>
+    <button id="shareBtn" type="button" class="mainBtn icoBtn ico-share" aria-label="Share AIN Shop">Share</button>
+    <button id="listBtn" type="button" class="mainBtn icoBtn ico-list" aria-label="Shopping list">Shopping list</button>
   </div>
   <button id="coBack" type="button" class="camBtn coBtn" hidden>Checkout help</button>
-  <section class="groupSec" aria-labelledby="grpShopH">
-    <h2 id="grpShopH">My shopping</h2>
-    <button id="cartBtn" type="button" class="camBtn" aria-label="My cart">My cart</button>
-    <button id="familyBtn" type="button" class="camBtn" aria-label="Family list">Family list</button>
-    <button id="histBtn" type="button" class="camBtn" aria-label="Buy again">Buy again</button>
-    <button id="watchBtn" type="button" class="camBtn" aria-label="Price watches: check for price drops">Price watches</button>
-  </section>
-  <section class="groupSec" aria-labelledby="grpStoresH">
-    <h2 id="grpStoresH">Stores and deals</h2>
-    <button id="bcBtn" type="button" class="camBtn bcBtn" data-i18n="bcBtn">Scan barcode</button>
-    <div class="ordRow">
-      <button id="ordTrack" type="button" class="camBtn ordBtn ordTrackIco" aria-controls="ordSec" data-i18n="ordTrackBtn">Track my delivery</button>
-      <button id="ordReturn" type="button" class="camBtn ordBtn ordReturnIco" aria-controls="ordSec" data-i18n="ordReturnBtn">Return an item</button>
-    </div>
-  </section>
-  <section class="groupSec" aria-labelledby="grpHelpH">
-    <h2 id="grpHelpH">Help and feedback</h2>
-    <button id="fbBtn" type="button" class="camBtn" aria-label="Email us feedback by voice">Email us feedback</button>
-    <button id="helpBtn" type="button" class="camBtn" aria-label="Help: what can I say">Help</button>
-    <button id="deleteBtn" type="button" class="camBtn" aria-label="Delete my account and my data">Delete my account</button>
-    <button id="setBtn" type="button" class="camBtn setBtn setIco" aria-haspopup="dialog" aria-controls="langDlg" data-i18n="settingsBtn">Settings</button>
-  </section>
+  <!-- Build 120: grouped sections live in the sidebar (the Menu button, top of the page). -->
   <section id="ordSec" class="ordSec" aria-labelledby="ordH" hidden>
     <h2 id="ordH" tabindex="-1">Track my delivery</h2>
     <div id="ordBox"></div>
@@ -286,6 +323,8 @@
 <script src="name.js"></script>
 <script src="favorites.js"></script>
 <script src="excludedstores.js"></script>
+<script src="voicechoice.js"></script>
+<script src="wakeword.js"></script>
 <script src="pricespeech.js"></script>
 <script src="shoppinglist.js"></script>
 <script src="reorder.js"></script>

@@ -1,10 +1,13 @@
-/* AIN Shop — main screen buttons (build 118 layout).
-   Greeting + "More options" (settings/help only), fixed big talk
-   button, 2x2 grid (Take a picture, Shopping list, Ask a question,
-   Share), grouped sections below (My shopping · Stores and deals ·
-   Help and feedback), each a VoiceOver rotor heading. Every button
-   here does exactly what its voice command does — same handlers,
-   same spoken answers — so button and voice never drift apart. */
+/* AIN Shop — main screen buttons (build 120 layout, Dec 14 2026).
+   Front page: greeting, the fixed big talk button (never moves),
+   wide Search, then Take a picture / Ask a question / Share /
+   Shopping list. Everything else lives in the SIDEBAR behind the
+   three-line Menu button, grouped in sections (My shopping ·
+   Stores and deals · Help and feedback · Settings), each a
+   VoiceOver rotor heading. Every button does exactly what its
+   voice command does — dispatched through BAIN_COMMANDS.handle
+   (the one command table) or the same handler as before — so
+   button and voice never drift apart. */
 (function (root) {
   'use strict';
   function $(id) { return root.document ? root.document.getElementById(id) : null; }
@@ -28,15 +31,96 @@
     try { var BW = root.BAIN_BUYWALK; if (BW && BW.handleText && BW.handleText(text)) return true; } catch (e) {}
     return false;
   }
+  // A sidebar/front button speaks its voice command through the one
+  // command table, exactly as if the words were typed or said.
+  function dispatch(text, fallback) {
+    try { var C = root.BAIN_COMMANDS; if (C && C.handle && C.handle(text, 'typed')) return true; } catch (e) {}
+    if (buywalk(text)) return true;
+    if (fallback) say(fallback);
+    return false;
+  }
+  // ---- sidebar (the three-line Menu button) ----
+  var sideFocusReturn = true;
+  function sideOpen() { var d = $('sideDlg'); return !!(d && (d.open || d.getAttribute('data-open') === '1')); }
+  function openSide() {
+    var d = $('sideDlg'); if (!d) return false;
+    if (!sideOpen()) {
+      if (d.showModal) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
+      else d.setAttribute('open', '');
+      d.setAttribute('data-open', '1');
+    }
+    var b = $('moreBtn'); if (b) b.setAttribute('aria-expanded', 'true');
+    var h = $('sideH'); try { if (h) h.focus({ preventScroll: true }); } catch (e2) {}
+    return true;
+  }
+  function closeSide(returnFocus) {
+    var d = $('sideDlg'); if (!d || !sideOpen()) return false;
+    sideFocusReturn = returnFocus !== false;
+    if (d.close && d.open) { try { d.close(); } catch (e) {} }
+    d.removeAttribute('open'); d.setAttribute('data-open', '0');
+    var b = $('moreBtn'); if (b) b.setAttribute('aria-expanded', 'false');
+    if (sideFocusReturn && b) { try { b.focus({ preventScroll: true }); } catch (e2) {} }
+    return true;
+  }
+  // Ask-then-listen buttons (Call a store, Gift finder): same shape
+  // as Email us feedback — start listening, then speak the question.
+  function askThenListen(question) {
+    var T = root.BAIN_TURNTALK;
+    if (T && T.active && T.active()) { say(question); return; }
+    var t = $('talk'); if (t) t.click();
+    setTimeout(function () { say(question); }, 1600);
+  }
   function init() {
     greet();
-    // More options: settings/help only (the settings dialog).
+    // Build 120: Settings voice/wake-word buttons say their voice words.
+    try {
+      var vb = root.document.querySelectorAll('[data-voicecmd]');
+      Array.prototype.forEach.call(vb, function (b) {
+        b.addEventListener('click', function () { dispatch(b.getAttribute('data-voicecmd')); });
+      });
+    } catch (e) {}
+    // The three-line Menu button opens the sidebar (grouped
+    // sections). Older pages without the sidebar keep the old
+    // More options behaviour (the settings dialog).
     on('moreBtn', function () {
+      if (sideOpen()) { closeSide(true); return; }
+      if (openSide()) return;
       var a = root.BAIN_APP;
       if (a && a.openLang) { a.openLang(); setTimeout(function () { var h = $('setH'); try { if (h) h.focus({ preventScroll: true }); } catch (e) {} }, 60); }
     });
-    // 2x2 grid (Take a picture is camBtn, wired by show.js as before).
+    on('sideClose', function () { closeSide(true); });
+    var dlg = $('sideDlg');
+    if (dlg && dlg.addEventListener) {
+      // Choosing anything in the sidebar closes it FIRST (capture,
+      // before the button's own handler), so the answer, the next
+      // dialog (Settings, delete) and focus all land on the page,
+      // never trapped inside the closing drawer. Esc is the native
+      // dialog cancel: focus returns to the Menu button.
+      dlg.addEventListener('click', function (e) {
+        var el = e.target;
+        while (el && el !== dlg && !(el.tagName === 'BUTTON' || el.tagName === 'A')) el = el.parentNode;
+        if (el && el !== dlg && el.id !== 'sideClose') closeSide(false);
+      }, true);
+      dlg.addEventListener('close', function () {
+        var b = $('moreBtn'); if (b) b.setAttribute('aria-expanded', 'false');
+        if (sideFocusReturn && b) { try { b.focus({ preventScroll: true }); } catch (e) {} }
+        sideFocusReturn = true;
+      });
+      dlg.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); closeSide(true); }
+      });
+    }
+    // Front page Search: the type box, ready to type (or tap Talk).
+    on('searchBtn', function () {
+      var ti = $('typeIn');
+      if (ti) { try { ti.scrollIntoView({ block: 'center' }); } catch (e) {} try { ti.focus(); } catch (e2) {} }
+      say('Type what you want to buy, or tap Talk and say it.');
+    });
+    // Front page grid (Take a picture is camBtn, wired by show.js
+    // as before). Shopping list is on the front page AND in the
+    // sidebar (sbListBtn) — same words, same answer.
     on('listBtn', function () { if (!buywalk('show my list')) say('Your list is empty. Say what you want to add.'); });
+    on('sbListBtn', function () { if (!buywalk('show my list')) say('Your list is empty. Say what you want to add.'); });
     on('askBtn', function () { var t = $('talk'); if (t) t.click(); });
     on('shareBtn', function () {
       var url = 'https://ain-shop.natimedwed.workers.dev/';
@@ -58,6 +142,32 @@
       say('Nothing to buy again yet.');
     });
     on('watchBtn', function () { if (!buywalk('check my watched items')) say('You are not watching anything yet. Say: watch this item.'); });
+    on('weeklyBtn', function () { dispatch('buy my weekly shop', 'Your weekly shop comes from Buy again. Buy a few usual things first, then say: buy my weekly shop.'); });
+    on('remindBtn', function () { dispatch('what are my reminders', 'You have no reminders set. Say: remind me to buy milk tomorrow.'); });
+    // Build 121: buttons for the commands that had none (#9). Each
+    // dispatch phrase is the exact voice command, through the one
+    // command table, so button and voice do the same thing.
+    on('recipeBtn', function () { askThenListen('What dish? Say, for example: recipe for chicken soup, and I will put the ingredients on your list.'); });
+    on('spentBtn', function () { dispatch('how much did i spend this month', 'I have no spending recorded on this phone yet.'); });
+    // Stores and deals (Scan barcode / Track / Return keep their
+    // own wiring in barcode.js / orders.js, ids unchanged).
+    on('saleBtn', function () { dispatch("what's on sale", "I could not check what's on sale just now."); });
+    on('roundupBtn', function () { dispatch('daily roundup', 'You are not watching anything yet, so there is no roundup. Say: watch this item.'); });
+    on('couponBtn', function () { dispatch('find me a coupon', 'Search for something first, then ask me for a coupon.'); });
+    on('nearBtn', function () { dispatch('stores near me', 'I need your ZIP code to find stores near you. Say: my ZIP code is, then the number.'); });
+    on('callBtn', function () { askThenListen('Which store should I call? Say its name, like: call Walmart.'); });
+    on('cheaperBtn', function () { dispatch('find me a cheaper one', 'Search for something first, then ask me to find a cheaper one.'); });
+    on('compareBtn', function () { dispatch('compare these side by side', 'Search for something first — I need at least two results to compare.'); });
+    on('reviewsBtn', function () { dispatch('what are the reviews', 'Search for something first, then ask me what buyers say about it.'); });
+    on('kosherBtn', function () { dispatch('what kosher symbol does this have', 'Search for it first, then ask me about its kosher symbol.'); });
+    on('giftBtn', function () { askThenListen('Who is the gift for? Say, for example: a gift for my wife.'); });
+    // Help and feedback + Settings extras.
+    on('tourBtn', function () { dispatch('replay the tour', 'Tap the big Talk button and say what you want to buy.'); });
+    on('sizesBtn', function () { dispatch('what are my sizes', 'No sizes saved yet. Say: my shirt size is large, and I will remember it on this phone.'); });
+    on('sbLangBtn', function () {
+      var a = root.BAIN_APP;
+      if (a && a.openLang) { a.openLang(); setTimeout(function () { var h = $('langTitle'); try { if (h) h.focus({ preventScroll: true }); } catch (e) {} }, 60); }
+    });
     // Help and feedback
     on('fbBtn', function () {
       var T = root.BAIN_TURNTALK;
@@ -96,7 +206,7 @@
     if (/^ask a question$/.test(t) || t === 'i have a question') { say('Ask me — what would you like to know or buy?'); return 'ask'; }
     return null;
   }
-  root.BAIN_MENU = { greet: greet, _init: init, command: command, shareApp: shareApp };
+  root.BAIN_MENU = { greet: greet, _init: init, command: command, shareApp: shareApp, openSide: openSide, closeSide: closeSide, sideOpen: sideOpen, dispatch: dispatch };
   if (root.document) {
     if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', init);
     else init();

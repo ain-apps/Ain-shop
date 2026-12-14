@@ -248,8 +248,12 @@ check('late native final does not search twice', turnCalls().length === 1);
 // ---- server guards (source) ----
 check('server speculative flag read', /const speculative = b\.speculative === true/.test(workerSrc));
 check('server speculation skips popularity', /debug \|\| fresh \|\| speculative/.test(workerSrc));
+// Build 120 chunk C: the thin-index web leg bumps the same caps, but
+// its gate excludes speculation, and the speculative miss still sits
+// before the live path's caps — speculation itself never bumps.
 check('server speculative miss before caps', workerSrc.indexOf("if (speculative) {\n    // Build 116: cheap paths") > 0 &&
-  workerSrc.indexOf("if (speculative) {\n    // Build 116: cheap paths") < workerSrc.indexOf("bump(env, `srch:"));
+  /rich\.thin && !speculative && !fresh/.test(workerSrc) &&
+  workerSrc.indexOf("if (speculative) {\n    // Build 116: cheap paths") < workerSrc.indexOf("bump(env, `srch:", workerSrc.indexOf("if (speculative) {\n    // Build 116: cheap paths")));
 check('server hint counted hit/miss', /spec_hit/.test(workerSrc) && /spec_miss/.test(workerSrc));
 check('server speculative month-memory no recheck', /speculative && !debug/.test(workerSrc) && /!fresh && !debug && !speculative/.test(workerSrc));
 
@@ -259,7 +263,7 @@ check('swift cap 12 s micro-pause + 15 s hard', /span >= 12\.0, silence >= 0\.3/
 check('swift turn-start retry 500 ms', /turnStartRetry/.test(swiftSrc) && /Task\.sleep\(nanoseconds: 500_000_000\)/.test(swiftSrc));
 check('swift finish action wired', /case "finish":/.test(swiftSrc) && /func finishTurn\(\)/.test(swiftSrc));
 check('swift diag endpointReason, no transcript upload', /endpointReason/.test(swiftSrc) && !/f\["lastPartialText"\]/.test(swiftSrc));
-check('build 120 in both pbxproj spots', (pbxSrc.match(/CURRENT_PROJECT_VERSION = 120/g) || []).length === 2);
+check('build 121 in both pbxproj spots', (pbxSrc.match(/CURRENT_PROJECT_VERSION = 121/g) || []).length === 2);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
