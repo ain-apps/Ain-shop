@@ -223,10 +223,25 @@ struct AINShopWebView: UIViewRepresentable {
                 name: .ainShopSplashTapped,
                 object: nil
             )
+            // Build 119: APNs device token → the page registers it.
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(pushTokenArrived(_:)),
+                name: PushRegistrar.tokenNote,
+                object: nil
+            )
         }
 
         deinit {
             NotificationCenter.default.removeObserver(self)
+        }
+
+        // Build 119: APNs token arrived — hand it to the page.
+        @objc private func pushTokenArrived(_ note: Notification) {
+            guard let hex = note.object as? String, !hex.isEmpty else { return }
+            mainWebView?.evaluateJavaScript(
+                "window.BAIN_PUSH && BAIN_PUSH.onToken('\(hex)')",
+                completionHandler: nil)
         }
 
         @objc private func audioInterrupted(_ note: Notification) {
@@ -331,6 +346,17 @@ struct AINShopWebView: UIViewRepresentable {
                 // The web session ended: voice-chat mode back for spoken
                 // answers. Ignored while the native listener runs.
                 if !nativeListener.isRunning { AINNativeListener.restoreVoiceChat() }
+            case "requestPush":
+                // Build 119: first price watch — the page already
+                // explained in plain words; now ask iOS and register.
+                // The token comes back through PushRegistrar and is
+                // handed to window.BAIN_PUSH.onToken below.
+                PushRegistrar.requestPermissionAndRegister()
+                if !PushRegistrar.lastToken.isEmpty {
+                    mainWebView?.evaluateJavaScript(
+                        "window.BAIN_PUSH && BAIN_PUSH.onToken('\(PushRegistrar.lastToken)')",
+                        completionHandler: nil)
+                }
             case "warmLocale":
                 // Build 110: the page's chosen language, warmed before
                 // the first tap (locale + model + audio format cached).

@@ -163,5 +163,75 @@ function freshPage() {
 check('build 119 in both pbxproj locations', (pbxSrc.match(/CURRENT_PROJECT_VERSION = 119;/g) || []).length === 2);
 check('no build 118 left in pbxproj', !/CURRENT_PROJECT_VERSION = 118;/.test(pbxSrc));
 
+
+// ---- build 119 add-ons: delete, tour, push, owner, ratings, returns, fit ----
+{
+  const legal = read('legal-common.js');
+  check('delete confirms twice', legal.includes('cur.second') && legal.includes('Yes, delete everything') && legal.includes('It cannot be undone'));
+  check('delete calls server endpoint', legal.includes('/api/delete-my-data'));
+  check('delete button in Help and feedback', indexSrc.includes('id="deleteBtn"') && indexSrc.includes('Delete my account'));
+  const menu = read('menu.js');
+  check('delete button wired to same box', menu.includes("on('deleteBtn'") && menu.includes('AIN_LEGAL.ask'));
+  const worker = read('_worker.js');
+  check('worker delete endpoint', worker.includes('/api/delete-my-data') && worker.includes('shared_lists WHERE owner'));
+  check('worker push endpoints', worker.includes('/api/push/register') && worker.includes('/api/push/drop') && worker.includes('apnsJwt'));
+  check('owner usage counts feedback', worker.includes('feedback_msgs') && worker.includes('waiting'));
+  const admin = read('admin-page.js');
+  check('owner spoken counts include feedback', admin.includes('Feedback messages:'));
+  check('cleanPushToken accepts hex, rejects junk', W.cleanPushToken('a'.repeat(64)) === 'a'.repeat(64) && W.cleanPushToken('xyz') === null);
+}
+{
+  // tour: phrases + lines
+  eval(read('tour.js'));
+  const TOUR = globalThis.BAIN_TOUR;
+  check('tour lines teach tap/top-three/buy-opens-store',
+    TOUR.LINES.join(' ').includes('Tap the big Talk button') &&
+    TOUR.LINES.join(' ').includes('top three') &&
+    TOUR.LINES.join(' ').includes('store page opens'));
+  check('tour never repeats once seen', TOUR.shouldPlay() === false || TOUR.seen() === false);
+  TOUR.markSeen();
+  check('tour seen = no replay on open', TOUR.shouldPlay() === false);
+}
+{
+  // fit memory: set, forget by voice
+  eval(read('sizes.js'));
+  const SZ = globalThis.BAIN_SIZES;
+  check('shoe size remembered', SZ.command('my shoe size is 10') === true && SZ.get('shoes') === '10');
+  check('soft preference wording', SZ.sizesRule().includes('soft preference'));
+  check('forget shoe size by voice', SZ.command('forget my shoe size') === true && SZ.get('shoes') === null);
+  SZ.set('shirt', 'large');
+  check('forget all sizes', SZ.command('forget my sizes') === true && Object.keys(SZ.all()).length === 0);
+}
+{
+  // returns guide: real window, no invented policy
+  eval(read('returns.js'));
+  const R = globalThis.BAIN_RETURNS;
+  check('arrived-wrong is a returns command', typeof R.guide === 'function');
+  const line = await R.guide('Walmart', null);
+  check('guide reads real Walmart window', /90 days/.test(line) && /orders/.test(line), line);
+  const unknown = await R.guide('No Such Store XYZ', null);
+  check('unknown store: honest, no invented window', /do not know the return window/.test(unknown), unknown);
+}
+{
+  // ratings: ask at 3rd shop, no = never again
+  const T = freshPage();
+  eval(read('ratings.js'));
+  const RT = globalThis.BAIN_RATINGS;
+  check('no ask on shop 1-2', RT.shopDone() === false && RT.shopDone() === false);
+  check('ask on shop 3', RT.shopDone() === true && spoken.some((x) => /rate it on the App Store/.test(x)), spoken.join('|'));
+  check('no respected', RT.command('no') === true && RT._state().never === true);
+  check('never asks again after no', RT.shopDone(Date.now() + 365 * 86400000) === false);
+}
+{
+  // push: plain-words ask once, token register shape
+  const T = freshPage();
+  eval(read('push.js'));
+  const P = globalThis.BAIN_PUSH;
+  check('first watch asks plainly', P.maybeAsk() === true && spoken.some((x) => /allow notifications/.test(x)), spoken.join('|'));
+  check('ask only once', P.maybeAsk() === false);
+  check('token accepted + stored', P.onToken('b'.repeat(64)) === true && P.token() === 'b'.repeat(64));
+  check('bad token rejected', P.onToken('nope') === false);
+}
+
 console.log('\n' + pass + '/' + (pass + fail) + ' passed');
 process.exit(fail ? 1 : 0);

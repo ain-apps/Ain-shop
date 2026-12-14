@@ -77,9 +77,42 @@
     }
     return liveOrUnknown(store);
   }
+  // Build 119: "this arrived wrong" / "I want to return this" — guided
+  // help: name the store, read the real return window (never invented),
+  // then open that store's page so they start the return there.
+  function guide(store, itemUrl) {
+    var A = root.BAIN_APP;
+    return window(store, null).then(function (o) {
+      var name = store || 'the store';
+      var line = 'Sorry it arrived wrong. ' + o.text +
+        ' I will open ' + name + ' now. Go to your orders there and choose return or refund for this item. The store makes the label and the refund — I cannot do that part for you.';
+      if (A) { A.status(line); A.announce(line); if (!(root.BAIN_AI && root.BAIN_AI.active())) A.sayNative(line); }
+      var url = itemUrl || null;
+      if (!url && store) { var d = find(store); }
+      if (url) { try { root.open(url, '_blank'); } catch (e) {} }
+      return line;
+    });
+  }
+  function guideCommand(text) {
+    if (!/(arrived|delivered|came) (wrong|broken|damaged|late)|wrong (item|thing|size|color) (arrived|came)|i want to return|return this( item)?$|send this back|this is (broken|damaged),? i want/.test(text)) return false;
+    var A = root.BAIN_APP; if (!A) return false;
+    var S = A.S || {}, cur = (S.results && S.chosen >= 0) ? S.results[S.chosen] : null;
+    var store = (cur && cur.store) || null, url = (cur && cur.url) || null;
+    if (!store) {
+      try { var h = root.BAIN_HIST && root.BAIN_HIST.list ? root.BAIN_HIST.list() : []; if (h && h[0]) { store = h[0].store || null; url = h[0].url || null; } } catch (e) {}
+    }
+    if (!store) {
+      var q = 'Which store did it come from? Say the store name, and I will read its return window and open its page.';
+      A.status(q); A.announce(q); if (!(root.BAIN_AI && root.BAIN_AI.active())) A.sayNative(q);
+      return true;
+    }
+    guide(store, url);
+    return true;
+  }
   // typed "how long do I have to return this?" / "return window" — never the orders "return policy" command
   function command(raw) {
     var text = String(raw || '').toLowerCase().trim(); if (!text) return false;
+    if (guideCommand(text)) return true;
     if (!/return/.test(text)) return false;
     if (!/how long|how many days|return window|how much time/.test(text)) return false;
     var A = root.BAIN_APP; if (!A) return false;
@@ -89,6 +122,6 @@
     return true;
   }
   function forAI() { return 'Return windows: "how long do I have to return this?" — the item page first, then the store’s standard window, then a live lookup; say plainly when it is not known.'; }
-  root.BAIN_RETURNS = { DIRECTORY: DIRECTORY, find: find, describe: describe, window: window, command: command, forAI: forAI };
+  root.BAIN_RETURNS = { DIRECTORY: DIRECTORY, find: find, describe: describe, window: window, command: command, guide: guide, forAI: forAI };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.BAIN_RETURNS;
 })(typeof window !== 'undefined' ? window : globalThis);

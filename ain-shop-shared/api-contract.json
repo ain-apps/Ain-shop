@@ -525,6 +525,33 @@
    "used_by": [
     "website"
    ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/push/register",
+   "purpose": "Build 119: register the phone's APNs device token for price-drop alerts (only after plain-words permission on first watch). Response {ok, push_ready} — push_ready false until the owner configures the APNs key.",
+   "status": "live",
+   "used_by": [
+    "website"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/push/drop",
+   "purpose": "Build 119: send a verified real price drop to that phone via APNs. Response {ok, sent} — sent false honestly when APNs is not configured.",
+   "status": "live",
+   "used_by": [
+    "website"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/delete-my-data",
+   "purpose": "Build 119: delete my account/data server side — family shared lists this phone owns, subscription device row, push token. The phone clears its own storage after. Response {ok, deleted}.",
+   "status": "live",
+   "used_by": [
+    "website"
+   ]
   }
  ],
  "generated_from": "ain-shop-shared/web/_worker.js (verified by tools/extract-contract.mjs)",

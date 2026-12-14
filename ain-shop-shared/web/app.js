@@ -460,6 +460,7 @@
       if (speedTyped(v)) return;   // v27: "faster", "wait longer", "normal speed", "what's my speed?"
       if (answersTyped(v)) return;   // v37: "short answers", "long answers", "tell me more", "what are my answers?"
       if (pricelimitTyped(v)) return;   // v40: "don't show me anything over fifty dollars", "no price limit", "what's my price limit?"
+      if (window.BAIN_RATINGS && BAIN_RATINGS.command(v)) return;   // build 119: yes/no to the ratings ask
       if (window.BAIN_TOUR && BAIN_TOUR.command(v)) return;   // v40: "skip the tour", "replay the tour", "turn the tour off/on"
       if (window.BAIN_REMIND && BAIN_REMIND.command(v)) return;   // v40: "remind me to buy milk tomorrow", "what are my reminders", "cancel the milk reminder"
       // v33: answer the question she just asked first — a yes/no confirmation, or an open question

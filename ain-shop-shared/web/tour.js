@@ -11,12 +11,12 @@
   var T = { playing: false, _timer: null };
   // ~30 seconds spoken: 78 words. The last line names "what can I say".
   var LINES = [
-    'Welcome to AIN Shop. I find things to buy and read them out loud.',
-    'Say "find me shoes" and I will search the shops.',
-    'I check the price on the store page before I read it, and I never pay anything until you say so.',
-    'Say a number to hear more about an item, or "buy it" when you want it.',
-    'Say "what can I say" anytime to hear what I understand.',
-    'Say "skip" to stop this tour.'
+    'Welcome to AIN Shop. I shop by voice, for blind and low-vision shoppers.',
+    'Tap the big Talk button, then just say what you want. For example: find me red shoes.',
+    'I search the stores and read you the top three, with prices. Say "more" to hear the rest.',
+    'Say a number to hear more about an item. Say "buy it" and the store page opens, so you pay the store yourself. I never see your card.',
+    'You can also say: show my list, take a picture, send feedback, or what can I say.',
+    'That is it. Say "skip" any time to stop this tour, and "show me how it works" to hear it again.'
   ];
   function store() { try { return root.localStorage || null; } catch (e) { return null; } }
   function getItem(k, mem) { var ls = store(); try { return ls ? (ls.getItem(k) || '') : mem; } catch (e) { return mem; } }
@@ -66,7 +66,7 @@
   function command(raw) {
     var t = String(raw || '').toLowerCase().replace(/\s+/g, ' ').trim(); if (!t) return null;
     if (/^(skip|stop) (the )?tour$/.test(t)) { skip(); return 'tour'; }
-    if (/^(replay|play|show|give) (the )?tour$/.test(t) || t === 'tour' || t === 'show me the tour') { replay(); return 'tour'; }
+    if (/^(replay|play|show|give) (the )?tour$/.test(t) || t === 'tour' || t === 'show me the tour' || /^(show me |tell me )?how (does )?(it|this|ain ?shop) works?$/.test(t) || t === 'how it works') { replay(); return 'tour'; }
     if (/turn (the )?tour off/.test(t) || t === 'tour off') { setOff(); return 'tour'; }
     if (/turn (the )?tour on/.test(t) || t === 'tour on') { setOn(); return 'tour'; }
     return null;

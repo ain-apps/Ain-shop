@@ -6,6 +6,7 @@
 (function (root) {
   'use strict';
   function buyTap(title, store) {
+    try { if (root.BAIN_RATINGS) root.BAIN_RATINGS.shopDone(); } catch (e) {}   // build 119: a completed shop may (rarely) trigger the ratings ask
     try {
       var body = JSON.stringify({ item: String(title || '').slice(0, 160), store: String(store || '').slice(0, 60) });
       if (navigator.sendBeacon) { try { navigator.sendBeacon('/api/shop/usage/buy', new Blob([body], { type: 'application/json' })); return true; } catch (e) {} }

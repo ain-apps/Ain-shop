@@ -75,7 +75,10 @@
     var tp = num(opts.target_price); if (tp != null) e.target_price = tp;
     if (opts.query) e.query = clean(opts.query);
     if (opts.stock_watch) e.stock_watch = true;   // v36: watching for it to come back in stock
-    a.unshift(e); saveAll(a); return e;
+    var isNew = !a.some(function (x) { return x.id === e.id; });
+    a.unshift(e); saveAll(a);
+    if (isNew && root.BAIN_PUSH) try { root.BAIN_PUSH.maybeAsk(); } catch (x) {}   // build 119: plain-words notification ask on first watch
+    return e;
   }
   // watch by words, before the item is found: the first check finds it and remembers its first price
   function addByQuery(query, targetPrice) {
@@ -87,7 +90,9 @@
         first_price: null, target_price: num(targetPrice), last_price: null, last_checked: 0, last_change: 'unchecked', added: Date.now() };
       a.unshift(e);
     } else if (num(targetPrice) != null) e.target_price = num(targetPrice);
-    saveAll(a); return e;
+    saveAll(a);
+    if (root.BAIN_PUSH) try { root.BAIN_PUSH.maybeAsk(); } catch (x) {}
+    return e;
   }
   function all() { return load(); }
   function pos(id) { var a = load(); for (var i = 0; i < a.length; i++) if (a[i].id === id) return i; return -1; }
@@ -201,7 +206,7 @@
     if (r.change === 'not_found') return t('watchGone', { name: name, store: w.store });
     if (r.stock === 'back_in_stock') return t('watchBackInStock', { name: name, store: r.product.store, price: money(r.price, r.product.currency) });   // v36: the back-in-stock news comes first, with the price
     if (r.change === 'found') return t('watchFound', { name: name, store: r.product.store, price: money(r.price, r.product.currency) }) + (r.target_hit ? ' ' + t('watchTargetHit', { price: money(w.target_price, r.product.currency) }) : '');
-    if (r.change === 'drop') return t('watchDrop', { name: name, store: r.product.store, old: money(r.old_price, r.product.currency), price: money(r.price, r.product.currency) }) + (r.target_hit ? ' ' + t('watchTargetHit', { price: money(w.target_price, r.product.currency) }) : '');
+    if (r.change === 'drop') { if (root.BAIN_PUSH) try { root.BAIN_PUSH.reportDrop('Price drop', (name || 'Your watched item') + ' is now ' + money(r.price, r.product.currency) + ' at ' + r.product.store + '.'); } catch (x) {} return t('watchDrop', { name: name, store: r.product.store, old: money(r.old_price, r.product.currency), price: money(r.price, r.product.currency) }) + (r.target_hit ? ' ' + t('watchTargetHit', { price: money(w.target_price, r.product.currency) }) : ''); }
     if (r.change === 'up') return t('watchUp', { name: name, store: r.product.store, old: money(r.old_price, r.product.currency), price: money(r.price, r.product.currency) });
     if (r.change === 'same') return t('watchSame', { name: name, store: r.product.store, price: money(r.price, r.product.currency) });
     return t('watchNoCheck', { name: name });

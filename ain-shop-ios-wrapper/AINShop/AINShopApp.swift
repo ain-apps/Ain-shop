@@ -4,6 +4,7 @@
 // full-screen and lets it use the microphone and camera.
 import SwiftUI
 import UIKit
+import UserNotifications
 
 /// Keeps the screen on while the person is using the app, and lets it
 /// sleep again after 20 seconds of no use (Nati, Dec 1: the screen went
@@ -46,6 +47,7 @@ final class IdleGuard {
 
 @main
 struct AINShopApp: App {
+    @UIApplicationDelegateAdaptor(PushRegistrar.self) private var pushRegistrar
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -66,6 +68,34 @@ struct AINShopApp: App {
             // background the phone may sleep normally again.
             if phase == .active { IdleGuard.shared.noteActivity() }
             else { IdleGuard.shared.suspend() }
+        }
+    }
+}
+
+/// Build 119: price-drop push alerts. Registration happens ONLY when
+/// the page asks (first price watch, after plain-words permission) —
+/// never at launch. The device token is handed to the page
+/// (window.BAIN_PUSH.onToken), which registers it with the server.
+/// Sending needs the owner's APNs key on the server; without it the
+/// token is stored and nothing is sent.
+final class PushRegistrar: NSObject, UIApplicationDelegate {
+    static let tokenNote = Notification.Name("AINPushToken")
+    static private(set) var lastToken = ""
+    func application(_ application: UIApplication,
+                     didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        let hex = deviceToken.map { String(format: "%02x", $0) }.joined()
+        PushRegistrar.lastToken = hex
+        NotificationCenter.default.post(name: PushRegistrar.tokenNote, object: hex)
+    }
+    func application(_ application: UIApplication,
+                     didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        // No token (e.g. push capability not yet enabled for the App
+        // ID): the app keeps working; alerts speak when it checks.
+    }
+    static func requestPermissionAndRegister() {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+            guard granted else { return }
+            DispatchQueue.main.async { UIApplication.shared.registerForRemoteNotifications() }
         }
     }
 }

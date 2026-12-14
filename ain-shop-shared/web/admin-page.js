@@ -28,12 +28,12 @@
         $('topBuys').innerHTML = (u.top_buys || []).length ? u.top_buys.map(function (q) { return '<li>' + esc(q.words) + ' — ' + q.count + '</li>'; }).join('') : '<li>No buy button tapped yet.</li>';
         $('usageLangs').innerHTML = (u.by_lang || []).length ? u.by_lang.map(function (l) { return '<li>' + esc(l.lang) + ' — ' + l.devices + ' devices</li>'; }).join('') : '<li>No language data yet.</li>';
         if (u.note) $('usageNote').textContent = u.note;
-        var sp = usageSpeech(u, v, s);   // the spoken version, built fresh each load
+        var sp = usageSpeech(u, v, s, j.feedback);   // the spoken version, built fresh each load
         $('usageSpeak').onclick = function () { speakUsage(sp); };
       } });
   }
   // v36: the owner hears the numbers spoken, not just seen — plain words, counts only
-  function usageSpeech(u, v, s) {
+  function usageSpeech(u, v, s, fb) {
     var parts = [];
     if (v) parts.push('Today, ' + v.today + ' visitors, ' + v.today_new + ' new and ' + v.today_returning + ' returning. Last 7 days, ' + v.week + ' visitors. All time, ' + v.all_time + '.');
     var tot = (u.by_day || []).reduce(function (a, d) { return a + (d.searches || 0); }, 0), bc = (u.by_day || []).reduce(function (a, d) { return a + (d.barcodes || 0); }, 0);
@@ -42,6 +42,7 @@
     if (u.top_buys && u.top_buys.length) parts.push('Most tapped buy buttons: ' + u.top_buys.slice(0, 5).map(function (q) { return q.words + ', ' + q.count + ' times'; }).join('; ') + '.');
     if (u.by_lang && u.by_lang.length) parts.push('Languages: ' + u.by_lang.map(function (l) { return l.lang + ', ' + l.devices + ' devices'; }).join('; ') + '.');
     if (s) parts.push('Subscriptions are ' + (s.on ? 'on' : 'off') + '. Subscribers: ' + s.subscribers + '.');
+    if (fb) parts.push('Feedback messages: ' + fb.total + ' in all, ' + fb.waiting + ' waiting to be read.');
     return parts.join(' ');
   }
   var speaking = false;

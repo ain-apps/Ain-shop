@@ -66,6 +66,12 @@
       // Let listening start, then open the dictation.
       setTimeout(function () { try { if (T && T.startFeedback) T.startFeedback(); } catch (e) {} }, 1600);
     });
+    // Build 119: delete my account — same yes/no box (twice) as the
+    // voice command "delete my account".
+    on('deleteBtn', function () {
+      try { if (root.AIN_LEGAL && root.AIN_LEGAL.ask) { root.AIN_LEGAL.ask({ reload: true }); return; } } catch (e) {}
+      say('Say delete my account, and I will ask you twice before anything is deleted.');
+    });
     on('helpBtn', function () {
       try { var V = root.AIN_VCMD; if (V && V.helpText) { say(V.helpText('button')); return; } } catch (e) {}
       say('Tap Talk and say what you want to buy. You can also say: show my list, take a picture, send feedback, or what can you do.');

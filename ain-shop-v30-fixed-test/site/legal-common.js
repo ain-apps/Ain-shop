@@ -122,11 +122,43 @@
     r.onerror = function () { REC = null; };
     try { r.start(); } catch (e) { REC = null; }
   }
+  // Build 119: delete confirms TWICE in plain words. First yes asks
+  // again — what exactly goes — second yes deletes: server side
+  // first (family lists this phone owns, subscription row, push
+  // token), then everything on this phone (lists, name, saved
+  // place, watches, sizes, settings).
+  function secondAsk(lang) {
+    var he = lang === 'he';
+    var q = he ? 'בטוח? זה מוחק את הרשימות, השם, המקום השמור, המעקבים וההגדרות מהטלפון הזה, ואת רשימת המשפחה מהשרת. אי אפשר לבטל.'
+               : 'Are you sure? This deletes your lists, your name, your saved place, your price watches and your settings from this phone, and your family list from our server. It cannot be undone.';
+    var d = dlg();
+    d.querySelector('#clearDlgH').textContent = q;
+    d.querySelector('#clearDlgNote').hidden = true;
+    d.querySelector('#clearDlgMsg').textContent = '';
+    var y = d.querySelector('#clearYes'), n = d.querySelector('#clearNo');
+    y.textContent = he ? 'כן, למחוק הכול' : 'Yes, delete everything';
+    n.textContent = he ? 'לא, להשאיר' : 'No, keep my data';
+    y.hidden = false; n.hidden = false; d.querySelector('#clearOk').hidden = true;
+    voiceBtn(lang);
+    tellScreen(q); speak(q, lang);
+    setTimeout(function () { try { d.querySelector('#clearDlgH').focus(); } catch (e) {} }, 30);
+  }
+  function serverDelete() {
+    var owner = '', pushToken = '';
+    try { var sh = JSON.parse(localStorage.getItem('bain:share') || '{}'); if (sh && sh.role === 'owner') owner = sh.owner || ''; } catch (e) {}
+    try { pushToken = localStorage.getItem('bain:pushToken') || ''; } catch (e) {}
+    try {
+      return fetch('/api/delete-my-data', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ owner: owner, push_token: pushToken }), keepalive: true })
+        .then(function (r) { return r.json(); }).catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
   function confirmYes() {
     if (!cur || cur.done) return; var lang = cur.lang;
     if (cur.kind === 'confirm') { var c = cur; cur = null; stopRec(); hide(dlg()); try { if (c.from && c.from.focus) c.from.focus(); } catch (e) {} if (c.onYes) c.onYes(); return true; }   // v28
+    if (!cur.second) { cur.second = true; secondAsk(lang); return true; }   // build 119: first yes only asks again
     var A = root.BAIN_AI, inCall = !!(A && A.active && A.active());
     if (inCall) { try { A.stop('user'); } catch (e) {} }   // the voice call ends too: nothing of this visit is kept
+    serverDelete();   // fire before the phone wipes the tokens it needs
     clearAll(); cur.done = true;
     var txt = has(lang, 'clearDoneAll') ? tl(lang, 'clearDoneAll') : tl(lang, 'clearDone');
     var d = dlg(); d.querySelector('#clearDlgH').textContent = txt; d.querySelector('#clearDlgNote').hidden = true;

@@ -251,6 +251,87 @@ async function feedbackSend(req, env, url) {
   }
   return J({ ok: true, sent, stored: true });
 }
+// Build 119: price-drop push alerts. The phone registers its APNs
+// device token here (only after the person says yes to plain-words
+// permission on their first watch). A real drop the app verified is
+// posted to /api/push/drop and sent to that phone via APNs — but
+// only when the owner has configured the APNs key (env APNS_KEY_P8
+// + APNS_KEY_ID + APNS_TEAM_ID; topic = bundle id). No key yet =
+// stored token, honest {sent:false}, nothing faked.
+let pushOK = false;
+async function pushTable(env) { if (pushOK) return; await DBOF(env).prepare('CREATE TABLE IF NOT EXISTS push_tokens (token TEXT PRIMARY KEY, platform TEXT, created INTEGER, updated INTEGER)').run(); pushOK = true; }
+export function cleanPushToken(t) { const s = String(t || '').trim().toLowerCase(); return /^[0-9a-f]{32,200}$/.test(s) ? s : null; }
+async function pushRegister(req, env, url) {
+  if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
+  let b = {}; try { b = await req.json(); } catch (e) {}
+  const token = cleanPushToken(b.token);
+  if (!token) return J({ ok: false, error: 'bad_token' }, 400);
+  await pushTable(env);
+  await DBOF(env).prepare('INSERT INTO push_tokens (token, platform, created, updated) VALUES (?, ?, ?, ?) ON CONFLICT(token) DO UPDATE SET updated = excluded.updated')
+    .bind(token, String(b.platform || 'ios').slice(0, 20), Date.now(), Date.now()).run();
+  return J({ ok: true, push_ready: !!(env.APNS_KEY_P8 && env.APNS_KEY_ID && env.APNS_TEAM_ID) });
+}
+function b64url(bytes) { let s = ''; const a = new Uint8Array(bytes); for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+export async function apnsJwt(env, nowS) {
+  const pem = String(env.APNS_KEY_P8 || '');
+  const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const head = b64url(new TextEncoder().encode(JSON.stringify({ alg: 'ES256', kid: String(env.APNS_KEY_ID) })));
+  const body = b64url(new TextEncoder().encode(JSON.stringify({ iss: String(env.APNS_TEAM_ID), iat: nowS || Math.floor(Date.now() / 1000) })));
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(head + '.' + body));
+  return head + '.' + body + '.' + b64url(sig);
+}
+async function pushDrop(req, env, url) {
+  if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
+  let b = {}; try { b = await req.json(); } catch (e) {}
+  const token = cleanPushToken(b.token);
+  const title = String(b.title || 'Price drop').slice(0, 80);
+  const text = String(b.body || '').slice(0, 180);
+  if (!token || !text) return J({ ok: false, error: 'bad_request' }, 400);
+  if (!(env.APNS_KEY_P8 && env.APNS_KEY_ID && env.APNS_TEAM_ID)) return J({ ok: true, sent: false, why: 'apns_not_configured' });
+  try {
+    const jwt = await apnsJwt(env);
+    const host = env.APNS_SANDBOX ? 'api.sandbox.push.apple.com' : 'api.push.apple.com';
+    const r = await fetch('https://' + host + '/3/device/' + token, {
+      method: 'POST',
+      headers: { authorization: 'bearer ' + jwt, 'apns-topic': String(env.APNS_TOPIC || 'com.natimedwed.ainshop'), 'apns-push-type': 'alert', 'content-type': 'application/json' },
+      body: JSON.stringify({ aps: { alert: { title, body: text }, sound: 'default' } }),
+    });
+    return J({ ok: true, sent: r.status === 200, status: r.status });
+  } catch (e) { return J({ ok: true, sent: false, why: 'apns_error' }); }
+}
+// Build 119: delete my account / delete my data, server side. AIN
+// Shop has no accounts; what the server holds per person is: family
+// shared lists they own (by the owner token on their phone), their
+// subscription device row (by cookie), and their push token.
+// Feedback messages carry no name or account — only a hashed
+// address — so they are not tied to a person and cannot be picked
+// out; the phone says so honestly. The phone clears its own storage
+// (lists, name, place, watches, sizes) after this returns.
+async function deleteMyData(req, env, url) {
+  if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
+  let b = {}; try { b = await req.json(); } catch (e) {}
+  const db = env.BAIN_DB;
+  const deleted = { shared_lists: 0, subscription: 0, push_token: 0 };
+  if (db) {
+    const owner = String(b.owner || '').trim().slice(0, 80);
+    if (owner) {
+      await shareReady_(db);
+      const lists = ((await db.prepare('SELECT code FROM shared_lists WHERE owner = ?').bind(owner).all()).results) || [];
+      for (const l of lists) {
+        await db.prepare('DELETE FROM shared_items WHERE code = ?').bind(l.code).run();
+        await db.prepare('DELETE FROM shared_members WHERE code = ?').bind(l.code).run();
+        await db.prepare('DELETE FROM shared_lists WHERE code = ?').bind(l.code).run();
+        deleted.shared_lists++;
+      }
+    }
+    const token = cleanPushToken(b.push_token);
+    if (token) { await pushTable(env); const r = await DBOF(env).prepare('DELETE FROM push_tokens WHERE token = ?').bind(token).run(); deleted.push_token = (r && r.meta && r.meta.changes) || 0; }
+    const subId = cookieOf(req, SUB_COOKIE);
+    if (validSubId(subId)) { await subsTable(env); const r = await DBOF(env).prepare('DELETE FROM subs WHERE sid = ?').bind(await subKey(subId)).run(); deleted.subscription = (r && r.meta && r.meta.changes) || 0; }
+  }
+  return J({ ok: true, deleted }, 200, { 'set-cookie': `${SUB_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0` });
+}
 export const SHORT_CALL_S = 15;
 export const GAVE_UP = new Set(['gave_up', 'superseded', 'abandoned']), GAVE_UP_DAY = 40, NEVER_HEARD_S = 45;
 // v30: close the calls one app instance already gave up on (it is opening a new one now): taken, hung up, finished as 'superseded'
@@ -4017,7 +4098,9 @@ async function ownerApi(req, env, url) {
   }
   if (url.pathname === '/api/owner/usage' && req.method === 'GET') {
     const days = []; for (let i = 0; i < 7; i++) { const dd = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10); const log = await dayLog(env, dd); days.push({ day: dd, spent_cents: Math.round((Number(await store(env).get('spend:' + dd)) || 0) * 10) / 10, sessions: log.length, minutes: Math.round(log.reduce((a, r) => a + r.seconds, 0) / 6) / 10, ai_cents: Math.round(log.reduce((a, r) => a + r.cents, 0) * 10) / 10, shop_cents: Math.round(log.reduce((a, r) => a + (r.shop_cents || 0), 0) * 10) / 10, searches: Number(await store(env).get(`srch:${dd}:all`)) || 0 }); }
-    return J({ days, visitors: await visitorStats(env), subscriptions: await subStats(env), usage: await usageStats(env) });
+    let feedback = { total: 0, waiting: 0 };
+    try { await feedbackTable(env); const fr = await DBOF(env).prepare('SELECT COUNT(*) AS total, SUM(CASE WHEN sent = 0 THEN 1 ELSE 0 END) AS waiting FROM feedback_msgs').first(); if (fr) feedback = { total: fr.total || 0, waiting: fr.waiting || 0 }; } catch (e) {}
+    return J({ days, visitors: await visitorStats(env), subscriptions: await subStats(env), usage: await usageStats(env), feedback });
   }
   return J({ error: 'not_found' }, 404);
 }
@@ -4455,6 +4538,9 @@ async function api(req, env, ctx, url) {
     if (url.pathname === '/api/ai/end') return await heartbeat(req, env, ctx, url, true);
     if (url.pathname === '/api/ai/fail') return await clientFail(req, env, url);
     if (url.pathname === '/api/feedback') return await feedbackSend(req, env, url);
+    if (url.pathname === '/api/push/register') return await pushRegister(req, env, url);
+    if (url.pathname === '/api/push/drop') return await pushDrop(req, env, url);
+    if (url.pathname === '/api/delete-my-data') return await deleteMyData(req, env, url);
     if (url.pathname === '/api/ai/intent') return await aiIntent(req, env, ctx, url);
     if (url.pathname === '/api/ai/turn') return await aiTurn(req, env, ctx, url);
     if (url.pathname === '/api/shop/search') return await shopSearch(req, env, ctx, url);

@@ -49,6 +49,15 @@
   // Narrow on purpose: "show me shirts in my size" (a search) must NOT land here.
   function command(raw) {
     var t = String(raw || '').toLowerCase().trim(); if (!t) return false;
+    // Build 119: "forget my shoe size" / "forget my sizes" — by voice, gone from this phone.
+    var fm = t.match(/^forget (my )?(shirt|pants|shoes?|jacket|hat|dress|skirt)? ?sizes?[.!]?$/);
+    if (fm) {
+      var A2 = root.BAIN_APP, msg;
+      if (fm[2]) { var k2 = normKind(fm[2]); msg = forget(k2) ? 'Forgotten — your ' + k2 + ' size is deleted from this phone.' : 'No ' + k2 + ' size was saved.'; }
+      else { save({}); msg = 'Forgotten — all your sizes are deleted from this phone.'; }
+      if (A2) { A2.status(msg); A2.announce(msg); if (!(root.BAIN_AI && root.BAIN_AI.active && root.BAIN_AI.active())) A2.sayNative(msg); }
+      return true;
+    }
     if (!/^my\b/.test(t) && !/\bsize\s*(is|to|:|=)/.test(t) && !/^set\b/.test(t)) return false;
     var p = parse(raw); if (!p) return false;
     var r = set(p.kind, p.value); if (!r) return false;
@@ -58,7 +67,7 @@
   function sizesRule() {
     var o = load(), ks = Object.keys(o);
     if (!ks.length) return 'SIZES: no clothing sizes are saved on this phone yet. When the person shops for clothes or shoes, ask once for the size ("What size shirt do you wear?"), then call set_size with what they say, and use it in the search.';
-    return 'SIZES (saved on this phone only, never shared): ' + ks.map(function (k) { return k + ' ' + o[k]; }).join(', ') + '. When the person shops for clothes or shoes, add the saved size to the search_products query (e.g. "men\'s shirts size large"). If they say a different size, use that one for this search and call set_size to update it. They can change a size any time by saying so.';
+    return 'SIZES (saved on this phone only, never shared): ' + ks.map(function (k) { return k + ' ' + o[k]; }).join(', ') + '. When the person shops for clothes or shoes, add the saved size to the search_products query (e.g. "men\'s shirts size large") as a soft preference — their size first, but never hide other sizes or return nothing because of it. If they say a different size, use that one for this search and call set_size to update it. They can change a size any time by saying so, or forget it: "forget my shoe size".';
   }
   function forAI() { return 'Sizes: "show me shirts in my size" — sizes saved on this phone only; set_size saves one, get_sizes lists them.'; }
   root.BAIN_SIZES = { KINDS: KINDS, parse: parse, set: set, get: get, all: all, forget: forget, listText: listText, sizesRule: sizesRule, normKind: normKind, forAI: forAI, command: command };
