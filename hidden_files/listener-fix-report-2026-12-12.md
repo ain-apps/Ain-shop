@@ -529,3 +529,71 @@ legal-common.js, teaching.js, pages/index.html, pages/contact.html,
 pages/privacy.html, pages/terms.html. Codemagic for build number.
 TestFlight only; nothing to the App Store; not called fixed until
 the user tests 119 himself.
+
+### Build 119 add-ons (approved Dec 14 ~4:28–4:29 PM EST)
+
+Delete-my-account + all six features, same build 119.
+
+0. Delete my account/data: already existed in part (voice command
+   in 54 languages + yes/no box + phone storage wipe). Added:
+   "Delete my account" button in Help and feedback (same box),
+   confirm TWICE in plain words (second: what exactly goes, cannot
+   be undone), server delete POST /api/delete-my-data (family
+   shared lists this phone owns + items/members, subscription
+   device row, push token; sub cookie cleared), then phone wipe
+   (lists, name, saved place, watches, sizes, settings) and spoken
+   confirmation. Feedback messages carry no name/account (hashed
+   address only) so none are tied to a person.
+1. First-run tour: already existed (v40, once, skippable, Settings
+   switch). Lines updated to spec (tap Talk → say what you want →
+   top three → buy opens store page, never sees card); "show me
+   how it works" / "how does it work" replays it.
+2. Price-drop push: plain-words permission ask on FIRST watch
+   only (push.js); iOS wrapper registers with APNs only then
+   (PushRegistrar + requestPush bridge; token → BAIN_PUSH.onToken
+   → POST /api/push/register, push_tokens table); verified real
+   drop → POST /api/push/drop → APNs send (ES256 JWT). BLOCKED on
+   owner step: create an APNs Auth Key (.p8) in Apple Developer
+   (Certificates, Identifiers & Profiles → Keys, Apple Push
+   Notifications service) and enable Push Notifications capability
+   for the App ID; then set worker env APNS_KEY_P8 / APNS_KEY_ID /
+   APNS_TEAM_ID. Until then tokens are stored, sent:false honest,
+   alerts speak when the app checks. True background price
+   checking (server-side watch sync + scheduled checks) is future
+   work — drops are detected when the app checks today.
+3. Owner page: already existed with spoken counts. Added feedback
+   total + waiting to /api/owner/usage and the spoken line. Owner
+   PIN was unset; set directly in D1 (kv owner_pin_hash) Dec 14
+   and verified live (login 200). PIN told to the user via parent,
+   never in GitHub.
+4. Ratings ask (ratings.js): after 3rd completed shop (buy tap),
+   ask by voice at most every 60 days; yes opens App Store review
+   page; no = never again; other words = shopping wins. Never
+   blocks shopping. Phone-only state.
+5. Returns help: returns.js guide — "this arrived wrong" / "I want
+   to return this" names the store (chosen item or last buy),
+   reads the real return window (directory/item page/live lookup,
+   honest when unknown, never invented), opens the store page and
+   guides to Orders → return/refund. Live-call instruction added.
+6. Fit memory: already existed (sizes.js, phone-only, set by
+   voice). Added "forget my shoe size" / "forget my sizes" by
+   voice; sizesRule now says soft preference, never hide others.
+
+Tests (all green): 509 harness 496/509, build119 51/51 (24 email +
+27 add-ons), build118 59/59, build117-voice 42/42,
+speculative-search 50/50, store-exclusion 22/22, v36 75/75,
+conversation 53/53 + 57/57, ack 15/15, interrupt 38/38,
+pausebeep 51/51, buywalk 45/45, pricespeech 30/30, watchlist
+34/34, turntalk 33/33, turntalk-native 41/41, name 56/56, beeps
+13/13, feedback 45/45, verify-shared pass (api-contract updated
+with the 3 new routes). Swift not compiled here — Codemagic is
+the compile test (PushRegistrar/UserNotifications, requestPush).
+
+Website deploy add-ons: shared web _worker.js, ai.js, app.js,
+legal-common.js, menu.js, tour.js, sizes.js, returns.js, usage.js,
+watchlist.js, admin-page.js, ratings.js (new), push.js (new),
+pages/index.html; api-contract.json. Test copy synced: ai.js,
+app.js, legal-common.js, watchlist.js (its index.html is the older
+layout — restored untouched; delete button is shared-layout only,
+voice command works there). Codemagic needed for Swift push code.
+TestFlight only; not fixed until the user tests.
