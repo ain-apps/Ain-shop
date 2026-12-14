@@ -473,3 +473,59 @@ only; nothing to the App Store; not called fixed until the user
 tests 118 himself. Open owner step: configure Cloudflare Email
 Sending (SEND_EMAIL binding) for feedback to actually email;
 until then feedback is stored in D1 feedback_msgs.
+
+## Build 119 — spoken feedback address + right email everywhere (Dec 14, 2026)
+
+User decision ~4:27 PM EST: stay free, no domain purchase. His
+words: "Stay for free, but if someone says he wants to send an
+email, I should allow them to know what's my email address. Like
+AIN shop accessible at gmail.com. Should be in the app. Make sure
+we have the right email over there."
+
+1. Feedback flow speaks the address: at dictate start she adds
+   "You can also email us yourself at ainshop.accessible@gmail.com."
+   "Spell it" / "what's the email" inside the flow (dictate or
+   confirm) spells it letter by letter (a, i, n, s, h, o, p, dot,
+   a, c, c, e, s, s, i, b, l, e, at gmail, dot, com) and carries on
+   where she was. Standalone "what's your email?" / "how do I email
+   you" answered anywhere with address + spelling + send-feedback
+   offer; product searches never stolen. Dictation merely
+   mentioning email is kept as feedback. Dictate → read back →
+   save unchanged; still says "Saved", never claims emailed.
+   Live call: ai.js instructions + send_feedback description tell
+   her the same (address clearly, spell if asked).
+2. Right email everywhere: ainshop.corrections@mail.tab.bot →
+   ainshop.accessible@gmail.com in 29 files (shared web ai.js,
+   corrections.js, contact-page.js, legal-common.js, teaching.js,
+   pages index/contact/privacy/terms EN+HE; test copy mirrors +
+   README + legal/build_legal.py; Android test copy mirrors),
+   including the spoken form "ain shop dot corrections at mail dot
+   tab dot bot" → "ainshop dot accessible at gmail dot com"
+   (corrections.js spoken(), ai.js corrections line / tour /
+   report_mistake note). Grep proof: zero old address and zero
+   "tab dot bot" left in shared + test copy + Android copies
+   (node_modules excluded). Not changed: ainshop.sites.tab.bot
+   domain references (og:image, user-agent strings, "clear website
+   data for…" text) — stale domain, not a contact address; and the
+   worker feedback from-address, which still needs a domain.
+3. Build 118 → 119 in both project.pbxproj locations. No Swift
+   changes.
+
+Tests (all green): 509 harness 496/509 (same pass set as baseline),
+build119 24/24 (new: address spoken at start, spell mid-flow both
+stages, standalone email question, searches not stolen, zero old
+address grep, corrections EMAIL/spoken form, live-call address,
+build bump), build118 59/59, build117-voice 42/42,
+speculative-search 50/50, store-exclusion 22/22, v36 75/75,
+conversation 53/53 deploy + 57/57 test-copy, ack 15/15, interrupt
+38/38, pausebeep 51/51, buywalk 45/45, pricespeech 30/30,
+watchlist 34/34, turntalk 33/33, turntalk-native 41/41, name
+56/56, beeps 13/13, feedback 45/45, verify-shared pass. Three
+suites' build-number assertions updated 118→119.
+
+Website deploy needed (parent, after 117/118 TestFlight builds):
+shared web turntalk.js, ai.js, corrections.js, contact-page.js,
+legal-common.js, teaching.js, pages/index.html, pages/contact.html,
+pages/privacy.html, pages/terms.html. Codemagic for build number.
+TestFlight only; nothing to the App Store; not called fixed until
+the user tests 119 himself.
