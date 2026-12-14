@@ -1,10 +1,10 @@
-/* AIN Shop — "found a mistake?": corrections go to ainshop.corrections@mail.tab.bot (Nati, Oct 26 2026, 11:12 PM).
+/* AIN Shop — "found a mistake?": corrections go to ainshop.accessible@gmail.com (Nati, Oct 26 2026, 11:12 PM).
    A line on the home screen, in the language list and on /contact (all 54 languages), a typed/voice "report a mistake" that reads the address
    and opens an email with the subject "AIN Shop correction" and the current search / product in the body, and — until Nov 17, 2026 only —
    one short line at the end of the voice assistant's first answer in each conversation (ai.js asks corrAiLine()). */
 (function () {
   'use strict';
-  var EMAIL = 'ainshop.corrections@mail.tab.bot', SUBJECT = 'AIN Shop correction';
+  var EMAIL = 'ainshop.accessible@gmail.com', SUBJECT = 'AIN Shop correction';
   var AI_LINE_UNTIL = Date.UTC(2026, 10, 18, 5, 0, 0);   // the end of Nov 17, 2026 in Detroit (EST, UTC-5); the screen/contact line stays after that
   var APP = function () { return window.BAIN_APP; };
   function t(k, v) { return APP().t(k, v); }
@@ -34,7 +34,7 @@
     // the user's yes in chat before it goes to anyone else.
     try { if (window.BAIN_TEACH && BAIN_TEACH.recordFromCorrection) BAIN_TEACH.recordFromCorrection(); } catch (e) {}
     try { location.href = mailto(); return true; } catch (e) { return false; } }
-  function spoken() { return 'ain shop dot corrections at mail dot tab dot bot'; }
+  function spoken() { return 'ainshop dot accessible at gmail dot com'; }
   function render() {
     Array.prototype.forEach.call(document.querySelectorAll('a.corrLink'), function (a) {
       a.textContent = t('corrLine', { email: EMAIL }); a.href = mailto();

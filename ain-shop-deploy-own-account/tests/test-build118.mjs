@@ -232,7 +232,7 @@ check('double-check before add (name/price/rating/store + Add it?)',
 }
 
 // ---- build bump ----
-check('build 118 in both pbxproj locations', (pbxSrc.match(/CURRENT_PROJECT_VERSION = 118;/g) || []).length === 2);
+check('build 119 in both pbxproj locations', (pbxSrc.match(/CURRENT_PROJECT_VERSION = 119;/g) || []).length === 2);
 
 console.log('\n' + pass + '/' + (pass + fail) + ' passed');
 process.exitCode = fail ? 1 : 0;

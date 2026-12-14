@@ -1382,6 +1382,7 @@
     // over everything; the trigger phrases start it. Never a search.
     if (feedbackHandle(text)) return;
     if (feedbackTrigger(text)) { feedbackStart(); return; }
+    if (emailAddressCommand(text)) return;   // build 119: "what's your email?"
     if (narrateCommand(text)) return;
     if (savingsCommand(text)) return;
     // Dec 7: "change my wake word to …" never goes to the server — the
@@ -1569,7 +1570,36 @@
   // ainshop.accessible@gmail.com when the sending binding exists).
   // She confirms only what actually happened; on failure the words
   // are kept on the phone so they are never lost. Voice only.
+  // Build 119 (Nati, Dec 14 2026): stay free, no domain — so she
+  // also tells them the address out loud, clearly enough to write
+  // down, and spells it when asked. "What's your email?" alone
+  // gets the address too. She still says "Saved", never "emailed".
+  var FEEDBACK_EMAIL = 'ainshop.accessible@gmail.com';
   var pendingFeedback = null;   // {stage:'dictate'|'confirm', text:''}
+  function feedbackAddressLine() {
+    return fbLine('You can also email us yourself at ' + FEEDBACK_EMAIL + '.',
+                  'אפשר גם לשלוח לנו מייל בעצמכם לכתובת ' + FEEDBACK_EMAIL + '.');
+  }
+  function feedbackSpelledLine() {
+    return fbLine('That is: a, i, n, s, h, o, p, dot, a, c, c, e, s, s, i, b, l, e, at gmail, dot, com.',
+                  'הכתובת היא: a, i, n, s, h, o, p, נקודה, a, c, c, e, s, s, i, b, l, e, שטרודל gmail, נקודה, com.');
+  }
+  function feedbackSpellAsk(text) {
+    var t = String(text || '').trim().toLowerCase();
+    return /\bspell\b/.test(t) || /what('s| is) (your|the) (e-?mail|address)/.test(t) ||
+      /\b(repeat|say) (the|that|it|your e-?mail|the address)( again)?[.!]?$/.test(t) ||
+      /מה (ה)?(אימייל|מייל|כתובת)/.test(text) || /איך כותבים/.test(text);
+  }
+  // Standalone "what's your email?" — answer with the address,
+  // spelled, and offer the voice feedback flow. Never a search.
+  function emailAddressCommand(text) {
+    var t = String(text || '').trim().toLowerCase();
+    if (!/^(what('s| is) (your|the) (e-?mail( address)?|address)|how (do|can) i (e-?mail|contact) (you|ain ?shop)|your e-?mail( address)?|e-?mail address)[.?!]?$/.test(t) &&
+        !/^(מה (ה)?(אימייל|מייל|כתובת)( שלכם)?|איך (שולחים|לשלוח) (לכם )?(אימייל|מייל))[.?!]?$/.test(String(text || '').trim())) return false;
+    speak(feedbackAddressLine() + ' ' + feedbackSpelledLine() + ' ' +
+      fbLine('Or just say send feedback, and tell me here.', 'או פשוט אמור שלח משוב, וספר לי כאן.'));
+    return true;
+  }
   var FEEDBACK_TRIGGERS = [
     /\b(send|email|write|give|leave|share)\b[^.]{0,30}\b(feedback|an? email|a message)\b/i,
     /\bi (want|need|would like) (to )?(send )?(an? )?(email|feedback)\b/i,
@@ -1601,7 +1631,7 @@
     }
     pendingFeedback = { stage: 'dictate', text: '' };
     speak(fbLine('Tell me your feedback. Say it all, then stop talking.',
-                 'ספר לי את המשוב שלך. אמור הכול, ואז הפסק לדבר.'));
+                 'ספר לי את המשוב שלך. אמור הכול, ואז הפסק לדבר.') + ' ' + feedbackAddressLine());
   }
   function feedbackReadBack() {
     pendingFeedback.stage = 'confirm';
@@ -1639,6 +1669,14 @@
     if (/^(cancel|never ?mind|forget it|stop)[.!]?$/.test(low) || /^(בטל|עזוב)[.!]?$/.test(t)) {
       pendingFeedback = null;
       speak(fbLine('Okay, cancelled. Nothing was sent.', 'בסדר, בוטל. לא נשלח כלום.'));
+      return true;
+    }
+    // Build 119: "spell it" / "what's the email" inside the flow —
+    // spell the address slowly, then carry on where we were.
+    if (feedbackSpellAsk(t)) {
+      speak(feedbackAddressLine() + ' ' + feedbackSpelledLine() + ' ' + (pendingFeedback.stage === 'dictate'
+        ? fbLine('Now tell me your feedback.', 'עכשיו ספר לי את המשוב שלך.')
+        : fbLine('Say yes to send your feedback, add more, or cancel.', 'אמור כן כדי לשלוח את המשוב, הוסף עוד, או בטל.')));
       return true;
     }
     if (pendingFeedback.stage === 'dictate') {
@@ -2056,6 +2094,7 @@
     _pendingClarify: function () { return pendingClarify; },
     speak: speak, startFeedback: feedbackStart,
     _feedbackTrigger: feedbackTrigger, _feedbackHandle: feedbackHandle,
+    _emailAddressCommand: emailAddressCommand, _feedbackEmail: FEEDBACK_EMAIL,
     _pendingFeedback: function () { return pendingFeedback; },
     _huntStart: huntStart, _huntPartial: huntPartial, _huntStop: huntStop,
     _huntState: function () { return { active: hunt.active, timers: hunt.timers.length, partial: !!hunt.partial }; },

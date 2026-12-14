@@ -4,7 +4,7 @@
      1. CAPTURE (automatic): when someone reports a mistake, a teaching
         record is saved ON THIS PHONE ONLY (localStorage, no server, no
         personal data) — the query they said and the wrong product shown.
-        The email to ainshop.corrections@mail.tab.bot still goes out
+        The email to ainshop.accessible@gmail.com still goes out
         exactly as before; this only adds the local record.
      2. TEST (automatic): each record becomes a test case. Running
         teaching-loop.mjs re-runs the 509 local tests plus every teaching

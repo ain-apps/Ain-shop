@@ -2,7 +2,7 @@
    - For the app's 48 other languages: a short version of the page in the person's own language, above the full English text.
    - "Delete AIN Shop data on this phone": clears what this site saved in this browser (language, list, Buy again history, ZIP code, settings). */
 (function (root) {
-  var EMAIL = 'ainshop.corrections@mail.tab.bot';
+  var EMAIL = 'ainshop.accessible@gmail.com';
   function block(I, app, keys) {
     var sec = document.createElement('section'); sec.className = 'legalShort'; sec.setAttribute('lang', app); sec.setAttribute('dir', I.dir());
     sec.setAttribute('aria-labelledby', 'legalShortH');
