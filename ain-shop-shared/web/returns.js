@@ -112,7 +112,8 @@
   // typed "how long do I have to return this?" / "return window" — never the orders "return policy" command
   function command(raw) {
     var text = String(raw || '').toLowerCase().trim(); if (!text) return false;
-    if (guideCommand(text)) return true;
+    if (/how long|how many days|return window|how much time/.test(text)) { /* window question below, never the guide */ }
+    else if (guideCommand(text)) return true;
     if (!/return/.test(text)) return false;
     if (!/how long|how many days|return window|how much time/.test(text)) return false;
     var A = root.BAIN_APP; if (!A) return false;

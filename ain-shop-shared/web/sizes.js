@@ -58,6 +58,12 @@
       if (A2) { A2.status(msg); A2.announce(msg); if ((root.__AIN_ROUTE_SPEAK || !(root.BAIN_AI && root.BAIN_AI.active && root.BAIN_AI.active()))) A2.sayNative(msg); }
       return true;
     }
+    // Build 120: "what are my sizes" — read them back in every mode.
+    if (/^(what are|which are|tell me|read|list)\b.*\bmy sizes\b/.test(t) || /^what is my (shirt|pants|shoe|jacket|hat|dress|skirt) size$/.test(t) || /^my sizes$/.test(t)) {
+      var A3 = root.BAIN_APP, m3 = 'Your sizes: ' + listText();
+      if (A3) { A3.status(m3); A3.announce(m3); if ((root.__AIN_ROUTE_SPEAK || !(root.BAIN_AI && root.BAIN_AI.active && root.BAIN_AI.active()))) A3.sayNative(m3); }
+      return true;
+    }
     if (!/^my\b/.test(t) && !/\bsize\s*(is|to|:|=)/.test(t) && !/^set\b/.test(t)) return false;
     var p = parse(raw); if (!p) return false;
     var r = set(p.kind, p.value); if (!r) return false;

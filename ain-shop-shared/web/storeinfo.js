@@ -55,6 +55,7 @@
   }
   function liveLookup(name, zip, city) {
     var body = { store: name }; if (zip) body.zip = zip; if (city) body.city = city;
+    if (typeof fetch === 'undefined') return Promise.resolve({ error: 'offline' });
     return fetch('/api/shop/storeinfo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return { error: 'bad_answer' }; }); })
       .catch(function () { return { error: 'offline' }; });
@@ -110,6 +111,11 @@
   function command(raw) {
     var text = String(raw || '').toLowerCase().trim(); if (!text) return false;
     var m = text.match(/^(?:tell me about|about)\s+(.+)$/);
+    // Build 120: "what time does Walmart close", "Walmart hours",
+    // "phone number for Walmart" — same verified facts, spoken.
+    if (!m) m = text.match(/^what time does\s+(.+?)\s+(?:close|open|opens|closes)$/);
+    if (!m) m = text.match(/^(?:when does\s+)?(.+?)\s+(?:hours|opening hours|closing time)$/);
+    if (!m) m = text.match(/^(?:what(?:'s| is) the )?(?:phone number|number) (?:for|of)\s+(.+)$/);
     if (!m) return false;
     var A = root.BAIN_APP; if (!A) return false;
     var loc = root.BAIN_LOC && BAIN_LOC.get ? BAIN_LOC.get() : null;

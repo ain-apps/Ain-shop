@@ -4439,6 +4439,9 @@ export async function aiTurn(req, env, ctx, url) {
   if (b.stores && !sb.stores) sb.stores = b.stores;
   if (Array.isArray(parsed.args.exclude_stores) && parsed.args.exclude_stores.length) sb.exclude_stores = parsed.args.exclude_stores;
   if (b.exclude_stores && !sb.exclude_stores) sb.exclude_stores = b.exclude_stores;
+  // build 120: a store named on purpose in this search overrides the
+  // Settings exclusion for this search only.
+  if (sb.stores && sb.exclude_stores) { const flatN = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ''); sb.exclude_stores = sb.exclude_stores.filter((x) => !sb.stores.some((s) => flatN(s) === flatN(x))); if (!sb.exclude_stores.length) delete sb.exclude_stores; }
   if (parsed.args.near) sb.near = parsed.args.near;
   if (b.near_me) sb.near_me = true;
   if (b.zip) sb.zip = b.zip;

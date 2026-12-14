@@ -237,6 +237,9 @@
     // not name its own budget — never to a background price-drop check,
     // which has its own target price.
     if (!raw && window.BAIN_PRICELIMIT) { try { BAIN_PRICELIMIT.applyToArgs(body, false); } catch (e) {} }
+    // build 120: Settings excluded stores apply to every search; a store
+    // named on purpose in this search overrides the setting this once.
+    if (!raw && window.BAIN_EXCLUDED) { try { body.exclude_stores = BAIN_EXCLUDED.applyToExclude(body.exclude_stores, body.stores); } catch (e) {} }
     // v14: the saved ZIP (only the ZIP/town, from location.js) goes with a fastest-delivery / pickup / near-me search, and with every search once allowed
     if (args.fast) body.fast = args.fast === 'pickup' ? 'pickup' : 'delivery';
     // v32: a price-drop check asks for a genuinely fresh search — the server skips its cache read and write for it (never a cached answer)
@@ -394,6 +397,12 @@
     var p = S.results[i]; if (!p) return false;
     S.chosen = i; render();
     if (window.BAIN_HIST) BAIN_HIST.record(p, 'open');   // "buy again" memory, this phone only
+    // Build 120: choosing a sale item by tap records the real saving
+    // too (listing's own was-price only; tally only grows).
+    try {
+      var was0 = [p.was_price, p.old_price, p.list_price, p.compare_at_price].map(function (x) { return parseFloat(x); }).filter(function (x) { return isFinite(x); })[0];
+      if (was0 != null && typeof p.price === 'number' && was0 > p.price && window.BAIN_SAVINGS) BAIN_SAVINGS.record(was0 - p.price, p.title || p.short_name || '');
+    } catch (eS) {}
     var w = null; try { w = window.open(p.url, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } } catch (e) { w = null; }
     if (w) { status(t('opening', { store: p.store })); S.pendingOpen = null; return true; }
     // iPhone blocks a page opened without a tap: the next tap anywhere opens it
@@ -462,6 +471,12 @@
       if (pricelimitTyped(v)) return;   // v40: "don't show me anything over fifty dollars", "no price limit", "what's my price limit?"
       if (window.BAIN_CONVO) { var _pr = BAIN_CONVO.handleReply(v); if (_pr) return; if (BAIN_CONVO.answerAsk && BAIN_CONVO.answerAsk(v)) return; }
       if (window.BAIN_NAME && BAIN_NAME.typed(v)) return;   // Dec 10: a typed name ("my name is Nati", "forget my name") stays on this phone — never a search, never sent
+      // Build 120: typed "send feedback" opens the same dictation.
+      if (/^(send feedback|i want email|email feedback|feedback)$/i.test(v)) {
+        var T0 = window.BAIN_TURNTALK;
+        if (T0 && T0.startFeedback) { T0.startFeedback(); return; }
+        sayNative('You can email us at ainshop.accessible@gmail.com.'); status('ainshop.accessible@gmail.com'); return;
+      }
       if (window.BAIN_COMMANDS && BAIN_COMMANDS.handle(v, 'typed')) return;   // build 119: one command table, same in typed / turn / call
       if (window.BAIN_LANGFALLBACK) { tryLangFallback(v); return; }   // v33: natural phrasing in any language; a product falls through to a search
       typedSearch(v);

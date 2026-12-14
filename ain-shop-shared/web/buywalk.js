@@ -899,11 +899,11 @@
       return u.i - v.i;
     }).map(function (o) { return o.x; });
   }
-  function aisleFor(words) {
+  function aisleFor(words, namedStore) {
     var M = root.BAIN_MEMORY;
-    var p = (words && words.length) ? findProduct(words, null) : (results()[0] || null);
-    var name = p ? (p.short_name || p.title || '') : (words ? words.join(' ') : '');
-    var store = p ? (p.store || '') : '';
+    var p = (words && words.length) ? findProduct(words, namedStore || null) : (results()[0] || null);
+    var name = (words && words.length) ? words.join(' ') : (p ? (p.short_name || p.title || '') : '');
+    var store = namedStore || (p ? (p.store || '') : '');
     if (!name) { say('Tell me the item — say "where are the scissors?"'); return true; }
     if (!M) { say('I don\'t know the aisle for ' + name + ' — nobody has taught me where it sits yet.'); return true; }
     var names = [];
@@ -1171,7 +1171,7 @@
   var GIFT_PEOPLE = { wife: 'she', mother: 'she', daughter: 'she', sister: 'she', grandma: 'she', grandmother: 'she', granddaughter: 'she', son: 'he', father: 'he', brother: 'he', husband: 'he', grandpa: 'he', grandfather: 'he', grandson: 'he' };
   // words that start a fresh request — while a gift is pending, these
   // drop the gift flow and fall through to the normal commands below
-  var FRESH_START = /^(find|search|looking for|look for|show|add|buy|check|tell me|how much|where|who|remove|share|sync|undo|read|i'?m|in[- ]store|follow|was|is|do i|did i|what'?s on|what is on|what are)\b/;
+  var FRESH_START = /^(find|search|looking for|look for|show|add|buy|check|tell me|how much|where|who|remove|share|sync|undo|read|i'?m|in[- ]store|follow|was|is|do i|did i|what'?s on|what is on|what are|make|recipe|my favorite|invite|call|help|send feedback)\b/;
   function giftWord(person) { return norm(person).replace(/^(my|the)\s+/, '').trim() || 'someone'; }
   function startGift(personRaw) {
     var word = giftWord(personRaw);
@@ -1240,6 +1240,11 @@
       else g.budget = giftBudgetFrom(t);
       runGiftSearch();
       return true;
+    }
+    // Build 120: a fresh request drops the gift flow instead of
+    // being swallowed as an answer.
+    if (/^(make|find|search|show|add|buy|what|where|how|my favorite|share|invite|call|read|check)\b/.test(t) && !/^(add it|add this|add that|add the (first|second|third))\b/.test(t)) {
+      pendingGift = null; return false;
     }
     if (g.stage === 'pick') {
       var m = /^(?:add )?(?:the )?(first|second|third|cheaper|cheapest)(?: one)?\s*$/.exec(t);
@@ -1379,7 +1384,14 @@
     if (/^(i'?m in the store|in[- ]store mode( on)?|start in[- ]store mode)\s*$/.test(t)) return setInStore(true);
     if (/^(in[- ]store mode off|leave the store|i'?m out of the store)\s*$/.test(t)) return setInStore(false);
     var am2 = /^(where (?:is|are)|which aisle(?: is| are)?)(?: the)? (.+?)\s*(?:in (?:this|the) store)?\s*$/.exec(t);
-    if (am2) return aisleFor(am2[2].split(' '));
+    if (am2) {
+      // Build 120: "where is ketchup in Walmart" — the store is the
+      // store, not part of the item name.
+      var aw = am2[2].trim(), astore = null;
+      var asm = /^(.+?)\s+(?:in|at)\s+(.+)$/.exec(aw);
+      if (asm && !/^(this|the) store$/.test(asm[2].trim())) { aw = asm[1].trim(); astore = asm[2].trim(); }
+      return aisleFor(aw.split(' '), astore);
+    }
     if (/^(where is it in the store|where are they in the store|which aisle( is it)?)\s*$/.test(t)) return aisleFor([]);
     // Job 6: "follow this brand" / "tell me when Nike has a sale"
     if (/^(follow( this| the)? brand|follow this one)\s*$/.test(t)) {
@@ -1396,7 +1408,7 @@
     var spm = /^how much did i spend(?: (this month|last month|this week))?\s*$/.exec(t);
     if (spm) return spending(spm[1] === 'last month' ? 'last' : (spm[1] === 'this week' ? 'week' : 'this'));
     // Job 6: family shared list
-    var shm = /^share my list with (.+?)\s*$/.exec(t);
+    var shm = /^(?:share my list with|invite) (.+?)(?:\s+to\s+(?:my\s+)?(?:family\s+|shared\s+)?list)?\s*$/.exec(t);
     if (shm) return shareWith(shm[1].replace(/\s+please\s*$/, ''));
     if (/^(sync my list|sync the (shared )?list|sync)\s*$/.test(t)) return syncShared();
     if (/^(who('s| is) on my (shared )?list|who can see my list)\s*$/.test(t)) return shareMembers();
@@ -1455,13 +1467,19 @@
       var lm = /\s+to\s+(?:the\s+)?(family|shared)\s+list\s*$/.exec(phrase);
       if (lm) { listName = 'family'; phrase = phrase.slice(0, lm.index).trim(); }
       else {
-        var lm2 = /\s+to\s+(my|the)\s+list\s*$/.exec(phrase);
+        var lm2 = /\s+to\s+(my|the)\s+(?:list|cart)\s*$/.exec(phrase);
         if (lm2) { listName = 'own'; phrase = phrase.slice(0, lm2.index).trim(); }
       }
       var storeName = null;
       var fm = /^(.*?)\s+from\s+([a-z' &]+)\s*$/.exec(phrase);
       if (fm) { phrase = fm[1].trim(); storeName = fm[2].trim(); }
       phrase = phrase.replace(/^(the|that|this)\s+/, '').trim();
+      // Build 120: "add the first one to my cart" / "add number 2 to my list"
+      phrase = phrase.replace(/\s+to\s+(?:my|the)\s+cart\s*$/, '').trim();
+      var ord = /^(first|second|third|fourth|fifth)(?: one)?$/.exec(phrase);
+      if (ord) { var oi = { first: 0, second: 1, third: 2, fourth: 3, fifth: 4 }[ord[1]]; return proposeAdd(results()[oi] || null, listName); }
+      var num = /^number\s+(\d+)$/.exec(phrase) || /^(\d+)$/.exec(phrase);
+      if (num) return proposeAdd(results()[parseInt(num[1], 10) - 1] || null, listName);
       if (!phrase || phrase === 'it') return proposeAdd(results()[0] || null, listName);
       var p = findProduct(phrase.split(' '), storeName);
       if (p) return proposeAdd(p, listName);

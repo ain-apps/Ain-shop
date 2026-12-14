@@ -24,6 +24,23 @@
     var n = numberFor(name); if (!n || typeof document === 'undefined') return null;
     var a = document.createElement('a'); a.href = 'tel:' + n.tel; a.className = 'storeCall'; a.textContent = 'Call ' + (name || '') + ': ' + n.display; return a;
   }
-  root.BAIN_CALL = { numberFor: numberFor, callStore: callStore, link: link };
+  // Build 120: "call Walmart" works in typed/turn/call (was live-call
+  // tool + button only). Speaks the number, then dials via tel:.
+  function command(raw) {
+    var text = String(raw || '').toLowerCase().trim();
+    var m = /^(?:please\s+)?call\s+(?:the\s+)?(.+?)(?:\s+store)?$/.exec(text);
+    if (!m) return null;
+    var name = m[1].trim();
+    if (!name || /^(me|us|a person|someone|help|support)$/.test(name)) return null;
+    var F = root.BAIN_FAVORITES;
+    if (F && F.normalize) name = F.normalize(name);
+    var r = callStore(name);
+    var line = r.note;
+    try { if (root.__AIN_ROUTE_SPEAK) root.__AIN_ROUTE_SPEAK(line); } catch (e) {}
+    var A = root.BAIN_APP;
+    if (A) { try { A.status(line); A.announce(line); if (!root.__AIN_ROUTE_SPEAK) A.sayNative(line); } catch (e2) {} }
+    return 'call';
+  }
+  root.BAIN_CALL = { numberFor: numberFor, callStore: callStore, link: link, command: command };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.BAIN_CALL;
 })(typeof window !== 'undefined' ? window : globalThis);

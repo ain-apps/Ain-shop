@@ -25,16 +25,19 @@
     { id: 'vcmd', g: 'AIN_VCMD', m: 'typed', modes: ['typed', 'turn'] },   // in a call cmdTurn runs it (AI_IN_CALL stays with the AI's tools)
     { id: 'delete', g: 'AIN_LEGAL', m: 'command', modes: ALL },
     { id: 'returns', g: 'BAIN_RETURNS', m: 'command', modes: ALL },
+    { id: 'barcode', g: 'BAIN_BC', m: 'command', modes: ALL },   // before tracking: a barcode teach must not be stolen as a FedEx number
     { id: 'tracking', g: 'BAIN_TRACK', m: 'command', modes: ALL },
     { id: 'checkoutsteps', g: 'BAIN_COSTEPS', m: 'command', modes: ALL },
     { id: 'orders', g: 'BAIN_ORDERS', m: 'command', modes: ALL },
     { id: 'location', g: 'BAIN_LOC', m: 'command', modes: ALL },
     { id: 'history', g: 'BAIN_HIST', m: 'command', modes: ALL },
     { id: 'watch', g: 'BAIN_WATCH', m: 'command', modes: ALL },
-    { id: 'barcode', g: 'BAIN_BC', m: 'command', modes: ALL },
     { id: 'sizes', g: 'BAIN_SIZES', m: 'command', modes: ALL },
     { id: 'memory', g: 'BAIN_MEMORY', m: 'command', modes: ALL },
     { id: 'storeinfo', g: 'BAIN_STOREINFO', m: 'command', modes: ALL },
+    { id: 'callstore', g: 'BAIN_CALL', m: 'command', modes: ALL },
+    { id: 'menu', g: 'BAIN_MENU', m: 'command', modes: ALL },
+    { id: 'excludedstores', g: 'BAIN_EXCLUDED', m: 'command', modes: ALL },   // build 120: Settings excluded stores (standing words only; one-off search exclusion untouched)
     { id: 'favorites', g: 'BAIN_FAVORITES', m: 'command', modes: ALL },
     { id: 'shoppinglist', g: 'BAIN_SHOPLIST', m: 'command', modes: ALL },
     { id: 'reorder', g: 'BAIN_REORDER', m: 'command', modes: ALL },

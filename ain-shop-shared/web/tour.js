@@ -69,6 +69,8 @@
     if (/^(replay|play|show|give) (the )?tour$/.test(t) || t === 'tour' || t === 'show me the tour' || /^(show me |tell me )?how (does )?(it|this|ain ?shop) works?$/.test(t) || t === 'how it works') { replay(); return 'tour'; }
     if (/turn (the )?tour off/.test(t) || t === 'tour off') { setOff(); return 'tour'; }
     if (/turn (the )?tour on/.test(t) || t === 'tour on') { setOn(); return 'tour'; }
+    // Build 120: help/about in typed and turn too (was live-call only).
+    if (/^(help|about|about the app|about ain ?shop|what can you do|what can i say|what are the options|common questions|questions)$/.test(t)) { replay(); return 'tour'; }
     return null;
   }
   function tellText() {

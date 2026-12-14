@@ -77,7 +77,26 @@
       say('Tap Talk and say what you want to buy. You can also say: show my list, take a picture, send feedback, or what can you do.');
     });
   }
-  root.BAIN_MENU = { greet: greet, _init: init };
+  function shareApp() {
+    var url = 'https://ain-shop.natimedwed.workers.dev/';
+    var text = 'AIN Shop — shop by voice, for blind and low-vision shoppers.';
+    if (root.navigator && root.navigator.share) {
+      root.navigator.share({ title: 'AIN Shop', text: text, url: url }).catch(function () {});
+      say('Pick how to send AIN Shop to them.');
+    } else {
+      say('Share AIN Shop: ' + url);
+      try { var a = root.BAIN_APP; if (a && a.status) a.status(url); } catch (e) {}
+    }
+    return true;
+  }
+  // Build 120: the Share and Ask buttons work by voice too.
+  function command(raw) {
+    var t = String(raw || '').toLowerCase().trim(); if (!t) return null;
+    if (/^(share|send) (the |this )?app( with .+)?$/.test(t) || t === 'share ain shop') return shareApp() ? 'share' : null;
+    if (/^ask a question$/.test(t) || t === 'i have a question') { say('Ask me — what would you like to know or buy?'); return 'ask'; }
+    return null;
+  }
+  root.BAIN_MENU = { greet: greet, _init: init, command: command, shareApp: shareApp };
   if (root.document) {
     if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', init);
     else init();

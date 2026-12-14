@@ -8,7 +8,7 @@
   function APP() { return root.BAIN_APP; }
   function ORD() { return root.BAIN_ORDERS; }
   function aiOn() { return !!(root.BAIN_AI && root.BAIN_AI.active()); }
-  function say(txt) { if (!txt || aiOn()) return; if (APP()) { APP().sayNative(txt); APP().announce(txt); } }
+  function say(txt) { if (!txt) return; try { if (root.__AIN_ROUTE_SPEAK) { root.__AIN_ROUTE_SPEAK(txt); if (APP()) APP().announce(txt); return; } } catch (e) {} if (aiOn()) return; if (APP()) { APP().sayNative(txt); APP().announce(txt); } }
   function status(txt) { if (APP()) APP().status(txt); }
   // a tracking number says the carrier (same rules as the server's detectCarrier in _worker.js — keep them in step):
   // 1Z… = UPS, 94… = USPS, 12 or 15 digits = FedEx, 10 digits = DHL

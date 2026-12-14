@@ -76,6 +76,13 @@
     y.hidden = false; n.hidden = false; k.hidden = true; voiceBtn(lang);
     show(d);
     setTimeout(function () { try { d.querySelector('#clearDlgH').focus(); } catch (e) {} }, 30);   // VoiceOver reads the question first
+    // Build 120: the first delete question is spoken too, in the
+    // current voice — a blind person must hear it, not only see it.
+    try {
+      var q0 = d.querySelector('#clearDlgH').textContent + ' Say yes or no.';
+      if (root.__AIN_ROUTE_SPEAK) root.__AIN_ROUTE_SPEAK(q0); else speak(q0, lang);
+      var A0 = root.BAIN_APP; if (A0) { A0.status(q0); A0.announce(q0); }
+    } catch (e0) {}
     return 'asked';
   }
   // ---- v28 (Nati, Nov 1: "a fully voice app"): the SAME big yes/no box asks first for every voice / typed command that deletes, buys, pays

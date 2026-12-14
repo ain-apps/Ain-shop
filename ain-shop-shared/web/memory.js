@@ -81,6 +81,15 @@
   // typed "where is the Heinz ketchup in Walmart?" / "which aisle is the ketchup at Walmart?"
   function command(raw) {
     var text = String(raw || '').toLowerCase().trim(); if (!text) return false;
+    // Build 120: "the Heinz ketchup is on aisle 7 at Walmart" teaches.
+    var tm = text.match(/^(?:the\s+)?(.+?)\s+is on aisle\s+([a-z0-9-]+)(?:\s*,?\s*shelf\s+([a-z0-9-]+))?(?:\s+(?:in|at)\s+(.+))?$/);
+    if (tm) {
+      var A0 = root.BAIN_APP; if (!A0) return false;
+      var taught = teachAisle(tm[1].trim(), (tm[4] || '').trim(), tm[2], tm[3] || '');
+      var s0 = taught ? 'Got it — ' + tm[1].trim() + ' is on aisle ' + tm[2] + (tm[4] ? ' at ' + tm[4].trim() : '') + '. I will remember that on this phone.' : 'I could not save that aisle. Say it like: the ketchup is on aisle 7 at Walmart.';
+      A0.status(s0); A0.announce(s0); if ((root.__AIN_ROUTE_SPEAK || !(root.BAIN_AI && root.BAIN_AI.active()))) A0.sayNative(s0);
+      return true;
+    }
     var m = text.match(/^(?:where is|which aisle(?: is)?|what aisle(?: is)?)\s+(.+?)\s+(?:in|at)\s+(.+)$/);
     if (!m) return false;
     var A = root.BAIN_APP; if (!A) return false;

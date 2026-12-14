@@ -261,6 +261,13 @@
       var r = add(p.name, p.qty);
       return r && r.pending ? 'ask' : 'add';
     }
+    // Build 120: bare "add milk" is a list add (buywalk runs first and
+    // claims it only when it matches a result on screen).
+    m = /^(?:please\s+)?add\s+([a-z][a-z' -]{0,30})$/.exec(text);
+    if (m && !/\b(it|this|that|the|number|first|second|third)\b/.test(m[1])) {
+      var p0 = parseQuantity(m[1]);
+      if (p0.name) { var r0 = add(p0.name, p0.qty); return r0 && r0.pending ? 'ask' : 'add'; }
+    }
     m = /^(?:please\s+)?remove\s+(.+?)\s+from\s+(?:my\s+)?shopping\s+list\.?$/.exec(text);
     if (m) { var rr = requestRemove(m[1]); return rr === 'ask' ? 'ask' : 'none'; }
     if (/^(?:please\s+)?(?:clear|empty)\s+(?:my\s+)?shopping\s+list\.?$/.test(text)) {
@@ -269,7 +276,7 @@
     // build 119: deal-watching FIRST — the list pattern below also
     // matches "watch my shopping list for deals", which made this
     // branch dead code (audit Dec 14).
-    if (/watch\s+(?:my\s+)?shopping\s+list\s+for\s+deals|watch\s+for\s+deals\s+on\s+(?:my\s+)?shopping\s+list|watch\s+(?:my\s+)?shopping\s+list|deals?\s+on\s+(?:my\s+)?shopping\s+list/.test(text)) {
+    if (/watch\s+(?:my\s+)?(?:shopping\s+)?list\s+for\s+deals|watch\s+(?:my\s+)?shopping\s+list\s+for\s+deals|watch\s+for\s+deals\s+on\s+(?:my\s+)?shopping\s+list|watch\s+(?:my\s+)?shopping\s+list|deals?\s+on\s+(?:my\s+)?shopping\s+list/.test(text)) {
       var w = watchAll();
       return w.queued ? 'watch-queued' : 'watch';
     }

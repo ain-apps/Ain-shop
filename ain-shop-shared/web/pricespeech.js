@@ -114,7 +114,10 @@
   // Sale: "… $49.99, down from $69.99, in stock at Walmart."
   function speakProduct(p, i, n) {
     var num = (typeof i === 'number' && isFinite(i) && i >= 1) ? i : 1;
-    var parts = [num + '. ' + titleOf(p)];
+    var title = titleOf(p);
+    // Build 120: a rating already in the title is not spoken twice.
+    if (p && p.rating != null) title = title.replace(/[,\s]*\(?rated\s*[\d.]+\s*(?:out of\s*5|\/\s*5|stars?)?\)?/i, '').replace(/[,\s]*\(?[\d.]+\s*stars?\)?/i, '').trim();
+    var parts = [num + '. ' + title];
     var det = detailPhrase(p);
     if (det) parts.push(det);
     var price = p ? parsePrice(p.price) : null;

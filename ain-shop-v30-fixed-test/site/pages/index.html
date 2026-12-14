@@ -61,6 +61,14 @@
       <p id="nameHint" class="hint">AIN Shop greets you by your first name. It stays on this phone only — it is never sent anywhere. Say "change my name" or "forget my name" any time.</p>
       <div class="row"><input id="nameInput" type="text" autocomplete="off" maxlength="30" enterkeyhint="done" aria-label="Your first name" placeholder="First name"><button id="nameSave" type="button" class="big" data-name="save">Save name</button><button id="nameClear" type="button" class="big alt" data-name="clear">Forget my name</button></div>
     </div>
+    <div id="exclSec" class="speedSec" role="group" aria-labelledby="exclH">
+      <h3 id="exclH">Stores not to search</h3>
+      <p id="exclCur" class="hint">Every store is searched. Add a store here only if you never want it searched.</p>
+      <ul id="exclList" class="exclList"></ul>
+      <div class="row"><input id="exclInput" type="text" autocomplete="off" maxlength="40" enterkeyhint="done" aria-label="Store name not to search" placeholder="Store name"><button id="exclAdd" type="button" class="big">Do not search this store</button></div>
+      <div class="speedBtns"><button id="exclClear" type="button" class="big speedBtn">Search everywhere again</button></div>
+      <p id="exclHint" class="hint">Your choice only — by default every store is searched. Say "don't search Amazon anymore" to add one, "search Amazon again" to undo. Naming a store in a search still searches it that once.</p>
+    </div>
   </section>
   <ul id="langList" class="langList"></ul>
   <p class="hint corrP"><a class="corrLink" href="mailto:ainshop.accessible@gmail.com?subject=AIN%20Shop%20correction">Found a mistake? Email corrections to ainshop.accessible@gmail.com</a></p>
@@ -195,6 +203,7 @@
 <script src="conversation.js"></script>
 <script src="name.js"></script>
 <script src="favorites.js"></script>
+<script src="excludedstores.js"></script>
 <script src="pricespeech.js"></script>
 <script src="shoppinglist.js"></script>
 <script src="reorder.js"></script>

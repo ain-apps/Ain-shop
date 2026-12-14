@@ -259,7 +259,7 @@ check('swift cap 12 s micro-pause + 15 s hard', /span >= 12\.0, silence >= 0\.3/
 check('swift turn-start retry 500 ms', /turnStartRetry/.test(swiftSrc) && /Task\.sleep\(nanoseconds: 500_000_000\)/.test(swiftSrc));
 check('swift finish action wired', /case "finish":/.test(swiftSrc) && /func finishTurn\(\)/.test(swiftSrc));
 check('swift diag endpointReason, no transcript upload', /endpointReason/.test(swiftSrc) && !/f\["lastPartialText"\]/.test(swiftSrc));
-check('build 119 in both pbxproj spots', (pbxSrc.match(/CURRENT_PROJECT_VERSION = 119/g) || []).length === 2);
+check('build 120 in both pbxproj spots', (pbxSrc.match(/CURRENT_PROJECT_VERSION = 120/g) || []).length === 2);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

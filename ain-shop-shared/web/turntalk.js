@@ -1426,9 +1426,35 @@
       var sp = I.speed(text);
       if (sp) { var a = APP(); if (a && a.speedCmd) { var r = a.speedCmd(sp); if (r && r.msg) speak(r.msg); } return; }
     }
+    // Build 120: a delete/confirm box waiting — yes/no answers it here.
+    try {
+      var LG = root.AIN_LEGAL;
+      if (LG && LG.pending && LG.pending()) {
+        var yn0 = String(text || '').toLowerCase().trim();
+        if (/^(yes|yeah|yep|sure|ok|okay)\b/.test(yn0)) { LG._yes(); return; }
+        if (/^(no|nope|cancel|never mind)\b/.test(yn0)) { LG._no(); return; }
+      }
+    } catch (eL) {}
     // Build 119: one command table — every feature command that
     // works in the live call or typed box works here too, spoken in
     // this path's one voice. A search falls through untouched.
+    // Build 120: "tell me more" / short-long answers in turn mode too
+    // (was typed + live call only; turn sent it as a search).
+    try {
+      var AN = root.BAIN_ANSWERS;
+      if (AN && AN.cmd) {
+        var ar = AN.cmd(text);
+        if (ar) {
+          if (ar.cmd === 'detail') {
+            var s2 = S(), list2 = (s2 && s2.results || []).slice(0, 3);
+            if (!list2.length) speak('Nothing to read yet. Say what you would like to find.');
+            else if (root.BAIN_PRICESPEECH && BAIN_PRICESPEECH.speakList) speak(BAIN_PRICESPEECH.speakList(list2, 0));
+            else speak(list2.map(function (p, i) { return (i + 1) + '. ' + (p.title || '') + ' at ' + (p.store || 'a store'); }).join('. '));
+          } else if (ar.msg) speak(ar.msg);
+          return;
+        }
+      }
+    } catch (eA) {}
     if (root.BAIN_COMMANDS && BAIN_COMMANDS.handle(text, 'turn', speak)) return;
     // Build 117: a short/garbled final is read back once before any
     // search (see needsRepeatBack). The question is a system line:
@@ -1465,6 +1491,7 @@
     var body = { text: text, lang: lang() };
     try { var L = root.BAIN_LOC; if (L && L.args) { var la = L.args(); if (la) { if (la.zip) body.zip = la.zip; if (la.loc) body.loc = la.loc; } } } catch (e) {}
     try { var P = root.BAIN_PRICELIMIT; if (P && P.getLimit) { var lim = P.getLimit(); if (lim && lim.amount != null) body.max_price = lim.amount; } } catch (e2) {}
+    try { var X = root.BAIN_EXCLUDED; if (X && X.list) { var xl = X.list(); if (xl.length) body.exclude_stores = xl; } } catch (e3) {}   // build 120: Settings excluded stores (worker drops any the person names on purpose)
     return body;
   }
 

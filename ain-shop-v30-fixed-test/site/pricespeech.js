@@ -110,60 +110,34 @@
   }
 
   // One spoken line for product p as item i of n, e.g.
-  // "Number one — Nike running shoes, blue, size 10… $59.99, in stock at Walmart."
+  // "1. Nike running shoes, blue, size 10, $59.99, in stock at Walmart."
   // Sale: "… $49.99, down from $69.99, in stock at Walmart."
-  // Human-sounding rule (Dec 2): the FIELD ORDER never changes — name,
-  // details, price, stock, store (a blind listener learns where each
-  // thing sits) — but it is said like a shop assistant talking, not a
-  // table being read: "Number one" instead of "1.", a pause before the
-  // price, "down from" for a sale. humanize() (BAIN_HUMAN) turns the
-  // leading number into the word; the dash/ellipsis here is the pause.
   function speakProduct(p, i, n) {
     var num = (typeof i === 'number' && isFinite(i) && i >= 1) ? i : 1;
-    var text = num + '. ' + titleOf(p);
+    var title = titleOf(p);
+    // Build 120: a rating already in the title is not spoken twice.
+    if (p && p.rating != null) title = title.replace(/[,\s]*\(?rated\s*[\d.]+\s*(?:out of\s*5|\/\s*5|stars?)?\)?/i, '').replace(/[,\s]*\(?[\d.]+\s*stars?\)?/i, '').trim();
+    var parts = [num + '. ' + title];
     var det = detailPhrase(p);
-    if (det) text += ', ' + det;
+    if (det) parts.push(det);
     var price = p ? parsePrice(p.price) : null;
-    var old = null;
     if (price == null) {
-      text += '… price not listed';
+      parts.push('price not listed');
     } else {
       var cur = currencyOf(p);
-      text += '… ' + formatPrice(price, cur);
-      old = oldPrice(p);
-      if (old != null && old > price) text += ', down from ' + formatPrice(old, cur);
+      var line = formatPrice(price, cur);
+      var old = oldPrice(p);
+      if (old != null && old > price) line += ', down from ' + formatPrice(old, cur);
+      parts.push(line);
     }
-    // Research (Dec 2, accessibility 3.1 / quick wins 1): a review
-    // summary and a price verdict belong in the spoken line, right
-    // after the price and before stock — the fixed field order (name,
-    // details, price, [rating/reviews, verdict], stock, store) never
-    // moves, so a blind listener always knows where each thing sits.
-    // Both lines only appear when the data exists; nothing is invented:
-    // no rating/review fields on the listing means no review line, and
-    // the verdict needs at least two prices actually seen for this item
-    // (BAIN_PRICEHIST, on this phone only) — with fewer it says nothing.
-    // The verdict is also skipped when the sale line above already says
-    // the old price, so the same fact is never said twice.
-    try {
-      var sa = root.BAIN_SHOPASSIST || null;
-      if (sa && typeof sa.reviewLine === 'function') { var rl = sa.reviewLine(p); if (rl) text += ', ' + rl; }
-    } catch (e) {}
-    try {
-      var qw = root.BAIN_QUICKWINS || null, ph = root.BAIN_PRICEHIST || null;
-      if (price != null && old == null && qw && ph && typeof qw.priceVerdict === 'function' && typeof ph.historyFor === 'function') {
-        var hist = ph.historyFor(p && p.url);
-        var verdict = hist ? qw.priceVerdict(p, hist) : null;
-        if (verdict) text += ', ' + String(verdict).replace(/\.\s*$/, '');
-      }
-    } catch (e) {}
     // Build 118 top-3 order: name, price, rating (real only), stock, store.
     if (p && p.rating != null && isFinite(parseFloat(p.rating)) && parseFloat(p.rating) > 0 && parseFloat(p.rating) <= 5) {
-      text += ', ' + parseFloat(p.rating).toFixed(1) + ' stars';
+      parts.push(parseFloat(p.rating).toFixed(1) + ' stars');
     }
-    text += ', ' + stockPhrase(p);
+    parts.push(stockPhrase(p));
     var store = p ? clean(p.store, 60) : '';
-    if (store) text += ' at ' + store;
-    return text + '.';
+    var text = parts.join(', ') + (store ? ' at ' + store : '') + '.';
+    return text;
   }
 
   // The full spoken list, numbered, in sentences, ending with an offer
