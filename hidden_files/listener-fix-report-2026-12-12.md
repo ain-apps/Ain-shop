@@ -154,3 +154,146 @@ conversation.js + _worker.js. TestFlight only; not called fixed until
 the user tests build 114 on his phone. If she still can't hear: the
 handover should now land at ~3 s, and the trace will carry
 engineRunning/sessionError/configChanges/interruptions/routeChanges.
+
+## Build 114 website deploy (Dec 13, 2026, ~1:28 AM EST)
+Deployed to ain-shop.natimedwed.workers.dev, deployment
+9e3669a7d6d44dbb905171bfe811241c (modified 2026-12-13T06:28:37Z).
+Assets: exactly 2 buckets (turntalk.js a2a102e2…, conversation.js
+e16be482…), upload HTTP 201. Worker bundle rebuilt with esbuild
+(--bundle --format=esm --keep-names --sourcemap) from shared
+_worker.js, sha256 4b50dcb8a76ed2670f30d7aa7d64eed595721ff9c386684590bdbc04991e9196,
+347,853 bytes; diff vs live v48 bundle is ONLY cleanFail caps
+80→220 / 2500→4000 (+ path comments), so no minification was needed:
+gzip+base64 129,272 chars, arguments-json 130,771 bytes, 301 bytes
+headroom under the 131,072 limit. Driver: deploy-build114.py;
+manifest backup manifest.pre-build114.json; old bundle kept as
+_worker.bundle.pre-build114.js; _worker.bundle.d1.js now = b114.
+Verified live: homepage HTTP 200 (title "AIN Shop · Shop by voice");
+/turntalk.js and /conversation.js byte-identical to shared (sha256
+match), native-zero-buffer present; live worker bundle fetched back
+via connector, sha256 matches 4b50dcb8…, cap220/cap4000 present, old
+80 cap gone.
+
+## Build 115 (Dec 13, 2026 evening — user approved ~5:13 PM EST)
+
+Build 114 test (Dec 13 afternoon, 4 attempts) still failed: 3 attempts
+delivered 8 buffers (~0.68 s, firstBufferMs ≈1384–1392) just before the
+one-shot 1.5 s zero-buffer check, then the engine died
+(engineRunning=false, interruptions=2, routeChanges=4, no
+configChanges, no sessionError) and nothing restarted it — ~10 s of
+silence again. 15:55 attempt: watchdog restart worked, audio flowed at
+speech-level RMS, analyzer gave zero partials in ~3 s of speech → deaf
+handover at 5.5 s. Greeting once but ~3.85 s after the beep, merged
+with the 5 s nudge; handover line swallowed. Store exclusion did not
+exist ("search again, don't include Amazon" returned empty; scope()
+forced Amazon back in).
+
+Fixes:
+1. Continuous buffer-flow watchdog (Swift): ticks every 500 ms in turn
+   sessions; no buffer for >1 s (clock from last buffer / engine start /
+   last restart, whichever latest) → restart engine (bypass debounce,
+   cap still 3/session); still dead after 2 watchdog restarts or >4 s
+   from listen start → diag stage flow-dead, error native-flow-dead,
+   page speaks handover + live call. Healthy flowing buffers (even
+   silence) never trip it. Covers burst-then-die.
+2. Restart on interruption-ended and route-change (the events that
+   actually fire), only when engine stopped or flow stale >1 s;
+   healthy engine untouched.
+3. System lines spoken natively: greeting, nudge, handover, name
+   lines, wake-word lines go through AVSpeechSynthesizer with
+   usesApplicationAudioSession=true (same session the listener owns,
+   mic stays live, barge-in preserved), tracked by id via onSpeech
+   started/ended/cancelled. No WebKit TTS while native owns the mic.
+   Nudge defers while greeting is speaking (no merging). Handover
+   toggle waits for the line's ended event (5 s cap) — old poll
+   toggled at 600 ms before WebKit TTS had even started, swallowing
+   the line. Answers/ack/goodbye stay WebKit speak() (flow watchdog
+   is the safety net). No bridge (browser): old path unchanged.
+4. Analyzer zero-partials: results-stream clean end logs
+   resultsEnded=clean (errors already logged resultsError); deaf on
+   the analyzer now tries legacy SFSpeechRecognizer once
+   (deafFallback=legacy-recognizer) before the live call.
+5. Store exclusion end-to-end: exclude_stores + all_stores in
+   search_products schema + prompt line; stores.js scope() never
+   re-imposes an excluded active store; worker filters every path
+   (processSearchResults, index candidates, feed items, cached/
+   remembered lists, shared memory, Walmart leg, deep-search domains,
+   open-search prompt, cache + month-memory keys); turnvoice args +
+   cleaning. Test: earbuds excluding Amazon returns Walmart/Target.
+6. Build 114 → 115 in both project.pbxproj locations.
+
+Tests (all green): 509 harness 496/509, v36 75/75, verify-shared pass,
+pausebeep 51/51, interrupt 38/38, ack 15/15, conversation 53/53
+(deploy) + 57/57 (v30), beeps 13/13, name 56/56, turntalk-native
+41/41, turntalk 33/33, store-exclusion 22/22 (new). Swift not compiled
+here — Codemagic is the compile test. New API surface:
+AVSpeechSynthesizer/AVSpeechUtterance/AVSpeechSynthesisVoice +
+delegate (AVFoundation, already imported).
+
+Website deploy needed (parent): shared web turntalk.js, ai.js,
+stores.js, app.js, turnvoice.js, monthmemory.js, _worker.js.
+TestFlight only; not called fixed until the user tests build 115 on
+his phone. If she still can't hear: handover should land by ~4 s and
+the trace will carry lastBufferMs, watchdog flow-restart/flow-handover,
+interruptions/routeChanges, deafFallback, resultsEnded/resultsError.
+
+## Build 116 — speculative search while speaking + turn cap (Dec 14, 2026)
+
+Approved Dec 14 ~8:30 AM EST ("Yeah"): start searching while he speaks,
+whole picture correctly and faster, plus turn cap. Research:
+~/workspace/research_notes/chatgpt-voice-streaming-20261214-1328/report.md
+(ChatGPT voice is native speech-to-speech; what we copy is the overlap —
+Alexa/Google prefetch + LiveKit preemptive generation pattern).
+Build 115 test evidence (Dec 13 evening): mic flows, words recognized,
+search ran (dog bow tie) — but turns ran 10–45 s because speech kept
+arriving and silence-endpointing never triggered; no answer heard. Two
+silent turn-start deaths (engineStartError 'what', sessionError '!int').
+
+1. Speculative search on stable partials (turntalk.js + _worker.js):
+   native/web interim partials feed a stable-prefix tracker (common word
+   prefix across updates). When the cleaned prefix has ≥2 content words
+   and is unchanged for 300 ms, one read-only speculative POST
+   /api/shop/search {speculative:true} fires; generation-numbered,
+   abort/replace on material change, max 3 attempts/turn, none past
+   10 s of speech. Server speculation uses ONLY cheap paths (cache,
+   month memory held as-is, shared memory, D1 index-first) — never live
+   AI search, never search caps/budget, never popularity counting; thin
+   index = clean miss. Results are NEVER spoken/shown from speculation.
+   On the final, postTurn sends speculative_query hint only on exact
+   content-word match; server counts spec_hit/spec_miss in usage_day and
+   answers from the warmed cache, composing speech as always. Changed
+   or superset sentence discards and searches normally.
+2. Completeness-aware endpointing (Swift Diag.meter + JS mirror):
+   latest partial classified complete/incomplete/unknown (trailing
+   and/for/with/the/um/size… = incomplete). Silence needed: 0.5 s
+   complete, 2.5 s incomplete, 1.0 s unknown (was flat 1.0 s).
+   Diag snapshot carries endpointReason + completeness, never text.
+3. Hard turn cap: Swift meter finalizes at ~12 s speech span on a
+   0.3 s micro-pause, 15 s unconditionally. Page backstop: partials
+   flowing 12 s with no final -> native {action:"finish"} (new bridge
+   action -> finishTurn -> endpoint finish), spoken progress line, and
+   if no final lands in 2 s the turn runs on the heard words; late
+   native final for same words is deduped. Session/context kept.
+4. Turn-start failure: runTurnStart retries launchEngine once after
+   500 ms (diag turnStartRetry=1); still failing -> existing
+   no-listener-available error -> page speaks handover + live call.
+5. Build 115 → 116 in both project.pbxproj locations.
+
+Tests (all green): 509 harness 496/509, v36 75/75, verify-shared pass,
+pausebeep 51/51, interrupt 38/38, ack 15/15, conversation 57/57,
+beeps 13/13, name 56/56, turntalk-native 41/41, turntalk 33/33,
+store-exclusion 22/22, speculative-search 50/50 (new: stable/debounce,
+cancel-replace, attempts cap, never-speak, final-match hint, discard,
+completeness, cap backstop + dedupe, server/Swift source guards).
+The cap test caught a real bug: dedupe armed before the cap's own final
+blocked it — fixed (arm after). Swift not compiled here — Codemagic is
+the compile test. New Swift surface: CharacterSet.alphanumerics.inverted
+components, Task.sleep(nanoseconds:), Set<String> literal — all standard.
+finishTurn reads _lastEngineName directly (already on listener queue;
+lastEngineName queue.sync would deadlock).
+
+Website deploy needed (parent): shared web turntalk.js, _worker.js only.
+Codemagic build needed for Swift + build number. TestFlight only;
+nothing to the App Store; not called fixed until the user tests build
+116 on his phone with no Muse call running (tap once, full sentence,
+second thing without tapping, repeated taps).
