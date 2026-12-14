@@ -118,7 +118,7 @@
       // Build 111: carry the partial flag — a partial list is the first rough
       // answer, and the page fills the screen in silently when the checked
       // list lands (renderResults), never speaking a second count.
-      out.results = { products: j.search.products, total: j.search.total || j.search.products.length, query: j.search.query || '', partial: !!j.search.partial };
+      out.results = { products: j.search.products, total: j.search.total || j.search.products.length, query: j.search.query || '', partial: !!j.search.partial, progress: j.search.progress || null };
       // Multi-item search (Dec 8): the results per item ride along so
       // the screen can show each item's list under its own heading.
       if (Array.isArray(j.search.results)) out.results.results = j.search.results;
@@ -1377,6 +1377,13 @@
     }
     session.idleDefers = 0;   // a word was heard: the silence clock restarts fresh (Dec 6 fix 3)
     armIdle(session.idleS);   // something was heard: the silence clock restarts
+    huntStop();   // build 118: the person spoke — narration stops at once (barge-in)
+    // Build 118: voice feedback email. An open dictation/confirm wins
+    // over everything; the trigger phrases start it. Never a search.
+    if (feedbackHandle(text)) return;
+    if (feedbackTrigger(text)) { feedbackStart(); return; }
+    if (narrateCommand(text)) return;
+    if (savingsCommand(text)) return;
     // Dec 7: "change my wake word to …" never goes to the server — the
     // wrapper keeps the word on this phone and says it back (through
     // onWakeWordSet). A half-heard word gets a spoken "I didn't catch
@@ -1470,6 +1477,220 @@
     return 'Looking for ' + q + '.';
   }
 
+
+  // ---------- build 118: narrate the hunt ----------
+  // While a search runs she speaks REAL progress only: the speculative
+  // total (exact-match confirmed query), stores still being checked
+  // (from the server's own plan), count found so far and best price
+  // so far (from the partial list actually on screen). Nothing is
+  // invented — no fake stores, counts, or prices. Lines are spaced so
+  // they never delay the answer: the answer cuts narration off, and
+  // any word from the person stops it at once (barge-in). "Quiet
+  // while you search" turns it off; "talk me through it" turns it on.
+  var hunt = { timers: [], active: false, partial: null };
+  function narrateOn() { try { return root.localStorage.getItem('bain:narrate') !== 'off'; } catch (e) { return true; } }
+  function huntLater(ms, fn) { hunt.timers.push(root.setTimeout(fn, ms)); }
+  function huntClearTimers() { hunt.timers.forEach(function (t) { try { root.clearTimeout(t); } catch (e) {} }); hunt.timers = []; }
+  function huntBox(line, chips) {
+    try {
+      var doc = root.document; if (!doc) return;
+      var box = doc.getElementById('huntBox'); if (!box) return;
+      if (!line) { box.hidden = true; box.textContent = ''; return; }
+      box.hidden = false;
+      box.textContent = '';
+      var p = doc.createElement('p'); p.className = 'huntLine'; p.textContent = line; box.appendChild(p);
+      if (chips && chips.length) {
+        var ul = doc.createElement('ul'); ul.className = 'huntChips';
+        chips.slice(0, 8).forEach(function (c) { var li = doc.createElement('li'); li.textContent = c; ul.appendChild(li); });
+        box.appendChild(ul);
+      }
+    } catch (e) {}
+  }
+  function bestOf(list) {
+    var best = null;
+    (list || []).forEach(function (p) {
+      if (p && typeof p.price === 'number' && isFinite(p.price) && p.price > 0 && (!best || p.price < best.price)) best = p;
+    });
+    return best;
+  }
+  function moneyLine(n) { return '$' + Number(n).toFixed(2); }
+  function huntStart(text, specTotal) {
+    huntClearTimers();
+    hunt.active = true; hunt.partial = null;
+    if (!narrateOn()) return;
+    huntBox('Checking stores…', null);
+    if (specTotal > 0) {
+      huntLater(2400, function () {
+        if (!hunt.active) return;
+        speak('Found ' + specTotal + ' so far. Checking the best prices.');
+        huntBox('Found ' + specTotal + ' so far — checking the best prices…', null);
+      });
+    }
+    huntLater(9000, function () {
+      if (!hunt.active) return;
+      speak('Still checking more stores.');
+      huntBox('Still checking more stores…', null);
+    });
+    huntLater(20000, function () {
+      if (!hunt.active) return;
+      speak('Almost there — still checking.');
+    });
+  }
+  // The partial list landed: real count, real best price, real stores
+  // still pending. One spoken line if the fill-in takes a while —
+  // never a second count after the full list (build 111 rule stands:
+  // this line is BEFORE the full list, about the wait, and the full
+  // list itself still arrives silently).
+  function huntPartial(r) {
+    huntClearTimers();
+    if (!r || !r.partial) { huntStop(); return; }
+    hunt.active = true; hunt.partial = r;
+    var best = bestOf(r.products);
+    var pending = (r.progress && Array.isArray(r.progress.stores_pending)) ? r.progress.stores_pending : [];
+    var found = (typeof r.total === 'number' && r.total > 0) ? r.total : (r.products || []).length;
+    var line = 'Found ' + found + ' so far' + (best ? ' — best ' + moneyLine(best.price) + (best.store ? ' at ' + best.store : '') : '') + (pending.length ? '. Still checking ' + pending.slice(0, 3).join(', ') + '.' : '.');
+    huntBox(line, pending.map(function (n) { return 'Checking ' + n + '…'; }));
+    if (!narrateOn() || !pending.length) return;
+    huntLater(10000, function () {
+      if (!hunt.active || !hunt.partial) return;
+      var b2 = bestOf(hunt.partial.products);
+      speak('Still checking ' + pending.slice(0, 2).join(' and ') + (b2 ? '. Best so far ' + moneyLine(b2.price) + (b2.store ? ' at ' + b2.store : '') + '.' : '.'));
+    });
+  }
+  function huntStop() {
+    huntClearTimers();
+    hunt.active = false; hunt.partial = null;
+    huntBox(null);
+  }
+
+  // ---------- build 118: voice feedback email ----------
+  // "Send feedback" / "I want email" -> dictate -> read back -> yes ->
+  // POST /api/feedback (stored in D1 always; emailed to
+  // ainshop.accessible@gmail.com when the sending binding exists).
+  // She confirms only what actually happened; on failure the words
+  // are kept on the phone so they are never lost. Voice only.
+  var pendingFeedback = null;   // {stage:'dictate'|'confirm', text:''}
+  var FEEDBACK_TRIGGERS = [
+    /\b(send|email|write|give|leave|share)\b[^.]{0,30}\b(feedback|an? email|a message)\b/i,
+    /\bi (want|need|would like) (to )?(send )?(an? )?(email|feedback)\b/i,
+    /^feedback[.!]?$/i,
+    /שלח(י)? (משוב|אימייל|מייל|הודעה)/, /אני רוצה (לשלוח )?(משוב|אימייל|מייל)/, /^משוב[.!]?$/,
+    /\b(enviar|mandar|dejar) (un )?(comentario|correo|mensaje|feedback)\b/i,
+    /\b(envoyer|laisser) (un )?(avis|e-?mail|message|retour)\b/i,
+    /\b(feedback|e-?mail|nachricht) (senden|schicken|geben)\b/i,
+    /\b(enviar|deixar) (um )?(feedback|e-?mail|mensagem|comentário)\b/i,
+    /(отправить|оставить) (отзыв|письмо|сообщение)/,
+    /(إرسال|أرسل) (ملاحظة|بريد|رسالة|تعليق)/,
+    /发送(反馈|邮件|消息)/, /(フィードバック|メール)を(送る|送信)/,
+    /(फीडबैक|ईमेल) (भेजो|भेजें|भेजना)/
+  ];
+  function feedbackTrigger(text) {
+    var t = String(text || '').trim();
+    if (!t || t.length > 80) return false;
+    return FEEDBACK_TRIGGERS.some(function (re) { return re.test(t); });
+  }
+  function fbLine(en, he) { return lang() === 'he' ? he : en; }
+  function feedbackStart() {
+    var kept = '';
+    try { kept = root.localStorage.getItem('bain:feedback-pending') || ''; } catch (e) {}
+    if (kept) {
+      pendingFeedback = { stage: 'confirm', text: kept };
+      speak(fbLine('You have feedback that did not send yet: ' + kept + '. Say yes to send it now, or cancel.',
+                   'יש לך משוב שלא נשלח עדיין: ' + kept + '. אמור כן כדי לשלוח עכשיו, או בטל.'));
+      return;
+    }
+    pendingFeedback = { stage: 'dictate', text: '' };
+    speak(fbLine('Tell me your feedback. Say it all, then stop talking.',
+                 'ספר לי את המשוב שלך. אמור הכול, ואז הפסק לדבר.'));
+  }
+  function feedbackReadBack() {
+    pendingFeedback.stage = 'confirm';
+    speak(fbLine('You said: ' + pendingFeedback.text + '. Say yes to send it, add more, or cancel.',
+                 'אמרת: ' + pendingFeedback.text + '. אמור כן כדי לשלוח, הוסף עוד, או בטל.'));
+  }
+  function feedbackSendNow() {
+    var text = pendingFeedback ? pendingFeedback.text : '';
+    pendingFeedback = null;
+    if (!text) return;
+    var app = 'AIN Shop';
+    try { app = 'AIN Shop · ' + String(root.navigator && root.navigator.userAgent || '').slice(0, 100); } catch (e) {}
+    root.fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: text, lang: lang(), app: app }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.ok) {
+          try { root.localStorage.removeItem('bain:feedback-pending'); } catch (e) {}
+          speak(j.sent
+            ? fbLine('Sent. Thank you — your feedback is on its way to AIN Shop.', 'נשלח. תודה — המשוב שלך בדרך ל-AIN Shop.')
+            : fbLine('Saved. Thank you — AIN Shop will read your feedback.', 'נשמר. תודה — AIN Shop יקראו את המשוב שלך.'));
+        } else { feedbackKept(text); }
+      })
+      .catch(function () { feedbackKept(text); });
+  }
+  function feedbackKept(text) {
+    try { root.localStorage.setItem('bain:feedback-pending', text); } catch (e) {}
+    speak(fbLine('I could not send it right now, but I kept your words. Say send feedback to try again.',
+                 'לא הצלחתי לשלוח עכשיו, אבל שמרתי את המילים שלך. אמור שלח משוב כדי לנסות שוב.'));
+  }
+  // Returns true when the words were consumed by the feedback flow.
+  function feedbackHandle(text) {
+    if (!pendingFeedback) return false;
+    var t = String(text || '').trim();
+    var low = t.toLowerCase();
+    if (/^(cancel|never ?mind|forget it|stop)[.!]?$/.test(low) || /^(בטל|עזוב)[.!]?$/.test(t)) {
+      pendingFeedback = null;
+      speak(fbLine('Okay, cancelled. Nothing was sent.', 'בסדר, בוטל. לא נשלח כלום.'));
+      return true;
+    }
+    if (pendingFeedback.stage === 'dictate') {
+      if (!t) return true;
+      pendingFeedback.text = pendingFeedback.text ? pendingFeedback.text + ' ' + t : t;
+      feedbackReadBack();
+      return true;
+    }
+    // confirm stage
+    if (/\b(add more|more|continue)\b/.test(low) || /הוסף|עוד/.test(t)) {
+      pendingFeedback.stage = 'dictate';
+      speak(fbLine('Go ahead, I am listening.', 'קדימה, אני מקשיבה.'));
+      return true;
+    }
+    var yn = null;
+    try { if (root.AIN_VCMD && root.AIN_VCMD.yesNo) yn = root.AIN_VCMD.yesNo(t); } catch (e) {}
+    if (yn === 'yes' || /\b(send it|send|yes)\b/.test(low) || /^(כן|שלח)/.test(t)) { feedbackSendNow(); return true; }
+    if (yn === 'no') {
+      pendingFeedback = null;
+      speak(fbLine('Okay, not sent.', 'בסדר, לא נשלח.'));
+      return true;
+    }
+    // Anything else at confirm = new dictation replacing the old.
+    if (t.length > 12) { pendingFeedback.text = t; feedbackReadBack(); return true; }
+    speak(fbLine('Say yes to send it, add more, or cancel.', 'אמור כן כדי לשלוח, הוסף עוד, או בטל.'));
+    return true;
+  }
+  function narrateCommand(text) {
+    var t = String(text || '').toLowerCase();
+    if (/\b(quiet|silent|silence) (while|when) you (search|look)\b/.test(t) || /שקט בזמן החיפוש/.test(text)) {
+      try { root.localStorage.setItem('bain:narrate', 'off'); } catch (e) {}
+      huntStop();
+      speak(fbLine('Okay, quiet while I search.', 'בסדר, שקט בזמן החיפוש.'));
+      return true;
+    }
+    if (/\b(talk me through it|tell me what you'?re doing|narrate)\b/.test(t) || /ספר לי מה את עושה/.test(text)) {
+      try { root.localStorage.setItem('bain:narrate', 'on'); } catch (e) {}
+      speak(fbLine('Okay, I will talk you through the search.', 'בסדר, אספר לך מה אני עושה בחיפוש.'));
+      return true;
+    }
+    return false;
+  }
+  function savingsCommand(text) {
+    var t = String(text || '').toLowerCase();
+    if (!/\bhow much (have i|did i) sav/.test(t) && !/כמה חסכתי/.test(text)) return false;
+    var SV = root.BAIN_SAVINGS;
+    var line = SV && SV.line ? SV.line() : null;
+    speak(line || fbLine('No savings recorded yet. When you pick a sale price or a price drop, I will keep count here.',
+                         'עדיין לא נרשם חיסכון. כשתבחר מחיר מבצע או ירידת מחיר, אספור כאן.'));
+    return true;
+  }
+
   function postTurn(text) {
     var body = turnBody(text);
     // Build 116: the speculative hint rides along only when the final
@@ -1478,7 +1699,12 @@
     // hint, normal search: speculation can only make it faster.
     var specHint = specHintFor(text);
     if (specHint) body.speculative_query = specHint;
+    // Build 118: narration may use the speculative total ONLY on an
+    // exact-match hit (specHint set) — that count is real for these
+    // exact words. No hit, no number spoken.
+    var specTotal = (specHint && spec.result && !spec.result.miss && typeof spec.result.total === 'number') ? spec.result.total : 0;
     spec.result = null;
+    huntStart(text, specTotal);
     // Speed (build 111 follow-up): never leave the person in silence
     // while the answer is on its way. One second with no answer, say
     // one short line so they know it heard them — "Looking for drywall."
@@ -1494,6 +1720,7 @@
       .then(function (j) {
         ackDone = true;
         try { root.clearTimeout(ackTimer); } catch (e) {}
+        huntClearTimers();   // build 118: results are ready — narration stops
         var d = handleTurn(j);
         // Ask-to-identify (Dec 8, Job 8): the server asked what type —
         // hold the question until the person answers it. Set before the
@@ -1520,6 +1747,7 @@
       .catch(function () {
         ackDone = true;
         try { root.clearTimeout(ackTimer); } catch (e) {}
+        huntStop();
         speak('The search didn\'t work right now. Please try again.');
         if (session) armIdle(session.idleS);
       });
@@ -1572,7 +1800,7 @@
     // count, ever: the voice already read the first three, and the number
     // on screen simply becomes the final one. Same 4-second poll as the
     // typed search's fill-in (app.js), a free cache hit each time.
-    if (r.partial) fillInResults(r.query);
+    if (r.partial) { huntPartial(r); fillInResults(r.query); } else huntStop();
   }
 
   // Multi-item fill-in: one partial item's checked list lands the same
@@ -1826,6 +2054,11 @@
     _specState: function () { return { attempts: spec.attempts, outcome: spec.outcome, stableQuery: spec.stableQuery, result: spec.result, capUsed: spec.capUsed }; },
     _specDebounceMs: SPEC_DEBOUNCE_MS, _turnCapMs: TURN_CAP_MS,
     _pendingClarify: function () { return pendingClarify; },
+    speak: speak, startFeedback: feedbackStart,
+    _feedbackTrigger: feedbackTrigger, _feedbackHandle: feedbackHandle,
+    _pendingFeedback: function () { return pendingFeedback; },
+    _huntStart: huntStart, _huntPartial: huntPartial, _huntStop: huntStop,
+    _huntState: function () { return { active: hunt.active, timers: hunt.timers.length, partial: !!hunt.partial }; },
     _needsRepeatBack: needsRepeatBack, _repeatLine: repeatLine,
     _pendingRepeat: function () { return pendingRepeat; },
     _isEchoFinal: isEchoFinal, _completeness: completeness,

@@ -4,7 +4,7 @@ package com.ainshop.app.data
 // Generated from ain-shop-shared/config.json + api-contract.json by
 // ain-shop-shared/tools/generate-android-api.mjs. To change an address
 // or an endpoint, change the shared files and re-run the generator.
-// Generated: 2026-11-22
+// Generated: 2026-12-14
 
 /** One address and one endpoint list for the whole app, from the shared contract. */
 object ApiEndpoints {

@@ -483,6 +483,7 @@
       if (window.BAIN_SHOPLIST && BAIN_SHOPLIST.command(v)) return;   // v33: "add milk to my shopping list", "what's on my list"
       if (window.BAIN_REORDER && BAIN_REORDER.command(v)) return;   // v33: "reorder the coffee", "buy it again"
       if (window.BAIN_DEALS && BAIN_DEALS.command(v)) return;   // v33: "what deals at Walmart", "any deals today"
+      if (window.BAIN_SAVINGS && BAIN_SAVINGS.command(v)) return;   // build 118: "how much have I saved" — real recorded savings only
       if (window.BAIN_FEED && BAIN_FEED.command(v)) return;   // v33: "that was helpful", "that one was wrong"
       if (window.BAIN_ROUNDUP && BAIN_ROUNDUP.command(v)) return;   // v33: "what dropped today", "daily roundup"
       if (window.BAIN_CORR && BAIN_CORR.command(v)) return;   // "report a mistake"

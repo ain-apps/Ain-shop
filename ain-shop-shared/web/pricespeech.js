@@ -127,6 +127,10 @@
       if (old != null && old > price) line += ', down from ' + formatPrice(old, cur);
       parts.push(line);
     }
+    // Build 118 top-3 order: name, price, rating (real only), stock, store.
+    if (p && p.rating != null && isFinite(parseFloat(p.rating)) && parseFloat(p.rating) > 0 && parseFloat(p.rating) <= 5) {
+      parts.push(parseFloat(p.rating).toFixed(1) + ' stars');
+    }
     parts.push(stockPhrase(p));
     var store = p ? clean(p.store, 60) : '';
     var text = parts.join(', ') + (store ? ' at ' + store : '') + '.';
@@ -150,6 +154,8 @@
   // otherwise just hand the plain text back so the caller can say it
   // another way. Always returns the text.
   function speak(text) {
+    // Build 118 one voice: same native voice as answers when present.
+    try { var T = root.BAIN_TURNTALK; if (T && T.speak) { T.speak(text); return text; } } catch (e0) {}
     var convo = C();
     if (convo && typeof convo.speak === 'function') {
       try { convo.speak(text); } catch (e) { /* fall through: text is still returned */ }

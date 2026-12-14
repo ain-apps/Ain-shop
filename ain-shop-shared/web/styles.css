@@ -277,3 +277,22 @@ a.storeCall { display: inline-flex; align-items: center; justify-content: center
 .deal-card .d-price { font-size: 26px; font-weight: 800; margin: 0; }
 .deal-card .d-was { color: var(--muted); text-decoration: line-through; font-weight: 400; font-size: 20px; margin-left: 6px; }
 .deal-card .d-save { color: var(--accent); font-weight: 700; font-size: 20px; margin: 2px 0 8px; }
+
+/* Build 118 layout: greeting + More options, large status line,
+   fixed big talk button (never moves), 2x2 grid of big buttons,
+   grouped sections with rotor headings. Targets well above the
+   44pt minimum; main labels white/yellow on black (7:1+). */
+.greetLine { font-size: 30px; font-weight: 800; margin: 6px 0 2px; color: var(--fg); }
+.moreBtn { min-height: 60px; font-size: 20px; flex: none; }
+#status { font-size: 30px; }
+#talk { min-height: 240px; }
+.mainGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0 6px; }
+.mainBtn { min-height: 96px; font-size: 24px; background: transparent; color: var(--fg); border: 3px solid var(--fg); border-radius: 20px; padding: 16px 10px; }
+.mainBtn:active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.groupSec { margin: 26px 0 0; }
+.groupSec h2 { font-size: 28px; margin: 0 0 4px; color: var(--accent); }
+.huntBox { border: 3px solid var(--line); border-radius: 16px; padding: 12px 16px; margin: 10px 0; background: var(--card); }
+.huntLine { font-size: 24px; font-weight: 700; margin: 0; color: var(--fg); }
+.huntChips { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.huntChips li { border: 2px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 6px 14px; font-size: 20px; font-weight: 700; }
+@media (max-width: 420px) { .mainBtn { font-size: 22px; min-height: 88px; } #talk { min-height: 220px; } }

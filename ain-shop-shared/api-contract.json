@@ -516,6 +516,15 @@
    "used_by": [
     "setup"
    ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/feedback",
+   "purpose": "Build 118: voice feedback. The person dictates, hears it read back, confirms yes; the text is always stored in D1 (feedback_msgs) and emailed to ainshop.accessible@gmail.com when the SEND_EMAIL binding is configured. Response {ok, sent, stored} — sent is true only when an email actually went out.",
+   "status": "live",
+   "used_by": [
+    "website"
+   ]
   }
  ],
  "generated_from": "ain-shop-shared/web/_worker.js (verified by tools/extract-contract.mjs)",

@@ -206,6 +206,51 @@ async function clientFail(req, env, url) {
   if (b.call) { try { closed = await closeReported(env, await limits(env), await store(env).get('openai_key'), ipHash, b.call); } catch (e) {} }
   return J({ ok: true, closed });
 }
+// Build 118: voice feedback email. The person dictates feedback by
+// voice, hears it read back, says yes, and the phone posts it here.
+// It is ALWAYS stored in D1 first so it can never be lost, then
+// emailed to ainshop.accessible@gmail.com when an email-sending
+// binding (env.SEND_EMAIL, Cloudflare Email Sending) is configured.
+// No binding yet = stored only, and the phone says so honestly
+// (sent:false) instead of claiming an email went out. No new service
+// is signed up for from here; configuring the binding is the owner's
+// one-time step (verified sending domain + destination).
+export const FEEDBACK_TO = 'ainshop.accessible@gmail.com';
+let feedbackOK = false;
+async function feedbackTable(env) { if (feedbackOK) return; await DBOF(env).prepare('CREATE TABLE IF NOT EXISTS feedback_msgs (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT, at INTEGER, ip TEXT, text TEXT, lang TEXT, app TEXT, sent INTEGER)').run(); feedbackOK = true; }
+export function cleanFeedback(b) {
+  const text = String((b && b.text) || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 2000);
+  const lang = String((b && b.lang) || '').replace(/[^a-z-]/gi, '').slice(0, 12);
+  const app = String((b && b.app) || '').replace(/[^\w:.\-\/ ,=+()@]/g, '').slice(0, 120);
+  return { text, lang, app };
+}
+async function feedbackSend(req, env, url) {
+  if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
+  let b = {}; try { b = await req.json(); } catch (e) {}
+  const f = cleanFeedback(b);
+  if (!f.text) return J({ ok: false, error: 'empty' }, 400);
+  const ipHash = await ipHashOf(req), d = day();
+  if (!(await bump(env, `fdbk:${d}:${ipHash}`, 10))) return J({ ok: false, error: 'rate_limited' }, 429);
+  await feedbackTable(env);
+  const ua = String(req.headers.get('user-agent') || '').slice(0, 200);
+  const appLine = f.app || ua;
+  const ins = await DBOF(env).prepare('INSERT INTO feedback_msgs (day, at, ip, text, lang, app, sent) VALUES (?, ?, ?, ?, ?, ?, 0)').bind(d, Date.now(), ipHash, f.text, f.lang, appLine).run();
+  const id = ins && ins.meta && ins.meta.last_row_id;
+  let sent = false;
+  if (env.SEND_EMAIL && typeof env.SEND_EMAIL.send === 'function') {
+    try {
+      await env.SEND_EMAIL.send({
+        to: FEEDBACK_TO,
+        from: { email: 'feedback@ain-shop.natimedwed.workers.dev', name: 'AIN Shop feedback' },
+        subject: 'AIN Shop voice feedback',
+        text: f.text + '\n\n---\nLanguage: ' + (f.lang || 'unknown') + '\nApp: ' + appLine + '\nSent by voice from AIN Shop.',
+      });
+      sent = true;
+      if (id) await DBOF(env).prepare('UPDATE feedback_msgs SET sent = 1 WHERE id = ?').bind(id).run();
+    } catch (e) { sent = false; }
+  }
+  return J({ ok: true, sent, stored: true });
+}
 export const SHORT_CALL_S = 15;
 export const GAVE_UP = new Set(['gave_up', 'superseded', 'abandoned']), GAVE_UP_DAY = 40, NEVER_HEARD_S = 45;
 // v30: close the calls one app instance already gave up on (it is opening a new one now): taken, hung up, finished as 'superseded'
@@ -887,7 +932,11 @@ export async function webSearch(env, key, q, L, o) {
     }
     return { items: items2, urls: urls2, cents: Math.round(cents2 * 100) / 100, error: items2.length ? null : err2, text: fullText.slice(0, 6000), plan, bigOffTopic };
   }
-  return { items, urls, cents: Math.round(cents * 100) / 100, error: items.length ? null : err, text, plan, incomplete: pending.length, finish, bigOffTopic };
+  // Build 118 (narrate the hunt): which store legs actually finished,
+  // so the phone can speak REAL progress ("found 4 so far, still
+  // checking Target") and never invent a store, count, or price.
+  const legsDone = rs.map(r => r && r._leg).filter(i => typeof i === 'number');
+  return { items, urls, cents: Math.round(cents * 100) / 100, error: items.length ? null : err, text, plan, incomplete: pending.length, legsDone, finish, bigOffTopic };
 }
 
 // ---- adapter: Walmart Affiliate API (official; needs Walmart's approval: consumer id + private key + publisher id) ----
@@ -2448,6 +2497,22 @@ export async function processSearchResults(env, web, wm, q, L, fast) {
   list = list.slice(0, L.maxResults + 4).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p);
   return { list, total, stats, why };
 }
+// Build 118 (narrate the hunt): the real state of one search, for the
+// phone's spoken/visual progress. Store names come from the plan's own
+// domains; done/pending from the legs that actually finished. Nothing
+// here is estimated — if a leg has not finished, its store is pending.
+export function progressOf(web) {
+  const plan = (web && web.plan) || [];
+  const done = new Set((web && web.legsDone) || []);
+  const stores = plan.map((p, i) => ({ p, i })).filter(x => x.p && x.p.deep && x.p.domains && x.p.domains[0]);
+  const name = (d) => storeName('https://' + d);
+  return {
+    stores_total: stores.length,
+    stores_done: stores.filter(x => done.has(x.i)).length,
+    stores_pending: stores.filter(x => !done.has(x.i)).map(x => name(x.p.domains[0])),
+    incomplete: (web && web.incomplete) || 0,
+  };
+}
 async function shopSearch(req, env, ctx, url) {
   if (!sameOrigin(req, url) && !isTestLinkOrigin(req)) return J({ error: 'forbidden' }, 403);   // v43: the test link on GitHub Pages may call this one endpoint cross-origin
   let b = {}; try { b = await req.json(); } catch (e) {}
@@ -2755,7 +2820,7 @@ async function shopSearch(req, env, ctx, url) {
   // v40: with collectFirst this is usually the FIRST job's items (seconds),
   // not the 20 s cap.
   if (!fresh && web.incomplete > 0 && web.finish && out.list.length >= 1) {
-    const res = { query: q, products: out.list, total: out.total, partial: true, searched_at: Date.now(), source: (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '') + 'web_search', cents: (web.cents || 0), fresh: fresh };
+    const res = { query: q, products: out.list, total: out.total, partial: true, progress: progressOf(web), searched_at: Date.now(), source: (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '') + 'web_search', cents: (web.cents || 0), fresh: fresh };
     if (debug) { res.stats = out.stats; res.raw = web.items; res.error = web.error; res.raw_text = web.text; res.plan = web.plan; res.cited = (web.urls || []).length; res.cited_urls = (web.urls || []).slice(0, 60); res.why = out.why; res.oa_status = web.status; res.incomplete = web.incomplete; }
     await store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0 })), { expirationTtl: L.searchCacheS });
     ctx.waitUntil((async () => {
@@ -2802,7 +2867,7 @@ async function shopSearch(req, env, ctx, url) {
     out = await processSearchResults(env, web, wm, q, L);
   }
   settleOnce(web.cents);
-  const res = { query: q, products: out.list, total: out.total, searched_at: Date.now(), source: (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '') + 'web_search', cents: (web.cents || 0), fresh: fresh };
+  const res = { query: q, products: out.list, total: out.total, progress: progressOf(web), searched_at: Date.now(), source: (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '') + 'web_search', cents: (web.cents || 0), fresh: fresh };
   if (debug) { res.stats = out.stats; res.raw = web.items; res.error = web.error; res.raw_text = web.text; res.plan = web.plan; res.cited = (web.urls || []).length; res.cited_urls = (web.urls || []).slice(0, 60); res.why = out.why; res.oa_status = web.status; res.incomplete = web.incomplete; }
   if (!fresh) ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: cacheTtl }).catch(() => {}));
   if (!fresh && !debug) ctx.waitUntil(memoryRememberSearch(env, out.list).catch(() => {}));   // v36 (shared pure memory): remember the top results
@@ -4312,7 +4377,7 @@ export async function aiTurn(req, env, ctx, url) {
     return qs.map((q, i) => {
       const sr = srs[i];
       if (!sr || sr.error) return { query: q, products: [], total: 0, partial: false, error: (sr && sr.error) || 'search_failed' };
-      return { query: (sr.query && sr.query.query) || q, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0 };
+      return { query: (sr.query && sr.query.query) || q, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, progress: sr.progress || null, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0 };
     });
   };
   const flatten = (results) => {
@@ -4360,7 +4425,7 @@ export async function aiTurn(req, env, ctx, url) {
   const specHint = typeof b.speculative_query === 'string' ? b.speculative_query.slice(0, 200) : '';
   const specHit = !!(specHint && specMatchQuery(specHint, parsed.args.query) && (sr.cached || sr.from_memory));
   if (specHint) ctx.waitUntil(usageCount(env, specHit ? 'spec_hit' : 'spec_miss', ''));
-  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit }, idle_s: idleS, turn_model: L.turnModel });
+  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, progress: sr.progress || null, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit }, idle_s: idleS, turn_model: L.turnModel });
 }
 
 async function api(req, env, ctx, url) {
@@ -4389,6 +4454,7 @@ async function api(req, env, ctx, url) {
     if (url.pathname === '/api/ai/heartbeat') return await heartbeat(req, env, ctx, url, false);
     if (url.pathname === '/api/ai/end') return await heartbeat(req, env, ctx, url, true);
     if (url.pathname === '/api/ai/fail') return await clientFail(req, env, url);
+    if (url.pathname === '/api/feedback') return await feedbackSend(req, env, url);
     if (url.pathname === '/api/ai/intent') return await aiIntent(req, env, ctx, url);
     if (url.pathname === '/api/ai/turn') return await aiTurn(req, env, ctx, url);
     if (url.pathname === '/api/shop/search') return await shopSearch(req, env, ctx, url);

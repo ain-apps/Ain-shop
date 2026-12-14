@@ -193,7 +193,11 @@ export function composeSearchSpeech(products, total, query, partial) {
     const price = p.price_text ? String(p.price_text).trim() : (p.price != null ? '$' + p.price : '');
     const store = p.store ? ' at ' + String(p.store).trim() : '';
     const stock = p.in_stock === false ? ', out of stock' : '';
-    out += ' ' + (i + 1) + '. ' + name + (price ? ', ' + price : '') + store + stock + '.';
+    // Build 118 top-3: name, price, rating, store — rating ONLY when
+    // the listing really has one (never invented).
+    const rating = (p.rating != null && isFinite(parseFloat(p.rating)) && parseFloat(p.rating) > 0 && parseFloat(p.rating) <= 5)
+      ? ', ' + parseFloat(p.rating).toFixed(1) + ' stars' : '';
+    out += ' ' + (i + 1) + '. ' + name + (price ? ', ' + price : '') + rating + store + stock + '.';
   });
   return out;
 }

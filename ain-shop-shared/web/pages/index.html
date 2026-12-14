@@ -36,6 +36,7 @@
   <h1><img class="logo" src="icons/icon-192.png" alt="" aria-hidden="true" width="44" height="44" style="border-radius:10px;vertical-align:middle;padding:0;background:none"><span data-i18n="appName">AIN Shop</span></h1>
   <button id="payBtn" type="button" class="small payBtn" aria-haspopup="dialog" aria-controls="payDlg" data-i18n="payBtn" hidden>Plan</button>
   <button id="langBtn" type="button" class="small langBtn" aria-haspopup="dialog" aria-controls="langDlg" aria-label="Language"><span class="globe" aria-hidden="true">🌐</span><span>English</span></button>
+  <button id="moreBtn" type="button" class="small moreBtn" aria-haspopup="dialog" aria-controls="langDlg" aria-label="More options: settings and help"><span aria-hidden="true">☰</span> More options</button>
 </header>
 <dialog id="langDlg" class="langDlg" aria-labelledby="langTitle" aria-describedby="langHint">
   <div class="langHead"><h2 id="langTitle">Choose your language</h2><button id="langClose" type="button" class="small">Close</button></div>
@@ -136,19 +137,45 @@
     <p id="tourText"></p>
     <button id="tourSkip" type="button" class="small">Skip the tour</button>
   </section>
-  <button id="talk" type="button" aria-describedby="talkHint">
+  <p id="greetLine" class="greetLine" role="heading" aria-level="2"></p>
+  <p id="status" role="status" aria-live="polite"></p>
+  <div id="huntBox" class="huntBox" aria-hidden="true" hidden></div>
+  <p id="heard" class="line" aria-live="off"></p>
+  <p id="said" class="line" aria-live="off"></p>
+  <div id="announce" class="sr" aria-live="assertive"></div>
+  <button id="talk" type="button" aria-describedby="talkHint" aria-label="Talk to AIN Shop">
     <span class="mic" aria-hidden="true"></span>
     <span id="talkLabel" data-i18n="talk">Tap to talk</span>
   </button>
   <p id="talkHint" class="hint" data-i18n="talkHint">Starts a voice conversation.</p>
-  <button id="setBtn" type="button" class="camBtn setBtn setIco" aria-haspopup="dialog" aria-controls="langDlg" data-i18n="settingsBtn">Settings</button>
-  <button id="bcBtn" type="button" class="camBtn bcBtn" data-i18n="bcBtn">Scan barcode</button>
-  <button id="camBtn" type="button" class="camBtn camIco" data-i18n="camBtn">Camera: what is this?</button>
-  <button id="coBack" type="button" class="camBtn coBtn" hidden>Checkout help</button>
-  <div class="ordRow">
-    <button id="ordTrack" type="button" class="camBtn ordBtn ordTrackIco" aria-controls="ordSec" data-i18n="ordTrackBtn">Track my delivery</button>
-    <button id="ordReturn" type="button" class="camBtn ordBtn ordReturnIco" aria-controls="ordSec" data-i18n="ordReturnBtn">Return an item</button>
+  <div class="mainGrid" role="group" aria-label="Main actions">
+    <button id="camBtn" type="button" class="mainBtn camIco" data-i18n="camBtn" aria-label="Take a picture">Take a picture</button>
+    <button id="listBtn" type="button" class="mainBtn listIco" aria-label="Shopping list">Shopping list</button>
+    <button id="askBtn" type="button" class="mainBtn askIco" aria-label="Ask a question">Ask a question</button>
+    <button id="shareBtn" type="button" class="mainBtn shareIco" aria-label="Share AIN Shop">Share</button>
   </div>
+  <button id="coBack" type="button" class="camBtn coBtn" hidden>Checkout help</button>
+  <section class="groupSec" aria-labelledby="grpShopH">
+    <h2 id="grpShopH">My shopping</h2>
+    <button id="cartBtn" type="button" class="camBtn" aria-label="My cart">My cart</button>
+    <button id="familyBtn" type="button" class="camBtn" aria-label="Family list">Family list</button>
+    <button id="histBtn" type="button" class="camBtn" aria-label="Buy again">Buy again</button>
+    <button id="watchBtn" type="button" class="camBtn" aria-label="Price watches: check for price drops">Price watches</button>
+  </section>
+  <section class="groupSec" aria-labelledby="grpStoresH">
+    <h2 id="grpStoresH">Stores and deals</h2>
+    <button id="bcBtn" type="button" class="camBtn bcBtn" data-i18n="bcBtn">Scan barcode</button>
+    <div class="ordRow">
+      <button id="ordTrack" type="button" class="camBtn ordBtn ordTrackIco" aria-controls="ordSec" data-i18n="ordTrackBtn">Track my delivery</button>
+      <button id="ordReturn" type="button" class="camBtn ordBtn ordReturnIco" aria-controls="ordSec" data-i18n="ordReturnBtn">Return an item</button>
+    </div>
+  </section>
+  <section class="groupSec" aria-labelledby="grpHelpH">
+    <h2 id="grpHelpH">Help and feedback</h2>
+    <button id="fbBtn" type="button" class="camBtn" aria-label="Email us feedback by voice">Email us feedback</button>
+    <button id="helpBtn" type="button" class="camBtn" aria-label="Help: what can I say">Help</button>
+    <button id="setBtn" type="button" class="camBtn setBtn setIco" aria-haspopup="dialog" aria-controls="langDlg" data-i18n="settingsBtn">Settings</button>
+  </section>
   <section id="ordSec" class="ordSec" aria-labelledby="ordH" hidden>
     <h2 id="ordH" tabindex="-1">Track my delivery</h2>
     <div id="ordBox"></div>
@@ -160,10 +187,6 @@
     <div class="row"><button id="camTake" type="button">Take picture</button><button id="camClose" type="button" class="small">Close camera</button></div>
   </div>
   <div id="bcResult" class="bcResult" aria-live="polite" hidden></div>
-  <p id="status" role="status" aria-live="polite"></p>
-  <p id="heard" class="line" aria-live="off"></p>
-  <p id="said" class="line" aria-live="off"></p>
-  <div id="announce" class="sr" aria-live="assertive"></div>
 
   <form id="typeForm" autocomplete="off">
     <label for="typeIn" data-i18n="typeLabel">Or type what you want</label>
@@ -283,6 +306,7 @@
 <script src="emptysearch.js"></script>
 <script src="returntop.js"></script>
 <script src="koshersymbols.js"></script>
+<script src="savings.js"></script>
 <script src="buywalk.js"></script>
 <script src="sharelist.js"></script>
 <script src="beeps.js"></script>
@@ -297,5 +321,6 @@
 <script src="legal-common.js"></script>
 <script src="vcmd-i18n.js"></script>
 <script src="vcmd.js"></script>
+<script src="menu.js"></script>
 </body>
 </html>
