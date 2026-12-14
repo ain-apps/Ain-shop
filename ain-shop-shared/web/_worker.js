@@ -1751,6 +1751,15 @@ export function countryFromPlace(place) {
   }
   return best ? COUNTRY_BY_NAME[best] : null;
 }
+// Build 116: normalised word form for the speculative-match check —
+// the page's stable-partial query vs the turn model's extracted query.
+export function specNormWords(s) {
+  return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
+}
+export function specMatchQuery(a, b) {
+  const x = specNormWords(a), y = specNormWords(b);
+  return !!x && x === y;
+}
 export function cleanQuery(b) {
   const n = (v) => { const x = parseFloat(v); return isFinite(x) && x >= 0 ? x : null; };
   const stores = (Array.isArray(b.stores) ? b.stores : String(b.stores || '').split(/,| and /)).map(s => clip(s, 40)).filter(Boolean).slice(0, 8);
@@ -2446,7 +2455,21 @@ async function shopSearch(req, env, ctx, url) {
   // v32 (price drop alerts): a watch check must be a genuinely fresh search — never a cached answer. "fresh" skips the cache read AND the
   // cache write, so a check can neither be served stale nor leave a stale answer for the next search. The answer carries fresh:true.
   var fresh = b.fresh === true;
-  if (offTopicQuery(q.query)) return J(Object.assign({ query: q, products: [] }, OFF_TOPIC_ANSWER), 422);   // shopping only, decided on the server
+  // Build 116 speculative search (Dec 14, user: start searching while
+  // he speaks, whole picture correctly and faster): the page fires a
+  // read-only search on a stable partial prefix. Speculation may ONLY
+  // use the cheap paths — cache, search memory, shared memory, the D1
+  // index (all 0 AI cents). It never runs the live web search, never
+  // touches the per-phone/global search caps or the budget reserve,
+  // and never counts toward popularity. A thin index is a clean miss:
+  // the real turn searches normally when the sentence lands. Results
+  // are never spoken from speculation — the final turn re-runs and
+  // answers from the warmed cache only on an exact query match.
+  const speculative = b.speculative === true;
+  if (offTopicQuery(q.query)) {
+    if (speculative) return J({ query: q, products: [], total: 0, speculative: true, miss: true, cents: 0 });
+    return J(Object.assign({ query: q, products: [] }, OFF_TOPIC_ANSWER), 422);   // shopping only, decided on the server
+  }
   // Dec 10 speed (squeeze): the key read, the limits read and the
   // address hash are independent — one round of waits, not three in a
   // row. The not-configured check still comes first, as before.
@@ -2525,12 +2548,18 @@ async function shopSearch(req, env, ctx, url) {
   // Dec 10 speed (squeeze): the popular counter and the cache read are
   // independent — run together, not one after the other. The counter
   // still increments exactly once per search, as before.
-  const [pop, hit] = await Promise.all([(debug || fresh) ? Promise.resolve(0) : incr(env, popularKey(ck), 86400), (debug || fresh) ? Promise.resolve(null) : kvJSON(env, ck, null)]);
+  const [pop, hit] = await Promise.all([(debug || fresh || speculative) ? Promise.resolve(0) : incr(env, popularKey(ck), 86400), (debug || fresh) ? Promise.resolve(null) : kvJSON(env, ck, null)]);   // build 116: speculation reads the cache but never inflates popularity
   const popular = pop >= L.popularSearchHits;
   const cacheTtl = popularTtl(popular, L);
   if (hit) {
     const ageMs = Date.now() - (hit.searched_at || 0);
     const longServe = popular && !hit.partial && ageMs > L.searchCacheS * 1000;
+    if (speculative && Array.isArray(hit.products) && hit.products.length) {
+      // Build 116: speculation never pays the price-recheck page reads.
+      // The held answer is not spoken; the final turn takes the normal
+      // long-serve path and re-checks every price before speaking.
+      return J(Object.assign(hit, { cached: true, cents: 0, speculative: true }));
+    }
     if (longServe && Array.isArray(hit.products) && hit.products.length) {
       // Popular AND older than the fresh 5-minute window: re-check every
       // price on the store page before serving it, exactly like the year-long
@@ -2569,12 +2598,12 @@ async function shopSearch(req, env, ctx, url) {
       }
       // everything died in the fresh check — drop the stale entry and search live below
       ctx.waitUntil(store(env).del(ck).catch(() => {}));
-    } else if (popular && !hit.partial) {
+    } else if (popular && !hit.partial && !speculative) {
       // still inside the fresh window, but popular: stretch the entry to the long TTL
       ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, hit, { popular: true, cents: 0 })), { expirationTtl: cacheTtl }).catch(() => {}));
       return J(Object.assign(hit, { cached: true, popular: true, cents: 0 }));
     }
-    return J(Object.assign(hit, { cached: true, cents: 0 }));
+    return J(Object.assign(hit, { cached: true, cents: 0, speculative: speculative }));
   }
   // v41 (year-long search memory, user approved 2026-11-30; extended to 1 year 2026-12-01): a repeat of a
   // search from the last year answers from the remembered results. The
@@ -2584,7 +2613,19 @@ async function shopSearch(req, env, ctx, url) {
   // checked. No AI calls, no budget, no rate-limit count. Fresh checks
   // (price drops) and debug never use it. The re-checked answer is also
   // written into the 5-minute cache, so the next repeat is instant.
-  if (!fresh && !debug) {
+  if (speculative && !debug) {
+    // Build 116: remembered results as held speculation — no price
+    // recheck, no feed merge, no cache write. The final turn re-runs
+    // the normal memory path and re-checks prices before speaking.
+    const mmKeyS = await monthMemoryKey(q);
+    const mmS = mmKeyS ? await monthMemoryLookup(env, mmKeyS) : null;
+    if (mmS && Array.isArray(mmS.products) && mmS.products.length) {
+      let listS = mmS.products.filter(p => p.price == null || ((q.max_price == null || p.price <= q.max_price * 1.0001) && (q.min_price == null || p.price >= q.min_price)));
+      listS = dropExcluded(listS, q);
+      if (listS.length) return J({ query: q, products: listS, total: listS.length, searched_at: mmS.searched_at, source: 'month_memory', from_memory: true, cached: false, speculative: true, cents: 0, fresh: false });
+    }
+  }
+  if (!fresh && !debug && !speculative) {
     const mmKey = await monthMemoryKey(q);
     const mm = mmKey ? await monthMemoryLookup(env, mmKey) : null;
     if (mm) {
@@ -2655,7 +2696,7 @@ async function shopSearch(req, env, ctx, url) {
       const top = await enrich(env, idxList.slice(0, 20), L, []);
       const rest = idxList.slice(20).map((p) => Object.assign({}, p, { price_source: 'index' }));
       const list = top.concat(rest);
-      const res = { query: q, products: list, total: list.length, searched_at: Date.now(), source: 'feed_index', from_memory: false, cached: false, popular: popular, cents: 0, fresh: fresh,
+      const res = { query: q, products: list, total: list.length, searched_at: Date.now(), source: 'feed_index', from_memory: false, cached: false, popular: popular, cents: 0, fresh: fresh, speculative: speculative,
         index_dbs: idxList.dbsQueried || [], index_dbs_missing: (idxList.dbsMissing || []).concat(idxList.dbsFailed || []) };
       if (!fresh) {
         ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: cacheTtl }).catch(() => {}));
@@ -2674,6 +2715,12 @@ async function shopSearch(req, env, ctx, url) {
       }
       return J(res);
     }
+  }
+  if (speculative) {
+    // Build 116: cheap paths had nothing — clean miss, no live search,
+    // no cap, no budget. The real turn decides when the sentence lands.
+    ctx.waitUntil(usageCount(env, 'spec_miss', ''));
+    return J({ query: q, products: [], total: 0, speculative: true, miss: true, cents: 0 });
   }
   if (!(await bump(env, `srch:${d}:${ipHash}`, L.ipSearchesDay))) return J({ error: 'rate_limited', scope: 'device' }, 429);
   if (!(await bump(env, `srch:${d}:all`, L.globalSearchesDay))) return J({ error: 'rate_limited', scope: 'global' }, 429);
@@ -4306,7 +4353,14 @@ export async function aiTurn(req, env, ctx, url) {
   // fills the screen in silently when the checked list lands (turntalk
   // renderResults). The final answer speaks its count once.
   const say = composeSearchSpeech(sr.products || [], sr.total, (sr.query && sr.query.query) || parsed.args.query, !!sr.partial);
-  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0 }, idle_s: idleS, turn_model: L.turnModel });
+  // Build 116: speculative hit/miss, counted server-side (usage_day).
+  // A hit = the page's stable-partial query is exactly the query the
+  // turn model extracted AND the search answered from the warmed
+  // cache. Anything else searched normally — speculation only helps.
+  const specHint = typeof b.speculative_query === 'string' ? b.speculative_query.slice(0, 200) : '';
+  const specHit = !!(specHint && specMatchQuery(specHint, parsed.args.query) && (sr.cached || sr.from_memory));
+  if (specHint) ctx.waitUntil(usageCount(env, specHit ? 'spec_hit' : 'spec_miss', ''));
+  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit }, idle_s: idleS, turn_model: L.turnModel });
 }
 
 async function api(req, env, ctx, url) {

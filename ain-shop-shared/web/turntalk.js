@@ -578,7 +578,7 @@
     // the watchdog and never run a turn.
     if (!isSysLine(text) && !session.heardAny) { session.heardAny = true; clearWatchdog(); }
     if (r.isFinal) { heard(text.trim()); bargeInGreeting(text.trim()); bargeIn(text.trim()); if (text.trim() && (!isSysLine(text.trim()) || isNameAnswer(text.trim()))) handleFinal(text.trim()); }
-    else { heard(text); bargeInGreeting(text); }   // interim cuts only the greeting, never an ordinary line (Dec 6 fix 3)
+    else { heard(text); bargeInGreeting(text); specNotePartial(text); }   // interim cuts only the greeting, never an ordinary line (Dec 6 fix 3); build 116: stable partials start the speculative search
   }
   function nativeError(e) {
     if (!session || session.stopping || session.mode !== 'native') return;
@@ -614,6 +614,219 @@
       if (!session || session.stopping || session.mode !== 'native') return;
       nativePost({ action: 'start', locale: lang() });
     }, RESTART_MS);
+  }
+
+  // ---------- build 116: speculative search on stable partials ----------
+  // Dec 14 (user, after watching ChatGPT): break the sentence into
+  // pieces very fast, so most words are already in the middle of the
+  // search before he finishes — then the whole picture, correctly and
+  // faster. ChatGPT itself is speech-to-speech (one model, audio in,
+  // audio out); what we copy is the OVERLAP, the way Alexa/Google
+  // prefetch on a preliminary hypothesis: while he still speaks, a
+  // stable partial prefix starts a read-only speculative search on the
+  // cheap server paths only (cache / memory / D1 index — never the
+  // live AI search, never the caps or budget: see _worker.js
+  // speculative). Results are NEVER spoken or shown from speculation.
+  // On the final transcript, the speculative query rides along as a
+  // hint only when the final words match it; the server then answers
+  // from the warmed cache and composes the spoken line as always. A
+  // changed sentence discards the speculation and searches normally.
+  var SPEC_DEBOUNCE_MS = 300;      // stable prefix unchanged this long before firing
+  var SPEC_MAX_ATTEMPTS = 3;       // per turn (LiveKit preemptive default)
+  var SPEC_MAX_SPEECH_MS = 10000;  // no new speculation past 10 s of speech
+  var TURN_CAP_MS = 12000;         // hard turn cap: never listen 45 s again
+  var SPEC_STOP = { i: 1, me: 1, my: 1, the: 1, a: 1, an: 1, please: 1, for: 1, to: 1, of: 1, in: 1, on: 1, at: 1, with: 1, and: 1, or: 1, some: 1, any: 1, want: 1, need: 1, looking: 1, look: 1, find: 1, search: 1, show: 1, get: 1, buy: 1, give: 1, can: 1, you: 1, could: 1, would: 1, like: 1, um: 1, uh: 1, er: 1 };
+  function specWords(text) {
+    return String(text || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  }
+  // Strip the spoken wrapper ("I want…", "find me…", "search for…") so
+  // the speculative query is the product words the turn model would
+  // extract — that is what makes the warmed cache key match the final.
+  function specCleanQuery(text) {
+    var w = specWords(text);
+    var lead = ['i', 'want', 'need', 'would', 'like', 'looking', 'look', 'find', 'search', 'show', 'get', 'buy', 'give', 'me', 'please', 'can', 'you', 'could', 'for', 'a', 'an', 'the', 'some'];
+    while (w.length > 1 && lead.indexOf(w[0]) >= 0) w.shift();
+    return w.join(' ');
+  }
+  function specContentWords(text) {
+    return specWords(specCleanQuery(text)).filter(function (w) { return !SPEC_STOP[w]; });
+  }
+  // The words that stopped changing between two partial updates: the
+  // common word prefix. Volatile partials rewrite their tail; the
+  // prefix is what can safely start work.
+  function specStablePrefix(prev, cur) {
+    var a = specWords(prev), b = specWords(cur), out = [];
+    for (var i = 0; i < a.length && i < b.length; i++) {
+      if (a[i] !== b[i]) break;
+      out.push(b[i]);
+    }
+    return out.join(' ');
+  }
+  // Completeness-aware endpointing (build 116): does this partial sound
+  // finished? A trailing conjunction / preposition / filler / article
+  // ("shoes for…", "red and…", "size…") waits longer; a complete
+  // shopping intent ends on a short silence. The Swift meter applies
+  // the same rule to the real silence signal (0.5 s complete, 2.5 s
+  // incomplete, 1 s unknown); this copy drives the page cap backstop
+  // and is the tested reference for the word list.
+  var INCOMPLETE_TAIL = { and: 1, or: 1, but: 1, for: 1, with: 1, without: 1, to: 1, the: 1, a: 1, an: 1, of: 1, in: 1, on: 1, at: 1, by: 1, from: 1, than: 1, then: 1, if: 1, because: 1, um: 1, uh: 1, er: 1, size: 1, number: 1, color: 1, colour: 1 };
+  function completeness(text) {
+    var w = specWords(text);
+    if (!w.length) return 'unknown';
+    if (INCOMPLETE_TAIL[w[w.length - 1]]) return 'incomplete';
+    if (!specContentWords(text).length) return 'unknown';
+    return 'complete';
+  }
+  // Speak-from-cache guard: the final words must be the speculative
+  // words (same content-word set). "red shoes" speculated, "red shoes
+  // size ten" final -> no match, search normally. Never guess.
+  function specMatch(finalText, specQuery) {
+    var a = specContentWords(finalText), b = specContentWords(specQuery);
+    if (!a.length || a.length !== b.length) return false;
+    var set = {}; b.forEach(function (w) { set[w] = (set[w] || 0) + 1; });
+    for (var i = 0; i < a.length; i++) { if (!set[a[i]]) return false; set[a[i]]--; }
+    return true;
+  }
+  var spec = null;
+  function specFresh() {
+    return { gen: 0, attempts: 0, prevPartial: '', lastPartial: '', stable: '', stableQuery: '',
+      debounceTimer: null, capTimer: null, capFallbackTimer: null, firstPartialAt: 0,
+      inFlightQuery: '', controller: null, result: null, lastAttemptQuery: '', outcome: 'none', capUsed: false };
+  }
+  function specReset() {
+    if (spec) {
+      if (spec.debounceTimer) { try { root.clearTimeout(spec.debounceTimer); } catch (e) {} }
+      if (spec.capTimer) { try { root.clearTimeout(spec.capTimer); } catch (e2) {} }
+      if (spec.capFallbackTimer) { try { root.clearTimeout(spec.capFallbackTimer); } catch (e3) {} }
+      if (spec.controller) { try { spec.controller.abort(); } catch (e4) {} }
+    }
+    spec = specFresh();
+  }
+  specReset();
+  function specTrigger(query) {
+    if (!session || session.stopping) return;
+    if (spec.attempts >= SPEC_MAX_ATTEMPTS) return;
+    if (query === spec.lastAttemptQuery || query === spec.inFlightQuery) return;
+    if (spec.result && spec.result.query === query && !spec.result.miss) return;
+    spec.attempts++;
+    spec.lastAttemptQuery = query;
+    spec.inFlightQuery = query;
+    var gen = ++spec.gen;
+    if (spec.controller) { try { spec.controller.abort(); } catch (e) {} }
+    spec.controller = (typeof root.AbortController !== 'undefined') ? new root.AbortController() : null;
+    var body = turnBody(query);
+    delete body.text;
+    body.query = query;
+    body.speculative = true;
+    var opts = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
+    if (spec.controller) opts.signal = spec.controller.signal;
+    root.fetch('/api/shop/search', opts)
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (gen !== spec.gen) return;   // superseded: a newer stable prefix replaced this one
+        spec.inFlightQuery = '';
+        if (!j || j.error || j.miss || !Array.isArray(j.products) || !j.products.length) {
+          spec.result = { query: query, miss: true, at: Date.now() };
+          spec.outcome = 'miss';
+          return;
+        }
+        // Held, never spoken/shown: only the final-match hint uses it.
+        spec.result = { query: query, miss: false, total: j.total || j.products.length, source: j.source || '', at: Date.now() };
+        spec.outcome = 'ready';
+      })
+      .catch(function () {
+        if (gen !== spec.gen) return;
+        spec.inFlightQuery = '';
+        spec.result = { query: query, miss: true, at: Date.now() };
+        spec.outcome = 'miss';
+      });
+  }
+  // One interim partial (native or web). Tracks the stable prefix,
+  // debounces, and fires the speculative search; also arms the hard
+  // turn cap backstop.
+  function specNotePartial(text) {
+    if (!session || session.stopping) return;
+    var t = String(text || '').trim();
+    if (!t || isSysLine(t)) return;
+    var now = Date.now();
+    if (!spec.firstPartialAt) {
+      spec.firstPartialAt = now;
+      spec.capUsed = false;
+      // Hard cap backstop (build 116): partials flowing for 12 s with
+      // no final (Dec 13: 38 s of "Listening", speech kept arriving so
+      // silence-endpointing never fired) — ask the wrapper to finalize
+      // now, say the progress line, and if no final lands in 2 s, run
+      // the turn on the words already heard. Context is kept: the
+      // session stays on and the next sentence continues normally.
+      spec.capTimer = root.setTimeout(function () {
+        if (!session || session.stopping || spec.capUsed) return;
+        if (!spec.lastPartial || !specContentWords(spec.lastPartial).length) return;
+        spec.capUsed = true;
+        spec.outcome = 'cap';
+        if (session.mode === 'native') nativePost({ action: 'finish' });
+        speak(ackLine(spec.lastPartial));
+        var heardText = spec.lastPartial;
+        spec.capFallbackTimer = root.setTimeout(function () {
+          if (!session || session.stopping) return;
+          if (spec.lastFinalAt && Date.now() - spec.lastFinalAt < 4000) return;
+          handleFinal(heardText);
+          // Dedupe armed only AFTER the cap's own final ran, so the
+          // late native final for the same words cannot search twice.
+          spec.capFinalText = heardText; spec.capFinalAt = Date.now();
+        }, 2000);
+      }, TURN_CAP_MS);
+    }
+    var stable = specStablePrefix(spec.prevPartial, t);
+    spec.prevPartial = t;
+    spec.lastPartial = t;
+    if (session.expectingName || pendingClarify) return;
+    if (speakingNow() && isEcho(t)) return;
+    var query = specCleanQuery(stable);
+    if (specContentWords(query).length < 2) return;
+    if (query === spec.stableQuery) return;   // unchanged: debounce already running / done
+    spec.stable = stable;
+    spec.stableQuery = query;
+    // A materially changed sentence discards a held result that no
+    // longer matches where the words are heading.
+    if (spec.result && !spec.result.miss && !specMatch(query, spec.result.query) &&
+        specContentWords(query).join(' ').indexOf(specContentWords(spec.result.query).join(' ')) !== 0) {
+      spec.result = null;
+      spec.gen++;   // any in-flight answer for the old words is stale
+      spec.outcome = 'discard';
+    }
+    if (spec.debounceTimer) { try { root.clearTimeout(spec.debounceTimer); } catch (e) {} }
+    spec.debounceTimer = root.setTimeout(function () {
+      spec.debounceTimer = null;
+      if (!session || session.stopping) return;
+      if (spec.stableQuery !== query) return;
+      if (Date.now() - spec.firstPartialAt > SPEC_MAX_SPEECH_MS) return;
+      specTrigger(query);
+    }, SPEC_DEBOUNCE_MS);
+  }
+  // A final landed: the cap/debounce clocks for this turn stop. The
+  // held result stays briefly for postTurn's hint check.
+  function specNoteFinal() {
+    spec.lastFinalAt = Date.now();
+    spec.firstPartialAt = 0;
+    spec.prevPartial = '';
+    spec.stableQuery = '';
+    spec.attempts = 0;
+    spec.lastAttemptQuery = '';
+    if (spec.debounceTimer) { try { root.clearTimeout(spec.debounceTimer); } catch (e) {} spec.debounceTimer = null; }
+    if (spec.capTimer) { try { root.clearTimeout(spec.capTimer); } catch (e2) {} spec.capTimer = null; }
+    if (spec.capFallbackTimer) { try { root.clearTimeout(spec.capFallbackTimer); } catch (e3) {} spec.capFallbackTimer = null; }
+  }
+  // The hint postTurn sends: only on an exact content-word match with
+  // a fresh held result. Anything else is a miss/discard and the turn
+  // searches normally — speculation can only ever make it faster.
+  function specHintFor(text) {
+    var r = spec.result;
+    if (!r) { if (spec.outcome === 'ready') spec.outcome = 'discard'; return null; }
+    if (r.miss) { spec.outcome = 'miss'; return null; }
+    if (Date.now() - r.at > 30000) { spec.outcome = 'discard'; return null; }
+    if (!specMatch(text, r.query)) { spec.outcome = 'discard'; return null; }
+    spec.outcome = 'hit';
+    return r.query;
   }
 
   // Prime speech in the tap itself (iOS: a later speak() with no gesture
@@ -654,6 +867,7 @@
       if (session.restartTimer) { try { root.clearTimeout(session.restartTimer); } catch (e) {} session.restartTimer = null; }
       session.heardAny = false;
       session.micLive = false;
+      specReset();   // build 116: fresh speculation for the restarted listen
       session.nudged = false;   // Dec 10 fast start: a restarted listen gets a fresh nudge cycle
       session.idleDefers = 0;
       // 'ai-on' stays on: listening continues, so beeps.js fires no low beep.
@@ -714,7 +928,7 @@
         var r = ev.results[i];
         if (r.isFinal) finalText += r[0].transcript;
         else {
-          heard(r[0].transcript); bargeInGreeting(r[0].transcript);   // Dec 10 name greeting: interim words stop the greeting at once — and only the greeting (Dec 6 fix 3)
+          heard(r[0].transcript); bargeInGreeting(r[0].transcript); specNotePartial(r[0].transcript);   // Dec 10 name greeting: interim words stop the greeting at once — and only the greeting (Dec 6 fix 3); build 116 speculative
         }
         anyText += r[0].transcript;
       }
@@ -771,6 +985,7 @@
     if (!session) return;
     var s = session; session = null;
     s.stopping = true;
+    specReset();   // build 116: no speculation outlives the session
     // Build 110 (D): a session that ended before the mic ever went
     // live must not swallow the next start's beep — clear beeps.js's
     // one-shot quietNext (e.g. set by the silent auto-listen start).
@@ -973,6 +1188,11 @@
 
   function handleFinal(text) {
     if (!session) return;
+    // Build 116 cap dedupe: the cap fallback already ran this exact
+    // turn on the heard words — the native final landing after it
+    // must not search twice.
+    if (spec.capFinalText && Date.now() - (spec.capFinalAt || 0) < 4000 && specMatch(text, spec.capFinalText)) { spec.capFinalText = ''; specNoteFinal(); return; }
+    specNoteFinal();   // build 116: this turn's cap/debounce clocks stop; held speculation awaits postTurn's match check
     // Dec 10 name greeting: a name answer / change / forget is handled
     // on the phone and never becomes a search or a server turn. This
     // runs BEFORE the echo guard: the ask line itself offers the word
@@ -1070,6 +1290,13 @@
 
   function postTurn(text) {
     var body = turnBody(text);
+    // Build 116: the speculative hint rides along only when the final
+    // words match the held speculative query exactly (specHintFor) —
+    // the server then answers from the warmed cache. No match, no
+    // hint, normal search: speculation can only make it faster.
+    var specHint = specHintFor(text);
+    if (specHint) body.speculative_query = specHint;
+    spec.result = null;
     // Speed (build 111 follow-up): never leave the person in silence
     // while the answer is on its way. One second with no answer, say
     // one short line so they know it heard them — "Looking for drywall."
@@ -1340,6 +1567,7 @@
       session.micLive = false;
       session.heardAny = false;
       session.nudged = false;
+      specReset();   // build 116: next turn, fresh speculation
       nativePost({ action: 'start', locale: lang() });
       armWatchdog();
     },
@@ -1405,6 +1633,11 @@
     _expectingName: expectingName, _answerName: answerName, _handleNameAnswer: handleNameAnswer,
     _isEchoOf: isEchoOf, _cancelSpeech: cancelSpeech, _speakingNow: speakingNow, _bargeIn: bargeIn, _bargeInGreeting: bargeInGreeting,
     _restart: restart,
+    _specCleanQuery: specCleanQuery, _specContentWords: specContentWords, _specStablePrefix: specStablePrefix,
+    _specMatch: specMatch, _completeness: completeness, _specNotePartial: specNotePartial,
+    _specHintFor: specHintFor, _specReset: specReset,
+    _specState: function () { return { attempts: spec.attempts, outcome: spec.outcome, stableQuery: spec.stableQuery, result: spec.result, capUsed: spec.capUsed }; },
+    _specDebounceMs: SPEC_DEBOUNCE_MS, _turnCapMs: TURN_CAP_MS,
     _pendingClarify: function () { return pendingClarify; },
     _setPendingClarify: setPendingClarify,
     _resolveClarify: resolveClarifyAnswer,

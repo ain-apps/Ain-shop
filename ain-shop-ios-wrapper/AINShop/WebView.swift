@@ -344,6 +344,9 @@ struct AINShopWebView: UIViewRepresentable {
                 nativeListener.start(localeIdentifier: locale) { [weak self] event in
                     self?.postNativeListenEvent(event)
                 }
+            case "finish":
+                // Build 116: page turn cap — finalize this turn now.
+                nativeListener.finishTurn()
             case "stop":
                 nativeListener.stop()
                 postNativeListenJSON(function: "onStopped", payload: ["engine": nativeListener.lastEngineName])
@@ -777,6 +780,12 @@ final class AINNativeListener {
         var resultCount = 0
         var endpointFired = false
         var deafFired = false
+        /// Build 116: the latest partial transcript and how the turn
+        /// ended (silence-complete / silence-incomplete / cap /
+        /// cap-hard) — completeness-aware endpointing reads the words,
+        /// and the diag snapshot proves which rule fired.
+        var lastPartialText = ""
+        var endpointReason = ""
         func note(_ k: String, _ v: String) { lock.lock(); fields[k] = v; lock.unlock() }
         /// Build 114: locked read for the zero-buffer watchdog (the tap
         /// increments under tapLock + this lock; the watchdog reads on
@@ -788,10 +797,34 @@ final class AINNativeListener {
             lock.lock(); defer { lock.unlock() }
             return (lastBufferAt.map { Date().timeIntervalSince($0) }, resultCount)
         }
+        /// Build 116 completeness: does the latest partial sound
+        /// finished? Trailing conjunction / preposition / filler /
+        /// article ("shoes for…", "red and…", "size…") = incomplete,
+        /// wait longer so hesitant speakers are never cut off; a
+        /// complete shopping intent ends on a short silence. Same word
+        /// list as turntalk.js completeness() — keep the two in step.
+        func completeness() -> String {
+            let words = lastPartialText.lowercased()
+                .components(separatedBy: CharacterSet.alphanumerics.inverted)
+                .filter { !$0.isEmpty }
+            guard let last = words.last else { return "unknown" }
+            let tail: Set<String> = ["and", "or", "but", "for", "with", "without",
+                "to", "the", "a", "an", "of", "in", "on", "at", "by", "from",
+                "than", "then", "if", "because", "um", "uh", "er",
+                "size", "number", "color", "colour"]
+            if tail.contains(last) { return "incomplete" }
+            return "complete"
+        }
         /// One tap buffer's metering, under the lock. Returns which
-        /// detector fired: endpoint (speech, results, ~1 s silence) or
-        /// deaf (clear speech 3 s, zero partials). Zero buffers can
-        /// fire neither — that is the watchdog's job (build 114).
+        /// detector fired: endpoint (speech, results, then silence —
+        /// build 116: 0.5 s after a complete intent, 2.5 s after an
+        /// incomplete tail, 1 s when unknown; hard turn cap ~12 s at
+        /// a micro-pause, 15 s no matter what) or deaf (clear speech
+        /// 3 s, zero partials). Zero buffers can fire neither — that
+        /// is the watchdog's job (build 114). Dec 13 (build 115): the
+        /// mic flowed and words streamed, but speech kept arriving so
+        /// the 1 s silence never came and turns ran 10-45 s with no
+        /// answer — the cap is what makes that impossible now.
         func meter(rms: Float) -> (endpoint: Bool, deaf: Bool) {
             lock.lock(); defer { lock.unlock() }
             let now = Date()
@@ -803,10 +836,26 @@ final class AINNativeListener {
                 if speechAt == nil { speechAt = now }
                 lastSpeechAt = now
             }
-            if !endpointFired, resultCount > 0, let last = lastSpeechAt,
-               now.timeIntervalSince(last) > 1.0, speechAt != nil {
-                endpointFired = true
-                return (true, false)
+            if !endpointFired, resultCount > 0, let speech = speechAt, let last = lastSpeechAt {
+                let silence = now.timeIntervalSince(last)
+                let span = now.timeIntervalSince(speech)
+                if span >= 15.0 {
+                    endpointFired = true
+                    endpointReason = "cap-hard"
+                    return (true, false)
+                }
+                if span >= 12.0, silence >= 0.3 {
+                    endpointFired = true
+                    endpointReason = "cap"
+                    return (true, false)
+                }
+                let c = completeness()
+                let need = c == "complete" ? 0.5 : (c == "incomplete" ? 2.5 : 1.0)
+                if silence > need {
+                    endpointFired = true
+                    endpointReason = "silence-" + c
+                    return (true, false)
+                }
             }
             if !deafFired, resultCount == 0, let speech = speechAt,
                now.timeIntervalSince(speech) > 3.0,
@@ -818,10 +867,14 @@ final class AINNativeListener {
         }
         /// One recognizer result, under the lock (build 114: meter()
         /// reads resultCount under the same lock).
-        func noteResult(isFinal: Bool) {
+        func noteResult(text: String, isFinal: Bool) {
             lock.lock(); defer { lock.unlock() }
             if firstPartialAt == nil { firstPartialAt = Date() }
             if isFinal { finalAt = Date() }
+            // Build 116: keep the latest words for completeness-aware
+            // endpointing (never uploaded — snapshot carries only the
+            // completeness class and endpoint reason).
+            if !text.isEmpty { lastPartialText = text }
             resultCount += 1
         }
         func ms(_ d: Date?) -> String { d.map { String(Int($0.timeIntervalSince(t0) * 1000)) } ?? "-1" }
@@ -840,6 +893,8 @@ final class AINNativeListener {
             f["firstPartialMs"] = ms(firstPartialAt)
             f["finalMs"] = ms(finalAt)
             f["results"] = String(resultCount)
+            if !endpointReason.isEmpty { f["endpointReason"] = endpointReason }
+            f["completeness"] = completeness()
             f["elapsedMs"] = String(Int(Date().timeIntervalSince(t0) * 1000))
             return f
         }
@@ -1384,13 +1439,39 @@ final class AINNativeListener {
         // locale and warmed assets match tap after tap.
         let locale = Self.pinnedLocale(identifier: localeIdentifier)
         diag?.note("pinnedLocale", locale.identifier)
-        if let engine = await launchEngine(locale: locale, generation: gen, mode: .turn(onEvent: onEvent)) {
+        var engine = await launchEngine(locale: locale, generation: gen, mode: .turn(onEvent: onEvent))
+        if engine == nil {
+            // Build 116 turn-start retry: Dec 13 evening two re-listens
+            // died at birth (engineStartError / sessionError '!int' —
+            // cannot interrupt others while another call held the
+            // session) with no retry and no spoken handover. One retry
+            // after ~500 ms; if it still fails, the error below makes
+            // the page speak the handover line and switch to the live
+            // call — never a silent death.
+            diag?.note("turnStartRetry", "1")
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard isCurrent(gen), !Task.isCancelled else { return }
+            engine = await launchEngine(locale: locale, generation: gen, mode: .turn(onEvent: onEvent))
+        }
+        if let engine = engine {
             onEvent(.started(engine: engine))
         } else {
             guard isCurrent(gen) else { return }
             if let d = diag { onEvent(.diagnostic(d.snapshot(stage: "error"))) }
             Self.setVoiceChatSession()
             onEvent(.error(code: "no-listener-available"))
+        }
+    }
+
+    /// Build 116: the page's hard turn cap asks to finalize the turn
+    /// now (partials flowed ~12 s with no final). Same endpoint finish
+    /// as silence: final transcript lands, page searches what was
+    /// heard and restarts listening — context kept for continuation.
+    func finishTurn() {
+        queue.async { [weak self] in
+            guard let self = self, let mode = self.activeMode, case .turn = mode else { return }
+            self.diag?.note("endpointReason", "page-cap")
+            self.finishEndpointLocked(generation: self.generation, mode: mode, engineName: self._lastEngineName)
         }
     }
 
@@ -1821,7 +1902,7 @@ final class AINNativeListener {
             switch mode {
             case .turn(let onEvent):
                 guard self.isCurrent(gen) else { return }
-                self.diag?.noteResult(isFinal: isFinal)
+                self.diag?.noteResult(text: text, isFinal: isFinal)
                 onEvent(.result(text: text, isFinal: isFinal, engine: engineName))
             case .wake:
                 self.queue.sync {
