@@ -58,6 +58,11 @@
       status: 'pending-review'
     };
     if (!rec.query || !rec.wrong_title) return null;
+    // Personal only (build 122): if the right product is known, this
+    // phone remembers his phrasing -> that product for next time.
+    // The shared rule below still waits for his yes/no; nothing here
+    // changes anyone else's app.
+    if (rec.correct_title) { try { learnPhrase(rec.query, rec.correct_title, 'correction-personal'); } catch (e) {} }
     var list = load();
     if (list.some(function (r) { return r.id === rec.id; })) return rec; // already captured: do not duplicate
     list.push(rec); saveAll(list);
@@ -106,5 +111,94 @@
   function reviewList() { return load().map(function (r) { return { id: r.id, date: r.date, query: r.query, wrong_title: r.wrong_title, suggestion: suggest(r), status: r.status }; }); }
   function exportJSON() { return JSON.stringify(load(), null, 2); }
 
-  window.BAIN_TEACH = { record: record, recordFromCorrection: recordFromCorrection, suggest: suggest, reviewList: reviewList, exportJSON: exportJSON, load: load };
+  // ---- Personal phrasing memory (build 122) ----
+  // "It should slowly learn my way of searching and learn me." When the
+  // app understands a person's own way of saying a request (their
+  // words -> the understood search), that pairing is remembered ON
+  // THIS PHONE ONLY and applied next time they say it that way —
+  // including the same words in a different order. This is personal:
+  // it is never uploaded, never shared, and never changes anyone
+  // else's app. It is deliberately separate from the teaching loop
+  // above: a correction meant for EVERYONE still waits for his yes/no
+  // in chat, spoken and written, before it goes to anyone else.
+  // intent.js reads the same key in fix(), so every existing caller
+  // (typed, turn-by-turn, live call) gets the learned phrasing with
+  // no other wiring. Cap 200 pairings, oldest drop.
+  var PHRASE_KEY = 'ainshop.teaching.phrases.v1';
+  var MAX_PHRASES = 200;
+  var PHRASE_FILLER = { uh: 1, um: 1, er: 1, hmm: 1, please: 1, thanks: 1, thank: 1, like: 1, just: 1, really: 1, very: 1, maybe: 1 };
+  function phraseKey(s) {
+    var t = String(s == null ? '' : s).toLowerCase();
+    try { t = t.normalize('NFKD'); } catch (e) {}
+    t = t.replace(/[\u0300-\u036f]/g, '').replace(/[\u0591-\u05c7]/g, '')
+      .replace(/[’'`´]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ');
+    return t.replace(/\s+/g, ' ').trim();
+  }
+  function phraseWords(s) {
+    return phraseKey(s).split(' ').filter(function (w) { return w && !PHRASE_FILLER[w]; });
+  }
+  function loadPhrases() {
+    try { var v = JSON.parse(localStorage.getItem(PHRASE_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  function savePhrases(list) {
+    try { localStorage.setItem(PHRASE_KEY, JSON.stringify(list.slice(-MAX_PHRASES))); return true; } catch (e) { return false; }
+  }
+  // Remember: this person says `said`, and it means `understood`.
+  // Called only with a pairing the app actually understood (canonical
+  // search / AI understanding / a pick), never guessed here.
+  function learnPhrase(said, understood, source) {
+    var s = clean(said), u = clean(understood);
+    if (!s || !u) return null;
+    var key = phraseKey(s);
+    if (!key || key === phraseKey(u)) return null; // nothing to learn
+    var list = loadPhrases();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].key === key) {
+        list[i].understood = u;
+        list[i].count = (list[i].count || 1) + 1;
+        list[i].date = new Date().toISOString().slice(0, 10);
+        savePhrases(list);
+        return list[i];
+      }
+    }
+    var rec = { key: key, said: s, understood: u, count: 1,
+      date: new Date().toISOString().slice(0, 10),
+      source: source || 'understood-search', status: 'personal-only' };
+    list.push(rec); savePhrases(list);
+    return rec;
+  }
+  // Recall: exact phrasing, or the same words in any order (filler
+  // words ignored) — his way of saying it, not one exact string.
+  function recallPhrase(said) {
+    var key = phraseKey(said);
+    if (!key) return null;
+    var words = phraseWords(said).slice().sort().join(' ');
+    var list = loadPhrases();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].key === key) return list[i].understood;
+    }
+    if (words) {
+      for (var j = 0; j < list.length; j++) {
+        if (phraseWords(list[j].said).slice().sort().join(' ') === words) return list[j].understood;
+      }
+    }
+    return null;
+  }
+  function applyPersonalPhrasing(text) {
+    var hit = recallPhrase(text);
+    return hit || text;
+  }
+  function forgetPhrase(said) {
+    var key = phraseKey(said);
+    var list = loadPhrases().filter(function (r) { return r.key !== key; });
+    savePhrases(list);
+    return list.length;
+  }
+  function personalPhrases() { return loadPhrases(); }
+  function clearPersonalPhrases() { savePhrases([]); return 0; }
+
+  window.BAIN_TEACH = { record: record, recordFromCorrection: recordFromCorrection, suggest: suggest, reviewList: reviewList, exportJSON: exportJSON, load: load,
+    learnPhrase: learnPhrase, recallPhrase: recallPhrase, applyPersonalPhrasing: applyPersonalPhrasing,
+    forgetPhrase: forgetPhrase, personalPhrases: personalPhrases, clearPersonalPhrases: clearPersonalPhrases,
+    PHRASE_KEY: PHRASE_KEY };
 })();

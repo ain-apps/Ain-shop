@@ -37,7 +37,78 @@
     [/\bgo too\b|\bgo two\b|\bgoal to\b/g, 'go to'],
     [/\bswitch two\b|\bswitched to\b|\bswish to\b/g, 'switch to']
   ];
-  function fix(s) { var t = normalize(s); FIX.forEach(function (f) { t = t.replace(f[0], f[1]); }); return t.replace(/\s+/g, ' ').trim(); }
+  function fix(s) {
+    var t = normalize(s); FIX.forEach(function (f) { t = t.replace(f[0], f[1]); });
+    t = t.replace(/\s+/g, ' ').trim();
+    // Personal phrasing memory (build 122): if this phone has learned
+    // this person's own way of saying a request (teaching.js
+    // learnPhrase, same storage key), the whole utterance is read as
+    // the understood search — same words in any order count. Phone
+    // only, never shared; a correction for everyone still waits for
+    // his yes/no in the teaching loop. Guarded: no storage, no change.
+    var learned = recallPhrase(t);
+    return learned ? normalize(learned) : t;
+  }
+  // ---- personal phrasing memory (build 122, see teaching.js) ----
+  var PHRASE_KEY = 'ainshop.teaching.phrases.v1';
+  var PHRASE_FILLER = { uh: 1, um: 1, er: 1, hmm: 1, please: 1, thanks: 1, thank: 1, like: 1, just: 1, really: 1, very: 1, maybe: 1 };
+  var _phraseCacheRaw = null, _phraseCache = [];
+  function loadPhrases() {
+    try {
+      var raw = localStorage.getItem(PHRASE_KEY) || '[]';
+      if (raw === _phraseCacheRaw) return _phraseCache;
+      var v = JSON.parse(raw);
+      _phraseCache = Array.isArray(v) ? v : [];
+      _phraseCacheRaw = raw;
+      return _phraseCache;
+    } catch (e) { return []; }
+  }
+  function phraseWords(s) {
+    return normalize(s).split(' ').filter(function (w) { return w && !PHRASE_FILLER[w]; });
+  }
+  function recallPhrase(said) {
+    var key = normalize(said);
+    if (!key) return null;
+    var list = loadPhrases();
+    if (!list.length) return null;
+    var i;
+    for (i = 0; i < list.length; i++) if (list[i].key === key) return list[i].understood;
+    var words = phraseWords(said).slice().sort().join(' ');
+    if (words) {
+      for (i = 0; i < list.length; i++) {
+        if (phraseWords(list[i].said).slice().sort().join(' ') === words) return list[i].understood;
+      }
+    }
+    return null;
+  }
+  function learnPhrase(said, understood, source) {
+    var s = String(said == null ? '' : said).replace(/\s+/g, ' ').trim().slice(0, 160);
+    var u = String(understood == null ? '' : understood).replace(/\s+/g, ' ').trim().slice(0, 160);
+    var key = normalize(s);
+    if (!s || !u || !key || key === normalize(u)) return null;
+    var list = loadPhrases().slice();
+    var rec = null;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].key === key) { rec = list[i]; break; }
+    }
+    if (rec) { rec.understood = u; rec.count = (rec.count || 1) + 1; }
+    else {
+      rec = { key: key, said: s, understood: u, count: 1,
+        date: new Date().toISOString().slice(0, 10),
+        source: source || 'understood-search', status: 'personal-only' };
+      list.push(rec);
+    }
+    try { localStorage.setItem(PHRASE_KEY, JSON.stringify(list.slice(-200))); } catch (e) { return null; }
+    _phraseCacheRaw = null;
+    return rec;
+  }
+  function forgetPhrase(said) {
+    var key = normalize(said);
+    var list = loadPhrases().filter(function (r) { return r.key !== key; });
+    try { localStorage.setItem(PHRASE_KEY, JSON.stringify(list)); } catch (e) {}
+    _phraseCacheRaw = null;
+    return list.length;
+  }
   function lev(a, b, max) {
     if (a === b) return 0; max = max == null ? 2 : max; if (Math.abs(a.length - b.length) > max) return max + 1;
     var prev = [], cur, i, j; for (j = 0; j <= b.length; j++) prev[j] = j;
@@ -157,7 +228,7 @@
     for (var i = 0; i < rs.length; i++) { var m = /^speed_(fast|normal|slow|ask)$/.exec(rs[i].id); if (!m) continue; if (strict && m[1] === 'normal' && u.split(' ').length < 2) continue; return m[1]; }
     return null;
   }
-  var api = { normalize: normalize, fix: fix, hit: hit, lead: lead, phraseIn: phraseIn, lev: lev, noise: noise, wordLike: wordLike, quick: quick, speed: speed };
+  var api = { normalize: normalize, fix: fix, learnPhrase: learnPhrase, recallPhrase: recallPhrase, forgetPhrase: forgetPhrase, personalPhrases: loadPhrases, hit: hit, lead: lead, phraseIn: phraseIn, lev: lev, noise: noise, wordLike: wordLike, quick: quick, speed: speed };
   root.BAIN_INTENT = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

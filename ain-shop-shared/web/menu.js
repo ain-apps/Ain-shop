@@ -18,7 +18,15 @@
   function greet() {
     var el = $('greetLine'); if (!el) return;
     var name = '';
-    try { name = String(root.localStorage.getItem('bain:name') || '').trim(); } catch (e) {}
+    // Build 122: bain:name holds JSON ({name, asked, …}) — reading it
+    // raw put the JSON itself on screen instead of the name.
+    try { name = (root.BAIN_NAME && root.BAIN_NAME.name && root.BAIN_NAME.name()) || ''; } catch (e) {}
+    if (!name) {
+      try {
+        var raw = JSON.parse(root.localStorage.getItem('bain:name') || 'null');
+        if (raw && typeof raw.name === 'string') name = raw.name;
+      } catch (e2) {}
+    }
     var he = false;
     try { he = root.BAIN_I18N && root.BAIN_I18N.lang && root.BAIN_I18N.lang() === 'he'; } catch (e2) {}
     el.textContent = name ? (he ? 'שלום, ' + name : 'Hello, ' + name) : (he ? 'שלום' : 'Hello');

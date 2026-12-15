@@ -11,10 +11,25 @@
   function active() { return st.state !== 'off'; }
   function trace(x) { st.log.push(x); if (st.log.length > 300) st.log.shift(); }
   function send(ev) { try { if (st.dc && st.dc.readyState === 'open') { st.dc.send(JSON.stringify(ev)); return true; } } catch (e) {} return false; }
+  // Build 122: the card always says what she is doing right now —
+  // Listening / Searching / Speaking — never frozen on "Listening"
+  // through a silent minute (Dec 14 night: 61 s silent, card frozen).
+  function cardState() {
+    if (st.state === 'connecting') return 'connecting';
+    if (st.state !== 'on') return 'off';
+    if (st.speaking) return 'speaking';
+    if (st.toolBusy) return 'searching';
+    return 'listening';
+  }
   function ui() {
     var b = document.getElementById('talk'), l = document.getElementById('talkLabel'), h = document.getElementById('talkHint');
     document.body.classList.toggle('ai-on', st.state === 'on'); document.body.classList.toggle('ai-connecting', st.state === 'connecting');
-    if (l) l.textContent = st.state === 'on' ? t('on') : st.state === 'connecting' ? t('connecting') : t('talk');
+    var cs = cardState();
+    if (document.body.dataset) document.body.dataset.cardState = cs;
+    if (l) l.textContent = cs === 'speaking' ? 'Speaking… tap to end'
+      : cs === 'searching' ? 'Searching… tap to end'
+      : cs === 'listening' ? 'Listening… tap to end'
+      : st.state === 'connecting' ? t('connecting') : t('talk');
     if (h) h.textContent = st.state === 'on' ? t('endHint') : (st.state === 'off' && st.failNote) ? st.failNote : t('talkHint');   // v29: the reason stays visible under the button
     if (b) b.setAttribute('aria-pressed', st.state === 'on' ? 'true' : 'false');
   }
@@ -129,6 +144,7 @@
     'Act when the meaning is clear, then CONFIRM WHAT YOU DID in one short sentence that names the thing and the store, e.g. "Added milk to your Walmart cart." / "You\'re at Target now." / "Removed number 2." For quick actions (go to a store, close a store, remove from the list) say that confirmation FIRST, in the same breath, then call the tool, and do not repeat it afterwards. ' +
     'If you are NOT sure what they meant and acting would change something (their cart, the store, checkout, the language), ask ONE short yes/no question instead of guessing, e.g. "Did you mean add milk to the Walmart cart?" — then do it on yes. ' +
     'If the sound was only noise, a beep, silence or a word or two with no clear request, do nothing and call no tool; at most say "Sorry, I didn\'t catch that." Never invent a request. ' +
+    'WAIT FOR THE FULL SENTENCE (build 122): people pause mid-sentence to think, especially in a second language. Never ask a question, confirm, or start answering while they may still be speaking; if the words sound unfinished (trailing "for…", "and…", a size or colour with no item yet), wait silently for the rest. One question at most, and only after they have clearly finished. ' +
     'BACKGROUND: people use you at home, in the street and in shops. A TV or radio (a news reader, a show host, an ad), other people talking to each other, a cough, a sneeze, traffic or music is not the person talking to you: call ignore_sound and say nothing — do NOT give the shopping-only refusal for it. The refusal is only for questions clearly asked to you. Only answer words that are clearly said to you.';
   function instructions() {
     return [
@@ -200,7 +216,7 @@
     // (nameTurn) and never reaches the AI. When the name is known the
     // phone already greeted them by name locally (opened()), so this
     // greeting is not used at all.
-    var NM = window.BAIN_NAME, askName = !!(NM && !NM.asked() && !NM.has());
+    var NM = window.BAIN_NAME, askName = !!(NM && !NM.has() && (NM.shouldAsk ? NM.shouldAsk() : !NM.asked()));
     return 'Greet the person in ' + L + ' in one or two short sentences: you are AIN Shop, you can find products at many stores, read prices, describe them, and open the store page to buy. ' +
       (tourFirst ? 'Because this is their first time, give the short first-run tour first (see FIRST-RUN TOUR), in ' + L + '. ' : '') +
       (askName ? 'Then ask, in one short sentence, what their name is, and say they can say "skip" if they would rather not say. ' : '') +
@@ -904,9 +920,10 @@
     if (name !== 'search_products' && name !== 'compare_products' && name !== 'check_watches') return;
     st.nudgeT = setTimeout(function () {
       if (!active() || st.state !== 'on' || !st.toolBusy || st.speaking || st.responding) return;
+      if (st.userSpeaking) return;   // build 122: never over his sentence
       trace('nudge'); st.nudging = true;
       send({ type: 'response.create', response: { conversation: 'none', tool_choice: 'none', output_modalities: ['audio'], metadata: { nudge: '1' }, input: [], instructions: 'Say exactly this sentence and nothing else: "' + stillText() + '"' } });
-    }, 9000);
+    }, 4000);   // build 122: progress by ~4 s, not 9 s of silence
   }
   function whenQuiet(fn, t0) {
     t0 = t0 || Date.now();
@@ -916,9 +933,51 @@
   // v19: a quick action the AI already confirmed out loud before calling it ("Going to Walmart.", "Removing number 2.") needs no
   // second answer when it worked — that second answer was a whole extra round trip of silence.
   var QUICK = { store_switch: function (o) { return o.new_here && !(o.cart && o.cart.items) && !o.error; }, store_close: function (o) { return !!o.closed; }, list_remove: function (o) { return !!o.removed; } };
+  // Build 122 live-call presence: a silent stretch over ~8 s (not
+  // searching, not speaking, he is not speaking) gets ONE spoken
+  // "I'm here — what are we looking for?" per stretch, so a call can
+  // never sit mute for a minute with a frozen card. Any speech or
+  // tool work resets the stretch.
+  var PRESENCE_MS = 8000;
+  function presenceTick() {
+    if (!active() || st.state !== 'on') return;
+    ui();   // card state stays truthful even with no events
+    if (st.speaking || st.responding || st.toolBusy || st.userSpeaking) { st.silentSince = 0; return; }
+    if (!st.silentSince) { st.silentSince = Date.now(); return; }
+    if (Date.now() - st.silentSince >= PRESENCE_MS && !st.presenceSaid) {
+      st.presenceSaid = true;
+      trace('presence');
+      send({ type: 'response.create', response: { conversation: 'none', tool_choice: 'none', output_modalities: ['audio'], metadata: { nudge: '1' }, input: [], instructions: 'Say exactly this and nothing else, in the language of the voice: "I\'m here — what are we looking for?"' } });
+    }
+  }
+  function noteActivity() { st.silentSince = 0; st.presenceSaid = false; st.lastAct = Date.now(); }
+  // Build 122: search results are read aloud even if the model goes
+  // silent after the tool — if no voice starts within ~7 s of the
+  // results landing, the phone reads count + top three itself, once.
+  function resultsWatchdog(out) {
+    if (!out || !out.found || !Array.isArray(out.first) || !out.first.length) return;
+    clearTimeout(st.resultsT);
+    var spokeAtArm = st.spokeEnd || 0;
+    st.resultsT = setTimeout(function () {
+      if (!active() || st.state !== 'on' || st.speaking || st.responding || st.userSpeaking) return;
+      if ((st.spokeEnd || 0) !== spokeAtArm) return;   // she did read them
+      trace('results:phone-reads');
+      var line = out.speak_first_3
+        ? ('I found ' + out.found + (out.found === 1 ? ' result. ' : ' results. ') + out.speak_first_3)
+        : ('I found ' + out.found + ' results. ' + out.first.slice(0, 3).map(function (x, i) {
+            return (i + 1) + '. ' + (x.short_name || x.title || 'Item') + ', ' + (x.price != null ? '$' + x.price : 'price not shown') + (x.store ? ' at ' + x.store : '') + '.';
+          }).join(' '));
+      try { APP().status(line); APP().announce(line); } catch (e) {}
+      try {
+        var T = window.BAIN_TURNTALK;
+        if (T && T.speak) T.speak(line); else APP().sayNative(line);
+      } catch (e2) { try { APP().sayNative(line); } catch (e3) {} }
+      noteActivity();
+    }, 7000);
+  }
   function handleCalls(calls, spoke) {
     var chain = Promise.resolve(), afters = [], outs = [];
-    st.toolBusy = true;
+    st.toolBusy = true; ui();
     calls.forEach(function (c) {
       chain = chain.then(function () {
         var args = {}; try { args = JSON.parse(c.arguments || '{}'); } catch (e) {}
@@ -932,7 +991,8 @@
       });
     });
     chain.then(function () {
-      st.toolBusy = false; clearTimeout(st.nudgeT);
+      st.toolBusy = false; clearTimeout(st.nudgeT); ui();
+      outs.forEach(function (x) { if (x.name === 'search_products') resultsWatchdog(x.output); });
       if (!active()) return;
       afters.forEach(function (f) { st.pending.push(f); });
       var done = spoke && spoke.length > 2 && outs.length && outs.every(function (x) { return QUICK[x.name] && QUICK[x.name](x.output); });
@@ -1136,6 +1196,10 @@
   }
   var GREET_WATCHDOG_MS = 5000;   // Dec 10 fast start: the greeting must sound within 5 s of the call opening, or the phone greets instead
   function greetLine() {
+    // Build 122: the fallback greeting greets by the saved name too —
+    // the old line was nameless, so a watchdog greeting never said it.
+    var NM = window.BAIN_NAME;
+    if (NM && NM.greetLine) return NM.greetLine(lang());
     var l = (lang() || 'en').slice(0, 2);
     if (l === 'he') return 'שלום, אני עין שופ. מה תרצה לקנות?';
     return "Hi, I'm Ayin Shop. What would you like to buy?";
@@ -1149,7 +1213,13 @@
   // it can never reach the /api/ai/fail trace upload.
   function localGreet(line) {
     st.localGreetText = line; st.localGreetAt = Date.now();
-    try { APP().sayNative(line); } catch (e) {}
+    // Build 122: speak through the same native voice as turn-by-turn
+    // when the bridge exists — WebKit speechSynthesis in the app web
+    // view is the path that gets silently swallowed (build 115).
+    try {
+      var T = window.BAIN_TURNTALK;
+      if (T && T._speakSystem) T._speakSystem(line); else APP().sayNative(line);
+    } catch (e) { try { APP().sayNative(line); } catch (e2) {} }
     // Dec 12: greetHeard only when the phone voice ACTUALLY starts —
     // the old optimistic flag stood the watchdog down while the
     // greeting was silently swallowed, and she sat mute.
@@ -1157,7 +1227,9 @@
     var poll = setInterval(function () {
       tries++;
       try {
-        if (window.speechSynthesis && speechSynthesis.speaking) {
+        var TT = window.BAIN_TURNTALK;
+        var nativeSpeaking = !!(TT && TT._nativeSpeech && TT._nativeSpeech().speaking);
+        if ((window.speechSynthesis && speechSynthesis.speaking) || nativeSpeaking) {
           st.greetHeard = true; clearTimeout(st.greetT); clearInterval(poll); return;
         }
       } catch (e) {}
@@ -1170,6 +1242,8 @@
     // talking, so an idle engine is never poisoned.
     if (!st.localGreetText) return false;
     try {
+      var T2 = window.BAIN_TURNTALK;
+      if (T2 && T2._cancelSpeech && T2._speakingNow && T2._speakingNow()) { T2._cancelSpeech(); st.localGreetText = null; return true; }
       var ss = window.speechSynthesis;
       if (ss && ss.speaking) { ss.cancel(); st.localGreetText = null; return true; }
     } catch (e) {}
@@ -1225,7 +1299,7 @@
         // greetHeard is set by localGreet only when speech actually
         // starts (Dec 12); until then the watchdog stays armed.
       } else {
-        if (NM0 && !NM0.asked()) st.expectingName = true;   // the AI's greeting asks the name; nameTurn intercepts the answer
+        if (NM0 && (NM0.shouldAsk ? NM0.shouldAsk() : !NM0.asked())) st.expectingName = true;   // the AI's greeting asks the name; nameTurn intercepts the answer
         send({ type: 'response.create', response: { instructions: greeting() } });
       }
       // Dec 10 fast start: the greeting must actually sound. If no
@@ -1236,6 +1310,10 @@
     clearInterval(st.hb); st.hb = setInterval(heartbeat, 30000); heartbeat();   // v30: the server hears at once that the call is live (a call never heard from is closed as given up)
     clearTimeout(st.endT); st.endT = setTimeout(function () { stop('time'); }, st.maxS * 1000);
     clearInterval(st.idleT); st.idleT = setInterval(function () { if (!st.speaking && !st.responding && Date.now() - st.lastAct > 150000) stop('idle'); }, 10000);
+    // Build 122 presence: check every 2 s; one spoken line per silent
+    // stretch over ~8 s, and the card state stays truthful.
+    st.silentSince = 0; st.presenceSaid = false; st.userSpeaking = false;
+    clearInterval(st.presenceT); st.presenceT = setInterval(presenceTick, 2000);
   }
   function usageBody() { return JSON.stringify({ call: st.call, usage: st.use || undefined, shop_cents: Math.round(st.shopCents * 100) / 100, gave_up: st.gaveUp || undefined }); }
   // v30: one id per page load: the server closes this app's older calls when it opens a new one (the app runs one call at a time)
@@ -1255,7 +1333,7 @@
   function teardown(release) {
     st.tok++;
     st.early = null; st.earlyMap = null; st.sp = null;
-    clearInterval(st.hb); clearTimeout(st.endT); clearInterval(st.idleT); clearTimeout(st.turnT); clearTimeout(st.micT); clearTimeout(st.flushT); clearTimeout(st.nudgeT); clearTimeout(st.greetT); st.toolBusy = false; st.nudging = false;
+    clearInterval(st.hb); clearTimeout(st.endT); clearInterval(st.idleT); clearTimeout(st.turnT); clearTimeout(st.micT); clearTimeout(st.flushT); clearTimeout(st.nudgeT); clearTimeout(st.greetT); clearInterval(st.presenceT); clearTimeout(st.resultsT); st.toolBusy = false; st.nudging = false; st.userSpeaking = false;
     if (st.call) { var body = usageBody(); try { if (navigator.sendBeacon) navigator.sendBeacon('/api/ai/end', new Blob([body], { type: 'application/json' })); else fetch('/api/ai/end', { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, keepalive: true }); } catch (e) {} }
     // Dec 10 fast start: a call whose greeting never sounded is uploaded
     // on teardown, so the next investigation sees exactly what happened
@@ -1328,10 +1406,10 @@
     if (st.vad === key && force !== true) return; st.vad = key; trace('vad:' + key);
     // v20: while the noise gate hears the microphone, the AI is stopped by the app only for a real nearby voice (a cough, a car or
     // a TV no longer cuts it off mid-sentence); without the gate the voice detector stops it, as before
-    // v25 Response speed (Settings): Normal = as v24 (semantic 'high'; 450 ms while the AI talks on the speaker). Fast / Slow = a fixed wait
+    // v25 Response speed (Settings): Normal = semantic 'low' since build 122 (wait for the full sentence). Fast / Slow = a fixed wait
     // after he stops talking (300 / 800 ms) in every turn. Short commands (stop, next, back) do not wait for this at all.
     send({ type: 'session.update', session: { type: 'realtime', audio: { input: { turn_detection: mode === 'normal'
-      ? (sp === 'normal' ? { type: 'semantic_vad', eagerness: 'high', create_response: false, interrupt_response: ir }   // v19: high = the turn ends sooner after the person stops
+      ? (sp === 'normal' ? { type: 'semantic_vad', eagerness: 'low', create_response: false, interrupt_response: ir }   // build 122: low = wait for the full sentence; high chopped him mid-sentence (Dec 14 night)
         : { type: 'server_vad', threshold: 0.6, prefix_padding_ms: 400, silence_duration_ms: ms, create_response: false, interrupt_response: ir })
       : { type: 'server_vad', threshold: 0.8, prefix_padding_ms: 500, silence_duration_ms: ms, create_response: false, interrupt_response: ir } } } } });   // v24: 600 → 450 ms
   }
@@ -1861,14 +1939,14 @@
         gateJudge(cid);   // v20
         if (canEarly(cid)) { earlyTurn(cid); cueFor(cid); }   // v19: start answering now (v24: + the soft 'heard you' cue)
         st.turnT = setTimeout(function () { if (st.answeredItem !== cid) noWords(cid, 'late-transcript'); }, 2500); break; }
-      case 'input_audio_buffer.speech_stopped': if (st.sp && st.sp.item === ev.item_id) st.sp.end = ev.audio_end_ms; break;
+      case 'input_audio_buffer.speech_stopped': st.userSpeaking = false; st.silentSince = 0; if (st.sp && st.sp.item === ev.item_id) st.sp.end = ev.audio_end_ms; break;
       case 'response.created': st.responding = true; st.awaitResp = 0; st.curSaid = ''; { var rr = ev.response || {}; if ((rr.metadata && rr.metadata.nudge) || st.nudging) { st.nudgeIds = st.nudgeIds || {}; if (rr.id) st.nudgeIds[rr.id] = 1; } if (window.AIN_SHOW && !(rr.metadata && rr.metadata.nudge)) AIN_SHOW.respStart(rr.id); } break;
-      case 'output_audio_buffer.started': st.speaking = true; st.lastAct = Date.now(); st.greetHeard = true; clearTimeout(st.greetT); if (window.AIN_SHOW) AIN_SHOW.audioStart();   // Dec 10 fast start: the greeting sounded — the greeting watchdog stands down
+      case 'output_audio_buffer.started': st.speaking = true; st.lastAct = Date.now(); st.greetHeard = true; clearTimeout(st.greetT); clearTimeout(st.resultsT); noteActivity(); ui(); if (window.AIN_SHOW) AIN_SHOW.audioStart();   // Dec 10 fast start: the greeting sounded — the greeting watchdog stands down
         if (st.duplex === 'half') { clearTimeout(st.micT); micOpen(false); st.micT = setTimeout(function () { micOpen(true); }, 45000); }
         else if (st.duplex === 'guarded') setVAD();
         break;
       case 'output_audio_buffer.stopped': case 'output_audio_buffer.cleared': if (ev.type === 'output_audio_buffer.cleared' && st.barge && Date.now() - st.barge.at < 1500) st.barge.cut = true;   // v20: the voice detector cut the AI off
-        st.speaking = false; st.lastAct = Date.now(); st.spokeEnd = Date.now();
+        st.speaking = false; st.lastAct = Date.now(); st.spokeEnd = Date.now(); st.silentSince = 0; ui();
         if (window.AIN_SHOW && AIN_SHOW.audioStop(ev.type === 'output_audio_buffer.cleared')) showNote();   // v30: cut off while reading: "this one" = the item lit up
         if (st.duplex === 'half') { clearTimeout(st.micT); st.micT = setTimeout(function () { micOpen(true); }, 250); }
         else if (st.duplex === 'guarded') setVAD();
@@ -1876,7 +1954,7 @@
       case 'response.output_audio_transcript.delta': if (ev.delta) { st.curSaid = (st.curSaid || '') + ev.delta; if (window.AIN_SHOW) AIN_SHOW.text(st.curSaid, ev.response_id); } break;
       case 'response.output_audio_transcript.done': if (window.AIN_SHOW && ev.transcript) AIN_SHOW.textDone(ev.transcript, ev.response_id); if (ev.transcript) { st.lastSaid = ev.transcript; if (!(st.nudgeIds && st.nudgeIds[ev.response_id])) said(ev.transcript); } break;   // the "still checking" line is spoken, never left on screen
       case 'input_audio_buffer.speech_started':
-        st.lastAct = Date.now(); st.sp = { item: ev.item_id, start: ev.audio_start_ms, end: null, at: Date.now(), busy: !!(st.speaking || st.responding || Date.now() - (st.spokeEnd || 0) < 2500) };   // v24: was the AI talking (or just done) when this began?
+        st.lastAct = Date.now(); st.userSpeaking = true; noteActivity(); st.sp = { item: ev.item_id, start: ev.audio_start_ms, end: null, at: Date.now(), busy: !!(st.speaking || st.responding || Date.now() - (st.spokeEnd || 0) < 2500) };   // v24: was the AI talking (or just done) when this began?
         if (st.localGreetText) {
           // Dec 10 barge-in on the local name greeting: the person spoke
           // while it played. Stop it at once — unless the noise gate is
@@ -1932,6 +2010,6 @@
   // the page is closed or replaced: hang up now (the server is told at once, so the call never keeps a slot or the daily minutes)
   window.addEventListener('pagehide', function (e) { if (active()) { trace('stop:pagehide'); teardown(true); } else releaseMic(); });   // v29: the microphone is let go too
   window.BAIN_AI = { sayLine: sayLine, _cmdTurn: cmdTurn, _confirmTurn: confirmTurn, speedChanged: function () { setVAD(true); }, resultsIn: resultsIn, moreIn: moreIn, start: start, langChanged: langChanged, stop: stop, toggle: toggle, active: active, sendText: sendText, tell: tell, interrupt: interrupt, ui: ui,
-    _state: st, _promptEcho: promptEcho, _tool: tool, _event: onEvent, _instructions: instructions, _tools: TOOLS, _langOf: langOf, _sttLang: sttLang, _isEchoOf: isEchoOf, _opened: opened, _fail: fail, _releaseMic: releaseMic, pauseVoice: pauseVoice, resumeVoice: resumeVoice, audioEl: function () { return st.audio || null; }, lastFail: function () { return st.lastFail; } };
+    _state: st, _cardState: cardState, _presenceTick: presenceTick, _resultsWatchdog: resultsWatchdog, _greetLine: greetLine, _promptEcho: promptEcho, _tool: tool, _event: onEvent, _instructions: instructions, _tools: TOOLS, _langOf: langOf, _sttLang: sttLang, _isEchoOf: isEchoOf, _opened: opened, _fail: fail, _releaseMic: releaseMic, pauseVoice: pauseVoice, resumeVoice: resumeVoice, audioEl: function () { return st.audio || null; }, lastFail: function () { return st.lastFail; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui); else setTimeout(ui, 0);
 })();

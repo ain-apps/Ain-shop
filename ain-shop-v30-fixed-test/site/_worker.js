@@ -9,7 +9,7 @@ import { monthMemoryKey, monthMemoryRemember, monthMemoryLookup, monthMemoryRech
 import { turnInput, parseTurnAnswer, composeSearchSpeech, composeMultiSearchSpeech, clarifyQuestion, broadItemClarify, popularKey, popularTtl, nanoCents } from './turnvoice.js';
 import { searchIndex } from './feedindex.js'; // CJ feed index (Job 10): free product search from the pre-built feed, no AI cost
 import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandidates, verdictFor, searchFeedCandidates } from './searchcore.js'; // D.1 step 1: new search core
-import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
+import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize, normalizeSpokenQuery } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
 import { planForCountry, PRESERVE_PARAMS, resolveQueryNode, nodeVocabTokens } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
 import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
 const MODEL = 'gpt-realtime-2.1-mini';
@@ -1041,6 +1041,8 @@ const SYNONYM_GROUPS = [
   ['blanket', ['throw blanket']],
   ['vacuum cleaner', ['vacuum']],
   ['bed sheets', ['bedsheets', 'sheet set']],
+  ['linens', ['sheets', 'bed sheets', 'bedding', 'sheet set']], // build 122: bedding synonyms, same shape as bed sheets above
+  ['bed linens', ['linens', 'sheets', 'bed sheets', 'bedding']],
   ['baby diapers', ['disposable nappies', 'nappies', 'diapers']],
   ['baby stroller', ['stroller', 'pram']],
   ['baby bottle', ['feeding bottle']],
@@ -1314,14 +1316,37 @@ export function categoryOfTitle(title) { return _categoryOf(title); }
 // NOTE (behaviour change, Gap 8): "phone case for men" now also matches a
 // plain "Phone Case" (no "men" in the title) — the gender word is a wish
 // like the rest. It ranks below a case that does say "for men".
-const SIZE_NAME_WORDS = ['xxxs', 'xxs', 'xs', 'xl', 'xxl', 'xxxl', 'xxxxl', 'small', 'medium', 'large', 'x-large', 'xlarge', 'xx-large', 'xxlarge'];
+const SIZE_NAME_WORDS = ['xxxs', 'xxs', 'xs', 'xl', 'xxl', 'xxxl', 'xxxxl', 'small', 'medium', 'large', 'x-large', 'xlarge', 'xx-large', 'xxlarge', 'queen', 'king', 'twin', 'full']; // build 122: bedding sizes rank like other size names
 function sizeNameNorm(w) { const s = String(w || '').toLowerCase(); if (s === 'x-large' || s === 'xlarge') return 'xl'; if (s === 'xx-large' || s === 'xxlarge') return 'xxl'; return s; }
 // What the query asks for besides the product itself. `words` holds every
 // query word that is a modifier, so the hard word check can skip it.
 export function extractModifiers(query) {
   const q = String(query || '').toLowerCase();
   const modWords = new Set();
-  const mods = { sizeNum: null, sizeLo: null, sizeHi: null, sizeName: null, dimIn: null, dimPair: null, countNum: null, countUnit: '', gender: null, words: modWords };
+  const mods = { sizeNum: null, sizeLo: null, sizeHi: null, sizeName: null, dimIn: null, dimPair: null, countNum: null, countUnit: '', gender: null, percent: null, words: modWords };
+  // Percent (build 122): "100%", "100 percent", "hundred percent",
+  // "cotton 100%" — a modifier in every order, never a hard word.
+  // Before this, relevant("...Cotton Bed Linens", "cotton linens 100%")
+  // failed coverage on the word "100" and real linens were dropped.
+  const pctM = q.match(/(\d+(?:\.\d+)?)\s*(?:%|percent|per\s*cent|pct\b)/)
+    || q.match(/\b(hundred|fifty|eighty|ninety|seventy|sixty|forty|thirty|twenty)\s+(?:percent|per\s*cent)\b/);
+  if (pctM) {
+    const NUMW = { hundred: 100, ninety: 90, eighty: 80, seventy: 70, sixty: 60, fifty: 50, forty: 40, thirty: 30, twenty: 20 };
+    mods.percent = NUMW[pctM[1]] != null ? NUMW[pctM[1]] : parseFloat(pctM[1]);
+    pctM[0].split(/[^a-z0-9]+/).filter(Boolean).forEach(w => modWords.add(w));
+    modWords.add('percent'); modWords.add('pct'); modWords.add('cent'); modWords.add('hundred');
+    if (mods.percent != null) modWords.add(String(mods.percent));
+  }
+  // Bedding size (build 122): queen/king/california king anywhere,
+  // twin/full next to "size" — a size wish, never the product head
+  // ("bed linens queen size" is linens, size queen).
+  const bedM = q.match(/\b(california king|cal king|queen|king)\b/)
+    || q.match(/\b(twin|full)\s+size\b/) || q.match(/\bsize\s+(twin|full|queen|king)\b/);
+  if (bedM) {
+    mods.sizeName = bedM[1] === 'california king' || bedM[1] === 'cal king' ? 'king' : bedM[1];
+    bedM[1].split(/\s+/).forEach(w => modWords.add(w));
+    modWords.add('size');
+  }
   // size: "size 10", "size 10-13", "size 10.5", "size large", "size xl", "size s"
   let m = q.match(/size\s+(\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?)?)/);
   if (m) {
@@ -1385,10 +1410,13 @@ export function extractModifiers(query) {
 // Hard words for a query = content words minus the modifier words (Gap 5).
 // When nothing is left (the query is only modifiers, or a short word like
 // "tv"), fall back exactly as before, so Gap 9 behaviour is unchanged.
+const FILLER = new Set(['uh', 'um', 'er', 'hmm', 'please', 'thanks', 'thank', 'like', 'just', 'really', 'very', 'maybe', 'looking', 'search', 'searching', 'find', 'buy', 'give', 'show', 'want', 'need', 'can', 'could', 'would', 'you', 'am', 'is', 'are']);
 function coreQueryWords(query) {
   const mods = extractModifiers(query);
   const isMod = w => mods.words.has(w) || mods.words.has(_stem(w));
-  let ws = _words(query).filter(w => w.length > 2 && !STOP.has(w) && !isMod(w));
+  // Build 122: sentence glue / hesitation words are never hard words,
+  // whatever order the request was said in.
+  let ws = _words(query).filter(w => w.length > 2 && !STOP.has(w) && !FILLER.has(w) && !isMod(w));
   if (!ws.length) ws = _words(query).filter(w => w.length > 2 && !STOP.has(w));
   if (!ws.length) ws = _words(query).filter(w => !STOP.has(w));
   return ws;
@@ -1457,7 +1485,7 @@ export function titleGenders(title) {
 // in the title is 0, never a rejection — the title stays, just lower.
 export function modifierFit(p, query) {
   const mods = extractModifiers(query);
-  if (mods.sizeNum == null && !mods.sizeName && mods.dimIn == null && !mods.dimPair && mods.countNum == null && !mods.gender) return 0;
+  if (mods.sizeNum == null && !mods.sizeName && mods.dimIn == null && !mods.dimPair && mods.countNum == null && !mods.gender && mods.percent == null) return 0;
   const title = String(p.title || '');
   let s = 0;
   if (mods.sizeNum != null || mods.sizeName || mods.dimIn != null || mods.dimPair) {
@@ -1492,6 +1520,13 @@ export function modifierFit(p, query) {
       if (si.names.has(mods.sizeName)) s += 2;
       else if (si.names.size) s -= 1;
     }
+  }
+  if (mods.percent != null) {
+    // Stated percent in the title, either order ("100% Cotton" /
+    // "Cotton 100 Percent"): match ranks first, a different stated
+    // percent ranks lower, none stated is 0 — never a rejection.
+    const tp = title.toLowerCase().match(/(\d+(?:\.\d+)?)\s*(?:%|percent|per\s*cent|pct\b)/);
+    if (tp) s += (parseFloat(tp[1]) === mods.percent ? 2 : -1);
   }
   if (mods.countNum != null) {
     const tc = titleCountInfo(title);
@@ -1806,7 +1841,15 @@ export function cleanQuery(b) {
   const n = (v) => { const x = parseFloat(v); return isFinite(x) && x >= 0 ? x : null; };
   const stores = (Array.isArray(b.stores) ? b.stores : String(b.stores || '').split(/,| and /)).map(s => clip(s, 40)).filter(Boolean).slice(0, 8);
   const exclude_stores = (Array.isArray(b.exclude_stores) ? b.exclude_stores : String(b.exclude_stores || '').split(/,| and /)).map(s => clip(s, 40)).filter(Boolean).slice(0, 8);
-  const q = { query: clip(b.query, 200), stores, exclude_stores, min_price: n(b.min_price), max_price: n(b.max_price), near: clip(b.near, 100), country: clip(b.country || 'US', 2).toUpperCase(), currency: clip(b.currency || 'USD', 3).toUpperCase(), n: 8, zip: cleanZip(b.zip), fast: b.fast === 'pickup' ? 'pickup' : b.fast === 'delivery' || b.fast === true ? 'delivery' : '' };
+  // Build 122: canonicalise the spoken query once, here, so every leg
+  // (D1 index, whole web, cache, month memory) searches the same
+  // understood request: "cotton linens 100% queen size" and "queen
+  // size linens cotton hundred percent" both search "100% cotton
+  // linens queen". Non-ASCII queries pass through unchanged (the
+  // understanding path handles them); raw_query keeps what was said.
+  const rawQuery = clip(b.query, 200);
+  const canonQuery = normalizeSpokenQuery(rawQuery) || rawQuery;
+  const q = { query: canonQuery, raw_query: rawQuery, stores, exclude_stores, min_price: n(b.min_price), max_price: n(b.max_price), near: clip(b.near, 100), country: clip(b.country || 'US', 2).toUpperCase(), currency: clip(b.currency || 'USD', 3).toUpperCase(), n: 8, zip: cleanZip(b.zip), fast: b.fast === 'pickup' ? 'pickup' : b.fast === 'delivery' || b.fast === true ? 'delivery' : '' };
   const cc = countryFromPlace(q.near); if (cc) q.country = cc;   // v35: a named country beats the default US — the search runs the open web for that place
   return q;
 }
@@ -2021,7 +2064,13 @@ function d1WordVariants(stem) {
 // One LIKE group per query word (tokenize + normalizeWord, exactly the
 // words feedScore counts), each group covering that word's raw variants.
 function d1QueryGroups(query) {
-  const stems = tokenize(query).map(normalizeWord).filter((w) => w.length > 1 && !D1_STOPWORDS.has(w));
+  // Build 122: content words only, like d1IndexQueryPlan — percent,
+  // bedding-size and filler words are attributes, so the AND phase
+  // never requires a title to literally say "100" / "percent" /
+  // "queen" / "size" before real linens can be retrieved.
+  let stems = [];
+  try { stems = (parseQueryAttrs(query).contentWords || []).filter(Boolean); } catch (e) { stems = []; }
+  if (!stems.length) stems = tokenize(query).map(normalizeWord).filter((w) => w.length > 1 && !D1_STOPWORDS.has(w));
   return Array.from(new Set(stems)).map((s) => d1WordVariants(s));
 }
 export async function feedMatchesForD1(query, env, maxN) {
@@ -4432,11 +4481,12 @@ const INTENT_PROMPT = 'You classify one short voice command for AIN Shop, a voic
   + 'loc_yes / loc_no / loc_later (answer the location question), store_close (close a named store, args.store = store name), '
   + 'track (track my delivery), return (return an item), carts (read all my carts), all_stores (search all stores), stop (stop talking), next (next results), back (previous results), '
   + 'yes / no (answer a yes-no question). '
-  + 'If the utterance is a product to buy ("grey couch", "milk", "running shoes under 50 dollars") or anything that is not one of these commands, answer {"command":"search","args":{},"confidence":0.9}. '
+  + 'The person may speak imperfect English or another language, with any word order, missing words, filler words, or numbers said in words or percents ("cotton linens 100%", "linens cotton hundred percent queen size", "shoes running for men"): understand what product they mean, never require exact phrasing. '
+  + 'If the utterance is a product to buy ("grey couch", "milk", "running shoes under 50 dollars") or anything that is not one of these commands, answer {"command":"search","args":{"query":"<the product request in plain canonical order, e.g. 100% cotton linens queen>"},"confidence":0.9}. In args.query keep only what the person actually asked for — never invent a size, colour, material, brand or price they did not say. '
   + 'If it is none of these and not a product either, answer {"command":"none","args":{},"confidence":0}. '
   + 'Never invent a number, language or store: only fill args.n / args.lang / args.store when the utterance actually names one. '
   + 'confidence is 0-1: how sure you are. Below 0.7 means unsure — say so honestly, do not inflate it. '
-  + 'Return ONLY JSON, no prose: {"command":"<id | search | none>","args":{"n":<number>|"lang":"<code>"|"store":"<name>"},"confidence":<0-1>}.';
+  + 'Return ONLY JSON, no prose: {"command":"<id | search | none>","args":{"n":<number>|"lang":"<code>"|"store":"<name>"|"query":"<canonical product request, search only>"},"confidence":<0-1>}.';
 async function aiIntent(req, env, ctx, url) {
   if (req.method !== 'POST') return J({ error: 'method_not_allowed' }, 405);
   if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
@@ -4505,6 +4555,13 @@ async function aiIntent(req, env, ctx, url) {
   if (args.n != null) { const n = parseInt(args.n, 10); if (n >= 1 && n <= 60) clean.n = n; }
   if (args.lang && typeof args.lang === 'string' && /^[a-z]{2,3}$/.test(args.lang)) clean.lang = args.lang;
   if (args.store && typeof args.store === 'string') clean.store = args.store.slice(0, 60);
+  // Build 122: canonical product request from the understanding path.
+  // Only for search, length-capped, and re-canonicalised locally so a
+  // model phrasing can never smuggle filler/percent disorder back in.
+  if (cmd === 'search' && args.query && typeof args.query === 'string') {
+    const cq = normalizeSpokenQuery(args.query.slice(0, 200));
+    if (cq) clean.query = cq.slice(0, 200);
+  }
   if (conf == null || isNaN(conf)) conf = 0;
   return J({ command: cmd, args: clean, confidence: Math.max(0, Math.min(1, Math.round(conf * 100) / 100)) });
 }

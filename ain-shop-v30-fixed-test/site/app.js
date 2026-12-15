@@ -37,7 +37,7 @@
     var b = $('langBtn'); if (!b) return; var L = I.LANGS[S.lang];
     b.textContent = '';
     var g = document.createElement('span'); g.setAttribute('aria-hidden', 'true'); g.className = 'globe'; g.textContent = '🌐'; b.appendChild(g);
-    var n = document.createElement('span'); n.textContent = L.name; n.setAttribute('lang', S.lang); b.appendChild(n);
+    var n = document.createElement('span'); n.className = 'langName'; n.textContent = L.name; n.setAttribute('lang', S.lang); b.appendChild(n);   // build 122: full word, never truncated to "En…" (styles.css)
     b.setAttribute('aria-label', t('langBtnLabel', { name: L.name })); b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', langOpen() ? 'true' : 'false');
   }
   function langOpen() { var d = $('langDlg'); return !!(d && (d.open || d.getAttribute('data-open') === '1')); }
@@ -318,6 +318,19 @@
       try { if (window.BAIN_MINI) BAIN_MINI.update(); } catch (e) {}   // v36: the mini window shows the top result
       try { if (window.BAIN_CONVO && BAIN_CONVO.rememberSearch) BAIN_CONVO.rememberSearch(S.query.query || body.query, S.results); } catch (e) {}
       render(); status(t('resultsCount', { n: S.total || S.results.length }));
+      // Build 122 (results found but not read aloud): a typed/menu
+      // search speaks count + top three too. In a live call the model
+      // reads them (ai.js watchdog covers its silence); in a turn
+      // session postTurn speaks them — never two voices at once.
+      try {
+        var inCall = window.BAIN_AI && BAIN_AI.active();
+        var inTurn = window.BAIN_TURNTALK && BAIN_TURNTALK.active && BAIN_TURNTALK.active();
+        if (!inCall && !inTurn && S.results.length) {
+          var TT2 = window.BAIN_TURNTALK;
+          if (TT2 && TT2._resultsSpeech && TT2._speakChecked) TT2._speakChecked(TT2._resultsSpeech({ products: S.results, total: S.total }));
+          else sayNative(t('resultsCount', { n: S.total || S.results.length }));
+        }
+      } catch (eSp) {}
       try { var rs = $('resultsSec'); if (rs && !rs.hidden && S.results.length && rs.scrollIntoView) rs.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}   // v21: the results come into view (the focus is not moved, so a talking screen reader is not cut off)
       if (window.BAIN_STORES) BAIN_STORES.landed();
       if (window.BAIN_AI && BAIN_AI.resultsIn) try { BAIN_AI.resultsIn(); } catch (e) {}   // no stale "Still checking the stores…" / "Connecting…" once results are here

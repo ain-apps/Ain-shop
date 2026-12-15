@@ -404,3 +404,53 @@ header { flex-wrap: wrap; }
 .mainBtn, .sideBtn, .searchBtn, #talk, button, .btn { overflow-wrap: break-word; min-width: 0; }
 .row { flex-wrap: wrap; }
 .sideBtn { height: auto; }
+
+/* Build 122 (Dec 14 night, his videos): the Listening card covered
+   the bottom 55-75% of the screen, captions were clipped below it,
+   the language button read "En…", and the 2x2 grid was invisible.
+   Root cause: the fixed card had a min-height but NO cap, and its
+   mic + label scale with Dynamic Type (rem), so at large text it
+   grew without bound over the page; main's padding-bottom assumed
+   the small card. Fix: cap the card (~180-220pt), keep captions in
+   a bar ABOVE it, reserve card + caption space under the page, and
+   never truncate the language word. Earlier rules stay for the
+   record; these later rules win the cascade. */
+:root { --talk-h: min(200px, 27dvh); --caption-h: 118px; }
+#talk { height: var(--talk-h); min-height: 160px; max-height: 220px;
+  padding: 12px 18px; gap: 8px; overflow: hidden;
+  font-size: min(max(30px, 1.765rem), 42px); line-height: 1.15; }
+#talk .mic { width: min(max(52px, 3.059rem), 64px); height: min(max(52px, 3.059rem), 64px);
+  border-width: 7px; flex: none; }
+#talkLabel { max-width: 100%; overflow-wrap: break-word; text-align: center; }
+/* Captions (#heard / #said) sit in a fixed bar directly ABOVE the
+   card, fully visible, never under it. Shown only when there is a
+   caption to show, so it never covers content while empty. */
+#captionBar { position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--talk-h) + 20px + env(safe-area-inset-bottom));
+  z-index: 41; width: min(724px, calc(100vw - 36px));
+  max-height: 24dvh; overflow-y: auto; pointer-events: none;
+  background: rgba(0,0,0,.94); border: 3px solid var(--line);
+  border-radius: 16px; padding: 8px 14px; display: none; }
+#captionBar:has(> p:not(:empty)) { display: block; }
+#captionBar .line { margin: 2px 0; color: var(--fg);
+  font-size: min(max(20px, 1.176rem), 30px); line-height: 1.3;
+  overflow-wrap: break-word; }
+#heard { font-weight: 700; }
+/* Page reserves card + caption + safe area, so the 2x2 grid and
+   everything below it can always scroll clear of the fixed card. */
+main { padding-bottom: calc(var(--talk-h) + var(--caption-h) + 36px + env(safe-area-inset-bottom)); }
+.mainGrid { scroll-margin-bottom: calc(var(--talk-h) + var(--caption-h) + 24px); }
+.mainBtn { scroll-margin-bottom: calc(var(--talk-h) + var(--caption-h) + 24px);
+  font-size: min(max(24px, 1.412rem), 34px); }
+.icoBtn::before { width: min(max(36px, 2.118rem), 48px); height: min(max(36px, 2.118rem), 48px); }
+/* Language button: the full word (or globe + word), never "En…".
+   The header wraps instead of squeezing it. */
+header { flex-wrap: wrap; }
+.langBtn { max-width: none; flex: 0 1 auto; }
+.langBtn .langName, .langBtn span:last-child {
+  overflow: visible; text-overflow: clip; white-space: normal;
+  overflow-wrap: break-word; text-align: center; }
+@media (max-width: 420px) {
+  :root { --talk-h: min(185px, 26dvh); }
+  #talk { min-height: 150px; font-size: min(max(28px, 1.647rem), 38px); }
+}

@@ -248,7 +248,7 @@ function freshPage() {
   globalThis.AIN_SHOW = { current: function () { return null; } };
   globalThis.BAIN_INTENT = { noise: function () { return false; }, quick: function () { return null; }, speed: function () { return null; } };
   globalThis.BAIN_AWAKE = { on: function () {}, poke: function () {}, state: function () { return ({ want: false, held: false, how: '', video: false }); } };
-  const nativeHandler = { postMessage: function () {} };
+  const nativeHandler = { postMessage: function (m) { if (m && m.action === 'speak' && m.text) spoken.push(m.text); } };
   globalThis.webkit = { messageHandlers: { ainActive: { postMessage: function () {} }, get ainNativeListen() { return nativeHandler; } } };
   globalThis.fetch = function (url, opts) {
     try { sentBodies.push(JSON.parse((opts && opts.body) || '{}')); } catch (e) { sentBodies.push(null); }

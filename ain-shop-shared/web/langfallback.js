@@ -285,7 +285,7 @@
       if (!j || typeof j !== 'object') return { ok: false, error: 'bad_json' };
       if (j.error) return { ok: false, error: String(j.error) };
       var cmd = String(j.command || '');
-      if (cmd === 'search' || cmd === 'none') return { ok: true, command: cmd, args: {}, confidence: clamp(Number(j.confidence) || 0, 0, 1) };
+      if (cmd === 'search' || cmd === 'none') { var sa = {}; if (j.args && typeof j.args.query === 'string' && j.args.query.trim()) sa.query = j.args.query.trim().slice(0, 200); return { ok: true, command: cmd, args: sa, confidence: clamp(Number(j.confidence) || 0, 0, 1) }; }
       if (commandIds().indexOf(cmd) < 0) return { ok: false, error: 'unknown_command' };
       var args = (j.args && typeof j.args === 'object') ? j.args : {};
       var clean = {};

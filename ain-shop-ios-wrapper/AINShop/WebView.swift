@@ -161,6 +161,14 @@ struct AINShopWebView: UIViewRepresentable {
         private let speechSynth = AVSpeechSynthesizer()
         private var speechLineId = ""
         private var speechUtterance: AVSpeechUtterance?
+        // Build 120 voice choices: the person's saved voice kind
+        // ("woman" default / "man" / "neutral") and accent ("en-GB"
+        // etc., "" = none), told by the page (voicechoice.js posts
+        // {action:"setVoice"} on load and on every change; the choice
+        // itself lives in the page's localStorage). Defaults keep the
+        // old behaviour exactly: warm female voice, no accent.
+        private var voiceGender = "woman"
+        private var voiceAccent = ""
         // The wake word ("Hey AIN Shop") only runs once the page has
         // asked for it (it posts "wakeStart" when a turn session ends).
         // The wrapper remembers that here, so coming back to the
@@ -288,6 +296,15 @@ struct AINShopWebView: UIViewRepresentable {
         // If the site has not finished loading yet, the page cannot hear
         // the message, so remember the tap and fire it in didFinish.
         @objc private func splashTapped(_ note: Notification) {
+            // Build 122 speed: at the TAP, before the page even asks
+            // to listen and before any greeting is spoken, warm the
+            // analyzer locale/model and pre-pick the voice. When the
+            // page then posts "start" the analyzer launches at once
+            // — recognition never waits for the greeting to end or
+            // for an echo guard; echo suppression stays where it
+            // was, on finals matching lines she just spoke (page).
+            AINNativeListener.prepareForTap()
+            _ = Self.pickNativeVoice(lang: "en", gender: voiceGender, accent: voiceAccent)
             if pageLoaded {
                 postNativeListenJSON(function: "onSplashTap", payload: [:])
             } else {
@@ -365,6 +382,11 @@ struct AINShopWebView: UIViewRepresentable {
             case "start":
                 // Build 110: the turn now owns the mic — the page no
                 // longer posts a separate wakeStop for the native path.
+                // Build 122: start at once even while a greeting line
+                // is still speaking — the synthesizer and the
+                // listener share the session and neither waits for
+                // the other (barge-in preserved; the deaf detector
+                // ignores our own voice via setAppSpeaking).
                 wakeEnabled = false
                 let locale = dict["locale"] as? String
                 nativeListener.start(localeIdentifier: locale) { [weak self] event in
@@ -398,15 +420,27 @@ struct AINShopWebView: UIViewRepresentable {
                 // at the same time.
                 wakeEnabled = false
                 nativeListener.stopWake()
+            case "setVoice":
+                // Build 120: the saved voice choice (see voiceGender).
+                let g = (dict["gender"] as? String ?? "").lowercased()
+                if g == "woman" || g == "man" || g == "neutral" { voiceGender = g }
+                voiceAccent = (dict["accent"] as? String ?? "").lowercased()
             case "speak":
                 // Build 115: speak one system line natively (see
                 // speechSynth above). One line at a time: a new line
                 // stops the old, like conversation.js speak().
+                // Build 120: a speak message may also carry the voice
+                // choice directly (gender/accent); absent = the stored
+                // setVoice choice.
+                if let g = (dict["gender"] as? String)?.lowercased(),
+                   g == "woman" || g == "man" || g == "neutral" { voiceGender = g }
+                if let a = (dict["accent"] as? String)?.lowercased() { voiceAccent = a }
                 speakNativeLine(text: dict["text"] as? String ?? "",
                                 lang: dict["lang"] as? String ?? "en",
                                 id: dict["id"] as? String ?? "")
             case "stopSpeak":
                 // Barge-in / tap: cut the native line at once.
+                AINNativeListener.setAppSpeaking(false)
                 if speechSynth.isSpeaking { speechSynth.stopSpeaking(at: .immediate) }
             case "setWakeWord":
                 // The person said "change my wake word to …": keep the
@@ -430,40 +464,113 @@ struct AINShopWebView: UIViewRepresentable {
         private func speakNativeLine(text: String, lang: String, id: String) {
             let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !line.isEmpty else {
+                AINNativeListener.setAppSpeaking(false)
                 postNativeListenJSON(function: "onSpeech", payload: ["id": id, "state": "ended"])
                 return
             }
             if speechSynth.isSpeaking { speechSynth.stopSpeaking(at: .immediate) }
             let utterance = AVSpeechUtterance(string: line)
-            utterance.voice = Self.pickNativeVoice(lang: lang)
-            utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+            utterance.voice = Self.pickNativeVoice(lang: lang, gender: voiceGender, accent: voiceAccent)
+            // Build 122: slightly under the default rate (0.5) with
+            // natural pitch — the default rate on a compact voice was
+            // the robotic sound the user reported Dec 14. Applies to
+            // every native line: greeting, answers, acks, handover.
+            utterance.rate = 0.48
+            utterance.pitchMultiplier = 1.0
             utterance.volume = 1.0
+            // The mic may already be live (recognition starts at the
+            // tap, before this greeting ends — build 122). Mark that
+            // WE are speaking so the deaf detector does not count
+            // our own voice echoing into the mic as the person
+            // speaking to a dead recognizer. Cleared on finish /
+            // cancel / stopSpeak below.
+            AINNativeListener.setAppSpeaking(true)
             speechLineId = id
             speechUtterance = utterance
             speechSynth.speak(utterance)
         }
 
-        private static func pickNativeVoice(lang: String) -> AVSpeechSynthesisVoice? {
-            let want = lang.lowercased().replacingOccurrences(of: "_", with: "-")
+        // Build 120: gender/accent steer the same name scoring.
+        // Default (woman, no accent) is the old behaviour exactly.
+        // An accent only steers English; another language keeps its
+        // own voices.
+        // Build 122: voice QUALITY is scored — the old picker never
+        // looked at it, so a compact (robotic) voice won on name
+        // alone while premium/enhanced voices sat unused (user,
+        // Dec 14 night: "sounds AI/robotic"). Premium > enhanced >
+        // compact/default within the same language+gender; a
+        // personal voice (the person's own, iOS 17+) beats all.
+        // Exact-locale still beats another region's premium voice,
+        // so a chosen accent is never silently overridden, and the
+        // wrong-gender penalty still beats any quality bonus.
+        // Gender: name lists, plus voice.gender on iOS 17+ (premium
+        // voices like Zoe/Evan/Nathan are not in the name lists).
+        // The pick is cached per lang/gender/accent: enumerating
+        // speechVoices() on every line delayed the greeting.
+        private static var voiceCache: [String: AVSpeechSynthesisVoice] = [:]
+
+        private static func voiceQualityName(_ voice: AVSpeechSynthesisVoice) -> String {
+            if #available(iOS 16, *) {
+                switch voice.quality {
+                case .premium: return "premium"
+                case .enhanced: return "enhanced"
+                default: return "default"
+                }
+            }
+            return "unknown"
+        }
+
+        private static func pickNativeVoice(lang: String, gender: String = "woman", accent: String = "") -> AVSpeechSynthesisVoice? {
+            var want = lang.lowercased().replacingOccurrences(of: "_", with: "-")
+            if !accent.isEmpty && (want == "en" || want.hasPrefix("en-")) { want = accent }
+            let cacheKey = "\(want)|\(gender)"
+            if let cached = voiceCache[cacheKey] { return cached }
             let wantLang = want.split(separator: "-").first.map(String.init) ?? "en"
-            let femaleNames = ["samantha", "karen", "moira", "tessa", "veena", "fiona", "susan", "zira", "ava", "aria", "jenny", "sonia", "natasha", "kate", "serena", "allison", "joana", "female"]
-            let maleNames = ["alex", "daniel", "fred", "jorge", "thomas", "david", "mark", "james", " male"]
+            let femaleNames = ["samantha", "karen", "moira", "tessa", "veena", "fiona", "susan", "zira", "ava", "aria", "jenny", "sonia", "natasha", "kate", "serena", "allison", "joana", "zoe", "female"]
+            let maleNames = ["alex", "daniel", "fred", "jorge", "thomas", "david", "mark", "james", "aaron", "arthur", "rishi", "gordon", "evan", "nathan", "tom", " male"]
             var best: AVSpeechSynthesisVoice?
             var bestScore = Int.min
             for voice in AVSpeechSynthesisVoice.speechVoices() {
                 let vl = voice.language.lowercased()
                 let name = voice.name.lowercased()
                 var score = 0
-                if vl == want { score += 10 }
+                if vl == want { score += 30 }
                 else if vl.split(separator: "-").first.map(String.init) == wantLang { score += 6 }
                 else { continue }
-                let female = femaleNames.contains { name.contains($0) }
-                let male = maleNames.contains { name.contains($0) }
-                if female && !male { score += 20 }
-                if male { score -= 50 }
+                var female = femaleNames.contains { name.contains($0) }
+                var male = maleNames.contains { name.contains($0) }
+                if #available(iOS 17, *) {
+                    if voice.gender == .female { female = true; male = false }
+                    else if voice.gender == .male { male = true; female = false }
+                    // The person's own personal voice first of all;
+                    // novelty voices never (they are joke voices).
+                    if voice.voiceTraits.contains(.isPersonalVoice) { score += 80 }
+                    if voice.voiceTraits.contains(.isNoveltyVoice) { score -= 100 }
+                }
+                if gender == "man" {
+                    if male && !female { score += 20 }
+                    if female { score -= 50 }
+                } else if gender == "woman" {
+                    if female && !male { score += 20 }
+                    if male { score -= 50 }
+                }
+                // Quality tier: premium > enhanced > compact/default.
+                if #available(iOS 16, *) {
+                    switch voice.quality {
+                    case .premium: score += 20
+                    case .enhanced: score += 12
+                    default: break
+                    }
+                } else if voice.identifier.contains(".premium.") {
+                    score += 20
+                } else if voice.identifier.contains(".enhanced.") {
+                    score += 12
+                }
                 if score > bestScore { bestScore = score; best = voice }
             }
-            return best ?? AVSpeechSynthesisVoice(language: want)
+            let picked = best ?? AVSpeechSynthesisVoice(language: want)
+            if let picked = picked { voiceCache[cacheKey] = picked }
+            return picked
         }
 
         // AVSpeechSynthesizerDelegate: report the line's life to the
@@ -471,16 +578,27 @@ struct AINShopWebView: UIViewRepresentable {
         // when the handover line has actually finished.
         func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
             guard utterance === speechUtterance else { return }
-            postNativeListenJSON(function: "onSpeech", payload: ["id": speechLineId, "state": "started"])
+            // Build 122: name the voice actually speaking (and its
+            // quality tier) so a trace can prove a premium/enhanced
+            // voice was picked, not a compact one. Extra fields —
+            // the page ignores what it does not read.
+            var payload: [String: Any] = ["id": speechLineId, "state": "started"]
+            if let v = utterance.voice {
+                payload["voice"] = v.name
+                payload["voiceQuality"] = Self.voiceQualityName(v)
+            }
+            postNativeListenJSON(function: "onSpeech", payload: payload)
         }
 
         func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
             guard utterance === speechUtterance else { return }
+            AINNativeListener.setAppSpeaking(false)
             postNativeListenJSON(function: "onSpeech", payload: ["id": speechLineId, "state": "ended"])
         }
 
         func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
             guard utterance === speechUtterance else { return }
+            AINNativeListener.setAppSpeaking(false)
             postNativeListenJSON(function: "onSpeech", payload: ["id": speechLineId, "state": "cancelled"])
         }
 
@@ -810,6 +928,16 @@ final class AINNativeListener {
         var resultCount = 0
         var endpointFired = false
         var deafFired = false
+        /// Build 122 staged deaf detection: accumulated seconds of
+        /// LOUD speech (RMS > 0.1, our own voice excluded) with zero
+        /// partials, and the highest deaf stage already fired
+        /// (1 = restart analyzer, 2 = legacy recognizer,
+        /// 3 = hand over). Dec 14 night: RMS 0.40, zero partials,
+        /// the one-shot legacy fallback failed and the turn died
+        /// claiming a live call that never opened.
+        var loudSpeechSeconds: TimeInterval = 0
+        var lastMeterAt: Date?
+        var deafStageFired = 0
         /// Build 116: the latest partial transcript and how the turn
         /// ended (silence-complete / silence-incomplete / cap /
         /// cap-hard) — completeness-aware endpointing reads the words,
@@ -821,6 +949,9 @@ final class AINNativeListener {
         /// increments under tapLock + this lock; the watchdog reads on
         /// the listener queue).
         func bufferCount() -> Int { lock.lock(); defer { lock.unlock() }; return buffers }
+        /// Build 122: locked result count (error paths ask whether
+        /// anything was ever heard before choosing a fallback).
+        func resultCountValue() -> Int { lock.lock(); defer { lock.unlock() }; return resultCount }
         /// Build 115: seconds since the last tap buffer (nil = none yet),
         /// and whether any result has streamed — the flow watchdog's inputs.
         func flowState() -> (lastBufferAge: TimeInterval?, results: Int) {
@@ -904,9 +1035,20 @@ final class AINNativeListener {
         /// mic flowed and words streamed, but speech kept arriving so
         /// the 1 s silence never came and turns ran 10-45 s with no
         /// answer — the cap is what makes that impossible now.
-        func meter(rms: Float) -> (endpoint: Bool, deaf: Bool) {
+        func meter(rms: Float) -> (endpoint: Bool, deafStage: Int) {
             lock.lock(); defer { lock.unlock() }
             let now = Date()
+            // Build 122: accumulate loud-speech time buffer by
+            // buffer (dt capped, so a stall cannot fake seconds of
+            // speech). Our own spoken lines echoing into the mic do
+            // not count — recognition now starts before the greeting
+            // ends, and she must not declare herself deaf for
+            // hearing herself.
+            if let lastMeter = lastMeterAt, rms > 0.1, resultCount == 0,
+               !AINNativeListener.isAppSpeaking {
+                loudSpeechSeconds += min(now.timeIntervalSince(lastMeter), 0.2)
+            }
+            lastMeterAt = now
             if firstBufferAt == nil { firstBufferAt = now }
             lastBufferAt = now
             buffers += 1
@@ -921,28 +1063,51 @@ final class AINNativeListener {
                 if span >= 15.0 {
                     endpointFired = true
                     endpointReason = "cap-hard"
-                    return (true, false)
+                    return (true, 0)
                 }
                 if span >= 12.0, silence >= 0.3 {
                     endpointFired = true
                     endpointReason = "cap"
-                    return (true, false)
+                    return (true, 0)
                 }
                 let c = completeness()
                 let need = c == "complete" ? 0.9 : (c == "incomplete" ? 2.5 : 1.0)
                 if silence > need {
                     endpointFired = true
                     endpointReason = "silence-" + c
-                    return (true, false)
+                    return (true, 0)
                 }
             }
-            if !deafFired, resultCount == 0, let speech = speechAt,
-               now.timeIntervalSince(speech) > 3.0,
-               let last = lastSpeechAt, now.timeIntervalSince(last) < 1.5 {
-                deafFired = true
-                return (false, true)
+            // Build 122 staged deaf, zero partials throughout:
+            // loud speech (RMS > 0.1) 2 s -> restart the analyzer
+            // once mid-turn; still nothing at 3 s -> legacy
+            // recognizer; still nothing at 4 s of loud speech ->
+            // hand over (error to the page, live call). Each stage
+            // gets ~1 s to produce a first partial — the old single
+            // 3 s jump straight to legacy gave the analyzer no
+            // second chance and bounded nothing after the fallback
+            // failed. Quieter speech (never loud) keeps a slower
+            // version of the same ladder: legacy at 4.5 s of speech,
+            // handover at 6 s. Recent speech required, so a person
+            // who simply stopped talking is never handed over.
+            if resultCount == 0, let last = lastSpeechAt,
+               now.timeIntervalSince(last) < 1.5 {
+                var desired = 0
+                if loudSpeechSeconds >= 4.0 { desired = 3 }
+                else if loudSpeechSeconds >= 3.0 { desired = 2 }
+                else if loudSpeechSeconds >= 2.0 { desired = 1 }
+                if let speech = speechAt {
+                    let speakingFor = now.timeIntervalSince(speech)
+                    if speakingFor > 6.0 { desired = max(desired, 3) }
+                    else if speakingFor > 4.5 { desired = max(desired, 2) }
+                }
+                if desired > deafStageFired {
+                    deafStageFired = desired
+                    deafFired = true
+                    return (false, desired)
+                }
             }
-            return (false, false)
+            return (false, 0)
         }
         /// One recognizer result, under the lock (build 114: meter()
         /// reads resultCount under the same lock).
@@ -972,6 +1137,8 @@ final class AINNativeListener {
             f["firstPartialMs"] = ms(firstPartialAt)
             f["finalMs"] = ms(finalAt)
             f["results"] = String(resultCount)
+            f["loudSpeechMs"] = String(Int(loudSpeechSeconds * 1000))
+            if deafStageFired > 0 { f["deafStage"] = String(deafStageFired) }
             if !endpointReason.isEmpty { f["endpointReason"] = endpointReason }
             f["completeness"] = completeness()
             f["elapsedMs"] = String(Int(Date().timeIntervalSince(t0) * 1000))
@@ -1206,6 +1373,8 @@ final class AINNativeListener {
     /// once before the live call (consumed by launchEngine).
     private var forceLegacyOnce = false
     private var triedLegacyAfterDeaf = false
+    /// Build 122: deaf stage 1 already restarted the analyzer once.
+    private var triedAnalyzerRestartAfterDeaf = false
     /// Bumped on every engine start/stop: a stale analyze/recognition
     /// completion from a replaced engine must not schedule a wake
     /// restart over the fresh engine (build 114 restart path).
@@ -1386,6 +1555,21 @@ final class AINNativeListener {
     private static var micOwned = false
     static var micIsOwned: Bool { micOwnedLock.lock(); defer { micOwnedLock.unlock() }; return micOwned }
     static func setMicOwned(_ owned: Bool) { micOwnedLock.lock(); micOwned = owned; micOwnedLock.unlock() }
+    /// Build 122: true while AVSpeechSynthesizer is speaking one of
+    /// our lines. The deaf detector's loud-speech clock ignores
+    /// that time (her own voice in the mic is not the person
+    /// talking to a dead recognizer). It never blocks listening:
+    /// recognition starts at the tap, greeting or no greeting.
+    private static var appSpeaking = false
+    static var isAppSpeaking: Bool { micOwnedLock.lock(); defer { micOwnedLock.unlock() }; return appSpeaking }
+    static func setAppSpeaking(_ speaking: Bool) { micOwnedLock.lock(); appSpeaking = speaking; micOwnedLock.unlock() }
+    /// Build 122 speed: the splash was tapped — warm the analyzer
+    /// for the phone locale NOW (deduped; a warmed entry makes the
+    /// page's "start" skip locale/asset/format checks), instead of
+    /// paying those checks after the greeting. Never holds the mic.
+    static func prepareForTap() {
+        warmLocale(localeIdentifier: Locale.current.identifier)
+    }
     private static func sessionSnapshot() -> String {
         // Build 114: short values. The server caps each trace entry, and
         // "cat=AVAudioSessionCategoryPlayAndRecord mode=AVAudioSessionModeDefault"
@@ -1618,6 +1802,7 @@ final class AINNativeListener {
         flowRestarts = 0
         forceLegacyOnce = false
         triedLegacyAfterDeaf = false
+        triedAnalyzerRestartAfterDeaf = false
         interruptCount = 0
         routeChangeCount = 0
         configChangeCount = 0
@@ -1671,9 +1856,11 @@ final class AINNativeListener {
     /// configuration-change signal. Capped and debounced: a flapping
     /// route must not restart-loop, and our own session flip during a
     /// restart must not retrigger one.
-    private func restartEngineLocked(reason: String, bypassDebounce: Bool = false) {
+    private func restartEngineLocked(reason: String, bypassDebounce: Bool = false, bypassRestartCap: Bool = false) {
         guard let locale = activeLocale, let mode = activeMode else { return }
-        guard restartCount < 3 else {
+        // Build 122: deaf stages bypass the cap — flow-watchdog
+        // restarts must not use up the deaf ladder's second chances.
+        guard bypassRestartCap || restartCount < 3 else {
             diag?.note("restartCapped", reason)
             return
         }
@@ -1696,6 +1883,10 @@ final class AINNativeListener {
                     guard let self = weakSelf.listener, self.generation == gen else { return }
                     switch mode {
                     case .turn(let onEvent):
+                        // Build 122: native only SENDS the error; it
+                        // cannot verify the page opened the live
+                        // call, so the trace says exactly that.
+                        self.diag?.note("handover", "error-sent-live-call-not-verified")
                         if let d = self.diag { onEvent(.diagnostic(d.snapshot(stage: "error"))) }
                         self.teardownLocked()
                         Self.setVoiceChatSession()
@@ -1759,6 +1950,7 @@ final class AINNativeListener {
         let elapsed = flowStartedAt.map { now.timeIntervalSince($0) } ?? 0
         if flowRestarts >= 2 || elapsed > 4.0 {
             d.note("watchdog", "flow-handover")
+            d.note("handover", "error-sent-live-call-not-verified")
             d.note("engineRunning", String(audioEngine?.isRunning ?? false))
             let sessionError = Self.sessionError
             if !sessionError.isEmpty { d.note("sessionError", sessionError) }
@@ -2022,8 +2214,9 @@ final class AINNativeListener {
         let fired = d.meter(rms: Self.rmsLevel(buffer))
         if fired.endpoint {
             queue.async { [weak self] in self?.finishEndpointLocked(generation: gen, mode: mode, engineName: engineName) }
-        } else if fired.deaf {
-            queue.async { [weak self] in self?.deafLocked(generation: gen, mode: mode, engineName: engineName) }
+        } else if fired.deafStage > 0 {
+            let stage = fired.deafStage
+            queue.async { [weak self] in self?.deafLocked(generation: gen, mode: mode, engineName: engineName, stage: stage) }
         }
     }
 
@@ -2053,28 +2246,49 @@ final class AINNativeListener {
         }
     }
 
-    /// Queue-only: speech is reaching the mic but the recognizer has
-    /// produced nothing — declare it deaf now (diagnostics first),
-    /// instead of the old 10-second silent watchdog.
-    private func deafLocked(generation gen: Int, mode: ListenMode, engineName: String) {
+    /// Queue-only: speech is reaching the mic but the recognizer
+    /// has produced nothing. Build 122 ladder (see Diag.meter for
+    /// the timings): stage 1 restarts the analyzer once mid-turn,
+    /// stage 2 falls back to the legacy recognizer, stage 3 hands
+    /// over — diagnostics first, then the native-deaf error the
+    /// page turns into the handover line + live call. Native never
+    /// claims the live call opened: it cannot see the page's call,
+    /// so the trace says "error-sent-live-call-not-verified" and
+    /// only the page may log a verified connection. (Dec 14 night
+    /// a trace claimed live-call-opened with no call running.)
+    /// A stage whose engine is already the fallback restarts that
+    /// engine once instead of skipping a rung.
+    private func deafLocked(generation gen: Int, mode: ListenMode, engineName: String, stage: Int) {
         guard generation == gen, case .turn(let onEvent) = mode else { return }
+        // A partial may have landed between the tap firing and this
+        // queue hop — then she is not deaf; stand down.
+        guard (diag?.resultCountValue() ?? 0) == 0 else { return }
         diag?.note("deaf", engineName)
-        // Build 115: speech reached the mic but the analyzer produced
-        // zero partials (15:55 trace: ~3 s of speech, results=0). Try
-        // the legacy recognizer once before the live call — it tells
-        // us whether the analyzer or the audio is at fault, and it may
-        // simply hear him. Fresh flow window for the new engine; the
-        // page's 10 s watchdog still bounds the turn.
-        if engineName == "speech-analyzer", !triedLegacyAfterDeaf {
-            triedLegacyAfterDeaf = true
-            forceLegacyOnce = true
-            flowStartedAt = Date()
-            flowRestarts = 0
-            diag?.note("deafFallback", "legacy-recognizer")
+        diag?.note("deafStage", String(stage))
+        if stage == 1, engineName == "speech-analyzer", !triedAnalyzerRestartAfterDeaf {
+            triedAnalyzerRestartAfterDeaf = true
+            diag?.note("deafFallback", "analyzer-restart")
             if let d = diag { onEvent(.diagnostic(d.snapshot(stage: "deaf"))) }
-            restartEngineLocked(reason: "deaf-legacy", bypassDebounce: true)
+            restartEngineLocked(reason: "deaf-analyzer-restart", bypassDebounce: true, bypassRestartCap: true)
             return
         }
+        if stage <= 2, !triedLegacyAfterDeaf {
+            triedLegacyAfterDeaf = true
+            if engineName == "speech-analyzer" { forceLegacyOnce = true }
+            flowStartedAt = Date()
+            flowRestarts = 0
+            diag?.note("deafFallback", engineName == "speech-analyzer" ? "legacy-recognizer" : "legacy-restart")
+            if let d = diag { onEvent(.diagnostic(d.snapshot(stage: "deaf"))) }
+            restartEngineLocked(reason: "deaf-legacy", bypassDebounce: true, bypassRestartCap: true)
+            return
+        }
+        if stage <= 2 {
+            // Both fallbacks already tried and a lower stage fired
+            // again (restart race): do not loop — the meter's next
+            // stage hands over on its own clock.
+            return
+        }
+        diag?.note("handover", "error-sent-live-call-not-verified")
         if let d = diag { onEvent(.diagnostic(d.snapshot(stage: "deaf"))) }
         teardownLocked()
         onEvent(.error(code: "native-deaf"))
@@ -2182,7 +2396,7 @@ final class AINNativeListener {
         diag?.note("engine", "speech-analyzer")
         diag?.note("session", Self.sessionSnapshot())
         diag?.note("tapFormat", "\(Int(inputNode.outputFormat(forBus: 0).sampleRate))Hz/\(inputNode.outputFormat(forBus: 0).channelCount)ch")
-        inputNode.installTap(onBus: 0, bufferSize: 4096, format: nil) { [weak self] buffer, _ in
+        inputNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
             guard let self = self else { return }
             self.tapLock.lock()
             defer { self.tapLock.unlock() }
@@ -2235,8 +2449,20 @@ final class AINNativeListener {
                     guard let self = weakSelf.listener, self.generation == gen else { return }
                     self.diag?.note("resultsError", "\(e.domain):\(e.code)")
                     if case .turn(let onEvent) = mode, !self.finishing {
-                        if let d = self.diag { onEvent(.diagnostic(d.snapshot(stage: "error"))) }
-                        onEvent(.error(code: "analyzer-ended"))
+                        // Build 122: a dead results stream with zero
+                        // partials is deafness with a name — run the
+                        // legacy rung of the ladder (resultsError
+                        // rides in that snapshot) instead of dying
+                        // on the spot. Only when the fallback was
+                        // already tried does the error go out, and
+                        // the trace never claims a live call opened.
+                        if (self.diag?.resultCountValue() ?? 0) == 0, !self.triedLegacyAfterDeaf {
+                            self.deafLocked(generation: gen, mode: mode, engineName: "speech-analyzer", stage: 2)
+                        } else {
+                            self.diag?.note("handover", "error-sent-live-call-not-verified")
+                            if let d = self.diag { onEvent(.diagnostic(d.snapshot(stage: "error"))) }
+                            onEvent(.error(code: "analyzer-ended"))
+                        }
                     }
                 }
             }
@@ -2375,8 +2601,28 @@ final class AINNativeListener {
                 case .turn(let onEvent):
                     guard self.isCurrent(gen) else { return }
                     self.diag?.note("recognizerError", "\(e.domain):\(e.code)")
-                    if let d = self.diag { onEvent(.diagnostic(d.snapshot(stage: "error"))) }
-                    onEvent(.error(code: "recognizer-ended"))
+                    // Build 122: also as resultsError, so the trace
+                    // names the fallback's failure under the same
+                    // key whichever engine died (Dec 14: the legacy
+                    // fallback failed and the trace could not say
+                    // why). If this WAS the deaf fallback and still
+                    // nothing was heard, this is the handover rung:
+                    // native-deaf (the page's proven-dead path),
+                    // never a claimed live call.
+                    self.diag?.note("resultsError", "\(e.domain):\(e.code)")
+                    if self.triedLegacyAfterDeaf, (self.diag?.resultCountValue() ?? 0) == 0 {
+                        self.queue.async { [weak self] in
+                            guard let self = self, self.generation == gen else { return }
+                            self.diag?.note("handover", "error-sent-live-call-not-verified")
+                            if let d = self.diag { onEvent(.diagnostic(d.snapshot(stage: "deaf"))) }
+                            self.teardownLocked()
+                            onEvent(.error(code: "native-deaf"))
+                        }
+                    } else {
+                        self.diag?.note("handover", "error-sent-live-call-not-verified")
+                        if let d = self.diag { onEvent(.diagnostic(d.snapshot(stage: "error"))) }
+                        onEvent(.error(code: "recognizer-ended"))
+                    }
                 case .wake:
                     self.scheduleWakeRestart(serial: serial)
                 }

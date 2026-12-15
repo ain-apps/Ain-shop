@@ -15,7 +15,41 @@ export const SIZE_NAMES = {
   xl: 'xl', 'extra large': 'xl', 'extra-large': 'xl', 'x-large': 'xl',
   xxl: 'xxl', 'xx-large': 'xxl', '2xl': 'xxl', 'extra extra large': 'xxl',
   xxxl: 'xxxl', 'xxx-large': 'xxxl', '3xl': 'xxxl',
+  // Bedding sizes are size names exactly like large/xl (build 122):
+  // "bed linens queen size" must read queen as the SIZE, never as the
+  // product head. twin/full only count next to the word size (see the
+  // named-size grammar) — "twin stroller" and "full coverage" are not
+  // sizes — but they belong in this table so a title ending in its
+  // bedding size ("... Linens Queen") is not misread by its tail.
+  queen: 'queen', king: 'king', 'california king': 'cal-king', 'cal king': 'cal-king',
+  twin: 'twin', full: 'full',
 };
+
+// Spoken number words (build 122, imperfect English): a person says
+// "cotton linens hundred percent" or "size ten" as naturally as digits.
+// Only consulted inside a percent / size / count grammar, never as a
+// bare content word, so "one" in ordinary phrasing is untouched.
+export const NUMBER_WORDS = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8,
+  nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14,
+  fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70,
+  eighty: 80, ninety: 90, hundred: 100,
+};
+const NUMBER_WORD_RE = Object.keys(NUMBER_WORDS).join('|');
+// "one hundred", "a hundred", "fifty", "100" -> a number, or null.
+function spokenNumber(text) {
+  const t = String(text || '').trim().toLowerCase();
+  if (/^\d+(?:\.\d+)?$/.test(t)) return parseFloat(t);
+  const parts = t.replace(/^(?:a|one)\s+hundred$/, 'hundred').split(/[\s-]+/).filter(Boolean);
+  if (!parts.length || parts.some((p) => !(p in NUMBER_WORDS))) return null;
+  if (parts.length === 1) return NUMBER_WORDS[parts[0]];
+  // "twenty five" / "one hundred" style compounds, tens + ones only.
+  if (parts.length === 2 && NUMBER_WORDS[parts[0]] >= 20 && NUMBER_WORDS[parts[1]] < 10) {
+    return NUMBER_WORDS[parts[0]] + NUMBER_WORDS[parts[1]];
+  }
+  return null;
+}
 
 // Colour shade -> base colour. Family groups share a fit point (see
 // attributeFit): exact base match +2, same family +1.
@@ -175,8 +209,33 @@ function parseAttrsFrom(source) {
   const attrs = {
     size: null, sizeRanges: [], dims: null, fraction: null,
     color: [], brand: '', width: '', material: [], count: null,
-    gender: null, age: null,
+    gender: null, age: null, percent: null,
   };
+
+  // Percent (build 122): "100%", "100 percent", "percent 100",
+  // "hundred percent", "cotton 100%", "100% cotton" — every order a
+  // person actually says it. Before this, "cotton linens 100%" made
+  // "100" the query head and real linens scored below the bar. The
+  // material next to the percent (either side) is bound to it, so
+  // "100% cotton" and "cotton 100 percent" mean the same thing.
+  {
+    const pctRe = new RegExp(
+      '(\\d+(?:\\.\\d+)?)\\s*(?:%|percent|per\\s*cent|pct\\b)'
+      + '|(?:%|percent|per\\s*cent|pct)\\s*(\\d+(?:\\.\\d+)?)'
+      + '|\\b((?:a\\s+|one\\s+)?hundred|' + NUMBER_WORD_RE + ')\\s+(?:percent|per\\s*cent)\\b', 'i');
+    const pm = both.match(pctRe);
+    if (pm) {
+      const value = pm[1] != null ? parseFloat(pm[1])
+        : pm[2] != null ? parseFloat(pm[2]) : spokenNumber(pm[3]);
+      if (value != null && value > 0 && value <= 100) {
+        // Material adjacent to the percent phrase, either side.
+        const around = both.slice(Math.max(0, pm.index - 24), pm.index)
+          + ' ' + both.slice(pm.index + pm[0].length, pm.index + pm[0].length + 24);
+        const mat = MATERIALS.find((mt) => new RegExp('\\b' + mt + '\\b').test(around)) || '';
+        attrs.percent = { value, material: mat };
+      }
+    }
+  }
 
   attrs.gender = parseGenderText(both);
   const ageM = both.match(/\b(\d{1,2})\s*(?:years?\s*old|yo)\b/);
@@ -202,10 +261,14 @@ function parseAttrsFrom(source) {
   if (m && !attrs.size) {
     attrs.size = { kind: 'range', lo: parseFloat(m[1]), hi: parseFloat(m[2]) };
   }
-  // Single number size: "size 10", "size 10.5".
+  // Single number size: "size 10", "size 10.5", "size ten" (spoken).
   if (!attrs.size) {
     m = sizeText.match(/\bsize\s+(\d+(?:\.\d+)?)\b/);
     if (m) attrs.size = { kind: 'number', value: parseFloat(m[1]) };
+    else {
+      const wm = sizeText.match(new RegExp('\\bsize\\s+(' + NUMBER_WORD_RE + ')\\b'));
+      if (wm) attrs.size = { kind: 'number', value: NUMBER_WORDS[wm[1]] };
+    }
   }
   // Capacity size: a number with a unit attached ("8oz", "8 oz", "500ml").
   // A bare number+unit is a size token WITH its unit, so 8 oz never
@@ -220,8 +283,14 @@ function parseAttrsFrom(source) {
     m = both.match(/\b(xxxl|xxl|xl|xs|extra large|extra-large|x-large|extra small|extra-small)\b/);
     if (m) attrs.size = { kind: 'name', value: SIZE_NAMES[m[1]] || m[1] };
     else {
-      const sm = both.match(/\b(large|medium|small)\b/);
-      if (sm) attrs.size = { kind: 'name', value: SIZE_NAMES[sm[1]] };
+      // Bedding sizes (build 122): queen / king / california king stand
+      // alone as sizes wherever they sit ("queen linens", "linens
+      // queen", "queen size"); twin / full only next to "size", so
+      // "twin stroller" / "full coverage" keep their meaning.
+      const bm = both.match(/\b(california king|cal king|queen|king)\b/)
+        || both.match(/\b(twin|full)\s+size\b/) || both.match(/\bsize\s+(twin|full)\b/);
+      const sm = bm || both.match(/\b(large|medium|small)\b/);
+      if (sm) attrs.size = { kind: 'name', value: SIZE_NAMES[sm[1]] || sm[1] };
       else {
         const bare = text.match(/\bsize\s+([sml])\b/) || variantText.match(/(?:^|\s)([sml])\b/);
         if (bare) attrs.size = { kind: 'name', value: bare[1] };
@@ -278,9 +347,21 @@ export function parseQueryAttrs(queryText, opts = {}) {
   const consumed = new Set();
   const low = raw.toLowerCase();
   if (attrs.size) {
-    if (attrs.size.kind === 'number') consumed.add(String(attrs.size.value));
+    if (attrs.size.kind === 'number') {
+      consumed.add(String(attrs.size.value));
+      for (const w of Object.keys(NUMBER_WORDS)) {
+        if (NUMBER_WORDS[w] === attrs.size.value) consumed.add(w);
+      }
+    }
     if (attrs.size.kind === 'range') { consumed.add(String(attrs.size.lo)); consumed.add(String(attrs.size.hi)); }
-    if (attrs.size.kind === 'name') consumed.add(attrs.size.value);
+    if (attrs.size.kind === 'name') {
+      consumed.add(attrs.size.value);
+      // Multi-word size names consume each spoken word too
+      // ("california king" / "extra large" leave no content behind).
+      for (const [spoken, canon] of Object.entries(SIZE_NAMES)) {
+        if (canon === attrs.size.value) for (const w of spoken.split(/[\s-]+/)) consumed.add(w);
+      }
+    }
     consumed.add('size');
   }
   if (attrs.fraction) { consumed.add('half'); consumed.add('quarter'); consumed.add('inch'); consumed.add('inches'); consumed.add('in'); }
@@ -291,7 +372,26 @@ export function parseQueryAttrs(queryText, opts = {}) {
   for (const mt of attrs.material) consumed.add(mt);
   if (attrs.width) consumed.add(attrs.width);
   if (attrs.age) { consumed.add(String(attrs.age.years)); consumed.add('years'); consumed.add('old'); }
-  const stop = new Set(['for', 'a', 'an', 'the', 'of', 'and', 'in', 'my', 'please', 'find', 'me', 'get', 'show', 'i', 'want', 'need', 'some', 'any', 'with', 's', 'son', 'daughter', 'years', 'year', 'old', 'to']);
+  // Percent words/numbers are an attribute, never content (build 122):
+  // "100", "percent", "hundred" must not become the head or a required
+  // title word. The bound material is already consumed as material.
+  if (attrs.percent) {
+    consumed.add(String(attrs.percent.value));
+    consumed.add('percent'); consumed.add('pct'); consumed.add('cent');
+    for (const w of Object.keys(NUMBER_WORDS)) {
+      if (NUMBER_WORDS[w] === attrs.percent.value) consumed.add(w);
+    }
+    consumed.add('hundred');
+  }
+  // Grammar/filler tolerance (build 122, imperfect English): sentence
+  // glue and hesitation words carry no product meaning in ANY order —
+  // "uh I am looking for linens cotton please", "can you find me
+  // shoes", "I need like a couch" all reduce to the product words.
+  // Only function words are listed, never product words.
+  const stop = new Set(['for', 'a', 'an', 'the', 'of', 'and', 'in', 'my', 'please', 'find', 'me', 'get', 'show', 'i', 'want', 'need', 'some', 'any', 'with', 's', 'son', 'daughter', 'years', 'year', 'old', 'to',
+    'am', 'is', 'are', 'was', 'were', 'be', 'been', 'do', 'does', 'did', 'can', 'could', 'would', 'will', 'shall', 'should', 'may', 'might',
+    'you', 'we', 'us', 'it', 'this', 'that', 'there', 'here', 'thanks', 'thank', 'uh', 'um', 'er', 'hmm', 'like', 'just', 'really', 'very',
+    'maybe', 'looking', 'search', 'searching', 'buy', 'give', 'size', 'percent', 'pct']);
   const contentWords = [];
   for (const t of toks) {
     const n = normalizeWord(t);
@@ -305,8 +405,79 @@ export function parseQueryAttrs(queryText, opts = {}) {
     if (!contentWords.includes(n)) contentWords.push(n);
   }
   // "half inch" leaves no content word behind; "8oz" leaves none either.
-  const head = contentWords.length ? contentWords[contentWords.length - 1] : '';
+  // Head = last content word (English modifier+head: "bed linens" ->
+  // linens, the modifier "bed" never becomes the product), EXCEPT a
+  // trailing descriptor form (build 122, word-order tolerance):
+  // "shoes running", "linens waterproof", "bottle insulated" name the
+  // product first and describe it after, so an -ing/-ed/-proof/
+  // -resistant/-free tail is a modifier and the head is the last
+  // content word that is not one. Structural suffix rule, no word list.
+  const isDescriptor = (w) => /(ing|ed|proof|resistant|free)$/.test(w) && w.length > 4;
+  let head = contentWords.length ? contentWords[contentWords.length - 1] : '';
+  if (contentWords.length > 1 && isDescriptor(head)) {
+    for (let i = contentWords.length - 2; i >= 0; i--) {
+      if (!isDescriptor(contentWords[i])) { head = contentWords[i]; break; }
+    }
+  }
   return { ...attrs, raw, tokens: toks, contentWords, head };
+}
+
+// Canonical spoken query (build 122): the same request in plain order,
+// whatever order/grammar it was said in — "cotton linens 100% queen
+// size", "linens cotton hundred percent queen", "uh queen size linens
+// cotton 100 percent please" all become "100% cotton linens queen".
+// Percent+material first, then the product words as said (filler,
+// percent and size words removed), then the size name. A query with
+// nothing to canonicalise is returned trimmed, unchanged in meaning.
+// This is for searching/echoing; it never invents a word that was not
+// said (the % sign and word order are the only additions).
+export function normalizeSpokenQuery(text) {
+  const raw = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+  if (!raw) return '';
+  // Non-ASCII (Hebrew, Arabic, accented Latin, CJK...): the tokeniser
+  // below is ASCII-only and would drop words. Those queries go to the
+  // understanding path unchanged — never mangled here.
+  if (/[^\x00-\x7F]/.test(raw)) return raw;
+  const qa = parseQueryAttrs(raw);
+  if (!qa.contentWords.length) return raw;
+  const drop = new Set(['percent', 'pct', 'cent', 'size', 'hundred']);
+  if (qa.percent) {
+    drop.add(String(qa.percent.value));
+    for (const w of Object.keys(NUMBER_WORDS)) {
+      if (NUMBER_WORDS[w] === qa.percent.value) drop.add(w);
+    }
+    if (qa.percent.material) drop.add(qa.percent.material);
+  }
+  if (qa.size && qa.size.kind === 'name') {
+    for (const [spoken, canon] of Object.entries(SIZE_NAMES)) {
+      if (canon === qa.size.value) for (const w of spoken.split(/[\s-]+/)) drop.add(w);
+    }
+  }
+  if (qa.size && qa.size.kind === 'number') {
+    for (const w of Object.keys(NUMBER_WORDS)) {
+      if (NUMBER_WORDS[w] === qa.size.value) drop.add(w);
+    }
+  }
+  const filler = new Set(['uh', 'um', 'er', 'hmm', 'please', 'thanks', 'thank', 'like', 'just', 'really', 'very', 'maybe',
+    'i', 'am', 'is', 'are', 'can', 'could', 'would', 'you', 'me', 'my', 'we', 'looking', 'search', 'searching',
+    'find', 'buy', 'get', 'give', 'show', 'want', 'need', 'for', 'a', 'an', 'the']);
+  // NOTE: 'any' / 'some' / 'all' are NOT filler here — "screws any"
+  // means any kind (the broad-item clarify bypass), so the canonical
+  // query must keep them even though content-word parsing ignores them.
+  const kept = [];
+  for (const t of tokenize(raw)) {
+    if (drop.has(t) || filler.has(t)) continue;
+    if (/^\d+$/.test(t) && qa.percent && String(qa.percent.value) === t) continue;
+    if (!kept.includes(t)) kept.push(t);
+  }
+  if (!kept.length) return raw;
+  const parts = [];
+  if (qa.percent) parts.push(qa.percent.value + '%' + (qa.percent.material ? ' ' + qa.percent.material : ''));
+  parts.push(kept.join(' '));
+  if (qa.size && qa.size.kind === 'name' && ['queen', 'king', 'cal-king', 'twin', 'full'].includes(qa.size.value)) {
+    parts.push(qa.size.value === 'cal-king' ? 'california king' : qa.size.value);
+  }
+  return parts.join(' ');
 }
 
 // Candidate -> CandidateAttrs. Same grammar functions as the query side.
@@ -424,6 +595,14 @@ export function attributeFitDetail(queryAttrs, candidateAttrs) {
   // Material: any shared material.
   if (q.material && q.material.length && c.material && c.material.length) {
     if (q.material.some((m) => c.material.includes(m))) pts += 1;
+  }
+
+  // Percent (build 122): the stated percent matches — "100% cotton"
+  // asked, "100% Cotton" titled, in either word order on both sides.
+  // Ranking only, like every descriptive row: a different percent
+  // scores 0 here, never negative, and never sets numericHit.
+  if (q.percent && c.percent && q.percent.value === c.percent.value) {
+    if (!q.percent.material || !c.percent.material || q.percent.material === c.percent.material) pts += 2;
   }
 
   // Width: equal.

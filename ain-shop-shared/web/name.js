@@ -43,25 +43,33 @@
 
   function store() { try { return root.localStorage || null; } catch (e) { return null; } }
   function read() {
-    var ls = store(); if (!ls) return { name: null, asked: false };
+    var ls = store(); if (!ls) return { name: null, asked: false, skipped: false, asks: 0 };
     try {
       var o = JSON.parse(ls.getItem(KEY) || 'null');
-      if (o && typeof o === 'object') return { name: typeof o.name === 'string' ? o.name : null, asked: !!o.asked };
+      if (o && typeof o === 'object') return { name: typeof o.name === 'string' ? o.name : null, asked: !!o.asked, skipped: !!o.skipped, asks: typeof o.asks === 'number' ? o.asks : (o.asked ? 1 : 0) };
     } catch (e) {}
-    return { name: null, asked: false };
+    return { name: null, asked: false, skipped: false, asks: 0 };
   }
   function write(o) { var ls = store(); if (!ls) return false; try { ls.setItem(KEY, JSON.stringify(o)); return true; } catch (e) { return false; } }
   function get() { return read(); }
   function name() { return read().name; }
   function has() { return !!read().name; }
   function asked() { return read().asked; }
+  function skipped() { return !!read().skipped; }
+  // Build 122 (no name greeting, Dec 14 night): an explicit "skip" is
+  // respected forever, but shopping instead of answering (or a greeting
+  // that was cut before it sounded) must not burn the one ask for good —
+  // that left the name unknown and every later greeting nameless. Ask
+  // again on a later open, at most twice in total, then stop asking.
+  function shouldAsk() { var o = read(); return !o.name && !o.skipped && (o.asks || 0) < 2; }
+  function noteAsk() { var o = read(); write({ name: o.name || null, asked: true, skipped: !!o.skipped, asks: (o.asks || 0) + 1, at: o.at || Date.now() }); return true; }
   function save(n) {
     var c = cleanName(n); if (!c) return null;
-    write({ name: c, asked: true, at: Date.now() });
+    write({ name: c, asked: true, skipped: false, asks: read().asks || 0, at: Date.now() });
     return c;
   }
-  function saveSkip() { write({ name: null, asked: true, at: Date.now() }); return true; }
-  function markAsked() { var o = read(); write({ name: o.name || null, asked: true, at: o.at || Date.now() }); return true; }
+  function saveSkip() { write({ name: null, asked: true, skipped: true, asks: read().asks || 0, at: Date.now() }); return true; }
+  function markAsked() { var o = read(); write({ name: o.name || null, asked: true, skipped: !!o.skipped, asks: o.asks || 0, at: o.at || Date.now() }); return true; }
   function clear() { var ls = store(); if (!ls) return false; try { ls.removeItem(KEY); return true; } catch (e) { return false; } }
 
   // ---- the name itself: first name only ----
@@ -230,7 +238,7 @@
   }
   function bind() { bindSettings(); }
 
-  var api = { get: get, name: name, has: has, asked: asked, save: save, saveSkip: saveSkip,
+  var api = { get: get, name: name, has: has, asked: asked, skipped: skipped, shouldAsk: shouldAsk, noteAsk: noteAsk, save: save, saveSkip: saveSkip,
     markAsked: markAsked, clear: clear, cleanName: cleanName, parseName: parseName,
     isSkip: isSkip, isDeflect: isDeflect, classify: classify,
     greetLine: greetLine, askLine: askLine, skipLine: skipLine, clearedLine: clearedLine,

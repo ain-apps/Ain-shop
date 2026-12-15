@@ -225,3 +225,11 @@ Tests: build121 53/53, routing 61/61, client 34/34, sidebar
 36/36, speculative 50/50, 509 harness 496/509 unchanged.
 Pre-existing failures untouched: job8 5, month-memory 3,
 wide-search 3, build111 1, search-place 1, turntalk-multi 1.
+
+## Build 122 (Dec 14 night) — phone-test fixes
+Voice quality best-available for everyone, name greeting protected,
+no interrupting his sentence, results always read aloud, garble
+repeat-back, card/caption layout, deaf-turn ladder, faster start,
+head-noun search relevance, imperfect-English normalization,
+on-device personal phrasing learning. Tests green (509 = 496/509).
+Not fixed/live until Nati tests on his phone.

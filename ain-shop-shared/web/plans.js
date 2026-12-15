@@ -52,6 +52,13 @@ export const CATEGORY_VOCABULARY = [
   { id: 'ceiling-lights', names: ['ceiling light', 'ceiling lights', 'pendant', 'pendants', 'chandelier', 'chandeliers'], parent: 'lamps', keywords: [] },
   { id: 'phone-cases', names: ['phone case', 'phone cases', 'case', 'cases'], parent: 'electronics', keywords: [] },
   { id: 'furniture', names: ['furniture', 'chair', 'chairs', 'table', 'tables', 'bed', 'beds', 'sofa', 'sofas', 'couch', 'couches', 'desk', 'desks'], parent: 'home', keywords: [] },
+  // Bedding is its own product class, a cousin of furniture under home
+  // (build 122): "bed linens" is bedding — the head is linens — while a
+  // bed frame is furniture. Without this node the modifier "bed"
+  // resolved the whole query to furniture and a king platform bed
+  // frame tied/topped real linens. Names are the category's own words,
+  // exactly like shoes/bras above; the ranking rule stays general.
+  { id: 'bedding', names: ['bedding', 'linens', 'linen', 'bed linens', 'bed linen', 'sheets', 'sheet', 'bed sheets', 'bed sheet', 'sheet set', 'duvet', 'duvets', 'comforter', 'comforters', 'pillowcase', 'pillowcases', 'bedspread', 'bedspreads', 'quilt', 'quilts'], parent: 'home', keywords: ['bedding'] },
   { id: 'toys', names: ['toy', 'toys', 'toys & games'], parent: null, keywords: [] },
   // Video games are their own product class, NOT toys: "video game"
   // used to resolve to the toys node because 'games' was listed as a
@@ -257,30 +264,43 @@ export function resolveCategoryNodeDetail(categoryText, vocab) {
   return { node: null, combined: false };
 }
 
-// Resolve the query's head concept to a category node: longest matching
-// name phrase first (e.g. "baby bottle" beats "bottle"), then the head
-// word alone. Returns the node or null.
+// Resolve the query's head concept to a category node (build 122,
+// head-noun identity): a node name counts only when it is anchored on
+// the query HEAD — the name contains the head word ("linens" in "bed
+// linens", "shoe" in "running shoes", "baby bottle" in "baby bottle
+// 8oz") — or when the name covers EVERY content word, which is the
+// word-order-tolerant form ("bottle baby", "screw drywall" still name
+// the whole product, just said backwards). Longest anchored name wins
+// ("baby bottle" beats "bottle").
+//
+// A MODIFIER word alone never resolves the node. The old fallback tried
+// every content word, so "bed linens" resolved to furniture through
+// the modifier "bed", a bed frame took the +50 category points, and
+// furniture topped bedding. Same shape everywhere: "shoe rack" is not
+// shoes, "phone case" is not phones, "dog food" is not dogs. When the
+// head names no known node, the answer is null and title evidence
+// decides — never the modifier's category.
 export function resolveQueryNode(queryAttrs, vocab) {
   const list = vocab || CATEGORY_VOCABULARY;
   const q = queryAttrs || {};
-  const words = (q.contentWords || []).filter(Boolean);
+  const words = (q.contentWords || []).map((w) => normalizeWord(w)).filter(Boolean);
   if (!words.length) return null;
-  const joined = words.join(' ');
-  let best = null; let bestLen = 0;
+  const head = q.head ? normalizeWord(q.head) : words[words.length - 1];
+  const wordSet = new Set(words);
+  let best = null; let bestLen = 0; let bestAnchored = false;
   for (const node of list) {
     for (const name of nodeNamesNorm(node, list)) {
-      if (name === joined && name.split(' ').length > bestLen) { best = node; bestLen = name.split(' ').length; }
+      const toks = name.split(' ').filter(Boolean);
+      if (!toks.length || !toks.every((t) => wordSet.has(t))) continue;
+      const anchored = toks.includes(head);
+      const coversAll = toks.length === wordSet.size;
+      if (!anchored && !coversAll) continue; // modifier-only name: not this product
+      if (toks.length > bestLen || (toks.length === bestLen && anchored && !bestAnchored)) {
+        best = node; bestLen = toks.length; bestAnchored = anchored;
+      }
     }
   }
-  if (best) return best;
-  // Head word alone (last content word), then any content word.
-  const heads = [q.head, ...words.slice().reverse()].filter(Boolean);
-  for (const h of heads) {
-    for (const node of list) {
-      if (nodeNamesNorm(node, list).includes(h)) return node;
-    }
-  }
-  return null;
+  return best;
 }
 
 // Category evidence for the verdict.

@@ -75,7 +75,10 @@
     // (an old cached page) falls back to the plain listen line.
     var N = root.BAIN_NAME;
     if (N) {
-      if (!N.asked()) return N.askLine(lang());
+      // Build 122: ask when the name is unknown and he never said skip
+      // (shouldAsk caps the asks) — a deflected/cut first ask used to
+      // burn the one ask and every greeting after it was nameless.
+      if (N.shouldAsk ? N.shouldAsk() : !N.asked()) return N.askLine(lang());
       return N.greetLine(lang());
     }
     return LISTEN_LINES[lang()] || LISTEN_LINES.en;
@@ -188,7 +191,51 @@
   // (browser): the old WebKit path, unchanged. Barge-in still works:
   // nativeSpeech.speaking tracks the answer, cancelSpeech() posts
   // stopSpeak, and a genuine final cuts her off (bargeIn).
-  function speak(text) {
+  // Build 122 (she asks before he finishes — "not listening"): track
+  // the person's own speech from partials, so no ack / nudge / hunt
+  // line / question is ever spoken over a sentence still being said.
+  var lastPartialAt = 0, lastPartialText = '', lastFinalAt = 0;
+  function noteUserSpeech(text, isFinal) {
+    var t = String(text || '').trim();
+    if (!t || isSysLine(t) || isEchoFinal(t)) return;
+    if (isFinal) { lastFinalAt = Date.now(); return; }
+    lastPartialAt = Date.now(); lastPartialText = t;
+  }
+  function userMidSentence() { return lastPartialAt > lastFinalAt && Date.now() - lastPartialAt < 1400; }
+  // Run fn once he has stopped talking (no partial for 1.4 s), or after
+  // maxWaitMs — whichever first. guard() returning false drops it.
+  function speakWhenQuiet(fn, maxWaitMs, guard) {
+    var t0 = Date.now();
+    (function step() {
+      if (guard && !guard()) return;
+      if (!userMidSentence() || Date.now() - t0 >= (maxWaitMs || 6000)) { fn(); return; }
+      root.setTimeout(step, 350);
+    })();
+  }
+  // Build 122 (no name greeting): lines spoken right after the greeting
+  // (welcome-back list, share notice) used to replace the greeting on
+  // the native voice before it sounded. While the greeting plays,
+  // other lines queue behind it and speak when it ends. Barge-in /
+  // tap cancels the queue with the greeting (he is talking now).
+  var speechQueue = [];
+  function greetingPlaying() { return !!(session && session.greetingPlaying); }
+  function queueBehindGreeting(text, onDone) {
+    speechQueue.push({ text: text, onDone: onDone || null });
+    return true;
+  }
+  function flushSpeechQueue() {
+    if (!speechQueue.length) return;
+    // The greeting itself may be queued behind a handover line: let it
+    // through; everything else waits until the greeting has played.
+    if (greetingPlaying() && speechQueue[0].text !== session.greetingLine) return;
+    var item = speechQueue.shift();
+    speakSystem(item.text, function (ok) {
+      if (item.onDone) item.onDone(ok);
+      flushSpeechQueue();
+    });
+  }
+  function speak(text, opts) {
+    if (greetingPlaying() && text !== session.greetingLine && !(opts && opts.urgent)) return queueBehindGreeting(text);
     awakeHold(); noteNativeActivity();
     if (nativeBridge()) { speakSystem(text); return; }
     noteSpoken(text);
@@ -205,13 +252,20 @@
   // speakingNow / barge-in / the idle clock still know she is
   // talking, and the handover toggle waits for the line to finish.
   // No bridge (browser): the old WebKit path, unchanged.
-  var nativeSpeech = { seq: 0, id: '', speaking: false, text: '', onDone: null, timer: null };
-  function speakSystem(text, onDone) {
+  var nativeSpeech = { seq: 0, id: '', speaking: false, started: false, text: '', onDone: null, timer: null };
+  function speakSystem(text, onDone, opts) {
+    if (opts && opts.urgent) { speechQueue = []; if (session) session.greetingPlaying = false; }
+    else if (greetingPlaying() && text !== session.greetingLine) return queueBehindGreeting(text, onDone);
+    // Queue behind a native handover line only — on the web path the
+    // silent prime utterance counts as "speaking" and must not delay
+    // the greeting (build 122 test-name regression).
+    if (opts && opts.queueIfSpeaking && nativeBridge() && speakingNow()) return queueBehindGreeting(text, onDone);
     awakeHold(); noteNativeActivity(); noteSpoken(text);
     try { var a = APP(); if (a && a.status) a.status(text); if (a && a.announce) a.announce(text); } catch (e) {}
     if (!nativeBridge()) { speak(text); if (onDone) onDone(false); return false; }
     var id = 'sys' + (++nativeSpeech.seq);
-    nativeSpeech.id = id; nativeSpeech.speaking = true; nativeSpeech.text = text;
+    nativeSpeech.id = id; nativeSpeech.speaking = true; nativeSpeech.started = false; nativeSpeech.text = text;
+    if (session && session.greetingLine && text === session.greetingLine) session.greetingId = id;
     nativeSpeech.onDone = onDone || null;
     if (nativeSpeech.timer) { try { root.clearTimeout(nativeSpeech.timer); } catch (e2) {} }
     // Safety: a lost ended event must not leave her "talking" forever.
@@ -229,12 +283,28 @@
   }
   function nativeSpeechEvent(e) {
     if (!e || e.id !== nativeSpeech.id) return;
-    if (e.state === 'started') { nativeSpeech.speaking = true; return; }
+    if (e.state === 'started') {
+      nativeSpeech.speaking = true; nativeSpeech.started = true;
+      // Build 122: the greeting counts as said only when it actually
+      // starts sounding — before that a handover must not skip it and
+      // the live call must not assume it was heard.
+      if (session && session.greetingId === e.id && !session.greetHeard) {
+        session.greetHeard = true; markGreeted();
+        try { var N1 = root.BAIN_NAME; if (session.expectingName && N1 && N1.noteAsk) N1.noteAsk(); } catch (err1) {}
+      }
+      return;
+    }
     if (e.state === 'ended' || e.state === 'cancelled') {
       nativeSpeech.speaking = false;
       if (nativeSpeech.timer) { try { root.clearTimeout(nativeSpeech.timer); } catch (err) {} nativeSpeech.timer = null; }
       var cb = nativeSpeech.onDone; nativeSpeech.onDone = null;
+      if (session && session.greetingId === e.id) {
+        session.greetingPlaying = false;
+        if (session.greetTimer) { try { root.clearTimeout(session.greetTimer); } catch (err3) {} session.greetTimer = null; }
+      }
       if (cb) cb(e.state === 'ended');
+      if (session && !session.stopping) setCard('Listening');
+      flushSpeechQueue();
       // Build 117: a deferred re-listen starts its +300 ms clock the
       // moment she actually finishes, not at the next poll.
       if (session && session.relistenStep) {
@@ -262,6 +332,11 @@
   // which poisons speechSynthesis on iOS — later answers are then
   // silently dropped for the rest of the page session.
   function cancelSpeech() {
+    speechQueue = [];   // build 122: queued behind-greeting lines die with it
+    if (session) {
+      session.greetingPlaying = false;
+      if (session.greetTimer) { try { root.clearTimeout(session.greetTimer); } catch (eG) {} session.greetTimer = null; }
+    }
     // Build 115: cut the native system line too (barge-in / tap).
     if (nativeSpeech.speaking) {
       nativeSpeech.speaking = false; nativeSpeech.onDone = null;
@@ -422,6 +497,13 @@
     });
   }
 
+  // Build 122: card state word — Listening / Searching / Speaking.
+  function setCard(word) {
+    var doc = root.document; if (!doc) return;
+    var l = doc.getElementById('talkLabel');
+    if (l) l.textContent = word + '… tap to stop';
+    try { if (doc.body && doc.body.dataset) doc.body.dataset.cardState = word.toLowerCase(); } catch (e) {}
+  }
   function setLabel(listening) {
     var doc = root.document; if (!doc) return;
     var l = doc.getElementById('talkLabel');
@@ -479,12 +561,14 @@
           session.nudgeDefers = (session.nudgeDefers || 0) + 1;
           session.watchdogTimer = root.setTimeout(function () {
             if (!session || session.stopping || session.heardAny) return;
+            if (userMidSentence()) { armWatchdog(); return; }   // build 122: never nudge over his sentence
             session.nudged = true;
             var line = nudgeLine(); session.sysLine = line; speakSystem(line);
             armWatchdog();
           }, 1000);
           return;
         }
+        if (userMidSentence()) { armWatchdog(); return; }   // build 122
         session.nudged = true;
         var line = nudgeLine(); session.sysLine = line; speakSystem(line);
         armWatchdog();
@@ -527,9 +611,25 @@
       // Dec 10 name greeting: the first-run ask needs an answer back —
       // the next final transcript is the name (or "skip"), not a search.
       var N0 = root.BAIN_NAME;
-      session.expectingName = !!(N0 && !N0.asked());
-      markGreeted();
-      speakSystem(line);   // Build 115: native voice, right after the beep, mic stays live for barge-in
+      session.expectingName = !!(N0 && (N0.shouldAsk ? N0.shouldAsk() : !N0.asked()));
+      // Build 122: protect the greeting until it has actually played.
+      // markGreeted/noteAsk happen when speech starts (native event,
+      // or at once on the web path below) — never optimistically, or a
+      // cut greeting is counted as heard and never said again.
+      session.greetingPlaying = true; session.greetHeard = false;
+      speakSystem(line, null, { queueIfSpeaking: true });   // Build 115: native voice, right after the beep, mic stays live for barge-in
+      if (!nativeBridge()) {
+        session.greetHeard = true; markGreeted();
+        try { if (session.expectingName && N0 && N0.noteAsk) N0.noteAsk(); } catch (eN) {}
+      }
+      // Lost ended event: release the queue after the greeting's
+      // estimated length so nothing waits behind it forever.
+      var greetMs = Math.max(2500, Math.min(9000, line.length * 85));
+      session.greetTimer = root.setTimeout(function () {
+        if (!session) return;
+        session.greetingPlaying = false; session.greetTimer = null;
+        flushSpeechQueue();
+      }, greetMs);
     }
     status(DIAG ? 'Listening (' + (session.engine || 'phone') + ')…' : 'Listening…');
     awakeHold(); noteNativeActivity();
@@ -559,7 +659,9 @@
     session.heardAny = false;
     session.micLive = false;   // the new listener is not live yet — its onStarted marks it (build 110)
     session.nudged = false;    // the new listener gets its own 5 s + nudge (Dec 10 fast start)
-    session.listenSaid = true; // the handover line already told him what is happening — no second listen line at mic-live
+    // Build 122: no second greeting IF it was heard; if it never
+    // sounded, the native mic-live greets (queued behind the handover).
+    session.listenSaid = !!session.greetHeard;
     session.idleDefers = 0;
     speakSystem("I can't hear you in the app. Trying the phone's own listening instead.");
     nativePost({ action: 'start', locale: lang() });
@@ -572,7 +674,7 @@
   }
   function switchToLiveCall() {
     if (!session) return;
-    var greeted = !!session.listenSaid;
+    var greeted = !!session.greetHeard;   // build 122: only a greeting that sounded counts
     stop(true, true, false);   // ends the session (and tells the native listener to stop, if it was on); the answer still reading finishes instead of being cut off mid-word (Dec 6 fix 3). resumeWake false: the live call owns the mic now, not the wake listener.
     if (greeted) markGreeted();   // no second greeting in the live call (Dec 12 doubling fix)
     if (!origToggle) {
@@ -616,6 +718,7 @@
     // FIRST choice inside the app (the web listener is dead there).
     if (!nativeBridge()) return false;
     primeSpeech();   // same tap-gesture unlock as the web path, so later answers are heard
+    lastPartialAt = 0; lastFinalAt = 0; clearHeldFinal();
     session = { rec: null, mode: 'native', heardAny: false, micLive: false, nudged: false, listenSaid: false, sysLine: null, greetingLine: null, expectingName: false, idleTimer: null, restartTimer: null, watchdogTimer: null, stopping: false, idleS: IDLE_DEFAULT_S, idleDefers: 0 };
     // Build 110: no beep, no "Listening…" yet — the mic is not live.
     // onStarted (micLive) adds 'ai-on', the label and the timers.
@@ -668,6 +771,7 @@
     // back through the speaker are not his words — they never disarm
     // the watchdog and never run a turn.
     if (!isSysLine(text) && !isEchoFinal(text) && !session.heardAny) { session.heardAny = true; clearWatchdog(); }
+    noteUserSpeech(text, !!r.isFinal);   // build 122
     if (r.isFinal) { heard(text.trim()); bargeInGreeting(text.trim()); bargeIn(text.trim()); if (text.trim() && (!isSysLine(text.trim()) || isNameAnswer(text.trim()))) handleFinal(text.trim()); }
     else { heard(text); bargeInGreeting(text); specNotePartial(text); }   // interim cuts only the greeting, never an ordinary line (Dec 6 fix 3); build 116: stable partials start the speculative search
   }
@@ -767,8 +871,24 @@
   // the real silence signal (0.9 s complete, 2.5 s incomplete, 1 s
   // unknown); this copy is the tested reference for the word lists —
   // keep the two in step.
-  var INCOMPLETE_TAIL = { and: 1, or: 1, but: 1, for: 1, with: 1, without: 1, to: 1, the: 1, a: 1, an: 1, of: 1, in: 1, on: 1, at: 1, by: 1, from: 1, than: 1, then: 1, if: 1, because: 1, um: 1, uh: 1, er: 1, size: 1, number: 1, color: 1, colour: 1 };
-  var SHOPPING_NOUNS = { shoes: 1, shoe: 1, sneakers: 1, sneaker: 1, boots: 1, boot: 1, sandals: 1, tie: 1, ties: 1, dress: 1, dresses: 1, shirt: 1, shirts: 1, pants: 1, jeans: 1, jacket: 1, coat: 1, hat: 1, gloves: 1, socks: 1, faucet: 1, faucets: 1, bottle: 1, bottles: 1, diapers: 1, diaper: 1, stroller: 1, headphones: 1, earbuds: 1, perfume: 1, screws: 1, screw: 1, drywall: 1, lamp: 1, chair: 1, table: 1, sofa: 1, bed: 1, phone: 1, laptop: 1, tv: 1, watch: 1, bag: 1, toys: 1, toy: 1, lego: 1, curtains: 1, curtain: 1, rug: 1, pillow: 1, blanket: 1, towel: 1, soap: 1, shampoo: 1, toothbrush: 1, player: 1, groceries: 1, milk: 1, bread: 1, eggs: 1, cheese: 1, chicken: 1, coffee: 1, stroller: 1, crib: 1, bike: 1, bicycle: 1, helmet: 1, glasses: 1, sunglasses: 1, wallet: 1, belt: 1, skirt: 1, sweater: 1, hoodie: 1, shorts: 1, underwear: 1, bra: 1, bras: 1, makeup: 1, lipstick: 1, toys: 1, game: 1, games: 1, book: 1, books: 1, charger: 1, cable: 1, battery: 1, batteries: 1, fridge: 1, oven: 1, washer: 1, dryer: 1, vacuum: 1, blender: 1, toaster: 1, microwave: 1, sink: 1, toilet: 1, shower: 1, mirror: 1, desk: 1, couch: 1, mattress: 1, sheets: 1, diapers: 1, wipes: 1, formula: 1, pacifier: 1 };
+  var INCOMPLETE_TAIL = { and: 1, or: 1, but: 1, for: 1, with: 1, without: 1, to: 1, the: 1, a: 1, an: 1, of: 1, in: 1, on: 1, at: 1, by: 1, from: 1, than: 1, then: 1, if: 1, because: 1, um: 1, uh: 1, er: 1, size: 1, number: 1, color: 1, colour: 1,
+    // Build 122: more mid-sentence tails — possessives, comparisons and
+    // qualifiers he pauses after ("shoes for my…", "under…", "like…").
+    my: 1, your: 1, his: 1, her: 1, their: 1, this: 1, that: 1, these: 1, those: 1,
+    under: 1, over: 1, about: 1, around: 1, like: 1, very: 1, really: 1, just: 1,
+    hundred: 1, thousand: 1, percent: 1, dollars: 1, dollar: 1 };
+  var SHOPPING_NOUNS = { shoes: 1, shoe: 1, sneakers: 1, sneaker: 1, boots: 1, boot: 1, sandals: 1, tie: 1, ties: 1, dress: 1, dresses: 1, shirt: 1, shirts: 1, pants: 1, jeans: 1, jacket: 1, coat: 1, hat: 1, gloves: 1, socks: 1, faucet: 1, faucets: 1, bottle: 1, bottles: 1, diapers: 1, diaper: 1, stroller: 1, headphones: 1, earbuds: 1, perfume: 1, screws: 1, screw: 1, drywall: 1, lamp: 1, chair: 1, table: 1, sofa: 1, bed: 1, phone: 1, laptop: 1, tv: 1, watch: 1, bag: 1, toys: 1, toy: 1, lego: 1, curtains: 1, curtain: 1, rug: 1, pillow: 1, blanket: 1, towel: 1, soap: 1, shampoo: 1, toothbrush: 1, player: 1, groceries: 1, milk: 1, bread: 1, eggs: 1, cheese: 1, chicken: 1, coffee: 1, stroller: 1, crib: 1, bike: 1, bicycle: 1, helmet: 1, glasses: 1, sunglasses: 1, wallet: 1, belt: 1, skirt: 1, sweater: 1, hoodie: 1, shorts: 1, underwear: 1, bra: 1, bras: 1, makeup: 1, lipstick: 1, toys: 1, game: 1, games: 1, book: 1, books: 1, charger: 1, cable: 1, battery: 1, batteries: 1, fridge: 1, oven: 1, washer: 1, dryer: 1, vacuum: 1, blender: 1, toaster: 1, microwave: 1, sink: 1, toilet: 1, shower: 1, mirror: 1, desk: 1, couch: 1, mattress: 1, sheets: 1, diapers: 1, wipes: 1, formula: 1, pacifier: 1,
+    // Build 122: bedding / home / everyday nouns, so a clear request
+    // ("cotton linens", "wireless doorbell") is complete and never
+    // repeat-backed, while garble with no noun still is.
+    linens: 1, linen: 1, duvet: 1, comforter: 1, quilt: 1, towels: 1, pillows: 1,
+    blankets: 1, curtains: 1, rugs: 1, camera: 1, doorbell: 1, gift: 1, gifts: 1,
+    pad: 1, mat: 1, kettle: 1, pots: 1, pot: 1, pan: 1, pans: 1, knife: 1, knives: 1,
+    plate: 1, plates: 1, cup: 1, cups: 1, mug: 1, detergent: 1, tissues: 1, tissue: 1,
+    paper: 1, batteries: 1, bulb: 1, bulbs: 1, filter: 1, filters: 1, pipe: 1, pipes: 1,
+    valve: 1, hinge: 1, hinges: 1, nails: 1, nail: 1, bolts: 1, bolt: 1, paint: 1,
+    glue: 1, tape: 1, drill: 1, hammer: 1, ladder: 1, stroller: 1, carseat: 1,
+    backpack: 1, suitcase: 1, umbrella: 1, stroller: 1, scooter: 1, tricycle: 1 };
   var COMMAND_WORDS = { yes: 1, no: 1, stop: 1, next: 1, back: 1, any: 1, all: 1, cancel: 1, goodbye: 1, thanks: 1, okay: 1, ok: 1, right: 1, correct: 1, sure: 1, yeah: 1, nope: 1 };
   function hasShoppingNoun(contentWords) {
     for (var i = 0; i < contentWords.length; i++) if (SHOPPING_NOUNS[contentWords[i]]) return true;
@@ -887,6 +1007,17 @@
     var stable = specStablePrefix(spec.prevPartial, t);
     spec.prevPartial = t;
     spec.lastPartial = t;
+    // Build 122: he is still talking — a held incomplete final waits
+    // for his continuation (capped, so it can never wait forever).
+    if (heldFinal && Date.now() - heldFinal.at < 4000) {
+      if (heldFinal.timer) { try { root.clearTimeout(heldFinal.timer); } catch (eH) {} }
+      var heldMine = heldFinal;
+      heldMine.timer = root.setTimeout(function () {
+        if (heldFinal !== heldMine) return;
+        heldFinal = null;
+        if (session && !session.stopping) handleFinal(heldMine.text, { held: true });
+      }, 1400);
+    }
     if (session.expectingName || pendingClarify || pendingRepeat) return;
     if (speakingNow() && isEcho(t)) return;
     var query = specCleanQuery(stable);
@@ -970,7 +1101,12 @@
   function restart() {
     if (!session) return false;
     if (session.mode === 'native') {
+      // Build 122: a tap that cut the greeting before it ever sounded
+      // (and he has not spoken) re-greets on the next mic-live instead
+      // of leaving the open greeting-less.
+      var regreet = !!(session.greetingLine && !session.greetHeard && !session.heardAny);
       cancelSpeech();
+      if (regreet) { session.listenSaid = false; session.greetingLine = null; }
       clearIdle(); clearWatchdog();
       if (session.restartTimer) { try { root.clearTimeout(session.restartTimer); } catch (e) {} session.restartTimer = null; }
       if (session.relistenTimer) { try { root.clearTimeout(session.relistenTimer); } catch (e5) {} session.relistenTimer = null; }
@@ -1037,6 +1173,7 @@
         var r = ev.results[i];
         if (r.isFinal) finalText += r[0].transcript;
         else {
+          noteUserSpeech(r[0].transcript, false);   // build 122
           heard(r[0].transcript); bargeInGreeting(r[0].transcript); specNotePartial(r[0].transcript);   // Dec 10 name greeting: interim words stop the greeting at once — and only the greeting (Dec 6 fix 3); build 116 speculative
         }
         anyText += r[0].transcript;
@@ -1044,7 +1181,7 @@
       // Dec 10 fast start: the app's own lines coming back through the
       // speaker never disarm the watchdog and never run a turn.
       if (anyText && !isSysLine(anyText) && !isEchoFinal(anyText) && !session.heardAny) { session.heardAny = true; clearWatchdog(); }   // the listener proved it can hear: the watchdog stands down (build 117: her own echo never proves it)
-      if (finalText.trim()) { heard(finalText.trim()); bargeInGreeting(finalText.trim()); bargeIn(finalText.trim()); if (!isSysLine(finalText.trim()) || isNameAnswer(finalText.trim())) handleFinal(finalText.trim()); }
+      if (finalText.trim()) { noteUserSpeech(finalText.trim(), true); heard(finalText.trim()); bargeInGreeting(finalText.trim()); bargeIn(finalText.trim()); if (!isSysLine(finalText.trim()) || isNameAnswer(finalText.trim())) handleFinal(finalText.trim()); }
     };
     rec.onerror = function (ev) {
       if (!session || session.stopping || session.mode !== 'web') return;
@@ -1095,6 +1232,7 @@
     var s = session; session = null;
     s.stopping = true;
     pendingRepeat = null;   // build 117: no repeat-back question outlives the session
+    clearHeldFinal();       // build 122
     specReset();   // build 116: no speculation outlives the session
     // Build 110 (D): a session that ended before the mic ever went
     // live must not swallow the next start's beep — clear beeps.js's
@@ -1250,27 +1388,27 @@
       if (c.kind === 'set') {
         session.expectingName = false;
         N.save(c.name);
-        var g = N.greetLine(lang(), c.name); session.sysLine = g; speakSystem(g);
+        var g = N.greetLine(lang(), c.name); session.sysLine = g; speakSystem(g, null, { urgent: true });
         return true;
       }
       if (c.kind === 'skip') {
         session.expectingName = false;
         N.saveSkip();
-        var s = N.skipLine(lang()); session.sysLine = s; speakSystem(s);
+        var s = N.skipLine(lang()); session.sysLine = s; speakSystem(s, null, { urgent: true });
         return true;
       }
       if (c.kind === 'clear') {
         N.clear();
-        var cl = N.clearedLine(lang()); session.sysLine = cl; speakSystem(cl);
+        var cl = N.clearedLine(lang()); session.sysLine = cl; speakSystem(cl, null, { urgent: true });
         return true;
       }
       if (c.kind === 'change') {
         session.expectingName = true;
-        var a = N.askAgainLine(lang()); session.sysLine = a; speakSystem(a);
+        var a = N.askAgainLine(lang()); session.sysLine = a; speakSystem(a, null, { urgent: true });
         return true;
       }
       if (c.kind === 'ask') {
-        var w = N.whatIsLine(lang()); session.sysLine = w; speakSystem(w);
+        var w = N.whatIsLine(lang()); session.sysLine = w; speakSystem(w, null, { urgent: true });
         return true;
       }
     }
@@ -1307,6 +1445,12 @@
   // missing word before searching. A clear full request ("red
   // shoes", "kitchen faucet", "I want red shoes") never repeats back.
   var pendingRepeat = null;   // { text, query }
+  // Build 122: words that make a request recognisably about shopping
+  // even with no noun from the list above (materials, colours, sizes,
+  // stores, price words). The garble check is the ratio of these among
+  // the content words.
+  var SHOPPING_WORDS = { cotton: 1, wool: 1, silk: 1, leather: 1, wooden: 1, wood: 1, metal: 1, plastic: 1, glass: 1, black: 1, white: 1, red: 1, blue: 1, green: 1, brown: 1, gray: 1, grey: 1, pink: 1, purple: 1, yellow: 1, orange: 1, gold: 1, silver: 1, small: 1, medium: 1, large: 1, xl: 1, cheap: 1, cheaper: 1, sale: 1, price: 1, dollars: 1, dollar: 1, under: 1, walmart: 1, target: 1, amazon: 1, costco: 1, ikea: 1, kitchen: 1, bathroom: 1, bedroom: 1, baby: 1, kids: 1, mens: 1, womens: 1, men: 1, women: 1, wireless: 1, electric: 1, kosher: 1, organic: 1, percent: 1 };
+  var TIME_WORDS = { minutes: 1, minute: 1, hours: 1, hour: 1, seconds: 1, second: 1, days: 1, weeks: 1 };
   function needsRepeatBack(text) {
     var content = specContentWords(text);
     if (!content.length) return false;
@@ -1315,15 +1459,29 @@
       if (seen[content[i]]) return true;   // repeated word: garbled
       seen[content[i]] = 1;
     }
-    if (content.length >= 3) return false;
-    if (hasShoppingNoun(content)) return false;
+    if (hasShoppingNoun(content)) return false;   // clear request: never repeat back
     if (content.length === 1 && COMMAND_WORDS[content[0]]) return false;
-    return true;
+    if (content.length < 3) return true;
+    // Build 122 (Dec 14 night: "home 100 cut in minutes" was searched
+    // as-is): a longer final with NO shopping noun and almost no
+    // shopping words, carrying a bare number or a time word, is garble
+    // from a chopped/misheard sentence — read it back, never search it.
+    // A clear request with a noun (above) or real shopping words
+    // ("cotton linens 100 percent", "black leather jacket under 100")
+    // never repeats back; a brand-only request ("nike air max", no
+    // number/time word) still searches.
+    var known = content.filter(function (w) { return SHOPPING_WORDS[w] || SHOPPING_NOUNS[w]; }).length;
+    var hasNumber = content.some(function (w) { return /^\d+$/.test(w); });
+    var hasTime = content.some(function (w) { return TIME_WORDS[w]; });
+    if (known / content.length < 0.34 && (hasNumber || hasTime)) return true;
+    return false;
   }
   function repeatLine(text) {
     var seen = {}, words = [];
     specContentWords(text).forEach(function (w) { if (!seen[w]) { seen[w] = 1; words.push(w); } });
-    var q = words.join(' ') || specCleanQuery(text) || String(text || '').trim();
+    // Longer garble: read back the words as heard ("Home 100 cut in
+    // minutes — right?"), so he can hear what went wrong.
+    var q = words.length >= 3 ? String(text || '').trim().replace(/[.,!?]+$/, '') : (words.join(' ') || specCleanQuery(text) || String(text || '').trim());
     return q.charAt(0).toUpperCase() + q.slice(1) + ' — right?';
   }
   // Resolve the answer to the repeat-back question.
@@ -1349,13 +1507,52 @@
     return { search: merged.join(' ') };
   }
 
+  // Build 122: an incomplete final that arrived while partials were
+  // flowing may be a sentence chopped by a pause, not a finished turn.
+  // Hold it briefly for the continuation; merge if it comes, otherwise
+  // handle it as before (repeat-back gate included). A final with no
+  // partials before it (typed/test) is handled at once, as before.
+  var heldFinal = null;   // { text, timer, at }
+  function clearHeldFinal() {
+    if (heldFinal && heldFinal.timer) { try { root.clearTimeout(heldFinal.timer); } catch (e) {} }
+    heldFinal = null;
+  }
   function handleFinal(text, opts) {
     if (!session) return;
+    if (heldFinal && !(opts && opts.held)) {
+      var heldText = heldFinal.text; clearHeldFinal();
+      var merged = heldText + ' ' + text;
+      // continuation already contains the held words: don't double them
+      if (specWords(text).join(' ').indexOf(specWords(heldText).join(' ')) === 0) merged = text;
+      // overlap at the seam ("…cotton" + "cotton linens") must not
+      // double the word, or the repeat-back gate would call it garble
+      merged = merged.split(/\s+/).filter(function (w, i, arr) {
+        return i === 0 || w.toLowerCase() !== arr[i - 1].toLowerCase();
+      }).join(' ');
+      handleFinal(merged, { held: true });
+      return;
+    }
+    if (!(opts && (opts.held || opts.fromCap)) && !pendingRepeat && !pendingClarify &&
+        !(session && session.expectingName) &&
+        !(root.BAIN_NAME && root.BAIN_NAME.classify(text, { expecting: false, has: root.BAIN_NAME.has() }).kind !== 'none') &&
+        completeness(text) === 'incomplete' &&
+        Date.now() - lastPartialAt < 6000 && lastPartialAt > 0) {
+      clearHeldFinal();
+      var mine = { text: text, at: Date.now(), timer: null };
+      heldFinal = mine;
+      mine.timer = root.setTimeout(function () {
+        if (heldFinal !== mine) return;
+        heldFinal = null;
+        if (session && !session.stopping) handleFinal(mine.text, { held: true });
+      }, 1400);
+      return;
+    }
     // Build 116 cap dedupe: the cap fallback already ran this exact
     // turn on the heard words — the native final landing after it
     // must not search twice.
     if (spec.capFinalText && Date.now() - (spec.capFinalAt || 0) < 4000 && specMatch(text, spec.capFinalText)) { spec.capFinalText = ''; specNoteFinal(); return; }
     specNoteFinal();   // build 116: this turn's cap/debounce clocks stop; held speculation awaits postTurn's match check
+    if (greetingPlaying() && !isSysLine(text) && !isEchoFinal(text)) { session.greetingPlaying = false; speechQueue = []; }   // build 122: his words supersede the greeting
     // Dec 10 name greeting: a name answer / change / forget is handled
     // on the phone and never becomes a search or a server turn. This
     // runs BEFORE the echo guard: the ask line itself offers the word
@@ -1403,12 +1600,13 @@
     // drops it; an unclear short answer sharing a word with the
     // question is asked once more; anything else is a fresh request and
     // the question is forgotten.
+    var clarifyFresh = false;
     if (pendingClarify) {
       var cr = resolveClarifyAnswer(text, pendingClarify);
       if (cr.cancel) { pendingClarify = null; speak('Okay, forget that.'); return; }
       if (cr.resolved) { var rt = cr.resolved; var bare = clarifyNorm(rt) === clarifyNorm(pendingClarify.item); pendingClarify = null; postTurn(rt, bare ? { broad_ok: true } : undefined); return; }   // build 121: "any/all" = the bare item — broad_ok so the server searches it instead of re-asking
       if (cr.reask && pendingClarify.asked < 2) { pendingClarify.asked++; if (pendingClarify.question) speak(pendingClarify.question); return; }
-      pendingClarify = null;   // fresh request — fall through below
+      pendingClarify = null; clarifyFresh = true;   // fresh request — fall through below, no repeat-back on it
     }
     // Dec 8 (Jobs 4+5): the list, the buy walk and the other on-phone
     // commands ("add it", "show my list", "buy them one by one",
@@ -1459,11 +1657,15 @@
     // Build 117: a short/garbled final is read back once before any
     // search (see needsRepeatBack). The question is a system line:
     // its echo is dropped, and re-listening waits for it to finish.
-    if (!(opts && opts.fromCap) && needsRepeatBack(text)) {
+    if (!(opts && opts.fromCap) && !clarifyFresh && needsRepeatBack(text)) {
       pendingRepeat = { text: text, query: specCleanQuery(text) };
       var rl = repeatLine(text);
       session.sysLine = rl;
-      speak(rl);
+      var prMine = pendingRepeat;
+      // Build 122: ask only after he has really stopped — if he
+      // continues, the continuation merges (pendingRepeat answer) and
+      // this question is dropped instead of interrupting him.
+      speakWhenQuiet(function () { speak(rl); }, 5000, function () { return pendingRepeat === prMine; });
       return;
     }
     postTurn(text);
@@ -1554,18 +1756,21 @@
     if (specTotal > 0) {
       huntLater(2400, function () {
         if (!hunt.active) return;
-        speak('Found ' + specTotal + ' so far. Checking the best prices.');
+        speakWhenQuiet(function () { if (hunt.active) speak('Found ' + specTotal + ' so far. Checking the best prices.'); }, 5000, function () { return hunt.active; });
         huntBox('Found ' + specTotal + ' so far — checking the best prices…', null);
       });
     }
-    huntLater(9000, function () {
+    // Build 122: a search past ~4 s gets one honest progress line
+    // (real elapsed time only — no invented stores or counts), spoken
+    // only when he is not mid-sentence.
+    huntLater(4000, function () {
       if (!hunt.active) return;
-      speak('Still checking more stores.');
       huntBox('Still checking more stores…', null);
+      speakWhenQuiet(function () { if (hunt.active) speak('Still checking more stores.'); }, 6000, function () { return hunt.active; });
     });
-    huntLater(20000, function () {
+    huntLater(14000, function () {
       if (!hunt.active) return;
-      speak('Almost there — still checking.');
+      speakWhenQuiet(function () { if (hunt.active) speak('Almost there — still checking.'); }, 6000, function () { return hunt.active; });
     });
   }
   // The partial list landed: real count, real best price, real stores
@@ -1583,10 +1788,11 @@
     var line = 'Found ' + found + ' so far' + (best ? ' — best ' + moneyLine(best.price) + (best.store ? ' at ' + best.store : '') : '') + (pending.length ? '. Still checking ' + pending.slice(0, 3).join(', ') + '.' : '.');
     huntBox(line, pending.map(function (n) { return 'Checking ' + n + '…'; }));
     if (!narrateOn() || !pending.length) return;
-    huntLater(10000, function () {
+    huntLater(6000, function () {
       if (!hunt.active || !hunt.partial) return;
       var b2 = bestOf(hunt.partial.products);
-      speak('Still checking ' + pending.slice(0, 2).join(' and ') + (b2 ? '. Best so far ' + moneyLine(b2.price) + (b2.store ? ' at ' + b2.store : '') + '.' : '.'));
+      var line2 = 'Still checking ' + pending.slice(0, 2).join(' and ') + (b2 ? '. Best so far ' + moneyLine(b2.price) + (b2.store ? ' at ' + b2.store : '') + '.' : '.');
+      speakWhenQuiet(function () { if (hunt.active) speak(line2); }, 6000, function () { return hunt.active; });
     });
   }
   function huntStop() {
@@ -1760,7 +1966,55 @@
     return true;
   }
 
+  // Build 122 (results found but not read aloud — "just lost"): every
+  // search result is spoken — count plus the top three (name, price,
+  // store) — even when the server's say line is missing or does not
+  // mention them. If the speech never actually starts, retry once and
+  // put the line on screen; never silent lost results.
+  function resultsSpeech(r) {
+    var list = (r && r.products) || [];
+    var total = (r && typeof r.total === 'number' && r.total > 0) ? r.total : list.length;
+    if (!list.length) return 'I did not find anything for that. Say it another way, or name a store.';
+    var head = 'I found ' + total + (total === 1 ? ' result. ' : ' results. ');
+    var P = root.BAIN_PRICESPEECH;
+    if (P && P.speakList) {
+      try { var body = P.speakList(list.slice(0, 3), 0); if (body) return head + body; } catch (e) {}
+    }
+    return head + list.slice(0, 3).map(function (x, i) {
+      var price = (x && typeof x.price === 'number') ? moneyLine(x.price) : 'price not shown';
+      return (i + 1) + '. ' + ((x && (x.short_name || x.title)) || 'Item') + ', ' + price + (x && x.store ? ' at ' + x.store : '') + '.';
+    }).join(' ');
+  }
+  function speakChecked(text) {
+    if (!text) return;
+    status(text);
+    setCard('Speaking');
+    if (!nativeBridge()) root.setTimeout(function () { if (session && !session.stopping) setCard('Listening'); }, Math.max(2000, Math.min(20000, text.length * 85)));
+    var beforeId = nativeSpeech.id;
+    speak(text);
+    var myId = nativeSpeech.id;
+    root.setTimeout(function () {
+      // Retry once only if this line never started and nothing newer
+      // replaced it and he has not barged in / stopped the session.
+      if (!session || session.stopping) return;
+      if (nativeBridge()) {
+        if (nativeSpeech.id !== myId || nativeSpeech.started) return;
+        if (!nativeSpeech.speaking) return;   // cancelled / barged: his words win
+        traceRetry(text);
+        speak(text);
+      } else {
+        var ss = root.speechSynthesis;
+        if (ss && (ss.speaking || ss.pending)) return;
+        if (userMidSentence()) return;
+        traceRetry(text);
+        speak(text);
+      }
+    }, 2500);
+    function traceRetry(t) { try { status(t); var a = APP(); if (a && a.announce) a.announce(t); } catch (e) {} }
+  }
+
   function postTurn(text, opts) {
+    setCard('Searching');   // build 122: card says Searching, not frozen Listening
     var body = turnBody(text);
     if (opts && opts.broad_ok) body.broad_ok = true;   // build 121: type question answered "any/all"
     // Build 116: the speculative hint rides along only when the final
@@ -1784,7 +2038,13 @@
     // a line still being read). Cleared on answer and on error, so it
     // never fires twice for one turn.
     var ackDone = false;
-    var ackTimer = root.setTimeout(function () { if (!ackDone) speak(ackLine(text)); }, 1000);
+    var ackAt = Date.now();
+    var ackTimer = root.setTimeout(function () {
+      // Build 122: no ack over his next sentence — if he kept talking
+      // after the final, stay quiet; the answer speaks when it lands.
+      if (ackDone || userMidSentence() || lastPartialAt > ackAt) return;
+      speak(ackLine(text));
+    }, 1000);
     root.fetch('/api/ai/turn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
@@ -1807,7 +2067,30 @@
         // needs a live session.
         if (session) session.idleS = (j && typeof j.idle_s === 'number') ? j.idle_s : IDLE_DEFAULT_S;
         if (d.results) renderResults(d.results);
-        if (d.speak) speak(d.speak);
+        // Build 122 learn-his-way: a search that found results teaches
+        // his phone his phrasing -> understood query (phone-only,
+        // personal; shared corrections still wait his yes/no).
+        try { var lq = d.results && (d.results.query || (d.results.results && d.results.results[0] && d.results.results[0].query)); var ln = d.results && d.results.products && d.results.products.length; if (lq && ln && text && String(lq).toLowerCase() !== String(text).toLowerCase() && root.BAIN_INTENT && root.BAIN_INTENT.learnPhrase) root.BAIN_INTENT.learnPhrase(text, lq); } catch (eL) {}
+        // Build 122: results are ALWAYS read aloud. The server line
+        // counts only if it actually mentions the found count or a
+        // top item; otherwise compose count + top three here. A
+        // clarify question (no results) is asked only when he has
+        // stopped talking, never over his sentence.
+        if (d.results && d.results.products && d.results.products.length) {
+          var sayLine = d.speak || '';
+          var mentions = (sayLine.length >= 25 && !/^(looking|searching|checking|one moment|still checking)/i.test(sayLine)) ||
+            /\bfound\b|\bresults?\b/i.test(sayLine) ||
+            d.results.products.slice(0, 3).some(function (x) {
+              var nm = String((x && (x.short_name || x.title)) || '').slice(0, 24);
+              return nm && sayLine.indexOf(nm.slice(0, 12)) >= 0;
+            });
+          speakChecked(mentions ? sayLine : resultsSpeech(d.results));
+        } else if (d.results) {
+          speakChecked(d.speak || resultsSpeech(d.results));
+        } else if (d.speak) {
+          if (d.clarify) speakWhenQuiet(function () { speak(d.speak); }, 6000, function () { return !!pendingClarify; });
+          else speak(d.speak);
+        }
         if (d.error) status(d.speak || '');
         if (!session) return;
         session.idleDefers = 0;
@@ -1818,7 +2101,7 @@
         ackDone = true;
         try { root.clearTimeout(ackTimer); } catch (e) {}
         huntStop();
-        speak('The search didn\'t work right now. Please try again.');
+        speakChecked('The search didn\'t work right now. Please try again.');
         if (session) armIdle(session.idleS);
       });
   }
@@ -2131,6 +2414,10 @@
     _huntStart: huntStart, _huntPartial: huntPartial, _huntStop: huntStop,
     _huntState: function () { return { active: hunt.active, timers: hunt.timers.length, partial: !!hunt.partial }; },
     _needsRepeatBack: needsRepeatBack, _repeatLine: repeatLine,
+    _resultsSpeech: resultsSpeech, _speakChecked: speakChecked, _setCard: setCard,
+    _userMidSentence: userMidSentence, _noteUserSpeech: noteUserSpeech,
+    _heldFinal: function () { return heldFinal; },
+    _speechQueue: function () { return speechQueue.slice(); },
     _pendingRepeat: function () { return pendingRepeat; },
     _isEchoFinal: isEchoFinal, _completeness: completeness,
     _setPendingClarify: setPendingClarify,

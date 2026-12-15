@@ -205,8 +205,11 @@
   <p id="greetLine" class="greetLine" role="heading" aria-level="2"></p>
   <p id="status" role="status" aria-live="polite"></p>
   <div id="huntBox" class="huntBox" aria-hidden="true" hidden></div>
-  <p id="heard" class="line" aria-live="off"></p>
-  <p id="said" class="line" aria-live="off"></p>
+  <!-- Build 122: captions live in a bar above the fixed talk card, fully visible, never clipped under it. -->
+  <div id="captionBar">
+    <p id="heard" class="line" aria-live="off"></p>
+    <p id="said" class="line" aria-live="off"></p>
+  </div>
   <div id="announce" class="sr" aria-live="assertive"></div>
   <button id="talk" type="button" aria-describedby="talkHint" aria-label="Talk to AIN Shop">
     <span class="mic" aria-hidden="true"></span>

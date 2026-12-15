@@ -111,10 +111,21 @@ function titleEvidence(title, q, queryNode) {
   const keywordHit = titleHasNodeKeyword(title, queryNode)
     || titleHasNodeName(title, queryNode, contentWords);
   const headNoun = titleHeadNoun(title);
+  const headOk = headNounConfirms(headNoun, queryNode, q);
+  // Modifier-only match (build 122, head-noun identity): the title
+  // matches a MODIFIER word of the query ("bed" in "bed linens",
+  // "shoe" in "shoe rack", "phone" in "phone case") but never the
+  // head, a node synonym of the head, or a node keyword, and the
+  // title's own head noun is a different product ("frame", "polish",
+  // "charger"). That title is about the modifier's world, not the
+  // product asked for — however the store filed it. A model-named
+  // title matching NO query word ("Tree Breezer" for shoes) is NOT
+  // modifier-only: category evidence may still carry it (feed rows).
+  const modifierOnly = otherHits > 0 && !rawHeadHit && !nameHit && !keywordHit && !headOk;
   return {
     headHit: rawHeadHit || nameHit, rawHeadHit, nameHit, keywordHit, otherHits,
     otherTotal: otherWords.length,
-    headNoun, headOk: headNounConfirms(headNoun, queryNode, q),
+    headNoun, headOk, modifierOnly,
   };
 }
 
@@ -205,6 +216,7 @@ export function verdictFor(candidate, queryAttrs, opts = {}) {
   const out = {
     verdict: 0, score: 0, why: 'no-evidence', catPts: 0, titlePts: 0, attrPts: 0,
     tier: 0, keywordHit: false, numericHit: false, queryNodeId: null, candidateNodeId: null,
+    headOk: false, modifierOnly: false, titleHeadNoun: '',
   };
   if (!c.title) { out.why = 'no-title'; out.tier = 3; return out; }
 
@@ -219,6 +231,9 @@ export function verdictFor(candidate, queryAttrs, opts = {}) {
   const headHit = ev.headHit;
   const keywordHit = ev.keywordHit;
   out.keywordHit = keywordHit;
+  out.headOk = ev.headOk;
+  out.modifierOnly = ev.modifierOnly;
+  out.titleHeadNoun = ev.headNoun;
 
   // 1. Category evidence (+50 / -50 / 0). A COMBINED category (one
   // segment listing several product types, e.g. "Hats, Socks & Mitts")
@@ -271,6 +286,19 @@ export function verdictFor(candidate, queryAttrs, opts = {}) {
   const total = catPts + gtinPts + titlePts + attrPts;
 
   // 5. Hard rejects.
+  // R0 — modifier-only match (build 122): title matches only a
+  // modifier word, never the head/synonym/keyword, and its own head
+  // noun names a different product. Rejected on EVERY source,
+  // including feed rows: the feed exemption below exists for
+  // model-named titles matching no query word, not for a title that
+  // plainly names another product ("King Platform Bed Frame" for
+  // "bed linens" took +50 furniture category points and tied/topped
+  // real linens). A confirmed GTIN is identity by itself, exempt.
+  if (ev.modifierOnly && gtinPts === 0) {
+    out.verdict = 0; out.score = 0; out.why = 'modifier-only-head-mismatch';
+    out.tier = catText ? 1 : 2;
+    return out;
+  }
   // R1 — category contradiction with high confidence.
   if (catPts === -50 && titlePts < 25) {
     out.verdict = 0; out.score = 0; out.why = 'category-contradiction'; out.tier = 1;
@@ -449,6 +477,7 @@ export function scoreCandidates(candidates, queryAttrs, budget = SEARCHCORE_BUDG
     list[i].identityScore = v.score;
     list[i].verdictWhy = v.why;
     list[i].tier = v.tier;
+    list[i].headOk = v.headOk === true;
     scored++;
     if (opts.onVerdict) opts.onVerdict(list[i], v);
   }
@@ -468,6 +497,10 @@ export function sortCandidates(candidates) {
   return [...(candidates || [])].sort((a, b) =>
     (b.identityScore - a.identityScore) ||
     (b.verdict - a.verdict) ||
+    // Head-confirmed identity wins a tie (build 122): a title that IS
+    // the head product never sits below a same-score title that only
+    // mentions it or rides its category.
+    ((b.headOk ? 1 : 0) - (a.headOk ? 1 : 0)) ||
     ((b.price != null ? 1 : 0) - (a.price != null ? 1 : 0)) ||
     ((b.price_source !== 'search' ? 1 : 0) - (a.price_source !== 'search' ? 1 : 0)) ||
     ((b.rating || 0) - (a.rating || 0)));
@@ -531,7 +564,7 @@ export function searchFeedCandidates(query, products, opts = {}) {
   // scored fields before this query scores its own subset.
   const candidates = opts.candidates || toCandidates(products, opts);
   if (opts.candidates) {
-    for (const c of candidates) { c.verdict = 0; c.verdictWhy = 'not-scored'; c.identityScore = 0; c.tier = 0; }
+    for (const c of candidates) { c.verdict = 0; c.verdictWhy = 'not-scored'; c.identityScore = 0; c.tier = 0; c.headOk = false; }
   }
   const pre = cheapPrefilter(candidates, queryAttrs, opts);
   // Score category-evidence rows first so the budget, if it ever binds,
