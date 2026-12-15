@@ -27,22 +27,13 @@ struct AINShopWebView: UIViewRepresentable {
     /// the iPhone app on the next deploy — no wrapper rebuild needed.
     static let siteHost = "ain-shop.natimedwed.workers.dev"
     static let siteURL = URL(string: "https://ain-shop.natimedwed.workers.dev/")!
-    // TestFlight only: the sandbox receipt marks a TestFlight build.
-    // Test builds load the site with ?diag=1, so the page shows
-    // testing details (which listener ran, error codes) while he
-    // tests. App Store builds never get it — regular users only ever
-    // see the simple message. The flag lives here, in the build type,
-    // not in a setting anyone could forget to flip at release time.
-    static var isTestFlight: Bool {
-        guard let url = Bundle.main.appStoreReceiptURL else { return false }
-        return url.lastPathComponent == "sandboxReceipt"
-    }
-    static var loadURL: URL {
-        guard isTestFlight else { return siteURL }
-        var c = URLComponents(url: siteURL, resolvingAgainstBaseURL: false)!
-        c.queryItems = [URLQueryItem(name: "diag", value: "1")]
-        return c.url ?? siteURL
-    }
+    // Build 123 (Dec 14 11 PM video): TestFlight builds used to load
+    // the site with ?diag=1, which put diagnostic text ("Native
+    // endpoint buf=90 rms=0.2210 res=8/9") on the user's screen.
+    // Diagnostics upload to the server only now — the page is loaded
+    // plain in TestFlight and the App Store alike, so what he tests
+    // is exactly what a regular user sees.
+    static var loadURL: URL { siteURL }
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
@@ -1150,7 +1141,45 @@ final class AINNativeListener {
     /// True while an endpoint finalize is flushing: no double finish.
     private var finishing = false
     /// Product words the recognizer should expect (shopping names).
-    static let contextualPhrases = ["AIN Shop", "baby bottles", "running shoes", "drywall screws", "headphones", "sneakers", "perfume", "groceries", "diapers", "stroller"]
+    /// Build 123 (Dec 14 11 PM test): "cotton linens" was heard as
+    /// "cartoons" — the old list had ten phrases and no bedding,
+    /// materials, sizes, stores or brands at all. This is the
+    /// shopping vocabulary a blind shopper actually says, so the
+    /// recognizer biases toward product words over sound-alikes.
+    /// Phrases, not single common words, so ordinary speech is not
+    /// pulled sideways. Applied to BOTH engines (SpeechAnalyzer
+    /// context and the legacy request's contextualStrings).
+    static let contextualPhrases = [
+        "AIN Shop", "Hey AIN Shop", "I said", "I meant",
+        // bedding / home textiles (the Dec 14 mishearing)
+        "cotton linens", "100% cotton linens", "bed linens", "queen size linens",
+        "king size sheets", "bed sheets", "sheet set", "fitted sheet", "flat sheet",
+        "pillowcase", "pillow cases", "bed pillows", "queen pillows", "duvet cover",
+        "comforter", "blanket", "mattress", "mattress topper", "bath towels",
+        "hand towels", "washcloths", "curtains", "area rug",
+        // materials / sizes / colours people name
+        "100 percent cotton", "cotton", "linen", "wool", "leather", "silk",
+        "queen size", "king size", "twin size", "full size", "extra large",
+        "size ten", "wide width", "waterproof", "wireless", "organic", "kosher",
+        // clothing / shoes
+        "running shoes", "sneakers", "winter boots", "sandals", "dress shoes",
+        "t-shirt", "hoodie", "winter coat", "jeans", "dress pants", "socks",
+        "underwear", "pajamas", "swimsuit", "gloves", "winter hat",
+        // baby / kids
+        "baby bottles", "baby formula", "diapers", "baby wipes", "stroller",
+        "car seat", "pacifier", "kids shoes",
+        // kitchen / home / tools
+        "coffee maker", "air fryer", "toaster oven", "frying pan", "knife set",
+        "kitchen faucet", "bathroom faucet", "drywall screws", "wood screws",
+        "power drill", "tape measure", "light bulbs", "batteries", "extension cord",
+        // electronics / health / beauty
+        "headphones", "earbuds", "phone charger", "laptop", "tablet", "television",
+        "vitamins", "toothpaste", "shampoo", "sunscreen", "perfume", "groceries",
+        // stores / brands shoppers name
+        "Walmart", "Target", "Amazon", "Costco", "Home Depot", "Lowe's", "IKEA",
+        "Best Buy", "Macy's", "Kohl's", "Nike", "Adidas", "Apple", "Samsung",
+        "Sony", "Dyson", "KitchenAid", "Cuisinart", "Lego",
+    ]
 
     /// True on iOS 27+, where the SpeechAnalyzer path exists.
     /// (The path needs iOS 27, not 26: AnalyzerInputConverter, which

@@ -480,6 +480,78 @@ export function normalizeSpokenQuery(text) {
   return parts.join(' ');
 }
 
+// Build 123 (Dec 14 11 PM test): "cotton linens 100% queen size bed
+// pillows, two" returned NO products, although plain linens has
+// products. A zero-result search must relax stepwise — quantity
+// first, then a secondary noun phrase, then size, then percent —
+// until real results exist. General grammar only: quantity / size /
+// percent / colour / material are modifier classes, and the first
+// real content noun is kept with the modifiers said before it. No
+// per-item words. Returns broader queries in the order to try them;
+// the caller stops at the first one with real products.
+export function relaxedSearchQueries(text) {
+  const original = normalizeSpokenQuery(text);
+  if (!original || /[^\x00-\x7F]/.test(original)) return [];
+  const qa = parseQueryAttrs(original);
+  const numWord = Object.keys(NUMBER_WORDS).join('|');
+  const stripQuantity = (s) => String(s || '')
+    .replace(new RegExp('\\b(?:pack|set|box|bundle)\\s+of\\s+(?:\\d+|' + numWord + ')\\b', 'gi'), ' ')
+    .replace(new RegExp('\\b(?:\\d+|' + numWord + ')\\s*[- ]?\\s*(?:pack|packs|pair|pairs|piece|pieces|pcs|ct|count)\\b', 'gi'), ' ')
+    .replace(new RegExp('\\b(?:quantity|qty)\\s+(?:\\d+|' + numWord + ')\\b', 'gi'), ' ')
+    .replace(new RegExp('^(?:\\d+|' + numWord + ')\\s+(?=[a-z])', 'i'), ' ')
+    .replace(new RegExp('\\s+(?:\\d+|' + numWord + ')$', 'i'), ' ')
+    .replace(new RegExp('(?<!\\bsize\\s)\\b(?:' + numWord + ')\\b(?!\\s*(?:%|percent|pct))', 'gi'), ' ')
+    .replace(/\s+/g, ' ').trim();
+  const stripSize = (s) => String(s || '')
+    .replace(/\b(?:california king|cal king|queen|king|twin|full)\s+size\b/gi, ' ')
+    .replace(/\bsize\s+(?:california king|cal king|queen|king|twin|full|extra large|extra-large|x-large|extra small|extra-small|xxxl|xxl|xl|xs|large|medium|small|\d+(?:\.\d+)?|[a-z]+)\b/gi, ' ')
+    .replace(/\b(?:california king|cal king|queen|king)\b/gi, ' ')
+    .replace(/\b(?:extra large|extra-large|x-large|extra small|extra-small|xxxl|xxl|xl|xs)\b/gi, ' ')
+    .replace(/\s+/g, ' ').trim();
+  const stripPercent = (s) => String(s || '')
+    .replace(/\b\d+(?:\.\d+)?\s*(?:%|percent\b|pct\b)/gi, ' ')
+    .replace(/\s+/g, ' ').trim();
+  const stripColourMaterial = (s) => tokenize(s)
+    .filter((t) => !COLOR_BASE[t] && !MATERIALS.includes(t)).join(' ');
+  const isDescriptor = (w) => /(ing|ed|proof|resistant|free)$/.test(w) && w.length > 4;
+  const content = qa.contentWords.filter((w) => !(w in NUMBER_WORDS) && !/^\d+$/.test(w));
+  const firstContent = content.find((w) => !isDescriptor(w)) || content[0] || '';
+  // Everything said up to and including the first real noun keeps its
+  // own modifiers ("100% cotton linens" out of "... linens queen bed
+  // pillows two"); the bedding size rides along for one step, then
+  // drops. A descriptor first ("running shoes") is skipped so the
+  // prefix ends at the product noun, not the describing word.
+  let prefix = '';
+  if (firstContent) {
+    const toks = stripQuantity(original).split(/\s+/).filter(Boolean);
+    const at = toks.findIndex((t) => normalizeWord(t.toLowerCase().replace(/[^a-z0-9]/g, '')) === firstContent);
+    if (at >= 0) prefix = toks.slice(0, at + 1).join(' ');
+    if (prefix && qa.size && qa.size.kind === 'name' &&
+        ['queen', 'king', 'cal-king', 'twin', 'full'].includes(qa.size.value) &&
+        !new RegExp('\\b' + qa.size.value.replace('-', ' ') + '\\b').test(prefix)) {
+      prefix += ' ' + (qa.size.value === 'cal-king' ? 'california king' : qa.size.value);
+    }
+  }
+  const noQty = stripQuantity(original);
+  const candidates = [
+    noQty,
+    prefix,
+    stripSize(prefix),
+    stripPercent(stripSize(prefix)),
+    stripSize(noQty),
+    stripColourMaterial(stripPercent(stripSize(noQty))),
+    firstContent,
+    qa.head && qa.head !== firstContent && !(qa.head in NUMBER_WORDS) ? qa.head : '',
+  ];
+  const out = [];
+  for (const c of candidates) {
+    const q = normalizeSpokenQuery(c);
+    if (q && q.toLowerCase() !== original.toLowerCase() && !out.includes(q)) out.push(q);
+    if (out.length >= 7) break;
+  }
+  return out;
+}
+
 // Candidate -> CandidateAttrs. Same grammar functions as the query side.
 // `candidate` carries title, productType, category, brand, specs (array of
 // strings, e.g. JSON-LD specs), variants (array of strings or {name,value}

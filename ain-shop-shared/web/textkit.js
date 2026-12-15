@@ -112,8 +112,18 @@
   // are untouched. A city ("in London") is not in this list: in a voice call
   // the assistant passes it, and the worker maps country names (same list).
   var PLACE_COUNTRIES = 'united kingdom|great britain|northern ireland|new south wales|new zealand|south africa|england|scotland|wales|britain|canada|israel|australia|ireland|france|germany|spain|italy|netherlands|holland|belgium|switzerland|austria|portugal|poland|mexico|brazil|japan|india|america|united states|usa|uk';
+  // Build 123: a typed correction ("I said cotton linens") searches
+  // only the corrected words, never merged with the wrong query.
+  function correctionText(text) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    var m = t.match(/^(?:no|nope|wait|sorry|actually)?[,.!\s]*(?:i said|i meant|i mean|what i said was|what i meant was)[:,\s]+(.+)$/i)
+      || t.match(/^correction[:,\s]+(.+)$/i);
+    if (!m) return null;
+    var out = m[1].replace(/[.!?]+$/, '').trim();
+    return out.length >= 2 ? out : null;
+  }
   function parseTyped(text) {
-    var q = clean(text), out = { query: q };
+    var q = clean(correctionText(text) || text), out = { query: q };
     var m = q.match(/\s*(?:\b(?:under|below|less than|max(?:imum)?|up to|no more than|cheaper than|unter|bis|moins de|jusqu'à|menos de|até|hasta|sotto|onder|poniżej)\s*|<\s*)(?:\$|€|£|usd\s*)?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:\$|€|£|dollars?|bucks|usd|euros?|dólares|dolares|dollar|reais|pesos|shekels?|₪)?/i);
     if (m) { out.max_price = num(m[1]); q = q.replace(m[0], ' '); }
     var n = q.match(/\s*(?:\b(?:over|above|more than|at least|min(?:imum)?|from|über|ab|plus de|más de|mais de)\s*|>\s*)(?:\$|€|£)?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:\$|€|£|dollars?|bucks|usd|euros?)?/i);
@@ -129,6 +139,6 @@
     out.query = q;
     return out;
   }
-  var api = { shortName: shortName, fallbackShort: fallbackShort, langOf: langOf, parseTyped: parseTyped, clean: clean };
+  var api = { shortName: shortName, fallbackShort: fallbackShort, langOf: langOf, parseTyped: parseTyped, clean: clean, correctionText: correctionText };
   root.AIN_TEXT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

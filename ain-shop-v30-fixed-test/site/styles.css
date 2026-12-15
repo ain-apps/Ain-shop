@@ -414,3 +414,27 @@ header { flex-wrap: wrap; }
   :root { --talk-h: min(185px, 26dvh); }
   #talk { min-height: 150px; font-size: min(max(28px, 1.647rem), 38px); }
 }
+
+/* Build 123 (Dec 14 11 PM video): text layers overlapped everywhere —
+   captions over page text, the Shrink button over the captions, the
+   yellow status clipped at the top. Root cause: the caption bar and
+   talk card are fixed overlays, but the page scrolled UNDER them, so
+   whatever was behind showed through around the edges. Fix: the page
+   is now a scroll area that ENDS above the dock (caption bar + talk
+   card). Nothing can scroll under the captions or the card, the
+   status line lives in the scroll area with room to wrap, and Shrink
+   is a normal in-flow button in its own row. */
+:root { --dock-h: calc(var(--talk-h) + var(--caption-h) + 30px + env(safe-area-inset-bottom)); }
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; overflow: hidden; }
+header { flex: none; }
+main { flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: var(--dock-h); padding-bottom: 28px;
+  scroll-padding-bottom: 24px; }
+#status { line-height: 1.25; padding-top: 6px; overflow: visible;
+  overflow-wrap: break-word; }
+#captionBar { height: var(--caption-h); max-height: var(--caption-h); }
+#miniShrinkBtn { display: block; position: static;
+  width: min(724px, 100%); min-height: 64px; margin: 12px auto 4px; }
+.miniPlayer { bottom: calc(var(--dock-h) + 12px); }

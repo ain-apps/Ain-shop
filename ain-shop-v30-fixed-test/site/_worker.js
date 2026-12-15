@@ -6,11 +6,12 @@
 // Year-long search memory lives in its own module (monthmemory.js, v41) so
 // this file only wires it: lookup before the live search, remember after it.
 import { monthMemoryKey, monthMemoryRemember, monthMemoryLookup, monthMemoryRecheck, monthMemoryPrune } from './monthmemory.js';
-import { turnInput, parseTurnAnswer, composeSearchSpeech, composeMultiSearchSpeech, clarifyQuestion, broadItemClarify, popularKey, popularTtl, nanoCents } from './turnvoice.js';
+import { turnInput, parseTurnAnswer, composeSearchSpeech, composeMultiSearchSpeech, clarifyQuestion, broadItemClarify, correctionText, popularKey, popularTtl, nanoCents } from './turnvoice.js';
 import { searchIndex } from './feedindex.js'; // CJ feed index (Job 10): free product search from the pre-built feed, no AI cost
 import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandidates, verdictFor, searchFeedCandidates } from './searchcore.js'; // D.1 step 1: new search core
-import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize, normalizeSpokenQuery } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
+import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize, normalizeSpokenQuery, relaxedSearchQueries } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
 import { planForCountry, PRESERVE_PARAMS, resolveQueryNode, nodeVocabTokens } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
+export { relaxedSearchQueries, correctionText }; // build 123: tested directly
 import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
 const MODEL = 'gpt-realtime-2.1-mini';
 const VOICE = 'marin';   // build 120: the default live-call voice (a warm woman's voice); the person can choose another by voice
@@ -1847,7 +1848,8 @@ export function cleanQuery(b) {
   // size linens cotton hundred percent" both search "100% cotton
   // linens queen". Non-ASCII queries pass through unchanged (the
   // understanding path handles them); raw_query keeps what was said.
-  const rawQuery = clip(b.query, 200);
+  const rawSaid = clip(b.query, 200);
+  const rawQuery = correctionText(rawSaid) || rawSaid;   // build 123: "I said X" searches X only, never merged with the wrong query
   const canonQuery = normalizeSpokenQuery(rawQuery) || rawQuery;
   const q = { query: canonQuery, raw_query: rawQuery, stores, exclude_stores, min_price: n(b.min_price), max_price: n(b.max_price), near: clip(b.near, 100), country: clip(b.country || 'US', 2).toUpperCase(), currency: clip(b.currency || 'USD', 3).toUpperCase(), n: 8, zip: cleanZip(b.zip), fast: b.fast === 'pickup' ? 'pickup' : b.fast === 'delivery' || b.fast === true ? 'delivery' : '' };
   const cc = countryFromPlace(q.near); if (cc) q.country = cc;   // v35: a named country beats the default US — the search runs the open web for that place
@@ -2669,7 +2671,64 @@ export async function processSearchResults(env, web, wm, q, L, fast) {
   list = ensurePricedRatedTop3(list.slice(0, L.maxResults + 4).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p));   // build 120 chunk C: spoken top 3 carry real prices when priced items exist in the top 20
   return { list, total, stats, why };
 }
+
+// Build 123 (Dec 14 11 PM test): a search that finds NOTHING relaxes
+// stepwise instead of dead-ending — "cotton linens 100% queen size
+// bed pillows, two" said "No products found" while plain linens has
+// products. The broader variants (relaxedSearchQueries: drop
+// quantity, then the secondary noun phrase, then size, then percent)
+// are first probed on the cheap paths only (cache / memory / D1
+// index, speculative mode, 0 AI cents); the first variant with real
+// products is then searched normally so prices are fresh-checked.
+// If no cheap path has anything, up to three broader variants get a
+// live search. Never for speculation itself, never for a fresh
+// price-drop check (that item was already chosen), never over a
+// clarify question or an error. The answer names what was widened
+// (relaxed_from / relaxed_query) so the voice can say so honestly.
 async function shopSearch(req, env, ctx, url) {
+  let b = {};
+  try { b = JSON.parse(await req.text()); } catch (e) { b = {}; }
+  if (!b || typeof b !== 'object') b = {};
+  const mk = (body) => new Request(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(body) });
+  const first = await shopSearchOnce(mk(b), env, ctx, url);
+  if (b.speculative === true || b.fresh === true || b.relaxed_from) return first;
+  let j = null;
+  try { j = await first.clone().json(); } catch (e) { return first; }
+  if (!j || j.error || j.clarify || (Array.isArray(j.products) && j.products.length)) return first;
+  const original = (j.query && j.query.query) || b.query || '';
+  const variants = relaxedSearchQueries(original);
+  if (!variants.length) return first;
+  let cents = typeof j.cents === 'number' ? j.cents : 0;
+  const finish = async (v) => {
+    const res = await shopSearchOnce(mk(Object.assign({}, b, { query: v, broad_ok: true, relaxed_from: original })), env, ctx, url);
+    let rj = null;
+    try { rj = await res.clone().json(); } catch (e) { return null; }
+    if (!rj || rj.error || !(Array.isArray(rj.products) && rj.products.length)) {
+      if (rj && typeof rj.cents === 'number') cents += rj.cents;
+      return null;
+    }
+    rj.relaxed_from = original;
+    rj.relaxed_query = v;
+    rj.cents = (typeof rj.cents === 'number' ? rj.cents : 0) + cents;
+    return J(rj);
+  };
+  for (const v of variants) {
+    try {
+      const probe = await shopSearchOnce(mk(Object.assign({}, b, { query: v, speculative: true, broad_ok: true })), env, ctx, url);
+      const pj = await probe.json().catch(() => null);
+      if (pj && Array.isArray(pj.products) && pj.products.length) {
+        const done = await finish(v);
+        if (done) return done;
+      }
+    } catch (e) { /* a failed probe just moves to the next variant */ }
+  }
+  for (const v of variants.slice(0, 3)) {
+    const done = await finish(v);
+    if (done) return done;
+  }
+  return first;
+}
+async function shopSearchOnce(req, env, ctx, url) {
   if (!sameOrigin(req, url) && !isTestLinkOrigin(req)) return J({ error: 'forbidden' }, 403);   // v43: the test link on GitHub Pages may call this one endpoint cross-origin
   let b = {}; try { b = await req.json(); } catch (e) {}
   const q = cleanQuery(b); if (!q.query) return J({ error: 'bad_request' }, 400);
@@ -2781,7 +2840,9 @@ async function shopSearch(req, env, ctx, url) {
   // rules is ever served again.
   // v31w: bumped for build 121 (rated top-3 promotion) so no answer
   // cached under the old ordering is served again.
-  const ck = 'sc:v31w:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
+  // v31x: bumped for build 123 (zero-result relaxation) so a cached
+  // zero from before the fix is never served again.
+  const ck = 'sc:v31x:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
   // anyone is "popular" — its answer stays in the shared cache for up to 60
@@ -4491,7 +4552,8 @@ async function aiIntent(req, env, ctx, url) {
   if (req.method !== 'POST') return J({ error: 'method_not_allowed' }, 405);
   if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
   let b = {}; try { b = await req.json(); } catch (e) {}
-  const text = String(b.text || '').slice(0, 200).trim();
+  const saidText = String(b.text || '').slice(0, 200).trim();
+  const text = correctionText(saidText) || saidText;   // build 123: a correction replaces the wrong request — the model only ever sees the corrected words
   const lang = String(b.lang || 'en').slice(0, 5);
   if (!text) return J({ error: 'bad_request' }, 400);
   // Dec 10 speed (squeeze): the key read, the limits read and the
@@ -4579,7 +4641,8 @@ export async function aiTurn(req, env, ctx, url) {
   if (req.method !== 'POST') return J({ error: 'method_not_allowed' }, 405);
   if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
   let b = {}; try { b = await req.json(); } catch (e) {}
-  const text = String(b.text || '').slice(0, 200).trim();
+  const saidText = String(b.text || '').slice(0, 200).trim();
+  const text = correctionText(saidText) || saidText;   // build 123: a correction replaces the wrong request — the model only ever sees the corrected words
   const lang = String(b.lang || 'en').slice(0, 5);
   if (!text) return J({ error: 'bad_request' }, 400);
   // Dec 10 speed (squeeze): the key read, the limits read and the
@@ -4710,7 +4773,8 @@ export async function aiTurn(req, env, ctx, url) {
   // search. composeSearchSpeech says no number for a partial; the page
   // fills the screen in silently when the checked list lands (turntalk
   // renderResults). The final answer speaks its count once.
-  const say = composeSearchSpeech(sr.products || [], sr.total, (sr.query && sr.query.query) || parsed.args.query, !!sr.partial);
+  let say = composeSearchSpeech(sr.products || [], sr.total, (sr.query && sr.query.query) || parsed.args.query, !!sr.partial);
+  if (sr.relaxed_from && sr.relaxed_query && (sr.products || []).length) say = 'I widened that search to ' + sr.relaxed_query + '. ' + say;   // build 123: honest about the wider search
   // Build 116: speculative hit/miss, counted server-side (usage_day).
   // A hit = the page's stable-partial query is exactly the query the
   // turn model extracted AND the search answered from the warmed
@@ -4718,7 +4782,7 @@ export async function aiTurn(req, env, ctx, url) {
   const specHint = typeof b.speculative_query === 'string' ? b.speculative_query.slice(0, 200) : '';
   const specHit = !!(specHint && specMatchQuery(specHint, parsed.args.query) && (sr.cached || sr.from_memory));
   if (specHint) ctx.waitUntil(usageCount(env, specHit ? 'spec_hit' : 'spec_miss', ''));
-  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit }, idle_s: idleS, turn_model: L.turnModel });
+  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit, relaxed_from: sr.relaxed_from || null, relaxed_query: sr.relaxed_query || null }, idle_s: idleS, turn_model: L.turnModel });
 }
 
 async function api(req, env, ctx, url) {

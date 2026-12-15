@@ -3,6 +3,7 @@ package com.ainshop.app.voice
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -44,6 +45,14 @@ class SpeechEngine(private val context: Context) {
 
     private var onDoneCallback: (() -> Unit)? = null
     private val scope = CoroutineScope(Dispatchers.Main)
+
+    // Listening beeps (v37): a high beep when listening starts, a low beep
+    // when it stops. Set from AppViewModel from the on-phone setting
+    // (default on). lastBeepListening dedupes — onEndOfSpeech, onResults and
+    // onError can all fire for one stop, and only one low beep must play.
+    var beepsEnabled: Boolean = true
+    private val beeps = Beeps()
+    private var lastBeepListening: Boolean? = null
 
     fun init(onReady: () -> Unit = {}) {
         tts = TextToSpeech(context) { status ->
@@ -140,6 +149,34 @@ class SpeechEngine(private val context: Context) {
         onDoneCallback = null
     }
 
+    companion object {
+        // Build 123: keep in step with contextualPhrases in the iOS wrapper.
+        val SHOPPING_BIASING_STRINGS = arrayListOf(
+            "AIN Shop", "Hey AIN Shop", "I said", "I meant",
+            "cotton linens", "100% cotton linens", "bed linens", "queen size linens",
+            "king size sheets", "bed sheets", "sheet set", "fitted sheet", "flat sheet",
+            "pillowcase", "pillow cases", "bed pillows", "queen pillows", "duvet cover",
+            "comforter", "blanket", "mattress", "mattress topper", "bath towels",
+            "hand towels", "washcloths", "curtains", "area rug",
+            "100 percent cotton", "cotton", "linen", "wool", "leather", "silk",
+            "queen size", "king size", "twin size", "full size", "extra large",
+            "size ten", "wide width", "waterproof", "wireless", "organic", "kosher",
+            "running shoes", "sneakers", "winter boots", "sandals", "dress shoes",
+            "t-shirt", "hoodie", "winter coat", "jeans", "dress pants", "socks",
+            "underwear", "pajamas", "swimsuit", "gloves", "winter hat",
+            "baby bottles", "baby formula", "diapers", "baby wipes", "stroller",
+            "car seat", "pacifier", "kids shoes",
+            "coffee maker", "air fryer", "toaster oven", "frying pan", "knife set",
+            "kitchen faucet", "bathroom faucet", "drywall screws", "wood screws",
+            "power drill", "tape measure", "light bulbs", "batteries", "extension cord",
+            "headphones", "earbuds", "phone charger", "laptop", "tablet", "television",
+            "vitamins", "toothpaste", "shampoo", "sunscreen", "perfume", "groceries",
+            "Walmart", "Target", "Amazon", "Costco", "Home Depot", "Lowe's", "IKEA",
+            "Best Buy", "Macy's", "Kohl's", "Nike", "Adidas", "Apple", "Samsung",
+            "Sony", "Dyson", "KitchenAid", "Cuisinart", "Lego",
+        )
+    }
+
     fun isRecognitionAvailable(): Boolean =
         SpeechRecognizer.isRecognitionAvailable(context)
 
@@ -169,18 +206,25 @@ class SpeechEngine(private val context: Context) {
             // On-device first: the voice stays on the phone when it can.
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
+            // Build 123: shopping-vocabulary biasing (same list as the
+            // iPhone wrapper) so "cotton linens" is not heard as
+            // "cartoons". Biasing strings exist on Android 13+ only.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                putExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, SHOPPING_BIASING_STRINGS)
+            }
         }
         recognizer = SpeechRecognizer.createSpeechRecognizer(context).apply {
             setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) { _isListening.value = true }
+                override fun onReadyForSpeech(params: Bundle?) { _isListening.value = true; listeningChanged(true) }
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
-                override fun onEndOfSpeech() { _isListening.value = false }
+                override fun onEndOfSpeech() { _isListening.value = false; listeningChanged(false) }
                 override fun onEvent(eventType: Int, params: Bundle?) {}
 
                 override fun onError(error: Int) {
                     _isListening.value = false
+                    listeningChanged(false)
                     when (error) {
                         SpeechRecognizer.ERROR_NO_MATCH,
                         SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> onError("no_speech")
@@ -196,6 +240,7 @@ class SpeechEngine(private val context: Context) {
 
                 override fun onResults(results: Bundle?) {
                     _isListening.value = false
+                    listeningChanged(false)
                     val heard = results
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         ?.firstOrNull().orEmpty()
@@ -213,6 +258,18 @@ class SpeechEngine(private val context: Context) {
         }
     }
 
+    // Listening beeps (v37): high beep on, low beep off, only when the state
+    // actually changes. onEndOfSpeech + onResults + onError can all fire for
+    // one stop — the dedupe keeps it to a single low beep. When beeps are off
+    // the state is still remembered, so turning them back on mid-call does
+    // not fire a stale beep.
+    private fun listeningChanged(listening: Boolean) {
+        val was = lastBeepListening
+        lastBeepListening = listening
+        if (!beepsEnabled || listening == was) return
+        if (listening) beeps.playHigh() else beeps.playLow()
+    }
+
     fun stopListening() {
         try {
             recognizer?.cancel()
@@ -221,6 +278,7 @@ class SpeechEngine(private val context: Context) {
         recognizer?.destroy()
         recognizer = null
         _isListening.value = false
+        listeningChanged(false)
     }
 
     fun shutdown() {
@@ -228,5 +286,6 @@ class SpeechEngine(private val context: Context) {
         stopSpeaking()
         tts?.shutdown()
         tts = null
+        beeps.release()
     }
 }

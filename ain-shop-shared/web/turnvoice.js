@@ -17,6 +17,22 @@
 // The answer the nano model must give back: one JSON object only.
 export const TURN_COMMANDS = ['search', 'clarify', 'recipe', 'help', 'greeting', 'stop', 'none'];
 
+// Build 123 (Dec 14 11 PM test): she heard "cartoons", he corrected
+// "I said I'm looking for cotton linens..." — a correction REPLACES
+// the wrong request, it never merges with it. correctionText returns
+// only the corrected words, or null when this is not an explicit
+// correction. The phone cancels the in-flight wrong search and
+// searches these words fresh; the server strips the same prefix so
+// the model never sees (or merges) the wrong query either.
+export function correctionText(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  const m = t.match(/^(?:no|nope|wait|sorry|actually)?[,.!\s]*(?:i said|i meant|i mean|what i said was|what i meant was)[:,\s]+(.+)$/i)
+    || t.match(/^correction[:,\s]+(.+)$/i);
+  if (!m) return null;
+  const out = m[1].replace(/[.!?]+$/, '').trim();
+  return out.length >= 2 ? out : null;
+}
+
 // The prompt sent to the nano model for one turn of talk.
 export function turnInput(lang, text) {
   const L = String(lang || 'en').slice(0, 5);

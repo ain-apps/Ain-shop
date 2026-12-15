@@ -90,12 +90,13 @@
   // lines are checked, never any answer the app read back, so the
   // person repeating a product name they just heard still works.
   function isSysLine(text) { return !!(session && session.sysLine && text && isEchoOf(text, session.sysLine)); }
-  // Testing details are OFF for regular users: the page only shows
-  // which listener ran and error codes when the app was opened for
-  // testing (?diag=1, added by the TestFlight wrapper) or the tester
-  // turned it on (localStorage bain:diag = 'on'). Everyone else only
-  // ever sees the simple message.
-  var DIAG = (function () { try { if (/[?&]diag=1/.test(root.location.search)) return true; } catch (e) {} try { return root.localStorage.getItem('bain:diag') === 'on'; } catch (e2) {} return false; })();
+  // Build 123 (Dec 14 11 PM video): diagnostic text ("Native
+  // endpoint buf=90 rms=0.2210 res=8/9") was ON the user's screen
+  // because the TestFlight wrapper loaded the page with ?diag=1.
+  // Diagnostics now upload to the server only — never shown on the
+  // normal screen, in TestFlight or anywhere else. DIAG stays false
+  // so no status line can ever carry buf/rms/res again.
+  var DIAG = false;
   var RESTART_MS = 1000;        // iOS Safari: a 250 ms restart gap was too fast (test link fix #2)
   var STOP_AFTER_GOODBYE_MS = 1500;
 
@@ -149,8 +150,25 @@
     return { word: w };
   }
 
+  // Build 123: an explicit correction — "I said X", "no, I meant X" —
+  // REPLACES the wrong request. Returns only X, or null. The phone
+  // cancels the in-flight wrong search and searches X fresh; X is
+  // never merged with the misheard words (Dec 14: "cartoons" must not
+  // leak into the cotton-linens search). Same grammar as the server
+  // (turnvoice.js correctionText).
+  function correctionText(text) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    var m = t.match(/^(?:no|nope|wait|sorry|actually)?[,.!\s]*(?:i said|i meant|i mean|what i said was|what i meant was)[:,\s]+(.+)$/i)
+      || t.match(/^correction[:,\s]+(.+)$/i);
+    if (!m) return null;
+    var out = m[1].replace(/[.!?]+$/, '').trim();
+    return out.length >= 2 ? out : null;
+  }
+
   // ---------- browser session ----------
   var session = null;   // {rec, idleTimer, restartTimer, stopping}
+  var turnSeq = 0;      // build 123: every new turn/correction bumps this — a stale wrong-search answer can never land after a correction
+  var turnAbort = null; // build 123: AbortController for the in-flight /api/ai/turn fetch
   var origToggle = null;   // the live-call toggle, saved by wrapAI: the fallback when built-in listening is blocked
   var srBlocked = false;   // this session the phone's built-in listening said "not allowed" — skip it and go straight to the live call
   var fallbackTimer = null;   // the delayed switch to the live call after a blocked error
@@ -198,6 +216,7 @@
   function noteUserSpeech(text, isFinal) {
     var t = String(text || '').trim();
     if (!t || isSysLine(t) || isEchoFinal(t)) return;
+    clearAfterAnswerPrompt();   // build 123: he is talking — no prompt, no auto-stop
     if (isFinal) { lastFinalAt = Date.now(); return; }
     lastPartialAt = Date.now(); lastPartialText = t;
   }
@@ -237,7 +256,8 @@
   function speak(text, opts) {
     if (greetingPlaying() && text !== session.greetingLine && !(opts && opts.urgent)) return queueBehindGreeting(text);
     awakeHold(); noteNativeActivity();
-    if (nativeBridge()) { speakSystem(text); return; }
+    if (session && !session.stopping && opts && opts.kind) setCard('Speaking');   // build 123: card is truthful while she reads an answer (greeting keeps Listening — mic is live for barge-in)
+    if (nativeBridge()) { speakSystem(text, null, opts); return; }
     noteSpoken(text);
     var c = CONVO(); if (c && c.speak) { try { c.speak(text); return; } catch (e) {} } try { if (root.BAIN_APP && root.BAIN_APP.announce) root.BAIN_APP.announce(text); } catch (e2) {}
   }
@@ -252,7 +272,7 @@
   // speakingNow / barge-in / the idle clock still know she is
   // talking, and the handover toggle waits for the line to finish.
   // No bridge (browser): the old WebKit path, unchanged.
-  var nativeSpeech = { seq: 0, id: '', speaking: false, started: false, text: '', onDone: null, timer: null };
+  var nativeSpeech = { seq: 0, id: '', speaking: false, started: false, text: '', onDone: null, timer: null, kind: '' };
   function speakSystem(text, onDone, opts) {
     if (opts && opts.urgent) { speechQueue = []; if (session) session.greetingPlaying = false; }
     else if (greetingPlaying() && text !== session.greetingLine) return queueBehindGreeting(text, onDone);
@@ -264,7 +284,7 @@
     try { var a = APP(); if (a && a.status) a.status(text); if (a && a.announce) a.announce(text); } catch (e) {}
     if (!nativeBridge()) { speak(text); if (onDone) onDone(false); return false; }
     var id = 'sys' + (++nativeSpeech.seq);
-    nativeSpeech.id = id; nativeSpeech.speaking = true; nativeSpeech.started = false; nativeSpeech.text = text;
+    nativeSpeech.id = id; nativeSpeech.speaking = true; nativeSpeech.started = false; nativeSpeech.text = text; nativeSpeech.kind = (opts && opts.kind) || '';
     if (session && session.greetingLine && text === session.greetingLine) session.greetingId = id;
     nativeSpeech.onDone = onDone || null;
     if (nativeSpeech.timer) { try { root.clearTimeout(nativeSpeech.timer); } catch (e2) {} }
@@ -285,6 +305,7 @@
     if (!e || e.id !== nativeSpeech.id) return;
     if (e.state === 'started') {
       nativeSpeech.speaking = true; nativeSpeech.started = true;
+      if (session && !session.stopping && nativeSpeech.kind) setCard('Speaking');   // build 123
       // Build 122: the greeting counts as said only when it actually
       // starts sounding — before that a handover must not skip it and
       // the live call must not assume it was heard.
@@ -302,8 +323,13 @@
         session.greetingPlaying = false;
         if (session.greetTimer) { try { root.clearTimeout(session.greetTimer); } catch (err3) {} session.greetTimer = null; }
       }
+      var endedKind = nativeSpeech.kind; nativeSpeech.kind = '';
       if (cb) cb(e.state === 'ended');
-      if (session && !session.stopping) setCard('Listening');
+      if (session && !session.stopping) setCard(hunt.active ? 'Searching' : 'Listening');   // build 123: narration ending mid-search is Searching, not Listening
+      // Build 123: after an ANSWER she must not sit in silent
+      // Listening (11 s in the video) — prompt once, then return to
+      // Tap to talk if still silent.
+      if (e.state === 'ended' && endedKind === 'answer') { lastAnswerEndedAt = Date.now(); armAfterAnswerPrompt(); }
       flushSpeechQueue();
       // Build 117: a deferred re-listen starts its +300 ms clock the
       // moment she actually finishes, not at the next poll.
@@ -466,7 +492,6 @@
   function nativeDiagnostic(d) {
     if (!d || typeof d !== 'object') return;
     lastDiag = d;
-    if (DIAG) status('Native ' + (d.stage || '') + ' buf=' + (d.buffers || '?') + ' rms=' + (d.maxRMS || '?') + ' res=' + (d.results || '0'));
     if (['summary', 'error', 'deaf', 'converter-failed', 'endpoint', 'zero-buffer', 'flow-dead'].indexOf(d.stage) < 0) return;
     try {
       var seen = {}, keys = [];
@@ -580,6 +605,50 @@
       else switchToLiveCall();
     }, first ? NUDGE_MS : WATCHDOG_MS - NUDGE_MS);
   }
+  // Build 123: after she finishes an answer, 4 s of silence earns one
+  // short prompt ("What else would you like to find?"); 7 more silent
+  // seconds return the card to Tap to talk. Any word from the person
+  // cancels both. Never over a pending question (clarify/repeat-back/
+  // feedback), never while she is still speaking or he is mid-sentence.
+  var afterAnswerTimer = null, afterAnswerStopTimer = null, lastAnswerEndedAt = 0;
+  function clearAfterAnswerPrompt() {
+    if (afterAnswerTimer) { try { root.clearTimeout(afterAnswerTimer); } catch (e) {} afterAnswerTimer = null; }
+    if (afterAnswerStopTimer) { try { root.clearTimeout(afterAnswerStopTimer); } catch (e2) {} afterAnswerStopTimer = null; }
+  }
+  function armAfterAnswerPrompt() {
+    clearAfterAnswerPrompt();
+    if (!session || session.stopping) return;
+    var endedAt = lastAnswerEndedAt || Date.now();
+    afterAnswerTimer = root.setTimeout(function () {
+      afterAnswerTimer = null;
+      if (!session || session.stopping || speakingNow() || userMidSentence()) return;
+      if (lastPartialAt > endedAt || lastFinalAt > endedAt) return;   // he already spoke
+      if (pendingClarify || pendingRepeat || pendingFeedback) return; // a question is waiting for his answer
+      speakSystem('What else would you like to find?', null, { kind: 'prompt' });
+      afterAnswerStopTimer = root.setTimeout(function () {
+        afterAnswerStopTimer = null;
+        if (!session || session.stopping || speakingNow() || userMidSentence()) return;
+        if (lastPartialAt > endedAt || lastFinalAt > endedAt) return;
+        stop(true, true);   // back to Tap to talk, promptly — no silent Listening
+      }, 7000);
+    }, 4000);
+  }
+  // Build 123: cancel whatever wrong search is in flight — the fetch,
+  // the hunt narration, the fill-in poll, held/pending questions and
+  // her voice — so a correction starts from a clean slate.
+  function cancelInFlightTurn() {
+    turnSeq++;
+    if (turnAbort) { try { turnAbort.abort(); } catch (e) {} turnAbort = null; }
+    clearAfterAnswerPrompt();
+    clearHeldFinal();
+    pendingRepeat = null;
+    pendingClarify = null;
+    try { specReset(); } catch (e2) {}
+    fillSeq++;
+    huntStop();
+    cancelSpeech();
+  }
+
   // ---- the mic-live moment (build 110) ----
   // The beep, the "Listening…" label and the timers all belong here —
   // when the listener reports it is actually live (native onStarted /
@@ -631,7 +700,7 @@
         flushSpeechQueue();
       }, greetMs);
     }
-    status(DIAG ? 'Listening (' + (session.engine || 'phone') + ')…' : 'Listening…');
+    status('Listening…');
     awakeHold(); noteNativeActivity();
     // Dec 8 (Job 5 polish): the last cart, read back when he returns —
     // once per page load, a short line with the count, never the whole
@@ -783,7 +852,7 @@
     // users only ever see the simple message — never tech talk.
     var code = e && e.code ? e.code : 'unknown';
     lastNativeError = code;
-    status(DIAG ? 'Native listener stopped: ' + code : "Couldn't hear — trying again…");
+    status("Couldn't hear — trying again…");
     // The phone's own listener failed. The web listener is still worth
     // one try — it works in Safari, and it did deliver once in the app —
     // and its watchdog still hands over to the live call if it stays
@@ -1233,6 +1302,8 @@
     s.stopping = true;
     pendingRepeat = null;   // build 117: no repeat-back question outlives the session
     clearHeldFinal();       // build 122
+    clearAfterAnswerPrompt();   // build 123
+    if (!keepTalking) { turnSeq++; if (turnAbort) { try { turnAbort.abort(); } catch (eT) {} turnAbort = null; } }   // build 123: tap-stop kills the in-flight search too
     specReset();   // build 116: no speculation outlives the session
     // Build 110 (D): a session that ended before the mic ever went
     // live must not swallow the next start's beep — clear beeps.js's
@@ -1519,6 +1590,20 @@
   }
   function handleFinal(text, opts) {
     if (!session) return;
+    // Build 123: "I said X" cancels the wrong search and searches X
+    // only — before held-fragment merging, repeat-back merging and
+    // clarify resolution, none of which may touch a correction.
+    if (!(opts && opts.correction) && !pendingFeedback && !session.expectingName && !isSysLine(text) && !isEchoFinal(text)) {
+      var corr = correctionText(text);
+      if (corr) {
+        cancelInFlightTurn();
+        heard(corr);
+        session.idleDefers = 0; armIdle(session.idleS);
+        status('Searching…'); setCard('Searching');
+        handleFinal(corr, { correction: true });
+        return;
+      }
+    }
     if (heldFinal && !(opts && opts.held)) {
       var heldText = heldFinal.text; clearHeldFinal();
       var merged = heldText + ' ' + text;
@@ -1532,7 +1617,7 @@
       handleFinal(merged, { held: true });
       return;
     }
-    if (!(opts && (opts.held || opts.fromCap)) && !pendingRepeat && !pendingClarify &&
+    if (!(opts && (opts.held || opts.fromCap || opts.correction)) && !pendingRepeat && !pendingClarify &&
         !(session && session.expectingName) &&
         !(root.BAIN_NAME && root.BAIN_NAME.classify(text, { expecting: false, has: root.BAIN_NAME.has() }).kind !== 'none') &&
         completeness(text) === 'incomplete' &&
@@ -1989,9 +2074,12 @@
     if (!text) return;
     status(text);
     setCard('Speaking');
-    if (!nativeBridge()) root.setTimeout(function () { if (session && !session.stopping) setCard('Listening'); }, Math.max(2000, Math.min(20000, text.length * 85)));
+    if (!nativeBridge()) root.setTimeout(function () {
+      if (session && !session.stopping) setCard(hunt.active ? 'Searching' : 'Listening');
+      lastAnswerEndedAt = Date.now(); armAfterAnswerPrompt();   // build 123
+    }, Math.max(2000, Math.min(20000, text.length * 85)));
     var beforeId = nativeSpeech.id;
-    speak(text);
+    speak(text, { kind: 'answer' });
     var myId = nativeSpeech.id;
     root.setTimeout(function () {
       // Retry once only if this line never started and nothing newer
@@ -2001,13 +2089,13 @@
         if (nativeSpeech.id !== myId || nativeSpeech.started) return;
         if (!nativeSpeech.speaking) return;   // cancelled / barged: his words win
         traceRetry(text);
-        speak(text);
+        speak(text, { kind: 'answer' });
       } else {
         var ss = root.speechSynthesis;
         if (ss && (ss.speaking || ss.pending)) return;
         if (userMidSentence()) return;
         traceRetry(text);
-        speak(text);
+        speak(text, { kind: 'answer' });
       }
     }, 2500);
     function traceRetry(t) { try { status(t); var a = APP(); if (a && a.announce) a.announce(t); } catch (e) {} }
@@ -2015,6 +2103,10 @@
 
   function postTurn(text, opts) {
     setCard('Searching');   // build 122: card says Searching, not frozen Listening
+    clearAfterAnswerPrompt();   // build 123
+    var mySeq = ++turnSeq;      // build 123: a newer turn/correction supersedes this one
+    if (turnAbort) { try { turnAbort.abort(); } catch (eA) {} }
+    turnAbort = root.AbortController ? new root.AbortController() : null;
     var body = turnBody(text);
     if (opts && opts.broad_ok) body.broad_ok = true;   // build 121: type question answered "any/all"
     // Build 116: the speculative hint rides along only when the final
@@ -2042,12 +2134,13 @@
     var ackTimer = root.setTimeout(function () {
       // Build 122: no ack over his next sentence — if he kept talking
       // after the final, stay quiet; the answer speaks when it lands.
-      if (ackDone || userMidSentence() || lastPartialAt > ackAt) return;
+      if (ackDone || mySeq !== turnSeq || userMidSentence() || lastPartialAt > ackAt) return;
       speak(ackLine(text));
     }, 1000);
-    root.fetch('/api/ai/turn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    root.fetch('/api/ai/turn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: turnAbort ? turnAbort.signal : undefined })
       .then(function (r) { return r.json(); })
       .then(function (j) {
+        if (mySeq !== turnSeq) return;   // build 123: superseded/corrected — the wrong answer never lands
         ackDone = true;
         try { root.clearTimeout(ackTimer); } catch (e) {}
         huntClearTimers();   // build 118: results are ready — narration stops
@@ -2089,7 +2182,7 @@
           speakChecked(d.speak || resultsSpeech(d.results));
         } else if (d.speak) {
           if (d.clarify) speakWhenQuiet(function () { speak(d.speak); }, 6000, function () { return !!pendingClarify; });
-          else speak(d.speak);
+          else speakChecked(d.speak);   // build 123: every answer is read aloud, with the after-answer prompt
         }
         if (d.error) status(d.speak || '');
         if (!session) return;
@@ -2098,6 +2191,7 @@
         else armIdle(session.idleS);
       })
       .catch(function () {
+        if (mySeq !== turnSeq) return;   // build 123: aborted by a correction — stay quiet, the new search is running
         ackDone = true;
         try { root.clearTimeout(ackTimer); } catch (e) {}
         huntStop();
@@ -2422,7 +2516,9 @@
     _isEchoFinal: isEchoFinal, _completeness: completeness,
     _setPendingClarify: setPendingClarify,
     _resolveClarify: resolveClarifyAnswer,
-    _wakeWordCommand: wakeWordCommand,
+    _wakeWordCommand: wakeWordCommand, _correctionText: correctionText,
+    _turnSeq: function () { return turnSeq; }, _cancelInFlightTurn: cancelInFlightTurn,
+    _armAfterAnswerPrompt: armAfterAnswerPrompt, _clearAfterAnswerPrompt: clearAfterAnswerPrompt,
     _awakeHold: awakeHold, _awakePoke: awakePoke, _pokeUse: pokeUse };
   root.BAIN_TURNTALK = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
