@@ -478,3 +478,30 @@ main { flex: 1 1 auto; min-height: 0; overflow-y: auto;
 #miniShrinkBtn { display: block; position: static;
   width: min(724px, 100%); min-height: 64px; margin: 12px auto 4px; }
 .miniPlayer { bottom: calc(var(--dock-h) + 12px); }
+
+/* Build 125 (Dec 16 4:58 PM video): front page was logo + English +
+   Menu + a clipped tagline over a huge black void — no talk button,
+   no four buttons. Root cause: build 123 made <main> the scroll
+   area, but the fixed talk card + caption bar were CHILDREN of main.
+   On iOS, position:fixed inside a -webkit-overflow-scrolling
+   container anchors to the bottom of the SCROLL CONTENT, not the
+   screen, so the dock sat far below the fold and main's dock margin
+   showed as empty black. Fix: caption bar + talk card are now direct
+   children of <body> (after </main>), so fixed means fixed to the
+   screen. Also cap header/tagline/greeting/status sizes so at the
+   largest Dynamic Type the header cannot eat 40% of the screen and
+   push everything else out of view; words wrap, never clip. */
+header { padding: 10px 14px; gap: 8px; }
+header h1 { font-size: min(max(26px, 1.529rem), 36px); }
+header h1 .logo { width: 40px; height: 40px; flex: none; }
+.langBtn, .moreBtn { font-size: min(max(20px, 1.176rem), 28px);
+  min-height: 56px; padding: 8px 14px; }
+.langBtn .globe, .menuIco { font-size: min(max(24px, 1.412rem), 32px); }
+.tagline { font-size: min(max(22px, 1.294rem), 30px); line-height: 1.25;
+  overflow-wrap: break-word; }
+.greetLine { font-size: min(max(28px, 1.647rem), 38px); line-height: 1.2;
+  overflow-wrap: break-word; }
+#status { font-size: min(max(26px, 1.529rem), 36px); }
+.notice { font-size: min(max(20px, 1.176rem), 28px); }
+#talk { z-index: 60; }
+#captionBar { z-index: 61; }

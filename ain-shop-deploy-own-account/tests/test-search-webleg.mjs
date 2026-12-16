@@ -140,7 +140,7 @@ check('thin speculative answer not cached/remembered',
 check('extra price-check chunks until 3 priced (up to 50; build 121 also one rated-donor chunk to 30)',
   /pricedN\(\) < 3 && checkedN < Math\.min\(50, idxList\.length\)/.test(workerSrc) &&
   /!speculative && !fresh && ratedN\(\) < 3 && checkedN < Math\.min\(30, idxList\.length\)/.test(workerSrc));
-check('cache key bumped to sc:v31w (build 121 rated top 3)', workerSrc.includes("'sc:v31w:'") && !workerSrc.includes("const ck = 'sc:v31v:'"));
+check('cache key bumped to sc:v31y (build 124 thin web fill)', workerSrc.includes("'sc:v31y:'") && !workerSrc.includes("const ck = 'sc:v31v:'"));
 check('caps-refused thin answer is final, not 429', /res\.web_capped = true/.test(workerSrc));
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

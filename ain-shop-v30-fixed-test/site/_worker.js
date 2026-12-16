@@ -42,7 +42,7 @@ export const DEFAULTS = {
   // always re-checked on the store page before being read out.
   popularSearchCacheS: 3600, popularSearchHits: 3,
   searchModel: 'gpt-4.1', deepSearchModel: 'gpt-5-mini', quickSearchModel: 'gpt-4.1-mini', deepTimeoutMs: 22000, searchContext: 'low', visionModel: 'gpt-4.1-mini',
-  searchCacheS: 300, detailsCacheS: 21600, pageTimeoutMs: 3500, maxResults: 100, firstResultsCapMs: 20000, thinWaveMin: 40, indexFirstMin: 10, indexRichMin: 80, indexRichStores: 4,   // build 120 chunk C: an index answer stands alone only when rich (>=80 items, >=4 stores, priced top 3); thinner than that, the whole-web leg also runs (background merge, same caps) — see indexRichness()   // v44 (2026-12-09, user approved "keep making it better compared to other apps"): maxResults was 20 (hold 24) so a search could never return more than 24 — now 100 (hold 104), a step toward the hundreds he wants. 100, not 200-300, because enrich reads store pages 4 at a time at up to 3.5 s each: a 100-item hold costs ~90 s of background page reads, while 300 would cost ~4 minutes and risk the worker's background budget; the first answer (top 3, spoken fast) is unaffected — it still comes from the first finished job. thinWaveMin was 12, now 40, so a thin first round still triggers wave 2 against the bigger cap. Feed supply rises with it (feedMatches 8 -> 40) so the extra slots can actually fill from the D1 index instead of only from live pages.
+  searchCacheS: 300, detailsCacheS: 21600, pageTimeoutMs: 3500, maxResults: 100, firstResultsCapMs: 20000, thinWaveMin: 40, webFillMin: 10, indexFirstMin: 10, indexRichMin: 80, indexRichStores: 4,   // build 120 chunk C: an index answer stands alone only when rich (>=80 items, >=4 stores, priced top 3); thinner than that, the whole-web leg also runs (background merge, same caps) — see indexRichness()   // v44 (2026-12-09, user approved "keep making it better compared to other apps"): maxResults was 20 (hold 24) so a search could never return more than 24 — now 100 (hold 104), a step toward the hundreds he wants. 100, not 200-300, because enrich reads store pages 4 at a time at up to 3.5 s each: a 100-item hold costs ~90 s of background page reads, while 300 would cost ~4 minutes and risk the worker's background budget; the first answer (top 3, spoken fast) is unaffected — it still comes from the first finished job. thinWaveMin was 12, now 40, so a thin first round still triggers wave 2 against the bigger cap. Feed supply rises with it (feedMatches 8 -> 40) so the extra slots can actually fill from the D1 index instead of only from live pages.
   // v45 (2026-12-09, user decided: stay on D1 only, make it work like Shopify): indexFirstMin is how many VERIFIED D1 products the index must hold before a search answers from the index at once instead of going live — 10, so thin index coverage (bras 0, baby bottles ~0 real, drywall 0) still falls through to the live web path, while strong coverage (perfume 5,044, shoes 1,995) answers in seconds.
   // cost estimate (USD per 1M tokens; gpt-realtime-mini list prices + transcription), cents per web search call
   pAudioIn: 10, pAudioInCached: 0.3, pTextIn: 0.6, pTextInCached: 0.06, pAudioOut: 20, pTextOut: 2.4,
@@ -2476,6 +2476,26 @@ export function indexRichness(list, q, L) {
   if (pricedTop < Math.min(3, items.length)) reasons.push('prices');
   return { total: items.length, stores: stores.size, priced_top: pricedTop, thin: reasons.length > 0, reasons };
 }
+// Build 124 (Dec 15, Nati: "The feeds is weak but what about
+// searching across the web? Anywhere."): verified live build 123 —
+// "cotton linens" answered 1 cached product, cents 0, and the whole
+// web never ran. The gates: a cache hit returned as-is however thin;
+// month memory returned any non-empty list and re-cached it; shared
+// memory returned its 1 item; relaxation accepted a 1-result variant.
+// Feeds/cache/memory are a fast path, never the limit: an answer is
+// THIN when it holds fewer than 10 verified products or its spoken
+// top 3 are not all priced, and a thin answer must trigger the
+// whole-web leg and merge (affiliate/seed first), then re-cache the
+// merged list. Speculation stays cheap-only; fresh price checks keep
+// their exact-item behaviour.
+export function thinAnswer(list, q, L) {
+  const items = (Array.isArray(list) ? list : []).filter((p) => p && p.title && p.url);
+  const min = (L && L.webFillMin) || 10;
+  if (items.length < min) return { thin: true, total: items.length, reasons: ['total'] };
+  const pricedTop = items.slice(0, 3).filter((p) => p.price != null).length;
+  if (pricedTop < 3) return { thin: true, total: items.length, reasons: ['prices'] };
+  return { thin: false, total: items.length, reasons: [] };
+}
 // Merge the affiliate index list with the whole-web list: interleaved
 // by rank (affiliate first within each pair, so web stores surface
 // early instead of after every feed row), deduped by page, excluded
@@ -2522,8 +2542,11 @@ async function indexFirstSearch(env, q, L) {
     const cands = dropExcluded(rawCands, q);
     if (rawCands) { cands.dbsQueried = rawCands.dbsQueried; cands.dbsMissing = rawCands.dbsMissing; cands.dbsFailed = rawCands.dbsFailed; }
     if (!cands || !cands.length) return null;
-    if (!indexFirstReady(cands, L.indexFirstMin || 10)) return null;
+    // Build 124: below the index-first bar the rows are no longer
+    // thrown away — they seed the whole-web fill (affiliate first).
+    const belowMin = !indexFirstReady(cands, L.indexFirstMin || 10);
     const list = cands.slice(0, L.maxResults || 100);
+    list.belowMin = belowMin;
     list.dbsQueried = cands.dbsQueried || [];
     list.dbsMissing = cands.dbsMissing || [];
     list.dbsFailed = cands.dbsFailed || [];
@@ -2842,7 +2865,9 @@ async function shopSearchOnce(req, env, ctx, url) {
   // cached under the old ordering is served again.
   // v31x: bumped for build 123 (zero-result relaxation) so a cached
   // zero from before the fix is never served again.
-  const ck = 'sc:v31x:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
+  // v31y: bumped for build 124 (thin answers trigger whole-web fill)
+  // so no thin cached answer from before the fix is served again.
+  const ck = 'sc:v31y:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
   // anyone is "popular" — its answer stays in the shared cache for up to 60
@@ -2851,10 +2876,23 @@ async function shopSearchOnce(req, env, ctx, url) {
   // Dec 10 speed (squeeze): the popular counter and the cache read are
   // independent — run together, not one after the other. The counter
   // still increments exactly once per search, as before.
+  // Build 124: a thin cheap-path answer becomes the SEED for the
+  // whole-web fill below instead of the final answer.
+  let seedList = [], seedSource = null;
   const [pop, hit] = await Promise.all([(debug || fresh || speculative) ? Promise.resolve(0) : incr(env, popularKey(ck), 86400), (debug || fresh) ? Promise.resolve(null) : kvJSON(env, ck, null)]);   // build 116: speculation reads the cache but never inflates popularity
   const popular = pop >= L.popularSearchHits;
   const cacheTtl = popularTtl(popular, L);
-  if (hit) {
+  if (hit && !speculative && !fresh && thinAnswer(hit.products, q, L).thin) {
+    // Build 124: thin cached answer — re-check its few prices live,
+    // keep it as the seed, and fall through to the whole-web fill.
+    // It must never lock in as the final answer again.
+    try {
+      const rcS = await monthMemoryRecheck(env, hit.products || [], L, readPage, 12);
+      seedList = dropExcluded(filterWithCore(rcS.items, q.query).filter(p => isStoreProductPage(p.url)), q)
+        .filter(p => p.price == null || ((q.max_price == null || p.price <= q.max_price * 1.0001) && (q.min_price == null || p.price >= q.min_price)));
+    } catch (e) { seedList = dropExcluded(Array.isArray(hit.products) ? hit.products : [], q); }
+    seedSource = 'cache';
+  } else if (hit) {
     const ageMs = Date.now() - (hit.searched_at || 0);
     const longServe = popular && !hit.partial && ageMs > L.searchCacheS * 1000;
     if (speculative && Array.isArray(hit.products) && hit.products.length) {
@@ -2950,7 +2988,11 @@ async function shopSearchOnce(req, env, ctx, url) {
       let feedAdded = 0;
       try { const seen = new Set(list.map(p => normUrl(p.url))); const fl = (await feedP).filter(p => !seen.has(normUrl(p.url))); if (fl.length) { list = list.concat(fl); feedAdded = fl.length; } } catch (e) {}
       list = ensurePricedRatedTop3(sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p));   // build 120 chunk C: priced top 3 on cached/remembered answers too
-      if (list.length) {
+      if (list.length && thinAnswer(list, q, L).thin && !seedList.length) {
+        // Build 124: remembered but thin — seed for the web fill,
+        // not a final answer re-cached for another cycle.
+        seedList = list; seedSource = 'month_memory';
+      } else if (list.length) {
         const res = { query: q, products: list, total: list.length, searched_at: Date.now(), memory_searched_at: mm.searched_at, source: 'month_memory', from_memory: true, memory_seen_at: mm.searched_at, memory_source: 'search memory', price_rechecked: rc.rechecked, price_rechecked_of: mm.products.length, cents: 0, fresh: false };
         ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: cacheTtl }).catch(() => {}));
         return J(res);
@@ -2967,7 +3009,11 @@ async function shopSearchOnce(req, env, ctx, url) {
       const m = await memoryGet(env, mk);
       if (m && m.facts && m.facts.price_cents && m.facts.store && !excludedStore(q, m.facts.store)) {
         const item = { title: m.facts.name || q.query, price: m.facts.price_cents / 100, price_text: m.facts.price_text || null, store: m.facts.store, url: m.facts.store_url || null, rating: m.facts.rating != null ? m.facts.rating : null, reviews: m.facts.reviews_count != null ? m.facts.reviews_count : null, source: 'memory' };
-        return J({ query: q, products: [item], total: 1, searched_at: Date.now(), source: 'shared_memory', from_memory: true, memory_seen_at: m.facts.price_seen_at || m.updated_at, memory_source: m.source || 'shared memory', cents: 0, fresh: false });
+        // Build 124: one remembered item is a seed, not the whole
+        // answer — the web fills around it. Speculation/fresh keep
+        // the instant exact-item answer.
+        if (speculative || fresh) return J({ query: q, products: [item], total: 1, searched_at: Date.now(), source: 'shared_memory', from_memory: true, memory_seen_at: m.facts.price_seen_at || m.updated_at, memory_source: m.source || 'shared memory', cents: 0, fresh: fresh });
+        if (!seedList.length) { seedList = [item]; seedSource = 'shared_memory'; }
       }
     }
   }
@@ -2995,7 +3041,14 @@ async function shopSearchOnce(req, env, ctx, url) {
   // a stale answer behind. Debug never uses the index (raw live data).
   if (indexFirstApplies(fresh, debug)) {
     const idxList = await indexFirstSearch(env, q, L);
-    if (idxList && idxList.length) {
+    if (idxList && idxList.length && idxList.belowMin) {
+      // Build 124: thin index (1-9 rows) — price-check them and seed
+      // the web fill instead of discarding the affiliate rows.
+      const checkedSeed = await enrich(env, idxList.slice(0, 20), L, []);
+      const seedIdx = ensurePricedRatedTop3(dropExcluded(checkedSeed, q).filter((p) => priceWithinLimits(p, q)));
+      if (speculative) return J({ query: q, products: seedIdx, total: seedIdx.length, searched_at: Date.now(), source: 'feed_index', from_memory: false, cached: false, cents: 0, fresh: false, speculative: true });
+      if (!seedList.length && seedIdx.length) { seedList = seedIdx; seedSource = 'feed_index'; }
+    } else if (idxList && idxList.length) {
       // Build 120 chunk C: price-check the top 20 as before, and keep
       // checking further index rows (10 at a time, up to 50) until at
       // least 3 real prices exist for the spoken top 3 — feed rows
@@ -3106,15 +3159,60 @@ async function shopSearchOnce(req, env, ctx, url) {
       return J(res);
     }
   }
+  // Build 124: seeded thin answer — speak the seed at once as a
+  // partial (hunt narration polls the cache), run the whole-web leg
+  // in the background under the same caps/budget as a live search,
+  // merge affiliate/seed first, re-cache the merged list. Caps or
+  // budget refusing never turns a real list into a 429: the seed
+  // stands, marked web_capped, cached only briefly.
+  if (seedList.length && !speculative && !fresh) {
+    const seedRes = { query: q, products: seedList, total: seedList.length, searched_at: Date.now(), source: seedSource || 'seed', from_memory: seedSource !== 'feed_index', cached: seedSource === 'cache', popular: popular, cents: 0, fresh: false, thin_seed: true };
+    const capped = !(await bump(env, `srch:${d}:${ipHash}`, L.ipSearchesDay))
+      || !(await bump(env, `srch:${d}:all`, L.globalSearchesDay))
+      || !(await spend(env, L, L.searchReserveCents, d));
+    if (capped) {
+      ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, seedRes, { cents: 0, popular: popular, web_capped: true })), { expirationTtl: L.searchCacheS }).catch(() => {}));
+      return J(Object.assign({}, seedRes, { web_capped: true }));
+    }
+    if (!debug) { ctx.waitUntil(usageCount(env, 'search', '')); ctx.waitUntil(usageCount(env, 'query', normName(q.query))); }
+    const partialRes = Object.assign({}, seedRes, { partial: true, web_pending: true, progress: progressOf({ plan: searchPlan(q), legsDone: [] }) });
+    await store(env).put(ck, JSON.stringify(Object.assign({}, partialRes, { cents: 0 })), { expirationTtl: L.searchCacheS }).catch(() => {});
+    ctx.waitUntil((async () => {
+      try {
+        const wantWalmart3 = wantsStore(q, 'Walmart') && !excludedStore(q, 'Walmart');
+        const [web3, wm3] = await Promise.all([webSearch(env, key, q, L, { capMs: 0 }), wantWalmart3 ? walmartAffiliate(env, q, L) : Promise.resolve(null)]);
+        let out3 = await processSearchResults(env, web3, wm3, q, L);
+        let merged3 = mergeSearchLists(seedList, out3.list, q, L.maxResults || 100);
+        let cents3 = web3.cents || 0;
+        if (merged3.length < (L.thinWaveMin || 12) && web3.finish) {
+          const full3 = await web3.finish(true, true);
+          out3 = await processSearchResults(env, full3, wm3, q, L);
+          merged3 = mergeSearchLists(seedList, out3.list, q, L.maxResults || 100);
+          cents3 = full3.cents || cents3;
+        }
+        const stillThin = thinAnswer(merged3, q, L).thin;
+        const fullRes3 = { query: q, products: merged3, total: merged3.length, searched_at: Date.now(), source: (seedSource || 'seed') + '+web_search', from_memory: false, cached: false, popular: popular, cents: cents3, fresh: false, web_filled: true };
+        await store(env).put(ck, JSON.stringify(Object.assign({}, fullRes3, { cents: 0, popular: popular })), { expirationTtl: stillThin ? L.searchCacheS : cacheTtl });
+        if (!debug && !stillThin) await memoryRememberSearch(env, merged3).catch(() => {});
+        if (!debug && !stillThin) { const mk5 = await monthMemoryKey(q); if (mk5) await monthMemoryRemember(env, mk5, merged3, merged3.length); }
+        await settle(env, d, L.searchReserveCents, cents3);
+      } catch (e) {
+        try { await store(env).put(ck, JSON.stringify(Object.assign({}, seedRes, { cents: 0, popular: popular })), { expirationTtl: L.searchCacheS }); } catch (_) {}
+        try { await settle(env, d, L.searchReserveCents, 0); } catch (_) {}
+      }
+    })());
+    return J(partialRes);
+  }
   if (speculative) {
     // Build 116: cheap paths had nothing — clean miss, no live search,
     // no cap, no budget. The real turn decides when the sentence lands.
     ctx.waitUntil(usageCount(env, 'spec_miss', ''));
     return J({ query: q, products: [], total: 0, speculative: true, miss: true, cents: 0 });
   }
-  if (!(await bump(env, `srch:${d}:${ipHash}`, L.ipSearchesDay))) return J({ error: 'rate_limited', scope: 'device' }, 429);
-  if (!(await bump(env, `srch:${d}:all`, L.globalSearchesDay))) return J({ error: 'rate_limited', scope: 'global' }, 429);
-  if (!(await spend(env, L, L.searchReserveCents, d))) return J({ error: 'rate_limited', scope: 'budget' }, 429);
+  const seedAnswer = () => J({ query: q, products: seedList, total: seedList.length, searched_at: Date.now(), source: seedSource || 'seed', from_memory: false, cached: false, cents: 0, fresh: fresh, web_capped: true });
+  if (!(await bump(env, `srch:${d}:${ipHash}`, L.ipSearchesDay))) return seedList.length ? seedAnswer() : J({ error: 'rate_limited', scope: 'device' }, 429);
+  if (!(await bump(env, `srch:${d}:all`, L.globalSearchesDay))) return seedList.length ? seedAnswer() : J({ error: 'rate_limited', scope: 'global' }, 429);
+  if (!(await spend(env, L, L.searchReserveCents, d))) return seedList.length ? seedAnswer() : J({ error: 'rate_limited', scope: 'budget' }, 429);
   // v36 (owner usage page): count this live user search — not a fresh price-drop check, not the owner's own test search
   if (!fresh && !debug) { ctx.waitUntil(usageCount(env, 'search', '')); ctx.waitUntil(usageCount(env, 'query', normName(q.query))); }
   const wantWalmart = wantsStore(q, 'Walmart') && !excludedStore(q, 'Walmart');
@@ -3144,19 +3242,22 @@ async function shopSearchOnce(req, env, ctx, url) {
   // next ask for this search is a free cache hit until the full list lands.
   // v40: with collectFirst this is usually the FIRST job's items (seconds),
   // not the 20 s cap.
-  if (!fresh && web.incomplete > 0 && web.finish && out.list.length >= 1) {
-    const res = { query: q, products: out.list, total: out.total, partial: true, searched_at: Date.now(), source: (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '') + 'web_search', cents: (web.cents || 0), fresh: fresh };
+  if (!fresh && web.incomplete > 0 && web.finish && (out.list.length >= 1 || seedList.length)) {
+    const partialList = seedList.length ? mergeSearchLists(seedList, out.list, q, L.maxResults || 100) : out.list;
+    const res = { query: q, products: partialList, total: partialList.length, partial: true, progress: progressOf(web), searched_at: Date.now(), source: (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '') + 'web_search', cents: (web.cents || 0), fresh: fresh };
     if (debug) { res.stats = out.stats; res.raw = web.items; res.error = web.error; res.raw_text = web.text; res.plan = web.plan; res.cited = (web.urls || []).length; res.cited_urls = (web.urls || []).slice(0, 60); res.why = out.why; res.oa_status = web.status; res.incomplete = web.incomplete; }
     await store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0 })), { expirationTtl: L.searchCacheS });
     ctx.waitUntil((async () => {
       try {
         const full = await web.finish(true);   // v43: background only — wave 2 may run here when the first round was thin
         const out2 = await processSearchResults(env, full, wm, q, L);
-        const fullRes = { query: q, products: out2.list, total: out2.total, searched_at: Date.now(), source: (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '') + 'web_search', cents: (full.cents || 0), fresh: fresh };
+        const mergedBg = seedList.length ? mergeSearchLists(seedList, out2.list, q, L.maxResults || 100) : out2.list;
+        const thinBg = thinAnswer(mergedBg, q, L).thin;
+        const fullRes = { query: q, products: mergedBg, total: mergedBg.length, searched_at: Date.now(), source: (seedList.length ? (seedSource || 'seed') + '+' : (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '')) + 'web_search', cents: (full.cents || 0), fresh: fresh, web_filled: !!seedList.length };
         if (debug) { fullRes.stats = out2.stats; fullRes.raw = full.items; fullRes.error = full.error; fullRes.raw_text = full.text; fullRes.plan = full.plan; fullRes.cited = (full.urls || []).length; fullRes.cited_urls = (full.urls || []).slice(0, 60); fullRes.why = out2.why; fullRes.oa_status = full.status; fullRes.incomplete = 0; }
-        await store(env).put(ck, JSON.stringify(Object.assign({}, fullRes, { cents: 0, popular: popular })), { expirationTtl: cacheTtl });
-        if (!debug) await memoryRememberSearch(env, out2.list);   // v36 (shared pure memory): remember the top results
-        if (!debug) { const mk2 = await monthMemoryKey(q); if (mk2) await monthMemoryRemember(env, mk2, out2.list, out2.total); }   // v41 (year-long search memory): remember this search for 1 year
+        await store(env).put(ck, JSON.stringify(Object.assign({}, fullRes, { cents: 0, popular: popular })), { expirationTtl: thinBg ? L.searchCacheS : cacheTtl });
+        if (!debug && !thinBg) await memoryRememberSearch(env, mergedBg);   // v36 (shared pure memory): remember the top results
+        if (!debug && !thinBg) { const mk2 = await monthMemoryKey(q); if (mk2) await monthMemoryRemember(env, mk2, mergedBg, mergedBg.length); }   // v41 (year-long search memory): remember this search for 1 year
         await settle(env, d, L.searchReserveCents, full.cents || 0);
       } catch (e) {
         // D.1 step 5 (§B.6): a dead background fill must not leave the
@@ -3192,11 +3293,13 @@ async function shopSearchOnce(req, env, ctx, url) {
     out = await processSearchResults(env, web, wm, q, L);
   }
   settleOnce(web.cents);
-  const res = { query: q, products: out.list, total: out.total, searched_at: Date.now(), source: (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '') + 'web_search', cents: (web.cents || 0), fresh: fresh };
+  const finalList = seedList.length ? mergeSearchLists(seedList, out.list, q, L.maxResults || 100) : out.list;
+  const finalThin = thinAnswer(finalList, q, L).thin;
+  const res = { query: q, products: finalList, total: finalList.length, progress: progressOf(web), searched_at: Date.now(), source: (seedList.length ? (seedSource || 'seed') + '+' : (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '')) + 'web_search', cents: (web.cents || 0), fresh: fresh, web_filled: !!seedList.length };
   if (debug) { res.stats = out.stats; res.raw = web.items; res.error = web.error; res.raw_text = web.text; res.plan = web.plan; res.cited = (web.urls || []).length; res.cited_urls = (web.urls || []).slice(0, 60); res.why = out.why; res.oa_status = web.status; res.incomplete = web.incomplete; }
-  if (!fresh) ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: cacheTtl }).catch(() => {}));
-  if (!fresh && !debug) ctx.waitUntil(memoryRememberSearch(env, out.list).catch(() => {}));   // v36 (shared pure memory): remember the top results
-  if (!fresh && !debug) ctx.waitUntil((async () => { const mk3 = await monthMemoryKey(q); if (mk3) await monthMemoryRemember(env, mk3, out.list, out.total); })().catch(() => {}));   // v41 (year-long search memory): remember this search for 1 year
+  if (!fresh) ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: finalThin ? L.searchCacheS : cacheTtl }).catch(() => {}));
+  if (!fresh && !debug && !finalThin) ctx.waitUntil(memoryRememberSearch(env, finalList).catch(() => {}));   // v36 (shared pure memory): remember the top results
+  if (!fresh && !debug && !finalThin) ctx.waitUntil((async () => { const mk3 = await monthMemoryKey(q); if (mk3) await monthMemoryRemember(env, mk3, finalList, finalList.length); })().catch(() => {}));   // v41 (year-long search memory): remember this search for 1 year
   return J(res);
 }
 

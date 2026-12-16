@@ -41,8 +41,8 @@ const flush = async () => { for (let i = 0; i < 16; i++) await Promise.resolve()
   check('Android biasing strings include cotton linens + stores',
     kt.includes('"cotton linens"') && kt.includes('EXTRA_BIASING_STRINGS') && kt.includes('"Walmart"'));
   const pbx = read('ain-shop-ios-wrapper/AINShop/AINShop.xcodeproj/project.pbxproj');
-  check('build number 123 in both pbxproj places',
-    (pbx.match(/CURRENT_PROJECT_VERSION = 123;/g) || []).length === 2 &&
+  check('build number 125 in both pbxproj places',
+    (pbx.match(/CURRENT_PROJECT_VERSION = 125;/g) || []).length === 2 &&
     !pbx.includes('CURRENT_PROJECT_VERSION = 122;'));
 }
 

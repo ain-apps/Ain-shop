@@ -233,3 +233,93 @@ repeat-back, card/caption layout, deaf-turn ladder, faster start,
 head-noun search relevance, imperfect-English normalization,
 on-device personal phrasing learning. Tests green (509 = 496/509).
 Not fixed/live until Nati tests on his phone.
+
+## Live retest — Dec 15, 2026 (build 123 live; 124 local only)
+He asked: "Could you test every feature by the way?" Tested against
+ain-shop.natimedwed.workers.dev (build 123; build 124 whole-web-fill
+is built locally, NOT live, not claimed live): live API calls (all
+searches cents:0, cached/month-memory), command dispatch probe
+(real client modules, typed/turn/call), 92 suites run fresh
+(78 exit 0; 509 harness still 496/509), page/asset checks (live
+app.js/commands.js/menu.js/styles.css/boot.js/turntalk.js/
+voicechoice.js/wakeword.js byte-identical to local source).
+No fake data written to production, no code changed.
+
+**Tally: WORKS 53 · BROKEN 5 · NEEDS HIS PHONE 8** (of 66).
+Dec 14 was 49/10/7 — build 121 fixes verified live: #9 buttons,
+#12 type question, #27 list reading, #51 store hours, #52 call a
+store; #2 wake-word confirmation works (actual wake = phone).
+
+Broken, with evidence:
+- #11 whole-web A–Z: live "cotton linens" = 1 result (month_memory,
+  cents 0, web leg never ran); "socks" = 33 results, 5 stores,
+  month_memory. Thin answers still final on 123. Build 124 fixes
+  this locally (suite 21/21) but is not deployed yet.
+- #15 ratings in top 3: socks top-3 priced 3/3 but rated only 1/3
+  (missing, never invented). Prices fixed; ratings still often absent.
+- #39 back-in-stock, #44 brand-follow, #64 price-drop alerts to a
+  closed phone: live POST /api/push/drop -> {sent:false,
+  why:"apns_not_configured"}. On-open alerts only until his APNs
+  Auth Key (.p8) + Push capability are configured. (His choice:
+  alert mode off / while-using / closed-phone is the shopper's.)
+
+Needs his phone (8): #1 tap-to-listen full sentence, #2 wake word
+"Hey AIN Shop" actually waking (on/off now speaks confirmation in
+all modes; foreground only), #5 barge-in, #10 VoiceOver feel
+(structure verified: sidebar suite 217/217, 37 buttons, grouped),
+#29 Safari buy walk, #30 real family list, #48 camera photo,
+#49 label reading.
+
+Per-feature verdicts (W=works, B=broken, P=phone):
+1 P tap-listen · 2 P wake word (confirm W) · 3 W name greeting
+(56/56) · 4 W voice choices (65/65, dispatch all modes) ·
+5 P barge-in · 6 W speculative (50/50) · 7 W repeat-back ·
+8 W languages/natural phrases · 9 W buttons for commands
+(29 sidebar + front, 217/217) · 10 P VoiceOver feel ·
+11 B whole-web thin answers · 12 W "screws" live clarify
+(wood/drywall/machine, 148ms, 0c) · 13 W size soft preference ·
+14 W store exclusion (live + dispatch) · 15 B ratings missing ·
+16 W count + tell-me-more · 17 W narrates hunt · 18 W favorites/
+affiliate first (note: /api/stores/partners returns [] live) ·
+19 W cheaper · 20 W price fair · 21 W compare · 22 W reviews ·
+23 W what it looks like · 24 W gift finder · 25 W recipe
+(typed server-turn + button; not live-AI tested, spend saved) ·
+26 W pure memory/aisle teach · 27 W list + deal-watch
+("show my shopping list" fixed) · 28 W cart · 29 P Safari buy ·
+30 P family list · 31 W invite family · 32 W weekly/reorder ·
+33 W already-have/running-low · 34 W paper list (camera = phone) ·
+35 W reminders (wording garble: "buy tomorrow to buy milk";
+family deals on-open/on-demand, no closed-phone schedule) ·
+36 W what's on sale · 37 W deals summary + daily roundup on open ·
+38 W watch/buy-at-price with yes · 39 B back-in-stock push ·
+40 W coupons/cashback listed-only · 41 W price history ·
+42 W savings tally · 43 W spent this month · 44 B brand alerts
+push · 45 W order tracking · 46 W receipt (camera = phone) ·
+47 W barcode (live Nutella found; teach before tracking) ·
+48 P photo · 49 P label · 50 W kosher symbol reader only ·
+51 W store hours/phone/nearby (live storeinfo 200, Walmart
+1-800-925-6278, 90-day returns; nearby 48237 real Kroger/CVS
+hours; caveat: nearest-Walmart distance looked wrong — Shelby
+Township claimed 3.5 mi from 48237) · 52 W call store
+("call a store" asks which; "call Walmart" dials) · 53 W aisle
+mode · 54 W return windows · 55 W location ZIP-only ·
+56 W sizes/fit · 57 W voice feedback + ainshop.accessible@gmail.com
+(saved in-app; no sending domain, his stay-free choice) ·
+58 W share app · 59 W settings/legal (privacy/terms/contact 200) ·
+60 W owner PIN gate (401 unauthenticated) · 61 W both voice modes
+(unify parity) · 62 W delete account confirm-twice · 63 W tour ·
+64 B price-drop push · 65 W ratings ask · 66 W returns help.
+
+Suite failures (local code = build 124; client assets = live 123):
+pre-existing — build111 BJ's 1, month-memory 6 (was 3), wide-search
+3, search-place GB 1 (x2 copies), turntalk-multi 1, v30 pricespeech
+16 (deploy copy passes 30/30); stale version-string checks —
+build117/118/119 expect "build 122" in pbxproj (now 124), 1 each;
+env/stale — speed-first3 + testlink-speech module-not-found,
+turntalk-browser no Chrome debugger, sort-once slow (passes alone).
+Green highlights: build120 51/51, build121 53/53, routing 61/61,
+client 34/34, sidebar 217/217, voicechoice 65/65, webleg 36/36,
+speculative 50/50, build122 45+56, build123 57/57, build124 21/21
+(local only), name 56/56, job6 family-share 92/92.
+Live status: /api/status ok, gpt-realtime-2.1-mini, paywall OFF.
+Nothing counts fixed/live for him until he tests on his phone.

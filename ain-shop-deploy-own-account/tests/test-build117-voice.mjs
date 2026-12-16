@@ -238,7 +238,7 @@ check('swift complete-silence 0.9 s', /c == "complete" \? 0\.9 : \(c == "incompl
 check('swift fragment needs noun/3 words', /content\.count >= 3/.test(swiftSrc) && /nouns\.contains/.test(swiftSrc));
 check('swift turn-start retries 500 ms + 1.5 s', /500_000_000/.test(swiftSrc) && /1_500_000_000/.test(swiftSrc) && /turnStartRetry/.test(swiftSrc));
 check('swift cap kept 12/15 s', /span >= 12\.0, silence >= 0\.3/.test(swiftSrc) && /span >= 15\.0/.test(swiftSrc));
-check('build 122 in both pbxproj spots', (pbxSrc.match(/CURRENT_PROJECT_VERSION = 122/g) || []).length === 2);
+check('build 125 in both pbxproj spots', (pbxSrc.match(/CURRENT_PROJECT_VERSION = 125/g) || []).length === 2);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
