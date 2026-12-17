@@ -89,7 +89,7 @@
   // disarms the watchdog. Narrow on purpose — only the exact system
   // lines are checked, never any answer the app read back, so the
   // person repeating a product name they just heard still works.
-  function isSysLine(text) { return !!(session && session.sysLine && text && isEchoOf(text, session.sysLine)); }
+  function isSysLine(text) { return !!(text && ((session && session.sysLine && isEchoOf(text, session.sysLine)) || isEchoFinal(text))); }   // build 126: every recent line she spoke, not only the last — greeting echo after the nudge is still echo
   // Build 123 (Dec 14 11 PM video): diagnostic text ("Native
   // endpoint buf=90 rms=0.2210 res=8/9") was ON the user's screen
   // because the TestFlight wrapper loaded the page with ?diag=1.
@@ -198,7 +198,7 @@
   function noteSpoken(text) {
     if (!text) return;
     recentSpoken.push({ text: String(text), at: Date.now() });
-    while (recentSpoken.length > 6) recentSpoken.shift();
+    while (recentSpoken.length > 12) recentSpoken.shift();   // build 126: greeting+welcome+running-low+nudge stack — remember them all
   }
   // Build 117 one voice: answers and acks go through the SAME native
   // synthesizer as the greeting/nudge/handover (same voice, same
@@ -213,6 +213,7 @@
   // the person's own speech from partials, so no ack / nudge / hunt
   // line / question is ever spoken over a sentence still being said.
   var lastPartialAt = 0, lastPartialText = '', lastFinalAt = 0;
+  var lastSpeechEndedAt = 0;   // build 126: when her voice last stopped
   function noteUserSpeech(text, isFinal) {
     var t = String(text || '').trim();
     if (!t || isSysLine(t) || isEchoFinal(t)) return;
@@ -316,7 +317,7 @@
       return;
     }
     if (e.state === 'ended' || e.state === 'cancelled') {
-      nativeSpeech.speaking = false;
+      nativeSpeech.speaking = false; lastSpeechEndedAt = Date.now();   // build 126
       if (nativeSpeech.timer) { try { root.clearTimeout(nativeSpeech.timer); } catch (err) {} nativeSpeech.timer = null; }
       var cb = nativeSpeech.onDone; nativeSpeech.onDone = null;
       if (session && session.greetingId === e.id) {
@@ -399,12 +400,21 @@
     var now = Date.now();
     for (var i = recentSpoken.length - 1; i >= 0; i--) {
       var line = recentSpoken[i];
-      if (now - line.at > 20000) continue;
+      if (now - line.at > 60000) continue;   // build 126: her stacked opening lines echo back over ~30 s
       var lw = echoWords(line.text);
       if (!lw.length) continue;
       if (norm === lw.join(' ')) return true;
       if (fw.indexOf('right') >= 0 && isEchoOf(text, line.text)) return true;
       if (fw.length >= 4 && fw.length >= lw.length * 0.5 && isEchoOf(text, line.text)) return true;
+      // Build 126 (Dec 16 6:36 PM: he said NOTHING, app searched on
+      // its own): a FRAGMENT of a long line she just spoke — "running
+      // low on", "still listening just" — is her echo, not his words.
+      // The old rule required the fragment to be half the whole line,
+      // so fragments of long proactive lines passed and ran a turn.
+      // 3+ words, every word from her line, in her order = echo.
+      // A genuine short repeat with a new word ("red shoes please")
+      // still searches.
+      if (fw.length >= 3 && fw.every(function (w) { return lw.indexOf(w) >= 0; }) && isEchoOf(text, line.text)) return true;
     }
     return false;
   }
@@ -579,16 +589,14 @@
       if (!session || session.stopping) return;
       if (session.heardAny) return;   // heard a word: alive — the idle timer governs
       if (first) {
-        // Build 115: never speak the nudge over the greeting (they
-        // merged into one line in build 114). Wait for her to finish,
-        // then nudge; the handover leg still follows.
-        if (speakingNow() && (session.nudgeDefers || 0) < 3) {
-          session.nudgeDefers = (session.nudgeDefers || 0) + 1;
+        // Build 126: never nudge while she is speaking or within
+        // 4.5 s after she stops — Dec 16 the greeting + welcome +
+        // running-low lines stacked, the nudge piled on, and the mic
+        // heard the whole stack back as a turn he never said. The
+        // nudge needs real silence from BOTH sides first.
+        if (speakingNow() || Date.now() - lastSpeechEndedAt < 4500) {
           session.watchdogTimer = root.setTimeout(function () {
             if (!session || session.stopping || session.heardAny) return;
-            if (userMidSentence()) { armWatchdog(); return; }   // build 122: never nudge over his sentence
-            session.nudged = true;
-            var line = nudgeLine(); session.sysLine = line; speakSystem(line);
             armWatchdog();
           }, 1000);
           return;

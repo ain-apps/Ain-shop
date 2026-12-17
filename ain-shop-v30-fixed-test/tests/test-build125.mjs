@@ -92,8 +92,8 @@ for (const [label, html] of [
 {
   const pbx = fs.readFileSync(path.join(filesDir,
     'ain-shop-ios-wrapper/AINShop/AINShop.xcodeproj/project.pbxproj'), 'utf8');
-  check('build 125 in both pbxproj places',
-    (pbx.match(/CURRENT_PROJECT_VERSION = 125;/g) || []).length === 2);
+  check('build 126 in both pbxproj places',
+    (pbx.match(/CURRENT_PROJECT_VERSION = 126;/g) || []).length === 2);
 }
 
 console.log(`\nbuild125: ${pass} pass, ${fail} fail`);

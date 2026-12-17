@@ -505,3 +505,34 @@ header h1 .logo { width: 40px; height: 40px; flex: none; }
 .notice { font-size: min(max(20px, 1.176rem), 28px); }
 #talk { z-index: 60; }
 #captionBar { z-index: 61; }
+
+/* Build 126 (Dec 16 6:36 PM video): talk button back, but header
+   stacked (title / English / Menu each own row ~35% of screen),
+   dock reserved caption height even when empty, and tagline+notice+
+   status sat above the grid — so the four big buttons were below
+   the fold and the middle was black. Fix: compact one-row header,
+   grid right under greeting/status (tagline/notice below it),
+   caption space reserved only when a caption shows, smaller dock. */
+:root { --talk-h: min(165px, 22dvh); --caption-h: 96px; }
+header { flex-wrap: nowrap; padding: 8px 12px; gap: 8px; }
+header h1 { font-size: min(max(22px, 1.294rem), 28px); flex: 1 1 auto; min-width: 0; }
+header h1 .logo { width: 32px; height: 32px; }
+.langBtn, .moreBtn { font-size: min(max(17px, 1rem), 20px); min-height: 48px; padding: 6px 10px; flex: none; }
+.langBtn .globe, .menuIco { font-size: min(max(18px, 1.059rem), 22px); }
+main { display: flex; flex-direction: column; margin-bottom: calc(var(--talk-h) + 30px + env(safe-area-inset-bottom)); }
+body:has(#captionBar > p:not(:empty)) main { margin-bottom: var(--dock-h); }
+main > * { order: 10; flex: none; }
+main > #greetLine { order: 1; }
+main > #status { order: 2; }
+main > #huntBox { order: 3; }
+main > #talkHint { order: 4; }
+main > .mainGrid { order: 5; }
+main > .tagline { order: 6; }
+main > #notice { order: 7; }
+.tagline { font-size: min(max(18px, 1.059rem), 20px); line-height: 1.25; overflow-wrap: break-word; }
+.greetLine { font-size: min(max(24px, 1.412rem), 32px); }
+#status { font-size: min(max(22px, 1.294rem), 30px); }
+.mainGrid { gap: 10px; margin: 8px 0 6px; }
+.mainBtn { min-height: 80px; font-size: min(max(21px, 1.235rem), 26px); }
+#talk { min-height: 140px; font-size: min(max(28px, 1.647rem), 36px); }
+#captionBar { bottom: calc(var(--talk-h) + 16px + env(safe-area-inset-bottom)); }

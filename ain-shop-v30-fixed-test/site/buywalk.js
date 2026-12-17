@@ -706,12 +706,16 @@
     var due = dueItems();
     var dueReb = dueSchedules();
     if (!a.length && !due.length && !dueReb.length) return false;
-    if (a.length) say('Welcome back. ' + a.length + (a.length === 1 ? ' thing' : ' things') + ' on your list.');
-    // Family extra (approved): voice reminders for regular items — the
-    // things he buys on a rhythm that are due again, spoken at open
-    if (due.length) say('You\'re running low on ' + due.map(function (d) {
+    // Build 126: ONE proactive line at open, not a stack — greeting
+    // + welcome + running-low + nudge piled up while the mic was live
+    // and she heard herself back as a turn (Dec 16 6:36 PM, he said
+    // nothing). Proactive lines never auto-search.
+    var openLine = '';
+    if (a.length) openLine = 'Welcome back. ' + a.length + (a.length === 1 ? ' thing' : ' things') + ' on your list.';
+    if (due.length) openLine += (openLine ? ' ' : '') + 'You\'re running low on ' + due.map(function (d) {
       return shortName({ title: d.name }) + ' — you usually buy it ' + intervalWords(d.interval) + ', and it\'s been ' + d.since + (d.since === 1 ? ' day' : ' days');
-    }).join('. ') + '.');
+    }).join('. ') + '.';
+    if (openLine) say(openLine);
     // Job 7: a scheduled re-buy that is due asks his yes first
     maybeDueRebuy();
     return true;
