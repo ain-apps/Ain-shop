@@ -256,6 +256,10 @@
     try { if (window.BAIN_FEED && BAIN_FEED.ranked) list = BAIN_FEED.ranked(list); } catch (e) {}
     return list;
   }
+  // Phase 2 (feature 72): each item's own list when the answer is a list of items
+  function groupsOf(j) {
+    return (j && j.multi && Array.isArray(j.results) && j.results.length > 1) ? j.results.map(function (g) { return { query: g.asked || g.query || '', products: Array.isArray(g.products) ? g.products.slice() : [], total: typeof g.total === 'number' ? g.total : (g.products || []).length, partial: !!g.partial }; }) : null;
+  }
   var fillSeq = 0;   // v34: a new search cancels the fill-in still asking for the last one
   // v34 (speed): the first answer came back early (partial:true) while the rest
   // are still being checked — ask for the same search again every few seconds.
@@ -273,7 +277,8 @@
           if (seq !== fillSeq) return;
           if (!j2 || j2.error || j2.clarify) { S.partial = false; return; }
           if (j2.partial) { poll(); return; }
-          S.results = rankResults(j2.products || []);
+          S.groups = groupsOf(j2);   // Phase 2: a list's items fill in under their own headings
+          S.results = S.groups ? (j2.products || []) : rankResults(j2.products || []);
           S.total = (typeof j2.total === 'number' && j2.total >= 0) ? j2.total : S.results.length;
           S.partial = false;
           try { if (window.BAIN_PRICEHIST) BAIN_PRICEHIST.recordMany(S.results); } catch (e) {}   // v36: the filled-in rest count as prices seen too
@@ -286,11 +291,33 @@
       }, 4000);
     })();
   }
+  // Phase 2 (Dec 20, "results not read aloud"): every search outcome on
+  // the typed/menu path is spoken — results (count + top 3), a widened
+  // search, a list of items, zero, an error. In a live call the model
+  // reads them (ai.js watchdog covers its silence); in a turn session
+  // postTurn speaks them — never two voices at once. A zero answer waits
+  // one tick: the typed box may ask its "did you mean" question instead
+  // (it clears S._zeroLine), so the person never hears two lines.
+  function speakOutcome(r, isError) {
+    try {
+      var inCall = window.BAIN_AI && BAIN_AI.active();
+      var inTurn = window.BAIN_TURNTALK && BAIN_TURNTALK.active && BAIN_TURNTALK.active();
+      if (inCall || inTurn) return;
+      var TT2 = window.BAIN_TURNTALK;
+      var line = (TT2 && TT2._resultsSpeech) ? TT2._resultsSpeech(r) : (isError ? t('noResults') : t('resultsCount', { n: r.total || (r.products || []).length }));
+      if (!line) return;
+      var say = function (x) { if (TT2 && TT2._speakChecked) TT2._speakChecked(x); else sayNative(x); };
+      var empty = !isError && !((r.products || []).length);
+      if (!empty) { S._zeroLine = null; say(line); return; }
+      S._zeroLine = line;
+      setTimeout(function () { if (S._zeroLine === line) { S._zeroLine = null; say(line); } }, 0);
+    } catch (eSp) {}
+  }
   function search(args) {
     status(t('searching'));
     var body = searchBody(args);
     return postJSON('/api/shop/search', body, 50000).then(function (j) {
-      if (j.error) { status(''); return j; }
+      if (j.error) { status(''); speakOutcome(j, true); return j; }   // Phase 2: an error is spoken too, never screen-only
       // Build 121: broad item, no type named — the server asks one type
       // question instead of searching. Ask it (status + voice), hold it
       // for the answer (turntalk resolves a type word / "any"), and do
@@ -309,11 +336,14 @@
         return j;
       }
       S.results = j.products || []; S.total = (typeof j.total === 'number' && j.total >= 0) ? j.total : S.results.length; S.partial = !!j.partial;   // v34: the server's true count of good matches (before the top-3 cut); old answers without it fall back to the list length
+      // Phase 2 (feature 72): a list of items comes back with each item's
+      // own list — shown under its own heading; a single search clears it.
+      S.groups = groupsOf(j);
       S.query = j.query || body; S.shown = 0; S.chosen = -1; S.spot = -1; S.details = {}; S.searchedAt = j.searched_at || Date.now();
       fillSeq++;   // a new search cancels any fill-in still asking for the last one
       // v33: favorite stores first (stable — nothing is removed, the broad search stays broad), then the
       // feedback ranking (at most a small nudge), then the conversation remembers what was found
-      S.results = rankResults(S.results);
+      if (!S.groups) S.results = rankResults(S.results);   // Phase 2: a list keeps item order, so the grouped view and the numbers stay in step
       try { if (window.BAIN_PRICEHIST) BAIN_PRICEHIST.recordMany(S.results); } catch (e) {}   // v36: remember the prices seen, so "was this cheaper before?" has an answer
       try { if (window.BAIN_MINI) BAIN_MINI.update(); } catch (e) {}   // v36: the mini window shows the top result
       try { if (window.BAIN_CONVO && BAIN_CONVO.rememberSearch) BAIN_CONVO.rememberSearch(S.query.query || body.query, S.results); } catch (e) {}
@@ -322,15 +352,9 @@
       // search speaks count + top three too. In a live call the model
       // reads them (ai.js watchdog covers its silence); in a turn
       // session postTurn speaks them — never two voices at once.
-      try {
-        var inCall = window.BAIN_AI && BAIN_AI.active();
-        var inTurn = window.BAIN_TURNTALK && BAIN_TURNTALK.active && BAIN_TURNTALK.active();
-        if (!inCall && !inTurn && S.results.length) {
-          var TT2 = window.BAIN_TURNTALK;
-          if (TT2 && TT2._resultsSpeech && TT2._speakChecked) TT2._speakChecked(TT2._resultsSpeech({ products: S.results, total: S.total }));
-          else sayNative(t('resultsCount', { n: S.total || S.results.length }));
-        }
-      } catch (eSp) {}
+      // Phase 2: zero results, a widened search and a list of items are
+      // spoken the same way (speakOutcome).
+      speakOutcome(Object.assign({}, j, { products: S.results, total: S.total }), false);
       try { var rs = $('resultsSec'); if (rs && !rs.hidden && S.results.length && rs.scrollIntoView) rs.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}   // v21: the results come into view (the focus is not moved, so a talking screen reader is not cut off)
       if (window.BAIN_STORES) BAIN_STORES.landed();
       if (window.BAIN_AI && BAIN_AI.resultsIn) try { BAIN_AI.resultsIn(); } catch (e) {}   // no stale "Still checking the stores…" / "Connecting…" once results are here
@@ -381,7 +405,7 @@
       // words, no asks them to say it in different words. The question state lives in askConfirm.
       if (window.BAIN_EMPTY && window.BAIN_CONVO && !(S.results && S.results.length) && !S.partial) {
         var eq = null; try { eq = BAIN_EMPTY.askIfEmpty(args, S.results.length, !!S.partial); } catch (e) {}
-        if (eq) { try { BAIN_EMPTY.clearPending(); } catch (e) {} BAIN_CONVO.askConfirm(eq.question, function () { typedSearch(eq.cleaned); }, function () { try { BAIN_CONVO.speak(BAIN_EMPTY.rephrasePrompt()); } catch (e) {} }); }
+        if (eq) { S._zeroLine = null; try { BAIN_EMPTY.clearPending(); } catch (e) {} BAIN_CONVO.askConfirm(eq.question, function () { typedSearch(eq.cleaned); }, function () { try { BAIN_CONVO.speak(BAIN_EMPTY.rephrasePrompt()); } catch (e) {} }); }
       }
       var h = $('resultsH'); if (h) { try { h.focus({ preventScroll: false }); } catch (e) { h.focus(); } }
       return j;

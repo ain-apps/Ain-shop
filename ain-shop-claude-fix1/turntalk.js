@@ -122,7 +122,8 @@
       // Build 111: carry the partial flag — a partial list is the first rough
       // answer, and the page fills the screen in silently when the checked
       // list lands (renderResults), never speaking a second count.
-      out.results = { products: j.search.products, total: j.search.total || j.search.products.length, query: j.search.query || '', partial: !!j.search.partial, progress: j.search.progress || null };
+      out.results = { products: j.search.products, total: j.search.total || j.search.products.length, query: j.search.query || '', partial: !!j.search.partial, progress: j.search.progress || null,
+        relaxed_from: j.search.relaxed_from || null, relaxed_query: j.search.relaxed_query || null, widened_early: !!j.search.widened_early, widened_added: j.search.widened_added || 0 };   // Phase 2: a widened answer is spoken as widened even when the server line is missing
       // Multi-item search (Dec 8): the results per item ride along so
       // the screen can show each item's list under its own heading.
       if (Array.isArray(j.search.results)) out.results.results = j.search.results;
@@ -2204,11 +2205,25 @@
   // store) — even when the server's say line is missing or does not
   // mention them. If the speech never actually starts, retry once and
   // put the line on screen; never silent lost results.
+  // Phase 2 (Dec 20): every outcome has a spoken line — results, zero,
+  // error, widened, and a list of items (the server's per-item line).
+  // Only facts from the answer itself; a missing price is said as not
+  // shown, a rating only when the listing has one (pricespeech.js).
+  function widenedLeadLine(r) {
+    var to = r && r.relaxed_query ? String(r.relaxed_query) : '';
+    if (!to) return '';
+    var from = r.relaxed_from ? String(r.relaxed_from) : '';
+    if (r.widened_added) return 'Only a few exact matches' + (from ? ' for ' + from : '') + ', so I added results for ' + to + '. ';
+    if (r.widened_early) return 'Still checking for exact matches' + (from ? ' for ' + from : '') + '. Meanwhile I widened it to ' + to + '. ';
+    return 'I couldn\'t find exact matches' + (from ? ' for ' + from : '') + ', so I widened the search to ' + to + '. ';
+  }
   function resultsSpeech(r) {
+    if (r && r.error && !(r.products && r.products.length)) return r.error === 'rate_limited' ? 'Today\'s search limit for this phone is reached. Please try again tomorrow.' : 'The search didn\'t work right now. Please try again.';
+    if (r && typeof r.say === 'string' && r.say && (r.multi || (Array.isArray(r.results) && r.results.length > 1))) return r.say;
     var list = (r && r.products) || [];
     var total = (r && typeof r.total === 'number' && r.total > 0) ? r.total : list.length;
     if (!list.length) return 'I did not find anything for that. Say it another way, or name a store.';
-    var head = 'I found ' + total + (total === 1 ? ' result. ' : ' results. ');
+    var head = widenedLeadLine(r) + (r && r.partial ? 'Here are the first results. ' : 'I found ' + total + (total === 1 ? ' result. ' : ' results. '));
     var P = root.BAIN_PRICESPEECH;
     if (P && P.speakList) {
       try { var body = P.speakList(list.slice(0, 3), 0); if (body) return head + body; } catch (e) {}
