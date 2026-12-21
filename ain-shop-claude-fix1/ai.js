@@ -14,10 +14,18 @@
   // Build 122: the card always says what she is doing right now —
   // Listening / Searching / Speaking — never frozen on "Listening"
   // through a silent minute (Dec 14 night: 61 s silent, card frozen).
+  // Build 127 (Dec 21 video): the PHONE's own voice (the name greeting,
+  // the watchdog greeting) is her speaking too — the card said
+  // "Listening" while she greeted. The mic stays live (barge-in is
+  // unchanged); only the word on the card is now truthful.
+  function phoneSpeaking() {
+    try { var TT = window.BAIN_TURNTALK; if (TT && TT._nativeSpeech && TT._nativeSpeech().speaking) return true; } catch (e) {}
+    try { return !!(window.speechSynthesis && window.speechSynthesis.speaking); } catch (e2) { return false; }
+  }
   function cardState() {
     if (st.state === 'connecting') return 'connecting';
     if (st.state !== 'on') return 'off';
-    if (st.speaking) return 'speaking';
+    if (st.speaking || phoneSpeaking()) return 'speaking';
     if (st.toolBusy) return 'searching';
     return 'listening';
   }
@@ -195,10 +203,25 @@
       'COMMON QUESTIONS: when app_tour returns questions, first say in one short sentence that they can say "what can you do" for a tour, then read only the questions as a short numbered menu and end with "Say a question to hear the answer." When they pick one (or ask one of these directly, like "is my card safe?"), give its short answer with the words to say, in their language. ' +
       'PARTNER STORES: "show me partner stores" → call partner_stores and read their names; if there are none yet, say so.',
       'NEARBY: results can include local stores when the web listings mention them; you cannot confirm what is on the shelf at a specific store unless the listing says so — say that honestly if asked.',
+      RUNLOW_RULE,
       'REMINDER: shopping, comparing and this app only — for anything else give the one short refusal sentence from the SCOPE rule, in the person\'s language, and call no tool.',
+      'VOICE AND WARMTH (Nati, Dec 21 2026: "a more friendly voice"): sound like a warm, relaxed friend helping them shop, not a machine reading a list. Speak naturally with contractions ("I\'ve found", "here\'s", "you\'ll"), a gentle easy pace, and a small natural pause between items. Vary how you start sentences; never read results in a flat, identical pattern. Brief friendly touches are fine ("Good choice", "Sure", "Okay, let\'s see"), but stay short and never chatty — the rules below still win.',
       'STYLE: short sentences, no lists of symbols, numbers spoken naturally ("about fifty dollars", "four and a half stars"). Item numbers are positions in the CURRENT result list, starting at 1. If the person interrupts, stop and listen.',
       'PRICE AND SUBSCRIPTION: "how much does it cost", "is it free", "what is the price", "subscribe", "sign up", "pay for AIN Shop", "cancel", "cancel my subscription", "unsubscribe", "restore my purchase", "my trial", "how many days are left" (and the same in any of the 54 languages; Hebrew "כמה זה עולה", "להירשם", "מנוי", "לבטל", "לבטל את המנוי") → call subscription_info first, then subscribe / cancel_subscription / restore_purchase when they asked for that. Say ONLY what the tool returns: when on is false, AIN Shop is free right now — nobody is charged and nothing is blocked; if they ask about the future you may say the plan is price_text a month after a trial_days-day free trial, stores join free. When on is true, say their status (trial days left, subscribed, canceled until a date, or trial ended) and the price. Never take card details: payment, when it exists, happens on a secure payment page (or the App Store / Google Play), and AIN Shop never hears the card. If the tool says payments are not connected yet, say honestly that paying is not possible yet and nothing will be charged. Questions about a STORE\'s product price are not this — that is search_products.',
     ].filter(Boolean).join('\n\n');
+  }
+  // Build 127 (Dec 21 video: "running low on iPlatinum Q6 MP3" again):
+  // the live-call greeting obeys the SAME running-low rules as the
+  // turn-by-turn opening line — runninglow.js decides (off by default,
+  // only the kinds the person chose, only things they SAID they bought,
+  // at the interval they SAID, once per purchase). Off / nothing due =
+  // the model is told never to bring up running low itself.
+  var RUNLOW_RULE = 'RUNNING LOW (optional, off by default): never tell the person they are running low on something, that something is due, or that it has been some number of days since they bought it — unless the phone gives you that exact line in the greeting, or they ask "what am I running low on" (the phone answers that). Items in get_purchase_history are things they PICKED, not proof they bought or used them up; a device, gadget, player or anything that does not get used up is never "running low".';
+  function runningLowGreet() {
+    var line = '';
+    try { var R = window.BAIN_RUNLOW; if (R && R.openingLine) line = R.openingLine() || ''; } catch (e) { line = ''; }
+    if (line) return 'After the greeting say this one short line, close to these words, and nothing more about it: "' + line + '" ';
+    return 'Do not mention running low, anything being due, or how many days since anything was bought. ';
   }
   function greeting() {
     var L = langName(lang()), first = !APP().noticeSeen();
@@ -225,6 +248,7 @@
       (window.BAIN_HIST && BAIN_HIST.all().length ? 'They have items they picked before on this phone: after the greeting, in a few words, say they can say "buy again" to hear what they picked last time. ' : '') +
       (window.BAIN_WATCH && BAIN_WATCH.all().length ? 'They are watching ' + BAIN_WATCH.all().length + ' item' + (BAIN_WATCH.all().length === 1 ? '' : 's') + ' for price drops on this phone: after the greeting, in a few words, say they can say "check my watched items" to hear if any dropped. ' : '') +
       (dueR.length ? 'They have ' + dueR.length + ' reminder' + (dueR.length === 1 ? '' : 's') + ' due now (' + dueR.map(function (r) { return 'buy ' + r.item; }).join(', ') + '): after the greeting, say each one briefly and offer to add it to the shopping list. ' : '') +
+      runningLowGreet() +
       'Then ask what they would like to buy, and add in a few words that they can say "what can you do" anytime. ' + (st.corrPending && window.BAIN_CORR ? 'At the very end add one short sentence: if something is wrong, please email ainshop dot accessible at gmail dot com (say the address slowly). ' : '') + 'Say all of it in ' + L + '.';
   }
   // v20: a stretch the noise gate heard as background (voices hardly louder than the room, or mostly noise)
@@ -1276,7 +1300,13 @@
         var TT = window.BAIN_TURNTALK;
         var nativeSpeaking = !!(TT && TT._nativeSpeech && TT._nativeSpeech().speaking);
         if ((window.speechSynthesis && speechSynthesis.speaking) || nativeSpeaking) {
-          st.greetHeard = true; clearTimeout(st.greetT); clearInterval(poll); return;
+          st.greetHeard = true; clearTimeout(st.greetT); clearInterval(poll);
+          try { ui(); } catch (eU) {}   // Build 127: card says Speaking while the phone greets
+          var waits = 0, endPoll = setInterval(function () {   // ...and Listening again the moment it ends
+            waits++;
+            if (!active() || !phoneSpeaking() || waits >= 150) { clearInterval(endPoll); try { if (active()) ui(); } catch (eU2) {} }
+          }, 200);
+          return;
         }
       } catch (e) {}
       if (tries >= 20 || !active()) clearInterval(poll);

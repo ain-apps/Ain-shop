@@ -258,8 +258,9 @@
   function speak(text, opts) {
     if (greetingPlaying() && text !== session.greetingLine && !(opts && opts.urgent)) return queueBehindGreeting(text);
     awakeHold(); noteNativeActivity();
-    if (session && !session.stopping && opts && opts.kind) setCard('Speaking');   // build 123: card is truthful while she reads an answer (greeting keeps Listening — mic is live for barge-in)
+    if (session && !session.stopping && opts && opts.kind) setCard('Speaking');   // build 123: card is truthful while she reads an answer
     if (nativeBridge()) { speakSystem(text, null, opts); return; }
+    webSpeakingCard(text);   // build 127: the greeting and every system line say Speaking too (mic stays live for barge-in)
     noteSpoken(text);
     var c = CONVO(); if (c && c.speak) { try { c.speak(text); return; } catch (e) {} } try { if (root.BAIN_APP && root.BAIN_APP.announce) root.BAIN_APP.announce(text); } catch (e2) {}
   }
@@ -317,7 +318,12 @@
     if (!e || e.id !== nativeSpeech.id) return;
     if (e.state === 'started') {
       nativeSpeech.speaking = true; nativeSpeech.started = true;
-      if (session && !session.stopping && nativeSpeech.kind) setCard('Speaking');   // build 123
+      // Build 127 (Dec 21 video): EVERY line she says — the greeting and
+      // system lines too, not only answers — shows Speaking while it
+      // sounds. The mic stays live: talking over her still stops her and
+      // listens (barge-in never read this label). 'ended' below puts
+      // Listening back.
+      if (session && !session.stopping) setCard('Speaking');
       // Build 122: the greeting counts as said only when it actually
       // starts sounding — before that a handover must not skip it and
       // the live call must not assume it was heard.
@@ -664,10 +670,40 @@
     if (l) l.textContent = word + '… tap to stop';
     try { if (doc.body && doc.body.dataset) doc.body.dataset.cardState = word.toLowerCase(); } catch (e) {}
   }
+  // Build 127 (Dec 21 video: the card said "Listening" while she read
+  // the greeting). Web path (no native bridge — WebKit speechSynthesis):
+  // there is no started/ended event per line here, so the card says
+  // Speaking now and goes back to Listening (or Searching) once the
+  // voice has gone quiet: after the line's estimated length, then
+  // re-checked every 400 ms while the phone still reports speaking
+  // (capped at 30 s more). A newer line or a stopped session wins. The
+  // mic stays live the whole time: barge-in does not read this label.
+  var webCardSeq = 0;
+  function webSpeakingCard(text) {
+    if (!session || session.stopping || !root.document) return;
+    setCard('Speaking');
+    var my = ++webCardSeq, s = session, extra = 0;
+    var first = Math.max(1500, Math.min(20000, String(text || '').length * 75 / slowFactor()));
+    function check() {
+      if (my !== webCardSeq || session !== s || !session || session.stopping) return;
+      var doc = root.document, cs = '';
+      try { cs = (doc && doc.body && doc.body.dataset && doc.body.dataset.cardState) || ''; } catch (e) {}
+      if (cs && cs !== 'speaking') return;   // something else already moved the card on
+      if (speakingNow() && extra < 30000) { extra += 400; root.setTimeout(check, 400); return; }
+      setCard(hunt.active ? 'Searching' : 'Listening');
+    }
+    root.setTimeout(check, first);
+  }
   function setLabel(listening) {
     var doc = root.document; if (!doc) return;
     var l = doc.getElementById('talkLabel');
-    if (listening) { if (l) l.textContent = 'Listening… tap to stop'; return; }
+    if (listening) {
+      // Build 127: the mic going live while her native voice is still
+      // sounding is not "Listening" on the card — the native 'ended'
+      // event switches it to Listening the moment she stops.
+      if (nativeSpeech.speaking && session && !session.stopping) { setCard('Speaking'); return; }
+      if (l) l.textContent = 'Listening… tap to stop'; return;
+    }
     var a = A(); if (a && a.ui) { try { a.ui(); } catch (e) {} }   // restores "Tap and speak" from ai.js
   }
   function heard(x) { var e = root.document && root.document.getElementById('heard'); if (e) e.textContent = x; }

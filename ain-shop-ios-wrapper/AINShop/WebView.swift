@@ -25,8 +25,8 @@ struct AINShopWebView: UIViewRepresentable {
     /// (ain-shop-shared/config.json). If the address ever changes, change
     /// it there first, then this one line. Every website update reaches
     /// the iPhone app on the next deploy — no wrapper rebuild needed.
-    static let siteHost = "ain-shop.natimedwed.workers.dev"
-    static let siteURL = URL(string: "https://ain-shop.natimedwed.workers.dev/")!
+    static let siteHost = "test-ain-shop.natimedwed.workers.dev"
+    static let siteURL = URL(string: "https://test-ain-shop.natimedwed.workers.dev/")!
     // Build 123 (Dec 14 11 PM video): TestFlight builds used to load
     // the site with ?diag=1, which put diagnostic text ("Native
     // endpoint buf=90 rms=0.2210 res=8/9") on the user's screen.
