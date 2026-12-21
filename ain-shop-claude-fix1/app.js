@@ -139,7 +139,18 @@
     var msg = t('langChanged', { name: I.LANGS[S.lang].name }); status(msg); announce(msg);
     if (S.lang !== before && window.BAIN_AI && BAIN_AI.active()) BAIN_AI.langChanged(S.lang);
   }
-  function status(txt) { var s = $('status'); if (s) s.textContent = txt || ''; var m = $('camMsg'); if (m) m.textContent = txt || ''; }
+  // Build 128 (Nati's Dec 21 video 2: "Speaking" / "Listening" text overlapped while it changed):
+  // the state word (Listening / Speaking / Searching) has ONE home — the big talk card's label.
+  // The #status line (role=status, aria-live polite) carries messages only: a bare state word is
+  // never written here, so the two never disagree and VoiceOver never says "Listening…" over her
+  // voice. A message swaps in whole (one textContent write), and the same text is not re-written.
+  var STATE_WORD = /^\s*(listening|speaking|searching)\s*(…|\.\.\.)?\s*(tap to (stop|end))?\s*$/i;
+  function status(txt) {
+    txt = txt || '';
+    if (STATE_WORD.test(txt)) txt = '';   // the old message goes (as before), the state word shows only on the card
+    var s = $('status'); if (s && s.textContent !== txt) s.textContent = txt;
+    var m = $('camMsg'); if (m && m.textContent !== txt) m.textContent = txt;
+  }
   function announce(txt) { var a = $('announce'); if (!a) return; a.textContent = ''; setTimeout(function () { a.textContent = txt; }, 60); }
 
   function ago(ts) { if (!ts) return ''; var m = Math.round((Date.now() - ts) / 60000); return m < 1 ? t('justNow') : m < 60 ? t('minAgo', { n: m }) : t('hAgo', { n: Math.round(m / 60) }); }
@@ -505,7 +516,10 @@
   function init() {
     applyLang(); setTimeout(countVisit, 1500);
     if (window.BAIN_SHOPLIST && !window.BAIN_SHOPPINGLIST) window.BAIN_SHOPPINGLIST = window.BAIN_SHOPLIST;   // v33: the deals summary looks for BAIN_SHOPPINGLIST
-    var nb = $('noticeOk'); if (nb) { if (noticeSeen()) $('notice').hidden = true; nb.addEventListener('click', function (e) { e.stopPropagation(); markNotice(); $('notice').hidden = true; $('talk').focus(); }); }
+    // Build 128 (video 2): "OK, got it" is saved on this phone (bain:notice) and the notice never
+    // shows again — home.js also hides it before the page draws (html.noticeSeen), so a returning
+    // person never sees it flash while the big scripts load.
+    var nb = $('noticeOk'); if (nb) { if (noticeSeen()) { $('notice').hidden = true; try { document.documentElement.classList.add('noticeSeen'); } catch (e0) {} } nb.addEventListener('click', function (e) { e.stopPropagation(); markNotice(); $('notice').hidden = true; try { document.documentElement.classList.add('noticeSeen'); } catch (e1) {} $('talk').focus(); }); }
     $('langBtn').addEventListener('click', function () { if (langOpen()) closeLang(); else openLang(); });
     var dlg = $('langDlg');
     if (dlg) {

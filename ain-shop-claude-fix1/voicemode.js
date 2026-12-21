@@ -1,0 +1,272 @@
+/* AIN Shop — two voice options, test 128 (Dec 21, 2026).
+   Nati: "the cheaper option and better option, more expensive one."
+   No subscription and no pricing are switched on by this file — it only
+   chooses which voice path a tap starts, and guards the cost.
+
+   BETTER (default in this test copy): the live Realtime voice (marin by
+     default, voicechoice.js), which understands imperfect English and
+     context. ~2.5 cents a minute (DEFAULTS.centsPerMinute in _worker.js).
+     Cost guard, per phone: LIMIT_MIN = 30 minutes of live voice a day
+     (local day). At WARN_MIN = 25 she says how much is left; at 30 the
+     call ends with a plain spoken note and this phone uses the CHEAPER
+     voice until tomorrow. The server's own guards stay as they were:
+     10 minutes per call, 60 calls and 180 minutes a day per address,
+     60 searches a day per address, and the $25/day site budget
+     (dailyBudgetCents 2500). A refused live call (429) also falls back
+     to the cheaper voice, with the same spoken note.
+   CHEAPER: turn-by-turn — the phone listens (free), gpt-5.4-nano answers
+     in text (~0.06 cents a turn, costmodel.js nanoTurnCents), and fixed
+     lines play as recordings when the clips + manifest exist
+     (voicelines.js), otherwise the phone's own voice (free).
+
+   Saved on this phone only ('bain:voicemode'). The old switch
+   'bain:turnvoice' (turntalk.js on(): 'off' = live call) is written from
+   here, so turntalk.js and ai.js work exactly as before.
+   By voice (every mode — commands.js table): "use the better voice",
+   "use the cheaper voice", "which voice am I using", "what version".
+   window.BAIN_VOICEMODE */
+(function (root) {
+  'use strict';
+  var BUILD = 'test 128';
+  var KEY = 'bain:voicemode';        // 'better' | 'cheaper'
+  var USE_KEY = 'bain:bettermin';    // { day, ms, warned, over }
+  var TURN_KEY = 'bain:turnvoice';   // turntalk.js: 'off' = live call, 'on' = turn-by-turn
+  var DEFAULT_MODE = 'better';       // test 128: Better is the default for Nati's test
+  var LIMIT_MIN = 30;                // live (Better) minutes per phone per day
+  var WARN_MIN = 25;                 // spoken "about 5 minutes left" here
+  var CENTS_PER_MIN = 2.5;           // _worker.js DEFAULTS.centsPerMinute (estimate the server bills itself by)
+  var TICK_MS = 5000;
+
+  function ls() { try { return root.localStorage || null; } catch (e) { return null; } }
+  function get(k) { var s = ls(); try { return s ? s.getItem(k) : null; } catch (e) { return null; } }
+  function put(k, v) { var s = ls(); try { if (s) s.setItem(k, v); } catch (e) {} }
+  function today(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function chosen() { var v = get(KEY); return v === 'better' || v === 'cheaper' ? v : DEFAULT_MODE; }
+  function use() {
+    var o = null; try { o = JSON.parse(get(USE_KEY) || 'null'); } catch (e) { o = null; }
+    var d = today();
+    if (!o || typeof o !== 'object' || o.day !== d) o = { day: d, ms: 0, warned: false, over: false };
+    o.ms = Math.max(0, Number(o.ms) || 0);
+    return o;
+  }
+  function saveUse(o) { put(USE_KEY, JSON.stringify(o)); }
+  function minutesUsed() { return use().ms / 60000; }
+  function minutesLeft() { return Math.max(0, Math.floor(LIMIT_MIN - minutesUsed())); }
+  function overToday() { var u = use(); return !!u.over || u.ms >= LIMIT_MIN * 60000; }
+  // What a tap starts right now: the chosen voice, except Better after
+  // today's minutes are used up (then Cheaper until tomorrow).
+  function effective() { return chosen() === 'better' && !overToday() ? 'better' : 'cheaper'; }
+  function sync() { put(TURN_KEY, effective() === 'better' ? 'off' : 'on'); return effective(); }
+  function set(mode) {
+    if (mode !== 'better' && mode !== 'cheaper') return null;
+    put(KEY, mode); sync(); texts();
+    return mode;
+  }
+
+  // ---------------- the spoken lines (English + Hebrew) ----------------
+  function lang2(l) {
+    if (!l) { try { l = root.BAIN_APP && root.BAIN_APP.S && root.BAIN_APP.S.lang; } catch (e) {} }
+    return String(l || 'en').slice(0, 2) === 'he' ? 'he' : 'en';
+  }
+  var L = {
+    en: {
+      better: 'Okay, the better voice is on: a live, human-sounding voice that understands you well. It costs more, so it has ' + LIMIT_MIN + ' minutes a day.',
+      cheaper: 'Okay, the cheaper voice is on: recorded lines and the phone\'s own voice, one turn at a time.',
+      nextTap: ' It starts the next time you tap Talk.',
+      endCall: ' I\'ll end this live call now. Tap Talk to go on with the cheaper voice.',
+      stopTurn: ' I\'ll stop listening now. Tap Talk once to start the better voice.',
+      already: { better: 'You\'re already on the better voice.', cheaper: 'You\'re already on the cheaper voice.' },
+      whichBetter: function (left) { return 'You\'re using the better voice, the live human-sounding one. You have about ' + left + ' minute' + (left === 1 ? '' : 's') + ' of it left today. Say "use the cheaper voice" to switch.'; },
+      whichCheaper: 'You\'re using the cheaper voice: recorded lines and the phone\'s own voice. Say "use the better voice" to switch.',
+      whichOver: 'You\'re on the cheaper voice for the rest of today, because today\'s ' + LIMIT_MIN + ' minutes of the better voice are used up. The better voice comes back tomorrow.',
+      betterUsedUp: 'The better voice is used up for today. It has ' + LIMIT_MIN + ' minutes a day and comes back tomorrow. Until then you\'re on the cheaper voice.',
+      warn: function (left) { return 'Just so you know: about ' + left + ' minutes of the better voice are left today. After that I\'ll switch to the cheaper voice.'; },
+      fellBack: 'That\'s today\'s ' + LIMIT_MIN + ' minutes of the better voice. I\'m switching to the cheaper voice until tomorrow. Tap Talk to keep going.',
+      serverLimit: 'The better voice isn\'t available right now, so I switched to the cheaper voice. Tap Talk to keep going.',
+      version: 'This is AIN Shop ' + BUILD + '.'
+    },
+    he: {
+      better: 'בסדר, הקול המשופר פועל: קול חי ואנושי שמבין אותך היטב. הוא עולה יותר, ולכן יש לו ' + LIMIT_MIN + ' דקות ביום.',
+      cheaper: 'בסדר, הקול החסכוני פועל: משפטים מוקלטים והקול של הטלפון, תור אחרי תור.',
+      nextTap: ' הוא יתחיל בפעם הבאה שתלחצו על דברו.',
+      endCall: ' אני מסיימת את השיחה החיה עכשיו. לחצו על דברו כדי להמשיך בקול החסכוני.',
+      stopTurn: ' אני מפסיקה להקשיב עכשיו. לחצו פעם אחת על דברו כדי להתחיל בקול המשופר.',
+      already: { better: 'את כבר בקול המשופר.', cheaper: 'את כבר בקול החסכוני.' },
+      whichBetter: function (left) { return 'עכשיו זה הקול המשופר, הקול החי. נשארו בערך ' + left + ' דקות שלו היום. אמרו "קול חסכוני" כדי להחליף.'; },
+      whichCheaper: 'עכשיו זה הקול החסכוני: משפטים מוקלטים והקול של הטלפון. אמרו "קול משופר" כדי להחליף.',
+      whichOver: 'להיום עברנו לקול החסכוני, כי ' + LIMIT_MIN + ' הדקות של הקול המשופר נגמרו. הקול המשופר יחזור מחר.',
+      betterUsedUp: 'הקול המשופר נגמר להיום. יש לו ' + LIMIT_MIN + ' דקות ביום והוא יחזור מחר. עד אז נשתמש בקול החסכוני.',
+      warn: function (left) { return 'לידיעתך: נשארו בערך ' + left + ' דקות של הקול המשופר היום. אחר כך אעבור לקול החסכוני.'; },
+      fellBack: 'אלה ' + LIMIT_MIN + ' הדקות של הקול המשופר להיום. אני עוברת לקול החסכוני עד מחר. לחצו על דברו כדי להמשיך.',
+      serverLimit: 'הקול המשופר לא זמין כרגע, אז עברתי לקול החסכוני. לחצו על דברו כדי להמשיך.',
+      version: 'זו גרסת ' + BUILD + ' של AIN Shop.'
+    }
+  };
+  function T(lang) { return L[lang2(lang)]; }
+  function whichLine(lang) {
+    var t = T(lang);
+    if (chosen() === 'better' && overToday()) return t.whichOver;
+    return effective() === 'better' ? t.whichBetter(minutesLeft()) : t.whichCheaper;
+  }
+  function versionLine(lang) { return T(lang).version; }
+
+  // ---------------- speaking (the caller's voice first) ----------------
+  function say(text, speakFn) {
+    if (!text) return;
+    if (typeof speakFn === 'function') { try { speakFn(text); return; } catch (e) {} }
+    try { var A = root.BAIN_AI; if (A && A.active && A.active() && A.sayLine) { A.sayLine(text); return; } } catch (e1) {}
+    try { var TT = root.BAIN_TURNTALK; if (TT && TT.speak) { TT.speak(text); return; } } catch (e2) {}
+    try { var P = root.BAIN_APP; if (P && P.sayNative) P.sayNative(text); } catch (e3) {}
+  }
+  function liveOn() { try { var A = root.BAIN_AI; return !!(A && A.active && A.active()); } catch (e) { return false; } }
+  function turnOn() { try { var TT = root.BAIN_TURNTALK; return !!(TT && TT.active && TT.active()); } catch (e) { return false; } }
+  function later(fn, ms) { try { var h = root.setTimeout(fn, ms); if (h && h.unref) h.unref(); } catch (e) {} }
+
+  // choose(mode): the one place a choice is made (voice + Settings).
+  // Returns the line that was said.
+  function choose(mode, speakFn, lang) {
+    var t = T(lang), before = effective();
+    if (mode === 'better' && overToday()) { set('better'); var u0 = t.betterUsedUp; say(u0, speakFn); return u0; }
+    if (chosen() === mode && before === mode) { var a0 = t.already[mode]; say(a0, speakFn); return a0; }
+    set(mode);
+    var line = t[mode];
+    if (mode === 'cheaper' && liveOn()) {
+      line += t.endCall;
+      later(function () { try { if (liveOn()) root.BAIN_AI.stop('user'); } catch (e) {} }, 7000);
+    } else if (mode === 'better' && turnOn()) {
+      line += t.stopTurn;
+      later(function () { try { if (turnOn()) root.BAIN_TURNTALK.stop(false); } catch (e) {} }, 7000);
+    } else line += t.nextTap;
+    say(line, speakFn);
+    return line;
+  }
+
+  // ---------------- the voice / typed command (whole sentence only) ----------------
+  function norm(text) {
+    return String(text || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9'\u0590-\u05ff ]/g, ' ').replace(/'/g, '').replace(/\s+/g, ' ').trim();
+  }
+  var LEAD = '(?:please |ok |okay |hey |can you |could you |can i |could i |i want to |id like to |i would like to |lets |let s )*';
+  var VERB = '(?:use|switch to|switch back to|change to|go to|go back to|turn on|put on|give me|try|i want|i d like|id like|i would like|i prefer|back to)';
+  var BETTER_W = '(?:better|best|human|nicer|premium|live|natural|real|expensive|more expensive|good)';
+  var CHEAPER_W = '(?:cheaper|cheap|cheapest|recorded|phone|basic|free|economy|simple|saving|less expensive)';
+  var TAIL = '(?: one)?(?: voice| option| mode)(?: option| mode)?(?: please| now| instead)*';
+  var RE_BETTER = new RegExp('^' + LEAD + '(?:' + VERB + ' )?(?:the |a )?' + BETTER_W + '(?: sounding)?' + TAIL + '$');
+  var RE_CHEAPER = new RegExp('^' + LEAD + '(?:' + VERB + ' )?(?:the |a )?' + CHEAPER_W + TAIL + '$');
+  var RE_WHICH = [
+    /^(which|what) (voice|voice option|option|mode|voice mode) (am i|are we|are you|is this|is it)( using| on| in)?( now| right now)?$/,
+    /^(which|what) voice (am i|are we) (using|on|in)( now| right now)?$/,
+    /^am i (on|using) the (better|cheaper|cheap|human|recorded|live|phone) voice( now)?$/,
+    /^is (this|it) the (better|cheaper|cheap|human|recorded|live|phone) voice$/,
+    /^(better|cheaper) or (cheaper|better) voice$/
+  ];
+  var RE_VERSION = [
+    /^(what|which) (app )?(version|build)( number)?( is this| is it| are you| am i (on|using)| of the app| of ain shop| is the app)?$/,
+    /^(app )?version( number)?$/,
+    /^(tell me |say )(the )?(app )?(version|build)( number)?$/
+  ];
+  function command(raw, speakFn) {
+    var t = norm(raw);
+    if (!t || t.length > 80) return null;
+    var lang = /[\u0590-\u05ff]/.test(t) ? 'he' : null;
+    if (RE_VERSION.some(function (re) { return re.test(t); }) || /^(איזו|מה ה)גרסה/.test(t)) { say(versionLine(lang), speakFn); return 'version'; }
+    if (RE_WHICH.some(function (re) { return re.test(t); }) || /^(באיזה|איזה) קול (אני|זה|את)/.test(t)) { say(whichLine(lang), speakFn); return 'which'; }
+    if (RE_BETTER.test(t) || /^(תעבור |תעברי |עבור |עברי |תשתמש |תשתמשי )?(ל|ב)?קול (המשופר|משופר|הטוב יותר|טוב יותר|האנושי|אנושי)$/.test(t)) { choose('better', speakFn, lang); return 'better'; }
+    if (RE_CHEAPER.test(t) || /^(תעבור |תעברי |עבור |עברי |תשתמש |תשתמשי )?(ל|ב)?קול (החסכוני|חסכוני|הזול|זול|המוקלט|מוקלט)$/.test(t)) { choose('cheaper', speakFn, lang); return 'cheaper'; }
+    return null;
+  }
+
+  // ---------------- the live-minutes guard ----------------
+  var lastTick = 0;
+  function tick(now) {
+    now = now || Date.now();
+    var A = root.BAIN_AI, live = false;
+    try { live = !!(A && A.active && A.active() && A._state && A._state.state === 'on'); } catch (e) { live = false; }
+    var dt = lastTick ? Math.min(now - lastTick, 2 * TICK_MS) : 0;
+    lastTick = now;
+    if (!live || dt <= 0) return null;
+    var u = use();
+    u.ms += dt;
+    var used = u.ms / 60000, out = null;
+    if (!u.over && used >= LIMIT_MIN) {
+      u.over = true; saveUse(u); sync(); texts();
+      say(T().fellBack);
+      later(function () { try { if (A.active && A.active()) A.stop('user'); } catch (e) {} }, 9000);
+      out = 'over';
+    } else {
+      if (!u.warned && used >= WARN_MIN) { u.warned = true; say(T().warn(Math.max(1, Math.ceil(LIMIT_MIN - used)))); out = 'warned'; }
+      saveUse(u);
+    }
+    return out;
+  }
+  // ai.js fail('limit'): the server refused a live call (429). In Better,
+  // fall back to the cheaper voice for today and return the plain line
+  // ai.js speaks instead of its own; otherwise null (nothing changes).
+  function onLimit(detail) {
+    if (effective() !== 'better') return null;
+    var u = use(); u.over = true; saveUse(u); sync(); texts();
+    return T().serverLimit;
+  }
+
+  // ---------------- Settings rows ----------------
+  var LABELS = {
+    en: { h: 'Voice: better or cheaper', better: 'Better voice — human, costs more', cheaper: 'Cheaper voice — recorded and phone voice',
+      hint: 'Say "use the better voice", "use the cheaper voice" or "which voice am I using". The better voice has ' + LIMIT_MIN + ' minutes a day; after that the cheaper voice takes over until tomorrow.' },
+    he: { h: 'קול: משופר או חסכוני', better: 'קול משופר — אנושי, עולה יותר', cheaper: 'קול חסכוני — מוקלט וקול הטלפון',
+      hint: 'אמרו "קול משופר", "קול חסכוני" או "באיזה קול אני". לקול המשופר יש ' + LIMIT_MIN + ' דקות ביום; אחר כך הקול החסכוני ממשיך עד מחר.' }
+  };
+  function dlgLang() {
+    var d = root.document, l = '';
+    try { var dlg = d && d.getElementById('langDlg'); if (dlg) l = dlg.getAttribute('lang') || ''; if (!l && d && d.documentElement) l = d.documentElement.getAttribute('lang') || ''; } catch (e) {}
+    return lang2(l || 'en');
+  }
+  function curLine(lang) {
+    if (chosen() === 'better' && overToday()) return T(lang).whichOver;
+    return effective() === 'better' ? T(lang).whichBetter(minutesLeft()).replace(/ Say .*$| אמרו .*$/, '') : T(lang).whichCheaper.replace(/ Say .*$| אמרו .*$/, '');
+  }
+  function texts() {
+    var doc = root.document; if (!doc || !doc.getElementById) return;
+    var sec = doc.getElementById('vmodeSec');
+    var ver = doc.getElementById('buildMark'); if (ver) ver.textContent = 'AIN Shop ' + BUILD;
+    if (!sec) return;
+    var lg = dlgLang(), tx = LABELS[lg], cur = effective();
+    var h = doc.getElementById('vmodeH'); if (h) h.textContent = tx.h;
+    var hint = doc.getElementById('vmodeHint'); if (hint) hint.textContent = tx.hint;
+    var c = doc.getElementById('vmodeCur'); if (c) c.textContent = curLine(lg);
+    Array.prototype.forEach.call(sec.querySelectorAll('button[data-vmode]'), function (b) {
+      var k = b.getAttribute('data-vmode');
+      b.textContent = tx[k];
+      b.setAttribute('aria-pressed', k === cur ? 'true' : 'false');
+    });
+  }
+  function bind() {
+    sync();
+    var doc = root.document; if (!doc || !doc.getElementById) return;
+    var sec = doc.getElementById('vmodeSec');
+    if (sec) Array.prototype.forEach.call(sec.querySelectorAll('button[data-vmode]'), function (b) {
+      b.addEventListener('click', function (e) { if (e && e.stopPropagation) e.stopPropagation(); choose(b.getAttribute('data-vmode'), null, dlgLang()); texts(); });
+    });
+    texts();
+    try {
+      var dlg = doc.getElementById('langDlg');
+      if (dlg && root.MutationObserver) new root.MutationObserver(texts).observe(dlg, { attributes: true, attributeFilter: ['open', 'lang'] });
+    } catch (e) {}
+    try { var iv = root.setInterval(function () { tick(); }, TICK_MS); if (iv && iv.unref) iv.unref(); } catch (e2) {}
+  }
+
+  var api = { BUILD: BUILD, LIMIT_MIN: LIMIT_MIN, WARN_MIN: WARN_MIN, CENTS_PER_MIN: CENTS_PER_MIN, DEFAULT_MODE: DEFAULT_MODE, KEY: KEY, USE_KEY: USE_KEY,
+    chosen: chosen, effective: effective, mode: effective, set: set, choose: choose, sync: sync, command: command,
+    minutesUsed: minutesUsed, minutesLeft: minutesLeft, overToday: overToday, onLimit: onLimit, tick: tick,
+    whichLine: whichLine, versionLine: versionLine, texts: texts, _bind: bind, _lines: L, _today: today,
+    _resetTick: function () { lastTick = 0; } };
+  root.BAIN_VOICEMODE = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  // The old switch follows the chosen voice from the first moment, before any tap.
+  try { sync(); } catch (e) {}
+  if (typeof root.document !== 'undefined' && root.document) {
+    if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', bind);
+    else bind();
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

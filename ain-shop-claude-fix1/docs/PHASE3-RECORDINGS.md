@@ -1,13 +1,16 @@
 # Recording the fixed lines — options for Nati (NOTHING bought, nothing signed up)
 
-The catalog is built: `voicelines.js` (37 sentences in English, 9 of them also
-in Hebrew; "Still checking more stores." x3 takes, "Almost there — still
-checking." x2). Print the script for a voice actor with:
+The catalog is built: `voicelines.js` (Dec 21 expansion: 63 lines — 62 in
+English, 11 in Hebrew, Hebrew only where a translation already existed;
+3 takes for the still-checking / searching family, 2 for "Still
+listening…" and "What else would you like to find?"). Print the script
+for a voice actor with:
 
-    node tests/test-phase3-core.mjs --script
+    node tools/make-voice-manifest.mjs --script
 
-That's 40 English recordings and 9 Hebrew ones, each 1-6 seconds,
-≈ 3 minutes of finished audio in total.
+That's 68 English recordings and 14 Hebrew ones, each 1-8 seconds,
+≈ 5 minutes of finished audio in total (~2.5 MB). Spec, naming, storage
+and fallback: `voice/README.md`. Wrapper side: `docs/NATIVE-PLAYCLIP-PATCH.md`.
 
 ## Important first: what recordings do and don't do
 
@@ -30,7 +33,7 @@ That's 40 English recordings and 9 Hebrew ones, each 1-6 seconds,
 | option | cost | quality | notes |
 |---|---|---|---|
 | A. A volunteer or Nati records on an iPhone (Voice Memos, quiet room with clothes around, 15 cm from the mic) | **$0** | good enough if the room is quiet | ~1-2 hours incl. retakes; Muse can trim/normalise with free tools |
-| B. A professional voice actor (Voices.com, Voice123, Fiverr Pro) — short IVR/app-prompt job, ~49 lines, with app-usage rights | **roughly $100–$400 one-time** (unverified) | studio quality, consistent | ask for: AAC/WAV 48 kHz mono, −16 LUFS, 300 ms silence head/tail, a commercial app licence, Hebrew from a Hebrew speaker |
+| B. A professional voice actor (Voices.com, Voice123, Fiverr Pro) — short IVR/app-prompt job, ~82 clips (73 distinct sentences), with app-usage rights | **roughly $100–$400 one-time** (unverified) | studio quality, consistent | ask for: AAC/WAV 48 kHz mono, −16 LUFS, 300 ms silence head/tail, a commercial app licence, Hebrew from a Hebrew speaker |
 | C. AI voice service (ElevenLabs etc.) | roughly $5–$22 a month (unverified) | very good, but **not a human voice** | conflicts with "one human voice"; only if Nati changes that rule |
 
 Hosting: files go in `/voice/<lang>/<id>-<take>.m4a` on the same free

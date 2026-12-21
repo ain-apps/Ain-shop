@@ -38,6 +38,7 @@
     { id: 'callstore', g: 'BAIN_CALL', m: 'command', modes: ALL },
     { id: 'menu', g: 'BAIN_MENU', m: 'command', modes: ALL },
     { id: 'excludedstores', g: 'BAIN_EXCLUDED', m: 'command', modes: ALL },   // build 120: Settings excluded stores (standing words only; one-off search exclusion untouched)
+    { id: 'voicemode', g: 'BAIN_VOICEMODE', m: 'command', modes: ALL },   // test 128: "use the better / cheaper voice", "which voice am I using", "what version" (before voicechoice: different words, never a search)
     { id: 'voicechoice', g: 'BAIN_VOICECHOICE', m: 'command', modes: ALL },   // build 120: men/women/accent voice choices by voice
     { id: 'wakeword', g: 'BAIN_WAKEWORD', m: 'command', modes: ALL },   // build 120: Hey AIN Shop on/off (foreground)
     { id: 'favorites', g: 'BAIN_FAVORITES', m: 'command', modes: ALL },

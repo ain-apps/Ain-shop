@@ -25,20 +25,27 @@
      2-3 takes of the SAME sentence so it does not sound like a loop;
      the take rotates.
 
-   Recording: tests/test-phase3-core.mjs can print the full script
-   (id + sentence) for a voice actor. File layout the manifest points to:
-   /voice/<lang>/<id>-<take>.m4a  (AAC, mono, 48 kHz, ~-16 LUFS). */
+   Recording: `node tools/make-voice-manifest.mjs --script` prints the
+   full script (file name + sentence) for a voice actor; the same tool
+   without --script writes voice/manifest.json from the files present.
+   File layout: /voice/<lang>/<id>-<take>.m4a  (AAC, mono, 48 kHz,
+   ~-16 LUFS). See voice/README.md. */
 (function (root) {
   'use strict';
   // cat: listen | wait | camera | greet | question | error | confirm | setting | help
   var CATALOG = [
     // listening / starting
     { id: 'listen', cat: 'listen', en: "I'm listening. What would you like to buy?", he: 'אני מקשיב. מה תרצה לקנות?' },
-    { id: 'nudge', cat: 'listen', en: 'Still listening — just say what you want to buy.', he: 'אני עדיין מקשיב — פשוט תגיד מה אתה רוצה לקנות.' },
+    { id: 'nudge', cat: 'listen', en: 'Still listening — just say what you want to buy.', he: 'אני עדיין מקשיב — פשוט תגיד מה אתה רוצה לקנות.', takes: 2 },
     { id: 'say_again', cat: 'listen', en: 'Okay, say it again.' },
+    { id: 'what_else', cat: 'listen', en: 'What else would you like to find?', takes: 2 },
     // waiting while searching (heard most — several takes)
     { id: 'still_checking', cat: 'wait', en: 'Still checking more stores.', takes: 3 },
-    { id: 'almost_there', cat: 'wait', en: 'Almost there — still checking.', takes: 2 },
+    { id: 'almost_there', cat: 'wait', en: 'Almost there — still checking.', takes: 3 },
+    // Hebrew turn-mode wait line (turntalk ackLine -> i18n "searching").
+    // English says "Looking for <his words>." there (dynamic), so en-only
+    // recording would never play: Hebrew only.
+    { id: 'searching', cat: 'wait', he: 'מחפש בחנויות…', takes: 3, src: 'i18n.js' },
     // greetings (nameless only — a named greeting is the phone voice)
     { id: 'greet', cat: 'greet', en: 'Hi, welcome to AIN Shop. What would you like to buy today?', he: 'שלום, ברוכים הבאים ל־AIN Shop. מה תרצו לקנות היום?' },
     { id: 'greet_call', cat: 'greet', en: "Hi, I'm Ayin Shop. What would you like to buy?", he: 'שלום, אני עין שופ. מה תרצה לקנות?' },
@@ -76,7 +83,40 @@
     { id: 'helper_cancel', cat: 'confirm', en: 'Okay, I did not send it.' },
     { id: 'helper_forgot', cat: 'confirm', en: "Done — I forgot your helper's number." },
     { id: 'helper_opening', cat: 'confirm', en: 'Opening Messages with the message written. Press Send when you are ready.' },
-    { id: 'helper_unclear', cat: 'error', en: "I didn't catch the number. Say: my helper's number is, then the number." }
+    { id: 'helper_unclear', cat: 'error', en: "I didn't catch the number. Say: my helper's number is, then the number." },
+    // Dec 21, 2026 expansion — `src` is the file that says it word for
+    // word (no src = turntalk.js / name.js / ai.js / helpersend.js);
+    // tests/test-recorded-lines.mjs checks every line. en-only = no
+    // existing translation; none were invented.
+    // microphone handovers (turntalk.js)
+    { id: 'cant_hear_phone', cat: 'error', en: "I can't hear you in the app. Trying the phone's own listening instead." },
+    { id: 'cant_hear_call', cat: 'error', en: "I can't hear you in the app, so I'll switch to the live voice call instead." },
+    { id: 'listen_blocked_call', cat: 'error', en: "The phone's built-in listening is blocked in this app, so I'll switch to the live voice call instead." },
+    { id: 'wake_unclear_short', cat: 'error', en: "I didn't catch the new wake word." },
+    // camera (vcmd.js say$('camera'))
+    { id: 'camera', cat: 'camera', en: 'Opening the camera.', he: 'פותח את המצלמה.', src: 'vcmd-i18n.js' },
+    // shopping list (shoppinglist.js)
+    { id: 'list_ask_add', cat: 'question', en: 'What should I add to your shopping list?', src: 'shoppinglist.js' },
+    { id: 'list_ask_remove', cat: 'question', en: 'What should I remove from your shopping list?', src: 'shoppinglist.js' },
+    { id: 'list_ask_clear', cat: 'question', en: 'Are you sure you want to clear your whole shopping list?', src: 'shoppinglist.js' },
+    { id: 'list_empty', cat: 'confirm', en: 'Your shopping list is empty.', src: 'shoppinglist.js' },
+    { id: 'list_already_empty', cat: 'confirm', en: 'Your shopping list is already empty.', src: 'shoppinglist.js' },
+    { id: 'list_cleared', cat: 'confirm', en: 'Your shopping list is cleared.', src: 'shoppinglist.js' },
+    { id: 'list_kept', cat: 'confirm', en: 'Okay, I kept your shopping list as it is.', src: 'shoppinglist.js' },
+    { id: 'list_empty_deals', cat: 'confirm', en: 'Your shopping list is empty, so there is nothing to watch for deals.', src: 'shoppinglist.js' },
+    // store questions (favorites.js, excludedstores.js, storecall.js)
+    { id: 'fav_ask_remove', cat: 'question', en: 'Which store should I remove from your favorites?', src: 'favorites.js' },
+    { id: 'fav_ask_add', cat: 'question', en: 'Which store should I add to your favorites?', src: 'favorites.js' },
+    { id: 'fav_ask_set', cat: 'question', en: 'Which stores do you want as favorites?', src: 'favorites.js' },
+    { id: 'excl_ask_again', cat: 'question', en: 'Which store should I search again?', src: 'excludedstores.js' },
+    { id: 'excl_ask_stop', cat: 'question', en: 'Which store should I stop searching?', src: 'excludedstores.js' },
+    { id: 'store_name_first', cat: 'question', en: 'Type or say a store name first.', src: 'excludedstores.js' },
+    { id: 'store_ask_which', cat: 'question', en: 'Which store? Say the store name, like Walmart.', src: 'storecall.js' },
+    // wake word on/off (wakeword.js)
+    { id: 'wake_on', cat: 'setting', en: 'Wake word on. While the app is open, say Hey AIN Shop and I will listen. It cannot listen when the app is closed.', src: 'wakeword.js' },
+    { id: 'wake_on_failed', cat: 'setting', en: 'Wake word is on, but listening could not start here. While the app is open, say Hey AIN Shop, or tap the talk button.', src: 'wakeword.js' },
+    { id: 'wake_unavailable', cat: 'setting', en: 'Wake word listening is not available here. Tap the talk button instead.', src: 'wakeword.js' },
+    { id: 'wake_off', cat: 'setting', en: 'Wake word off. Tap the talk button when you want me to listen.', src: 'wakeword.js' }
   ];
 
   function norm(t) { return String(t || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[—–]/g, '-').replace(/\s+/g, ' ').trim(); }

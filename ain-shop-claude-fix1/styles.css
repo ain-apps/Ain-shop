@@ -659,3 +659,96 @@ main > #tourBanner { order: 0; }
   .langBtn, .moreBtn { font-size: min(max(16px, .941rem), 19px); padding: 4px 6px; gap: 3px; }
   main { padding-left: 10px; padding-right: 10px; }
 }
+
+/* Build 128 (Dec 21, 2026 8:33 AM — Nati's 47 s video of build 127).
+   Seen: Search full width, then Take a picture / Ask a question CUT IN
+   HALF just above the big yellow talk button. Cause: the page is a
+   column — header, the scrolling page, then the caption bar (up to
+   200px while she speaks the greeting), the talk button and the white
+   "Shrink" row (~80px) — all in flow. Captions + Shrink took ~280px,
+   so the scrolling page ended partway through the first row of buttons
+   (it looked like the talk button covered them). A long status line
+   above the grid pushed the buttons down further.
+   Fix (same buttons, same labels, talk button stays bottom centre):
+   1. "Shrink" left the front screen: it is "Keep talking in background"
+      in the Menu (index.html / miniplayer.js).
+   2. Search + the four buttons come straight after the greeting; the
+      Welcome box, status and hint come after them (they may scroll).
+      VoiceOver order (the HTML order) is unchanged.
+   3. The caption bar is capped lower on phones (it scrolls), so it can
+      never squeeze the buttons out.
+   4. The page height follows the visible screen (dvh) on iOS. */
+@supports (height: 100dvh) { body { height: 100dvh; } }
+main > #greetLine { order: 1; }
+main > .mainGrid { order: 2; }
+main > #tourBanner { order: 3; }
+main > #status { order: 4; }
+main > #huntBox { order: 5; }
+main > #talkHint { order: 6; }
+main > .tagline { order: 7; }
+main > #notice { order: 8; }
+#captionBar { max-height: min(16dvh, 132px); }
+/* the talk button is a normal block at the bottom — never layered over the page */
+#talk { position: relative; z-index: auto; }
+/* "Keep talking in background" in the Menu: a normal sidebar row (the
+   old #miniShrinkBtn rule made it a centred block under the talk button). */
+.sideDlg #miniShrinkBtn { display: flex; position: static; width: 100%; min-height: 80px; margin: 10px 0 0; }
+.ico-bgtalk { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%273.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3.5%209.5h3.5l5-4v13l-5-4H3.5z%27%2F%3E%3Cpath%20d%3D%27M15.5%209a4%204%200%200%201%200%206%20M18.5%206a8%208%200%200%201%200%2012%27%2F%3E%3C%2Fsvg%3E"); }
+@media (max-height: 940px) {
+  .mainBtn { min-height: 60px; }
+  .searchBtn { min-height: 58px; }
+}
+@media (max-height: 760px) {
+  #captionBar { max-height: min(13dvh, 92px); padding: 4px 10px; }
+  #captionBar .line { font-size: min(max(18px, 1.059rem), 24px); line-height: 1.25; }
+  #talk { margin: 6px auto 8px; }
+}
+@media (max-height: 620px) {
+  #captionBar { max-height: 60px; }
+  .mainBtn { min-height: 56px; }
+  .searchBtn { min-height: 56px; }
+  .greetLine { font-size: min(max(20px, 1.176rem), 24px); }
+}
+
+/* Build 128, part 2 (Nati's Dec 21, 2026 8:36 AM video 2, build 127 with
+   VoiceOver). Same buttons, same labels, talk button stays bottom centre.
+   1. "Before you start" walled the front screen and "OK, got it" was cut
+      in half at the edge above Tap to talk. Cause: the notice came FIRST
+      in the page source but was drawn LAST (CSS order), so VoiceOver
+      scrolled the page down to it and left OK half out of view. Fix: the
+      source is now in screen order (index.html); the notice is compact,
+      after the buttons, with a full-width OK that always scrolls fully
+      clear; once OK'd it is hidden before the page draws (home.js
+      html.noticeSeen + bain:notice) — never again.
+   2. Share / Shopping list cut at the right edge: a button's word plus
+      its symbol could be wider than its half of the row (large text,
+      narrow phone) and spilled past the edge. Fix: inside each button the
+      word drops under the symbol and wraps between words; the buttons are
+      exactly their column wide — nothing can spill sideways.
+   3. "Or type what you want" cut at the edge above Tap to talk: typing is
+      now folded behind its own "Type instead" button (menu.js); opened, it
+      is scrolled fully into view. The page always ends ABOVE the talk
+      button (in flow, never under it) with room so its last line scrolls
+      fully clear, and a thin line marks where the page ends.
+   5. Speaking / Listening text overlapped while it changed: the state word
+      lives only on the talk card (app.js keeps it out of the status line);
+      the card's word swaps in place and never overlaps the mic symbol. */
+html.noticeSeen #notice { display: none !important; }
+#notice { margin: 12px 0 16px; padding: 12px 14px; scroll-margin: 16px; }
+#notice h2 { font-size: min(max(22px, 1.294rem), 30px); margin: 0 0 6px; }
+#notice p { margin: 6px 0; overflow-wrap: anywhere; }
+#noticeOk { display: flex; width: 100%; max-width: 100%; min-height: 60px; margin: 12px 0 2px; padding: 10px 14px;
+  white-space: normal; text-align: center; justify-content: center; font-size: min(max(22px, 1.294rem), 30px); font-weight: 800;
+  background: var(--accent); color: var(--accent-fg); border-color: var(--accent); scroll-margin-bottom: 28px; }
+main { padding-bottom: 40px; scroll-padding-bottom: 28px; border-bottom: 2px solid var(--line); }
+.mainGrid { width: 100%; max-width: 100%; min-width: 0; }
+.mainGrid > .mainBtn { width: 100%; max-width: 100%; min-width: 0; flex-wrap: wrap; align-content: center; justify-content: center;
+  text-align: center; white-space: normal; overflow-wrap: anywhere; word-break: normal; padding-left: 6px; padding-right: 6px; }
+.typeShow { min-height: 60px; margin: 14px 0 6px; white-space: normal; }
+#typeForm { margin: 10px 0 18px; scroll-margin: 24px; }
+#typeForm .row { flex-wrap: wrap; }
+#typeForm .row > input { flex: 1 1 10em; min-width: 0; max-width: 100%; }
+#typeForm .row > button { flex: 1 1 auto; }
+body:has(#typeIn:focus) #captionBar { display: none; }
+#talkLabel { display: block; position: relative; line-height: 1.2; }
+#talk .mic { flex: none; margin-bottom: 4px; }

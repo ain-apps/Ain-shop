@@ -1,0 +1,27 @@
+/* AIN Shop service worker: the app shell works offline; /api is never cached.
+   Test 128 (Dec 21, 2026): version bumped so every phone drops the old
+   cache and takes the new shell (install → skipWaiting → activate deletes
+   every other cache → clients.claim). SHELL now lists exactly the scripts
+   pages/index.html loads (it had fallen ~50 files behind, turntalk.js and
+   menu.js included), plus smalltalk.js and voicemode.js. Pages still load
+   network-first: the cache is only the offline fallback.
+   tests/test-two-options.mjs checks SHELL == the index.html script list. */
+var V = 'ainshop-v37-test128';
+var SHELL = ['./', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/logo-512.png',
+  'boot.js', 'home.js', 'i18n.js', 'textkit.js', 'feature-gate.js', 'featuregate.js', 'freshness.js', 'voiceprefs.js', 'voicelines.js', 'helpersend.js', 'storegate.js',
+  'app.js', 'checkout.js', 'intent.js', 'stores.js', 'history.js', 'watchlist.js', 'conversation.js', 'name.js', 'favorites.js', 'excludedstores.js', 'voicechoice.js',
+  'wakeword.js', 'pricespeech.js', 'shoppinglist.js', 'reorder.js', 'dealssummary.js', 'shelves.js', 'langfallback.js', 'feedback.js', 'roundup.js', 'teaching.js',
+  'corrections.js', 'location.js', 'barcode.js', 'orders.js', 'noisegate.js', 'show.js', 'miniplayer.js', 'callpause.js', 'reviews.js', 'coupons.js', 'storecall.js',
+  'pricehistory.js', 'storeinfo.js', 'returns.js', 'sizes.js', 'memory.js', 'usage.js', 'answers.js', 'emptysearch.js', 'returntop.js', 'koshersymbols.js', 'savings.js',
+  'ratings.js', 'push.js', 'runninglow.js', 'buywalk.js', 'sharelist.js', 'beeps.js', 'pricelimit.js', 'tracking.js', 'checkoutsteps.js', 'tour.js', 'reminders.js',
+  'smalltalk.js', 'voicemode.js', 'commands.js', 'ai.js', 'turntalk.js', 'pay.js', 'legal-common.js', 'vcmd-i18n.js', 'vcmd.js', 'menu.js', 'siri.js'];
+self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
+self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== V; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
+self.addEventListener('fetch', function (e) {
+  var u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.indexOf('/api/') === 0 || u.pathname.indexOf('/admin') === 0) return;
+  e.respondWith(caches.open(V).then(function (c) {
+    return fetch(e.request).then(function (r) { if (r && r.ok) c.put(e.request, r.clone()); return r; })
+      .catch(function () { return c.match(e.request, { ignoreSearch: true }).then(function (hit) { return hit || c.match('./'); }); });
+  }));
+});

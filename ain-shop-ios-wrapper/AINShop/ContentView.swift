@@ -13,9 +13,14 @@
 // Coordinator tells the page (onSplashTap), and the page starts a
 // normal turn WITH its beep when the mic goes live. The logo stays up
 // until the tap. If the site never loads (no network, slow load), the
-// logo still goes away after 10 seconds so the person is never trapped
+// logo still goes away on its own so the person is never trapped
 // behind it — that fallback only hides the logo, it never starts
 // listening.
+//
+// Build 128 (Dec 21, 2026 — Nati: the logo stayed ~8 s): the fallback
+// is now 2.5 seconds (was 10). A tap on the logo still skips it AT ONCE
+// and starts listening (one tap = one turn, same as before). The page
+// keeps its own short web logo (home.js) for the last moments of loading.
 import SwiftUI
 
 struct ContentView: View {
@@ -43,7 +48,9 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .animation(.easeOut(duration: 0.6), value: showSplash)
         .onAppear {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 10) { hideSplash() }
+            // Build 128: 2.5 s fallback (was 10 s). Only hides the logo —
+            // it never starts listening; a tap does that.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { hideSplash() }
         }
     }
 

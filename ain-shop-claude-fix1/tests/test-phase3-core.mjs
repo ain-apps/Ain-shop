@@ -150,8 +150,9 @@ feature = 'recorded_lines';
   check('3b catalog has listen, wait, greet, question, error, confirm, setting lines', ['listen', 'wait', 'greet', 'question', 'error', 'confirm', 'setting'].every((c) => VL.CATALOG.some((e) => e.cat === c)));
   check('3c "Still checking more stores." has 3 takes', VL.CATALOG.find((e) => e.id === 'still_checking').takes === 3);
   // every non-setting line is word for word in the code that says it
-  const src = ['turntalk.js', 'name.js', 'ai.js', 'helpersend.js'].map(read).join('\n').replace(/\\'/g, "'");
-  const missing = VL.CATALOG.filter((e) => e.cat !== 'setting').filter((e) => src.indexOf(e.en) < 0 || (e.he && src.indexOf(e.he) < 0)).map((e) => e.id);
+  const srcFiles = ['turntalk.js', 'name.js', 'ai.js', 'helpersend.js'].concat(VL.CATALOG.map((e) => e.src).filter(Boolean));
+  const src = [...new Set(srcFiles)].map(read).join('\n').replace(/\\'/g, "'");
+  const missing = VL.CATALOG.filter((e) => e.cat !== 'setting').filter((e) => (e.en && src.indexOf(e.en) < 0) || (e.he && src.indexOf(e.he) < 0)).map((e) => e.id);
   check('3d every fixed line is word for word what the app says', missing.length === 0, missing);
   // every settings reply is in the catalog
   const cv = sandbox(['voiceprefs.js']); const V = cv.BAIN_VOICEPREFS;

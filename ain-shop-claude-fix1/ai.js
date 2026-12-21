@@ -197,13 +197,14 @@
       'REVIEWS, COUPONS, CALL, PRICE HISTORY, STORE INFO, RETURNS (v36): "what do buyers say about this?" = product_reviews (read the short good-and-bad summary; if only the rating and count are known, say so — never invent a review). "Is there a coupon for this?" = find_coupon (read out only a code that literally appears in a search result; if none is found, say so). "Call Walmart" = call_store (it dials the store\'s public number; if the store has no public number, say so). "Was this cheaper before?" = price_history (only from prices this phone has actually seen; if never seen, say so). "Tell me about Walmart" = store_info (nearest location, how many locations, hours, phone, delivery, online-only — only verified facts; say plainly when something is unknown). "How long do I have to return this?" = return_window (the store\'s standard window, or the item page when it says).',
       'SIZES AND AISLES (v36): sizes are saved on this phone only, never shared. "Show me shirts in my size" uses the saved size; "my shirt size is large" = set_size. "Where is the ketchup in Walmart?" / "which aisle?" = item_location (only an aisle a shopper taught is ever given; if nobody taught one, say so). "The ketchup is on aisle 7 at Walmart" = teach_aisle (saved on this phone), then ask once "Shall I share that aisle with other shoppers?" — on yes call memory_share with what "aisle". A taught fact is never shared without that yes. "Share it" on its own = memory_share with what "last" (the last thing taught).',
       'SHARED PURE MEMORY (v36): one memory entry per item, holding only item facts (name, brand, barcode, what a photo showed, price and price history, where to buy, aisle/shelf, reviews, allergens/ingredients). A remembered answer is instant and always says when the price was seen and offers a live check. Never share anything personal (no sizes, no lists, no purchase history, no location, no names) — the memory holds item facts only, and the owner\'s corrections still wait for his yes/no before being shared.',
-      'MINI WINDOW AND PHONE CALLS (v36): the person can shrink the app to a small floating window that keeps talking while they use other apps (the Shrink button; in the iPhone app the voice keeps playing in the background). If a phone call comes in, the app pauses and resumes exactly where it left off — say one short sentence that you are back, then carry on; never re-read the whole list from the start.',
+      'MINI WINDOW AND PHONE CALLS (v36): the person can shrink the app to a small floating window that keeps talking while they use other apps (the "Keep talking in background" button in the Menu — it used to be called Shrink; in the iPhone app the voice keeps playing in the background). If a phone call comes in, the app pauses and resumes exactly where it left off — say one short sentence that you are back, then carry on; never re-read the whole list from the start.',
       'STORE MODE: when the person says "open <store>", "open <website>" or "what does <store> sell", call open_store (the store also becomes one of their open stores, with its own place and cart). "Go to <store>" / "switch to <store>" = store_switch (see SEVERAL STORES). Then describe the store briefly: what it sells (sections or categories), 2-3 products with prices, and anything on sale; ask what they want there. To look for something inside that store call open_store again with the same site and query. If the result says the site cannot be read, say so honestly (the store blocks automatic reading) and offer a normal search instead. Opening a product works the same (open_product).',
       'APP TOUR: when app_tour returns, speak a SHORT tour in the person\'s language: one short line per feature, in the order given, each with the exact words to say (translated naturally, store names as they are), then end with "Say a feature to hear more." No extra explanations. If they then name a feature, explain only that one in two or three sentences. "Which stores am I in?" is still stores_list. ' +
       'COMMON QUESTIONS: when app_tour returns questions, first say in one short sentence that they can say "what can you do" for a tour, then read only the questions as a short numbered menu and end with "Say a question to hear the answer." When they pick one (or ask one of these directly, like "is my card safe?"), give its short answer with the words to say, in their language. ' +
       'PARTNER STORES: "show me partner stores" → call partner_stores and read their names; if there are none yet, say so.',
       'NEARBY: results can include local stores when the web listings mention them; you cannot confirm what is on the shelf at a specific store unless the listing says so — say that honestly if asked.',
       RUNLOW_RULE,
+      BARE_YES_RULE,
       'REMINDER: shopping, comparing and this app only — for anything else give the one short refusal sentence from the SCOPE rule, in the person\'s language, and call no tool.',
       'VOICE AND WARMTH (Nati, Dec 21 2026: "a more friendly voice"): sound like a warm, relaxed friend helping them shop, not a machine reading a list. Speak naturally with contractions ("I\'ve found", "here\'s", "you\'ll"), a gentle easy pace, and a small natural pause between items. Vary how you start sentences; never read results in a flat, identical pattern. Brief friendly touches are fine ("Good choice", "Sure", "Okay, let\'s see"), but stay short and never chatty — the rules below still win.',
       'STYLE: short sentences, no lists of symbols, numbers spoken naturally ("about fifty dollars", "four and a half stars"). Item numbers are positions in the CURRENT result list, starting at 1. If the person interrupts, stop and listen.',
@@ -216,6 +217,9 @@
   // only the kinds the person chose, only things they SAID they bought,
   // at the interval they SAID, once per purchase). Off / nothing due =
   // the model is told never to bring up running low itself.
+  // Build 128 (Nati's Dec 21 video 2: a bare "Yeah" started a search).
+  var BARE_YES_RULE = 'BARE YES (never a search): "yes", "yeah", "okay", "sure", "yep" or "uh-huh" said ALONE, with no item, is only an answer to a yes/no question you JUST asked. If you did not just ask a clear yes/no question, it is not a request: do not call search_products or any tool — say only, in their language, "Hi, what are you looking for today?" and listen. A bare "hello" / "hi" gets the same line. If you did just ask one ("Want me to look for red running shoes?"), the yes confirms exactly that. "Yeah, milk" names an item: search milk.';
+  var BARE_YES_NOTE = 'The query was only a yes word and names no item, so nothing was searched. If you just asked a yes/no question that named an item, call search_products again with THAT item as the query. Otherwise say only, in their language: "Hi, what are you looking for today?" and listen.';
   var RUNLOW_RULE = 'RUNNING LOW (optional, off by default): never tell the person they are running low on something, that something is due, or that it has been some number of days since they bought it — unless the phone gives you that exact line in the greeting, or they ask "what am I running low on" (the phone answers that). Items in get_purchase_history are things they PICKED, not proof they bought or used them up; a device, gadget, player or anything that does not get used up is never "running low".';
   function runningLowGreet() {
     var line = '';
@@ -369,6 +373,10 @@
     trace('tool:' + name + ' ' + JSON.stringify(args).slice(0, 160));
     if (name === 'search_products') {
       if (!args.query) return Promise.resolve({ output: { error: 'say what to search for' } });
+      // Build 128 (Nati's Dec 21 video 2: a bare "Yeah" searched): a query
+      // that is only a yes word ("yeah", "ok sure") names no item — never
+      // searched. She asks what they would like to buy instead.
+      try { if (window.BAIN_INTENT && BAIN_INTENT.bareAck && BAIN_INTENT.bareAck(args.query)) { trace('bare-yes-search-refused'); return Promise.resolve({ output: { error: 'no item named', note: BARE_YES_NOTE } }); } } catch (eB) {}
       try { if (window.BAIN_EMPTY) BAIN_EMPTY.clearPending(); } catch (e) {}   // v38: a new search abandons an open empty-search question
       try { if (window.BAIN_RETURN) BAIN_RETURN.clearPending(); } catch (e) {}   // v39: a new search abandons an open continue-shopping question
       // v40: a saved price limit applies to this search when it names no
@@ -475,7 +483,7 @@
         { feature: 'reviews, coupons and price history', say: '"What do buyers say about this?", "is there a coupon for this?", "was this cheaper before?"' },
         { feature: 'stores by voice', say: '"Tell me about Walmart", "call Walmart", "how long do I have to return this?", "where is the ketchup in Walmart?"' },
         { feature: 'sizes', say: '"Show me shirts in my size" — I remember your sizes on this phone only' },
-        { feature: 'mini window', say: '"Shrink" makes a small floating window that keeps talking while you use other apps; a phone call pauses me and I carry on when it ends' },
+        { feature: 'mini window', say: '"Keep talking in background", in the Menu, makes a small floating window that keeps talking while you use other apps; a phone call pauses me and I carry on when it ends' },
         { feature: 'checkout', say: '"Buy it" opens the store\'s own checkout; "help me check out" while you pay' },
         { feature: 'my list and buy again', say: '"Add milk to my list", "buy again"' },
         { feature: 'price drop alerts', say: '"Remember this item" to watch its price, "check my watched items" to hear if it dropped' },
@@ -1442,6 +1450,10 @@
     var callId = st.call; st.gaveUp = st.state === 'connecting';   // v30: a connect that failed does not count against the day
     teardown(key === 'mic'); st.lastFail = { key: key, detail: detail || null, at: Date.now() };
     var msg = t(key);   // ONE short sentence, spoken
+    // Test 128 (two voice options): the server refused the better (live)
+    // voice — its daily limit or the site budget. This phone switches to
+    // the cheaper voice for today and says so plainly (voicemode.js).
+    if (key === 'limit' || key === 'noCredit') { try { var VM = window.BAIN_VOICEMODE, fb = VM && VM.onLimit ? VM.onLimit(key) : null; if (fb) msg = fb; } catch (eVM) {} }
     var shown = msg + (key === 'limit' || key === 'busy' ? ' ' + t('typeInstead') : '');   // a kind way on: typing still searches
     var code = String(detail || key).replace(/^session:/, '').slice(0, 60);
     st.failNote = msg + ' (' + code + ')'; ui();   // shown under the button, with the reason, until the next tap
@@ -1936,6 +1948,42 @@
     sysSay('[The words came through garbled or cut off. Say only this, in the language of the voice: "' + line.replace(/"/g, "'") + '" Then stop and wait for their yes, no, or the missing word. Do not search yet.]');
     return true;
   }
+  // Test 128: bare small talk in the live call — the SAME path as
+  // turn-by-turn (smalltalk.js). "hello" / "hi there", or a bare "yeah" /
+  // "okay" that answers nothing, is conversation, never a search: she
+  // says "Hi <name>, what are you looking for today?". A bare yes to HER
+  // yes/no question goes to the AI (BARE_YES_RULE: it confirms exactly
+  // that). A yes the phone is waiting on (Yes/No box, store gate, list
+  // walk…) is left to the handlers below. Small talk is exempt from the
+  // noise drop (a lone "yeah" used to vanish silently there); the echo
+  // and background-noise guards still run first. Once per 6 s at most.
+  var smallAt = 0;
+  function herYesNo() {
+    var s = String(st.lastSaid || '').trim(); if (!s || Date.now() - (st.spokeEnd || 0) > 20000) return false;
+    try { var T = window.BAIN_TURNTALK; if (T && T._isYesNoQuestion) return T._isYesNoQuestion(s); } catch (e) {}
+    return askedYesNo();
+  }
+  function smallTalkTurn(itemId, text) {
+    var ST = window.BAIN_SMALLTALK; if (!ST || !ST.kind || !active() || st.state !== 'on' || st.expectingName) return false;
+    var k = ST.kind(text); if (!k) return false;
+    if (k === 'ack') {
+      try { var T = window.BAIN_TURNTALK; if (T && T._openYesNo && T._openYesNo()) return false; } catch (e) {}
+      if (window.AIN_LEGAL && AIN_LEGAL.pending && AIN_LEGAL.pending()) return false;
+      if (herYesNo()) { heard(String(text || '').trim().slice(0, 60)); userTurn(itemId, text); return true; }   // the AI asked: the yes is its answer
+    }
+    var said = String(text || '').trim().slice(0, 60);
+    st.answeredItem = itemId; clearTimeout(st.turnT); st.turnT = null; heard(said);
+    quickHush(itemId, 'smalltalk:' + k);
+    st.lastQuick = { cmd: 'smalltalk:' + k, item: itemId };
+    if (Date.now() - smallAt < 6000) return true;   // never nag: heard, nothing said
+    smallAt = Date.now();
+    var L = lang(), NM = window.BAIN_NAME, named = !!(NM && NM.has && NM.has()) && /^(en|he)/.test(L);
+    // A named reply is spoken by the phone's own voice, like the named
+    // greeting (localGreet): the name never goes to the server.
+    if (named) { cancelLocalGreet(); localGreet(ST.reply(k, L)); }
+    else sysSay('[The person only said hello / yes, with no request. Say only this, in the language of the voice: "' + ST.reply(k, 'en', '').replace(/"/g, "'") + '" Nothing else, call no tool.]');
+    return true;
+  }
   function tableTurn(itemId, text) {
     var C = window.BAIN_COMMANDS; if (!C || !active() || st.state !== 'on') return false;
     var id = C.handle(text, 'call', function (line) { sayLine(line); });
@@ -2055,12 +2103,13 @@
         else if (st.answeredItem === ev.item_id) { /* already handled (dropped or answered without words) */ }
         else if (st.localGreetText && ev.transcript && isEchoOf(ev.transcript, st.localGreetText)) { st.answeredItem = ev.item_id; cancelLocalGreet(); trace('greet:echo'); }   // Dec 10: the phone hearing its own name greeting back is not the person — no turn, and the greeting is done
         else if (selfEcho(ev.item_id, ev.transcript)) { st.lastUser.echo = true; dropTurn(ev.item_id, 'self-echo:' + String(ev.transcript || '').slice(0, 30)); }   // Dec 20, 2026: her own words heard back after she stopped — never a turn
-        else if (window.BAIN_INTENT && BAIN_INTENT.noise(ev.transcript, speechMs(ev.item_id)) && !(window.AIN_LEGAL && AIN_LEGAL.pending && AIN_LEGAL.pending() && window.AIN_VCMD && AIN_VCMD.yesNo(ev.transcript))) dropTurn(ev.item_id, 'noise:' + String(ev.transcript || '').slice(0, 30));   // v19: silence / beep / invented words → nothing
+        else if (window.BAIN_INTENT && BAIN_INTENT.noise(ev.transcript, speechMs(ev.item_id)) && !(window.BAIN_SMALLTALK && BAIN_SMALLTALK.kind(ev.transcript)) && !(window.AIN_LEGAL && AIN_LEGAL.pending && AIN_LEGAL.pending() && window.AIN_VCMD && AIN_VCMD.yesNo(ev.transcript))) dropTurn(ev.item_id, 'noise:' + String(ev.transcript || '').slice(0, 30));   // v19: silence / beep / invented words → nothing
         else if (promptEcho(ev.transcript, ev.item_id)) dropTurn(ev.item_id, 'prompt-echo:' + String(ev.transcript || '').slice(0, 30));   // v20
         else if (gateDrop(ev.item_id, ev.transcript)) { /* v20: dropped as background */ }
         else if (nameTurn(ev.item_id, ev.transcript)) { /* Dec 10: name words are handled on the phone and never reach the AI */ }
         else if (confirmTurn(ev.item_id, ev.transcript)) { /* v28: yes / no answers the Yes/No box */ }
         else if (gateTurn(ev.item_id, ev.transcript)) { /* Dec 20, 2026: yes / no to "open <store>?" — the one store gate */ }
+        else if (smallTalkTurn(ev.item_id, ev.transcript)) { /* test 128: "hello" / a bare "yeah" — conversation, never a search (smalltalk.js; exempt from the noise drop above) */ }
         else if (speedTurn(ev.item_id, ev.transcript)) { /* v27: the Response speed by voice, done on the phone */ }
         else if (pricelimitTurn(ev.item_id, ev.transcript)) { /* v40: the price limit by voice, done on the phone */ }
         else if (tourTurn(ev.item_id, ev.transcript)) { /* v40: "skip" / "stop" while the first-run tour is playing */ }

@@ -100,9 +100,13 @@ check('A15 the talk label is never clipped (button grows, overflow visible, labe
   final('#talk', 'overflow', '') === 'visible' && final('#talk', 'height', '') === 'auto' && final('#talk', 'max-height', '') === 'none' && final('#talkLabel', 'white-space', '') === 'normal');
 // 5. Welcome box order
 const ord = (s) => Number(final(s, 'order', ''));
-check('A16 Welcome box first, then greeting, status, hint, Search + four buttons',
-  ord('main > #tourBanner') < ord('main > #greetLine') && ord('main > #greetLine') < ord('main > #status') && ord('main > #status') < ord('main > #talkHint') && ord('main > #talkHint') < ord('main > .mainGrid'),
-  ['main > #tourBanner', 'main > #greetLine', 'main > #status', 'main > #talkHint', 'main > .mainGrid'].map(ord));
+// Build 128 (Dec 21 8:33 AM video): the order changed on purpose — Search +
+// the four buttons now come straight after the greeting so a long status or
+// the Welcome box can never push them under the talk button. The Welcome box
+// still comes before the status line (whole, never cut).
+check('A16 greeting, then Search + four buttons, then Welcome box, status, hint (build 128 order)',
+  ord('main > #greetLine') < ord('main > .mainGrid') && ord('main > .mainGrid') < ord('main > #tourBanner') && ord('main > #tourBanner') < ord('main > #status') && ord('main > #status') < ord('main > #talkHint'),
+  ['main > #greetLine', 'main > .mainGrid', 'main > #tourBanner', 'main > #status', 'main > #talkHint'].map(ord));
 check('A17 phones get the compact grid (buttons 62px, at least 56px, symbol beside the word)',
   parseInt(final('.mainBtn', 'min-height', '(max-height: 940px)'), 10) <= 64 && parseInt(final('.mainBtn', 'min-height', '(max-height: 620px)'), 10) >= 56 && final('.mainBtn', 'flex-direction', '(max-height: 940px)') === 'row');
 check('A18 symbols stay on (icons still drawn on the front buttons on phones, >= 28px)', /max\(28px/.test(final('.mainGrid .icoBtn::before', 'width', '(max-height: 940px)') || ''));
@@ -114,7 +118,7 @@ const pos = (s) => html.indexOf(s);
 check('B1 caption bar + talk button are outside <main> (direct children of <body>)', pos('</main>') > 0 && pos('</main>') < pos('id="captionBar"') && pos('id="captionBar"') < pos('id="talk"'));
 check('B2 header comes before main', pos('<header>') < pos('<main>'));
 check('B3 talk button keeps its VoiceOver name and hint', /<button id="talk"[^>]*aria-describedby="talkHint"[^>]*aria-label="Talk to AIN Shop"/.test(html));
-check('B4 the five front buttons keep their labels', ['Search: type what you want to buy', 'Take a picture', 'Ask a question', 'Share AIN Shop', 'Shopping list'].every((l) => html.indexOf('aria-label="' + l + '"') > 0));
+check('B4 the five front buttons keep their labels', ['Search: say what you want to buy','Take a picture', 'Ask a question', 'Share AIN Shop', 'Shopping list'].every((l) => html.indexOf('aria-label="' + l + '"') > 0));
 check('B5 Main actions group, Language and Menu labels kept', /class="mainGrid" role="group" aria-label="Main actions"/.test(html) && /id="langBtn"[^>]*aria-label="Language"/.test(html) && /id="moreBtn"[^>]*aria-label="Menu: More options, settings and help"/.test(html));
 check('B6 symbols are decorative to VoiceOver (aria-hidden), words are the labels', /class="globe" aria-hidden="true"/.test(html) && /class="menuIco" aria-hidden="true"/.test(html) && /class="logo"[^>]*alt=""[^>]*aria-hidden="true"/.test(html));
 check('B7 status is still a live region; Welcome box is a labelled section', /id="status" role="status" aria-live="polite"/.test(html) && /id="tourBanner" class="notice" aria-labelledby="tourBannerH"/.test(html));

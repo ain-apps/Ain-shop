@@ -65,7 +65,7 @@
   var NUDGE_MS = 5000;        // Dec 10 fast start: a spoken nudge at 5 s, then the handover at 10 s — no silent stretch longer than 5 s
   // Dec 10 fast start: the one short line spoken the moment the mic is
   // live ("I'm listening…"), and the nudge when he still says nothing.
-  // English + Hebrew, like TEXTS below; every other language hears English.
+  // English + Hebrew; every other language hears English.
   var LISTEN_LINES = { en: "I'm listening. What would you like to buy?", he: 'אני מקשיב. מה תרצה לקנות?' };
   var NUDGE_LINES = { en: 'Still listening — just say what you want to buy.', he: 'אני עדיין מקשיב — פשוט תגיד מה אתה רוצה לקנות.' };
   function listenLine() {
@@ -1242,8 +1242,10 @@
             (latestHeard !== spec.lastPartial && (isSysLine(latestHeard) || isEchoFinal(latestHeard)))) { spec.outcome = 'cap-echo'; return; }
         spec.outcome = 'cap';
         if (session.mode === 'native') nativePost({ action: 'finish' });
-        spec.capAck = ackLine(spec.lastPartial);
-        speak(spec.capAck);
+        // Build 128: a bare "yeah" is never announced as "Looking for
+        // yeah." — handleFinal below decides (no search without an item).
+        spec.capAck = ackOnly(spec.lastPartial) ? null : ackLine(spec.lastPartial);
+        if (spec.capAck) speak(spec.capAck);
         var heardText = spec.lastPartial;
         spec.capFallbackTimer = root.setTimeout(function () {
           if (!session || session.stopping) return;
@@ -1273,6 +1275,7 @@
     if (speakingNow() && isEcho(t)) return;
     var query = specCleanQuery(stable);
     if (specContentWords(query).length < 2) return;
+    if (ackOnly(query)) return;   // build 128: "yeah yeah" / "okay sure" is not a product — no early search either
     if (query === spec.stableQuery) return;   // unchanged: debounce already running / done
     spec.stable = stable;
     spec.stableQuery = query;
@@ -1765,6 +1768,83 @@
     return { search: merged.join(' ') };
   }
 
+  // ---- Build 128 (Nati's Dec 21 video 2: a bare "Yeah" said Searching) ----
+  // A bare yes ("yeah", "yes please", "okay sure") with NO item in it is
+  // never a search. It only answers a yes/no question that is really
+  // open right now (a question on the phone: repeat-back, type question,
+  // delete box, store gate, list/buy walk, helper message, empty-search
+  // question, or her last spoken line was a yes/no question). With no
+  // open question she asks "What would you like to buy?" and keeps
+  // listening. The turn server gets no history, so a bare "yeah" is never
+  // posted to it ("yeah, milk" still searches milk).
+  // Test 128: the reply line comes from the ONE small-talk path
+  // (smalltalk.js): "Hi <name>, what are you looking for today?".
+  // A bare "hello" / "hi there" is small talk too (it used to be read
+  // back as "Hello — right?" or searched).
+  var ASK_WHAT_LINE = 'Hi, what are you looking for today?';   // only if smalltalk.js is missing (an old cached page)
+  var lastAckAskAt = 0, lastQAnsweredAt = 0;
+  function greetOnly(text) { try { var ST = root.BAIN_SMALLTALK; return !!(ST && ST.kind && ST.kind(text) === 'greet'); } catch (e) { return false; } }
+  function smallReply(kind) { try { var ST = root.BAIN_SMALLTALK; if (ST && ST.reply) return ST.reply(kind || 'ack', lang()); } catch (e) {} return ASK_WHAT_LINE; }
+  function ackOnly(text) {
+    var I = root.BAIN_INTENT; if (!I || !I.bareAck) return false;
+    if (I.bareAck(text)) return true;
+    var cw = specContentWords(text);   // "I want… yeah" (a held fragment + yeah): still no item
+    return cw.length > 0 && I.bareAck(cw.join(' '));
+  }
+  var YN_FILL = /^(?:(?:ok|okay|so|and|well|great|sure|alright|now|then|also|perfect|got it|good)[\s,]+)+/;
+  var YN_START = /^(do|does|did|is|are|was|were|should|shall|can|could|would|will|want|wanna|may|might|have|has|ready|any|anything|need)\b/;
+  function isYesNoQuestion(line) {
+    var s = String(line || '').trim(); if (!s) return false;
+    if (/\byes or no\b/i.test(s)) return true;
+    var qs = s.match(/[^.!?]*\?/g); if (!qs || !qs.length) return false;
+    if (lang() !== 'en') return true;
+    var q = qs[qs.length - 1].toLowerCase().replace(/[’']/g, '').trim().replace(YN_FILL, '');
+    if (/^(what|which|who|whom|whose|where|when|why|how)\b/.test(q)) return false;
+    if (/\b(right|ok|okay|correct)\s*\?$/.test(q)) return true;
+    return YN_START.test(q);
+  }
+  // Her last spoken line, when it was a yes/no question not yet answered.
+  function lastYesNoLine() {
+    var l = recentSpoken.length ? recentSpoken[recentSpoken.length - 1] : null;
+    if (!l || l.at <= lastQAnsweredAt || Date.now() - l.at > 90000) return null;
+    if (session && l.text === session.greetingLine) return null;
+    return isYesNoQuestion(l.text) ? l.text : null;
+  }
+  function openYesNo() {
+    if (pendingRepeat) return 'repeat';
+    if (pendingClarify) return 'clarify';
+    if (pendingFeedback) return 'feedback';
+    if (session && session.expectingName) return 'name';
+    try { var c = CONVO(); if (c) { var p = c.pending && c.pending(); if (p && Date.now() - p.at < 120000) return 'convo'; var pa = c.pendingAsk && c.pendingAsk(); if (pa && Date.now() - pa.at < 120000) return 'convo-ask'; } } catch (e) {}
+    try { var LG = root.AIN_LEGAL; if (LG && LG.pending && LG.pending()) return 'legal'; } catch (e) {}
+    try { var G = root.BAIN_STOREGATE; if (G && G.pending && G.pending()) return 'store'; } catch (e) {}
+    try { var BW = root.BAIN_BUYWALK; if (BW && BW._pending) { var bp = BW._pending(); for (var k in bp) if (bp[k]) return 'buywalk'; } } catch (e) {}
+    try { var HS = root.BAIN_HELPERSEND; if (HS && HS.pending && HS.pending()) return 'helper'; } catch (e) {}
+    try { var E = root.BAIN_EMPTY; if (E && E.pendingQuestion && E.pendingQuestion()) return 'empty'; } catch (e) {}
+    if (lastYesNoLine()) return 'said';
+    return '';
+  }
+  function askWhatToBuy(kind) {
+    var now = Date.now();
+    if (now - lastAckAskAt < 6000) return 'quiet';   // never nag: once per 6 s, then just keep listening
+    lastAckAskAt = now;
+    var line = smallReply(kind);
+    if (session) session.sysLine = line;   // its echo is never his words
+    speak(line);
+    return 'asked';
+  }
+  // A clear yes to HER OWN yes/no question (no history on the server):
+  // "hear more?" reads the next ones; "shall I look for red shoes?"
+  // searches red shoes; anything else asks what to buy.
+  function answerSaidQuestion(line) {
+    var q = String(line || '').toLowerCase();
+    if (/\b(hear|read|want|show)\b[^?]*\b(more|the next|next ones|the rest)\b/.test(q)) { readMore('next'); return true; }
+    var m = /\b(?:look for|search for|find you|find|show you)\s+([^?.,!]{2,60})\?/.exec(q);
+    if (m && !/\b(different|another|something|else|other)\b/.test(m[1])) { postTurn(m[1].trim()); return true; }
+    askWhatToBuy();
+    return true;
+  }
+
   // Build 122: an incomplete final that arrived while partials were
   // flowing may be a sentence chopped by a pause, not a finished turn.
   // Hold it briefly for the continuation; merge if it comes, otherwise
@@ -1848,8 +1928,19 @@
       if (rr && rr.again) { pendingRepeat = null; session.idleDefers = 0; armIdle(session.idleS); speak('Okay, say it again.'); return; }
       pendingRepeat = null;   // fresh request — fall through below
     }
+    // Build 128: a bare yes with no item. Open question → the handlers
+    // below answer it (it is not dropped as noise any more); no open
+    // question → no search: the small-talk reply, keep listening.
+    // Test 128: a bare greeting ("hello", "hi there") is conversation,
+    // never a search or a read-back: "Hi <name>, what are you looking for today?"
+    var greet = greetOnly(text);
+    var ack = !greet && ackOnly(text), openQ = ack ? openYesNo() : '';
+    var saidQ = openQ === 'said' ? lastYesNoLine() : null;
+    lastQAnsweredAt = Date.now();   // whatever he said, her last question has had its answer
     session.idleDefers = 0;   // a word was heard: the silence clock restarts fresh (Dec 6 fix 3)
     armIdle(session.idleS);   // something was heard: the silence clock restarts
+    if (greet || (ack && !openQ)) { if (!hunt.active) askWhatToBuy(greet ? 'greet' : 'ack'); return; }   // mid-search "yeah"/"hi" is just agreement: the search goes on, nothing asked
+    if (ack && openQ === 'name') return;   // the name question already had its chance above; a bare "yeah" stays ignored there, as before
     huntStop();   // build 118: the person spoke — narration stops at once (barge-in)
     // Build 118: voice feedback email. An open dictation/confirm wins
     // over everything; the trigger phrases start it. Never a search.
@@ -1875,7 +1966,7 @@
       return;
     }
     var I = root.BAIN_INTENT;
-    if (I && I.noise && I.noise(text)) return;   // a cough, a name, background talk — keep listening
+    if (I && I.noise && I.noise(text) && !(ack && openQ)) return;   // a cough, a name, background talk — keep listening (build 128: a bare "yeah"/"ok" answering an open question is not noise)
     // Ask-to-identify (Dec 8, Job 8): the answer to the type question
     // wins over everything else — it was just asked. A type word, an
     // ordinal or "any"/"all" resolves it into a search; "never mind"
@@ -1895,6 +1986,11 @@
     // "undo that", "what am I running low on") are answered on the
     // phone itself — the list lives here, not on the server — and a
     // walk's "next" must win over the results paging below.
+    // Build 128: a yes/no question asked through BAIN_CONVO (the empty-
+    // search "Do you mean …?") is answered by his bare yes here.
+    if (ack && (openQ === 'convo' || openQ === 'convo-ask')) {
+      try { var CV = CONVO(); if (openQ === 'convo' ? CV.handleReply(text) : CV.answerAsk(text)) return; } catch (eCV) {}
+    }
     var BW = root.BAIN_BUYWALK;
     if (BW && BW.handleText) { try { if (BW.handleText(text)) return; } catch (e) {} }
     if (I && I.quick) {
@@ -1940,6 +2036,10 @@
       }
     } catch (eA) {}
     if (root.BAIN_COMMANDS && BAIN_COMMANDS.handle(text, 'turn', speak)) return;
+    // Build 128: a bare yes that nothing on the phone took is NEVER
+    // posted as a search (the server has no history: "yeah" alone would
+    // be searched). Her own yes/no question gets its answer; else ask.
+    if (ack) { if (saidQ) answerSaidQuestion(saidQ); else askWhatToBuy(); return; }
     // Build 117: a short/garbled final is read back once before any
     // search (see needsRepeatBack). The question is a system line:
     // its echo is dropped, and re-listening waits for it to finish.
@@ -2551,50 +2651,28 @@
     a._turnWrapped = true;
   }
 
-  // ---------- the setting in the Settings dialog (English + Hebrew; other languages show English) ----------
-  var TEXTS = {
-    en: { h: 'Cheaper voice (turn-by-turn)', hint: 'Your phone listens, a small fast model answers, and your phone reads it back — no live call, so each turn costs almost nothing.', on: 'On', off: 'Off' },
-    he: { h: 'קול חסכוני', hint: 'הטלפון מקשיב, מודל קטן ומהיר עונה, והטלפון מקריא בחזרה — בלי שיחה חיה, כך שכל תור עולה כמעט כלום.', on: 'מופעל', off: 'כבוי' }
-  };
-  function dlgLang() {
-    var d = root.document, l = '';
-    try {
-      var dlg = d && d.getElementById('langDlg'); if (dlg) l = dlg.getAttribute('lang') || '';
-      if (!l && d && d.documentElement) l = d.documentElement.getAttribute('lang') || '';
-    } catch (e) {}
-    return String(l || 'en').slice(0, 2) === 'he' ? 'he' : 'en';
+  // Test 128: every way to start listening — the talk button, the logo
+  // tap, the wake word, Search and Ask a question — follows the ONE voice
+  // choice (voicemode.js: Better = live call, Cheaper = turn-by-turn).
+  // They all go through the wrapped toggle above, so the logo and the
+  // wake word can never force the cheaper voice. Never stops a running one.
+  function startChosen() {
+    var a = A();
+    if (session) return false;
+    try { if (a && a.active && a.active()) return false; } catch (e) {}
+    try { var VM = root.BAIN_VOICEMODE; if (VM && VM.sync) VM.sync(); } catch (e) {}   // today's better minutes may have run out since the last tap
+    if (a && a.toggle && a._turnWrapped) { a.toggle(); return true; }
+    return !!start();
   }
-  function texts() {
-    var doc = root.document; if (!doc) return;
-    var sec = doc.getElementById('turnSec'); if (!sec) return;
-    var tx = TEXTS[dlgLang()], cur = on();
-    var h = doc.getElementById('turnH'); if (h) h.textContent = tx.h;
-    var hint = doc.getElementById('turnHint'); if (hint) hint.textContent = tx.hint;
-    Array.prototype.forEach.call(sec.querySelectorAll('button[data-turn]'), function (b) {
-      var k = b.getAttribute('data-turn');
-      b.textContent = tx[k === 'off' ? 'off' : 'on'];
-      b.setAttribute('aria-pressed', ((k === 'off') !== cur) ? 'true' : 'false');
-    });
-  }
+
+  // The old "Cheaper voice (turn-by-turn) On/Off" Settings rows are gone
+  // (test 128): the one choice is Menu → Settings → "Voice: better or
+  // cheaper" (voicemode.js), which writes this file's 'bain:turnvoice'.
+  // Only the language warm-up stays here.
   function bindSettings() {
     var doc = root.document; if (!doc) return;
-    var sec = doc.getElementById('turnSec'); if (!sec) return;
-    Array.prototype.forEach.call(sec.querySelectorAll('button[data-turn]'), function (b) {
-      b.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var want = b.getAttribute('data-turn') !== 'off';
-        setOn(want); texts();
-        try { var A2 = APP(); if (A2 && A2.announce) A2.announce(want ? 'Cheaper voice on.' : 'Cheaper voice off. The live call is back on.'); } catch (err) {}
-      });
-    });
-    texts();
-    var dlg = doc.getElementById('langDlg');
-    if (dlg && root.MutationObserver) {
-      var o2 = new root.MutationObserver(function () { texts(); });
-      try { o2.observe(dlg, { attributes: true, attributeFilter: ['open', 'lang'] }); } catch (e) {}
-    }
     if (doc.documentElement && root.MutationObserver) {
-      var o3 = new root.MutationObserver(function () { texts(); postWarmLocale(); });
+      var o3 = new root.MutationObserver(function () { postWarmLocale(); });
       try { o3.observe(doc.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (e) {}
     }
   }
@@ -2669,7 +2747,7 @@
     // Dec 7: the wrapper heard the wake word ("Hey AIN Shop", or the
     // word the person set): start a normal listening turn, no tap
     // needed. The turn's own start stands the wake listener down again.
-    onWakeWord: function () { if (!session) start(); },
+    onWakeWord: function () { if (!session) startChosen(); },   // test 128: the chosen voice, never forced cheaper
     // Dec 7: the wrapper saved a new wake word — say it back out loud.
     onWakeWordSet: function (e) {
       var w = e && e.word ? String(e.word) : '';
@@ -2695,12 +2773,12 @@
     onSplashTap: function () {
       if (session || autoStarted) return;
       autoStarted = true;
-      start();
+      startChosen();   // test 128: the chosen voice (Better = the live call), never forced cheaper
     }
   };
 
   var api = { on: on, setOn: setOn, supported: supported, idleMs: idleMs, handleTurn: handleTurn,
-    start: start, stop: stop, active: sessionOn, _bind: bind, _wrapAI: wrapAI, _texts: texts,
+    start: start, stop: stop, active: sessionOn, _bind: bind, _wrapAI: wrapAI,
     _srBlocked: function () { return srBlocked; },
     _webDead: function () { return webDead; },
     _nativeDead: function () { return nativeDead; },
@@ -2743,6 +2821,9 @@
     // Dec 20, 2026 echo guard test hooks
     _isFragmentOf: isFragmentOf, _wordSim: wordSim, _noteSpoken: noteSpoken, _noteUtterPartial: noteUtterPartial, _closeUtter: closeUtter,
     _startedOnHerVoice: startedOnHerVoice, _handleFinal: handleFinal,
+    // Build 128: bare-yes test hooks
+    _ackOnly: ackOnly, _greetOnly: greetOnly, _openYesNo: openYesNo, _isYesNoQuestion: isYesNoQuestion, _askWhatLine: ASK_WHAT_LINE, _smallReply: smallReply, startChosen: startChosen,
+    _resetAckAsk: function () { lastAckAskAt = 0; lastQAnsweredAt = 0; },
     _setSession: function (s) { session = s; }, _setLastSpeechEndedAt: function (t) { lastSpeechEndedAt = t; },
     _clearSpoken: function () { recentSpoken.length = 0; utter = { startAt: 0, lastAt: 0, onHer: false, tight: false }; lastUtter = null; lastSpeechEndedAt = 0; },
     _shiftSpokenTimes: function (ms) { recentSpoken.forEach(function (l) { l.at -= ms; }); if (lastSpeechEndedAt) lastSpeechEndedAt -= ms; if (lastUtter) lastUtter.endAt -= ms; if (utter.startAt) { utter.startAt -= ms; utter.lastAt -= ms; } } };

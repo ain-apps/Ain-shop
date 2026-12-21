@@ -207,7 +207,7 @@
       "bcNotFound": "I read the barcode {code}, but it is not in the product databases. Tell me what it is — say “this barcode is…” — or I can describe the item from a photo instead.",
       "bcTaught": "You told me this is: {d}.",
       "bcMemory": "I remember this one: {d}.",
-      "miniShrink": "Shrink",
+      "miniShrink": "Keep talking in background",
       "miniTalk": "Talk",
       "miniStop": "Stop",
       "miniMore": "More",
