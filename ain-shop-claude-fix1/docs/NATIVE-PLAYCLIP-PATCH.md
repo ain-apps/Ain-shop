@@ -1,4 +1,11 @@
-# Native `playClip` patch for the iPhone wrapper (NOT applied)
+# Native `playClip` patch for the iPhone wrapper
+
+> **Build 129 update (Dec 21, 2026):** this patch is now APPLIED to the test
+> wrapper `ain-shop-ios-wrapper-test127/AINShop/WebView.swift` (not the old
+> `ain-shop-ios-wrapper/`). One difference: `clips: true` is set in the same
+> document-start caps script as `haptic: true` (`installUserScripts`).
+> Not compiled here (no Mac); Codemagic decides. No recordings exist yet, so
+> every line is still the phone voice until recordings + manifest are on the site.
 
 Dec 21, 2026. This is the exact Swift to add to
 `ain-shop-ios-wrapper/AINShop/WebView.swift` so the app can play the

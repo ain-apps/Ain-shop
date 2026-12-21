@@ -6,10 +6,10 @@ these two and nowhere else:
 | Copy | What it is |
 |---|---|
 | `ain-shop-claude-fix1/` | The website + Cloudflare worker (branch `claude-fix1`, test version). The page, voice, search, Settings — all of it. |
-| `ain-shop-ios-wrapper-test127/` | The iPhone test wrapper (the Swift app around the website). Build number **128**. |
+| `ain-shop-ios-wrapper-test127/` | The iPhone test wrapper (the Swift app around the website). Build number **129** (128 is already on TestFlight — never reuse it). |
 
-The test build marker is **"test 128"**:
-- shown in plain words at the bottom of the Menu ("AIN Shop test 128"),
+The test build marker is **"test 129"** (`voicemode.js BUILD`, `sw.js` cache `ainshop-v38-test129`):
+- shown in plain words at the bottom of the Menu ("AIN Shop test 129"),
 - spoken when he says "what version" / "which version is this".
 
 ## OLD — DO NOT USE

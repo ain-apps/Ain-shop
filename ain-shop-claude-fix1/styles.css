@@ -752,3 +752,30 @@ main { padding-bottom: 40px; scroll-padding-bottom: 28px; border-bottom: 2px sol
 body:has(#typeIn:focus) #captionBar { display: none; }
 #talkLabel { display: block; position: relative; line-height: 1.2; }
 #talk .mic { flex: none; margin-bottom: 4px; }
+
+/* Build 129 (Dec 21, 2026 — found by tests/test-render-phone.mjs, a CSS
+   cascade + geometry model; not seen on a device yet). The compact header
+   button size above (".langBtn, .moreBtn": 17px text, 6px 8px padding)
+   never applied: "button.small" (line 22) is more specific and won, so
+   Language and Menu were 20px with 16px side padding and the header
+   wrapped to TWO rows on most iPhones (~56px less room above the buttons).
+   Same intended values, now with enough specificity to win. Nothing else
+   in the header changes. */
+header button.langBtn, header button.moreBtn { font-size: min(max(17px, 1rem), 20px); min-height: 48px; padding: 6px 8px; }
+@media (max-width: 360px) {
+  header button.langBtn, header button.moreBtn { font-size: min(max(16px, .941rem), 19px); padding: 4px 6px; }
+}
+
+/* Build 129, part 2 (same geometry test). Build 128 part 2 made the four
+   grid buttons flex-wrap: wrap so a long word could drop under its symbol.
+   But a flex line breaks on the label's WHOLE one-line width, so every
+   two-word label ("Take a picture", "Ask a question", "Shopping list")
+   dropped under its symbol even at the default text size: buttons ~90-110px
+   tall instead of ~66px, and on SE-size phones (375x667) the second row
+   fell below the page edge again while captions showed. Now the word
+   stays BESIDE the symbol and wraps between words in the space left.
+   overflow-wrap: anywhere (above) still lets the label shrink below its
+   longest word, so nothing can ever spill past the right edge (the video 2
+   problem stays fixed); only at the very largest text sizes may a long
+   word break inside its button rather than run off it. */
+.mainGrid > .mainBtn { flex-wrap: nowrap; }

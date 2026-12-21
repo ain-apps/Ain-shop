@@ -164,7 +164,16 @@
     return out;
   }
 
-  var api = { CATALOG: CATALOG, lookup: lookup, clipFor: clipFor, setManifest: setManifest, load: load, script: script };
+  // Build 129: are any recordings actually playable here right now? (iPhone
+  // app with clips + the gate on + a manifest listing at least one line in
+  // this language). voicemode.js says "recorded lines" only when true.
+  function ready(lang) {
+    if (!capsOn() || !manifest) return false;
+    var m = manifest[lang2(lang)]; if (!m || typeof m !== 'object') return false;
+    for (var k in m) if (Number(m[k]) > 0) return true;
+    return false;
+  }
+  var api = { CATALOG: CATALOG, lookup: lookup, clipFor: clipFor, setManifest: setManifest, load: load, script: script, ready: ready };
   root.BAIN_VOICELINES = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof root.document !== 'undefined') { try { load(); } catch (e) {} }

@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-21T02:11:51.558Z",
+  "at": "2026-12-21T20:46:26.874Z",
   "syntax": {
     "_worker.js": true,
     "turnvoice.js": true,
@@ -107,7 +107,7 @@
   "held": true,
   "problems": [],
   "gate": {
-    "generated_at": "2026-12-21T02:11:51.558Z",
+    "generated_at": "2026-12-21T20:46:26.874Z",
     "passed": [
       "voice_rate",
       "price_only",

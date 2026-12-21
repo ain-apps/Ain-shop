@@ -768,6 +768,10 @@
         armWatchdog();
         return;
       }
+      // Build 129: the phone's listener already returned words (even only
+      // her echo), so the mic works — keep listening; the idle timer
+      // ends the session if he stays silent. No "can't hear you" handover.
+      if (session.mode === 'native' && session.micAlive) return;
       if (session.mode === 'native') { nativeDead = true; switchToLiveCall(); return; }
       webDead = true;
       if (!nativeDead && nativeBridge()) switchToNative();
@@ -913,6 +917,19 @@
   function switchToLiveCall() {
     if (!session) return;
     var greeted = !!session.greetHeard;   // build 122: only a greeting that sounded counts
+    // Build 129: the voice he chose wins. On the Cheaper voice (chosen,
+    // or Better used up for today) a silent or deaf turn session must
+    // NEVER open the paid live call by itself — the self-test found the
+    // watchdog doing exactly that when the mic only heard her own echo.
+    // Plain line, session ends, one tap starts again.
+    var VMx = root.BAIN_VOICEMODE;
+    if (VMx && typeof VMx.effective === 'function' && VMx.effective() === 'cheaper') {
+      stop(true, true, true);
+      if (greeted) markGreeted();
+      nativeDiagnostic({ stage: 'error', handover: 'cheaper-no-live-call', code: lastNativeError || '' });
+      speakSystem("I can't hear you right now. Tap Talk and try again.");
+      return;
+    }
     stop(true, true, false);   // ends the session (and tells the native listener to stop, if it was on); the answer still reading finishes instead of being cut off mid-word (Dec 6 fix 3). resumeWake false: the live call owns the mic now, not the wake listener.
     if (greeted) markGreeted();   // no second greeting in the live call (Dec 12 doubling fix)
     if (!origToggle) {
@@ -1009,6 +1026,7 @@
     // back through the speaker are not his words — they never disarm
     // the watchdog and never run a turn.
     if (!isSysLine(text) && !isEchoFinal(text) && !session.heardAny) { session.heardAny = true; clearWatchdog(); }
+    session.micAlive = true;   // build 129: even her own echo proves the mic hears — no "can't hear you" handover
     noteUserSpeech(text, !!r.isFinal);   // build 122
     if (r.isFinal) { heard(text.trim()); bargeInGreeting(text.trim()); bargeIn(text.trim()); if (text.trim() && (!isSysLine(text.trim()) || isNameAnswer(text.trim()))) handleFinal(text.trim()); }
     else { heard(text); bargeInGreeting(text); specNotePartial(text); }   // interim cuts only the greeting, never an ordinary line (Dec 6 fix 3); build 116: stable partials start the speculative search
@@ -1126,7 +1144,13 @@
     paper: 1, batteries: 1, bulb: 1, bulbs: 1, filter: 1, filters: 1, pipe: 1, pipes: 1,
     valve: 1, hinge: 1, hinges: 1, nails: 1, nail: 1, bolts: 1, bolt: 1, paint: 1,
     glue: 1, tape: 1, drill: 1, hammer: 1, ladder: 1, stroller: 1, carseat: 1,
-    backpack: 1, suitcase: 1, umbrella: 1, stroller: 1, scooter: 1, tricycle: 1 };
+    backpack: 1, suitcase: 1, umbrella: 1, stroller: 1, scooter: 1, tricycle: 1,
+    // Build 129 (self-test: "I need a suit size 44" was read back as
+    // garble instead of searched — "suit" was missing): clothing nouns.
+    suit: 1, suits: 1, blazer: 1, blazers: 1, tuxedo: 1, tux: 1, vest: 1, sweatshirt: 1,
+    sweatpants: 1, leggings: 1, trousers: 1, slacks: 1, pajamas: 1, robe: 1, scarf: 1,
+    scarves: 1, swimsuit: 1, bikini: 1, cardigan: 1, polo: 1, uniform: 1, boxers: 1,
+    briefs: 1, blouse: 1, tshirt: 1, coats: 1, jackets: 1, hats: 1, kippah: 1, tallit: 1 };
   var COMMAND_WORDS = { yes: 1, no: 1, stop: 1, next: 1, back: 1, any: 1, all: 1, cancel: 1, goodbye: 1, thanks: 1, okay: 1, ok: 1, right: 1, correct: 1, sure: 1, yeah: 1, nope: 1 };
   function hasShoppingNoun(contentWords) {
     for (var i = 0; i < contentWords.length; i++) if (SHOPPING_NOUNS[contentWords[i]]) return true;
@@ -1721,6 +1745,9 @@
       seen[content[i]] = 1;
     }
     if (hasShoppingNoun(content)) return false;   // clear request: never repeat back
+    // Build 129: "size 44" / "size 10" names a size — a shopping request,
+    // never garble, even when the item word itself is not in the list.
+    for (var s = 0; s + 1 < content.length; s++) if (content[s] === 'size' && /^\d+(\.\d+)?$/.test(content[s + 1])) return false;
     if (content.length === 1 && COMMAND_WORDS[content[0]]) return false;
     if (content.length < 3) return true;
     // Build 122 (Dec 14 night: "home 100 cut in minutes" was searched
@@ -1774,7 +1801,7 @@
   // open right now (a question on the phone: repeat-back, type question,
   // delete box, store gate, list/buy walk, helper message, empty-search
   // question, or her last spoken line was a yes/no question). With no
-  // open question she asks "What would you like to buy?" and keeps
+  // open question she says the small-talk line (below) and keeps
   // listening. The turn server gets no history, so a bare "yeah" is never
   // posted to it ("yeah, milk" still searches milk).
   // Test 128: the reply line comes from the ONE small-talk path
@@ -2088,7 +2115,10 @@
   // knows it heard them right. English says the words; other languages
   // use the translated "Searching stores…" line.
   function ackLine(text) {
-    var q = String(text || '').replace(/[.,!?]+$/, '').trim();
+    // Build 129 (self-test): say the item, not his whole sentence —
+    // "Looking for suit size 44.", never "Looking for I need a suit size 44."
+    var cq = ''; try { cq = specCleanQuery(text) || ''; } catch (e) { cq = ''; }
+    var q = String(cq || text || '').replace(/[.,!?]+$/, '').trim();
     if (q.length > 40) q = q.slice(0, 40).trim();
     if (!q) q = 'that';
     try {

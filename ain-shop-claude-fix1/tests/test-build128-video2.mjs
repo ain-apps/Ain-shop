@@ -126,8 +126,12 @@ console.log('\nB. Share / Shopping list fully inside the phone width');
 check('B1 the grid is exactly the page width, two columns that can shrink', top('.mainGrid', 'width') === '100%' && /minmax\(0, 1fr\)/.test(top('.mainGrid', 'grid-template-columns') || ''));
 check('B2 each button is exactly its column wide (width 100%, min-width 0, max-width 100%)',
   top('.mainGrid > .mainBtn', 'width') === '100%' && top('.mainGrid > .mainBtn', 'min-width') === '0' && top('.mainGrid > .mainBtn', 'max-width') === '100%');
-check('B3 inside a button the word drops under the symbol and wraps between words (never spills sideways)',
-  top('.mainGrid > .mainBtn', 'flex-wrap') === 'wrap' && top('.mainGrid > .mainBtn', 'overflow-wrap') === 'anywhere' && top('.mainGrid > .mainBtn', 'white-space') === 'normal');
+// Build 129 (deliberate change, see styles.css "Build 129, part 2" + tests/test-render-phone.mjs):
+// flex-wrap: wrap dropped EVERY two-word label under its symbol even at default text (buttons ~100px
+// tall, second row cut on SE-size phones). Now the label stays beside the symbol (nowrap) and wraps
+// between words; overflow-wrap: anywhere still guarantees it never spills sideways.
+check('B3 inside a button the word stays beside the symbol and wraps between words; overflow-wrap anywhere — never spills sideways',
+  top('.mainGrid > .mainBtn', 'flex-wrap') === 'nowrap' && top('.mainGrid > .mainBtn', 'overflow-wrap') === 'anywhere' && top('.mainGrid > .mainBtn', 'white-space') === 'normal');
 {
   // ESTIMATE: the longest single word must fit its column at the largest
   // (capped) font, on the narrowest phones — otherwise it breaks inside the
@@ -316,7 +320,8 @@ console.log('\nF. Native wrapper (test copy)');
   const wv = fs.readFileSync(path.join(WRAP, 'AINShop', 'WebView.swift'), 'utf8');
   check('F1 logo fallback is 2.5 s (was 10 s)', /asyncAfter\(deadline: \.now\(\) \+ 2\.5\) \{ hideSplash\(\) \}/.test(cv) && !/\.now\(\) \+ 10\)/.test(cv));
   check('F2 a tap on the logo still hides it and starts listening', /\.onTapGesture \{[\s\S]*?hideSplash\(\)[\s\S]*?\.ainShopSplashTapped/.test(cv));
-  check('F3 build number 128 in both configurations', (pbx.match(/CURRENT_PROJECT_VERSION = 128;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 127;/.test(pbx));
+  // Build 129 (Dec 21): native wrapper changed again → 129; 128 is on TestFlight and is never reused.
+  check('F3 build number 129 in both configurations (never 127/128 again)', (pbx.match(/CURRENT_PROJECT_VERSION = 129;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 12[78];/.test(pbx));
   check('F4 still the TEST site (test-ain-shop)', /static let siteHost = "test-ain-shop\.natimedwed\.workers\.dev"/.test(wv));
 }
 

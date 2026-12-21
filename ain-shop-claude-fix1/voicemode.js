@@ -27,7 +27,7 @@
    window.BAIN_VOICEMODE */
 (function (root) {
   'use strict';
-  var BUILD = 'test 128';
+  var BUILD = 'test 129';            // the spoken / Menu version marker (build 129, Dec 21)
   var KEY = 'bain:voicemode';        // 'better' | 'cheaper'
   var USE_KEY = 'bain:bettermin';    // { day, ms, warned, over }
   var TURN_KEY = 'bain:turnvoice';   // turntalk.js: 'off' = live call, 'on' = turn-by-turn
@@ -74,13 +74,19 @@
   var L = {
     en: {
       better: 'Okay, the better voice is on: a live, human-sounding voice that understands you well. It costs more, so it has ' + LIMIT_MIN + ' minutes a day.',
-      cheaper: 'Okay, the cheaper voice is on: recorded lines and the phone\'s own voice, one turn at a time.',
+      // Build 129: "recorded lines" only when recordings really play here
+      // (voicelines.js ready); today none exist, so it says the phone's voice.
+      cheaper: function (rec) { return 'Okay, the cheaper voice is on: ' + (rec ? 'recorded lines and the phone\'s own voice' : 'the phone\'s own voice') + ', one turn at a time.'; },
       nextTap: ' It starts the next time you tap Talk.',
       endCall: ' I\'ll end this live call now. Tap Talk to go on with the cheaper voice.',
       stopTurn: ' I\'ll stop listening now. Tap Talk once to start the better voice.',
       already: { better: 'You\'re already on the better voice.', cheaper: 'You\'re already on the cheaper voice.' },
-      whichBetter: function (left) { return 'You\'re using the better voice, the live human-sounding one. You have about ' + left + ' minute' + (left === 1 ? '' : 's') + ' of it left today. Say "use the cheaper voice" to switch.'; },
-      whichCheaper: 'You\'re using the cheaper voice: recorded lines and the phone\'s own voice. Say "use the better voice" to switch.',
+      whichBetter: function (left) { return 'You\'re using the better voice, the live human-sounding one. You have about ' + left + ' minute' + (left === 1 ? '' : 's') + ' of it left today. To change it, just ask me to switch.'; },
+      // Build 129: never speak the exact switch words he is meant to say
+      // back — the echo guard (turntalk isEchoFinal) drops any 3+ word piece
+      // of her last line as her own voice, so his "use the cheaper voice"
+      // right after 'Say "use the cheaper voice"' was ignored.
+      whichCheaper: function (rec) { return 'You\'re using the cheaper voice: ' + (rec ? 'recorded lines and the phone\'s own voice' : 'the phone\'s own voice') + '. To change it, just ask me to switch.'; },
       whichOver: 'You\'re on the cheaper voice for the rest of today, because today\'s ' + LIMIT_MIN + ' minutes of the better voice are used up. The better voice comes back tomorrow.',
       betterUsedUp: 'The better voice is used up for today. It has ' + LIMIT_MIN + ' minutes a day and comes back tomorrow. Until then you\'re on the cheaper voice.',
       warn: function (left) { return 'Just so you know: about ' + left + ' minutes of the better voice are left today. After that I\'ll switch to the cheaper voice.'; },
@@ -90,13 +96,13 @@
     },
     he: {
       better: 'בסדר, הקול המשופר פועל: קול חי ואנושי שמבין אותך היטב. הוא עולה יותר, ולכן יש לו ' + LIMIT_MIN + ' דקות ביום.',
-      cheaper: 'בסדר, הקול החסכוני פועל: משפטים מוקלטים והקול של הטלפון, תור אחרי תור.',
+      cheaper: function (rec) { return 'בסדר, הקול החסכוני פועל: ' + (rec ? 'משפטים מוקלטים והקול של הטלפון' : 'הקול של הטלפון') + ', תור אחרי תור.'; },
       nextTap: ' הוא יתחיל בפעם הבאה שתלחצו על דברו.',
       endCall: ' אני מסיימת את השיחה החיה עכשיו. לחצו על דברו כדי להמשיך בקול החסכוני.',
       stopTurn: ' אני מפסיקה להקשיב עכשיו. לחצו פעם אחת על דברו כדי להתחיל בקול המשופר.',
       already: { better: 'את כבר בקול המשופר.', cheaper: 'את כבר בקול החסכוני.' },
-      whichBetter: function (left) { return 'עכשיו זה הקול המשופר, הקול החי. נשארו בערך ' + left + ' דקות שלו היום. אמרו "קול חסכוני" כדי להחליף.'; },
-      whichCheaper: 'עכשיו זה הקול החסכוני: משפטים מוקלטים והקול של הטלפון. אמרו "קול משופר" כדי להחליף.',
+      whichBetter: function (left) { return 'עכשיו זה הקול המשופר, הקול החי. נשארו בערך ' + left + ' דקות שלו היום. כדי לשנות, פשוט בקשו ממני להחליף.'; },
+      whichCheaper: function (rec) { return 'עכשיו זה הקול החסכוני: ' + (rec ? 'משפטים מוקלטים והקול של הטלפון' : 'הקול של הטלפון') + '. כדי לשנות, פשוט בקשו ממני להחליף.'; },
       whichOver: 'להיום עברנו לקול החסכוני, כי ' + LIMIT_MIN + ' הדקות של הקול המשופר נגמרו. הקול המשופר יחזור מחר.',
       betterUsedUp: 'הקול המשופר נגמר להיום. יש לו ' + LIMIT_MIN + ' דקות ביום והוא יחזור מחר. עד אז נשתמש בקול החסכוני.',
       warn: function (left) { return 'לידיעתך: נשארו בערך ' + left + ' דקות של הקול המשופר היום. אחר כך אעבור לקול החסכוני.'; },
@@ -106,10 +112,11 @@
     }
   };
   function T(lang) { return L[lang2(lang)]; }
+  function recorded(lang) { try { var VL = root.BAIN_VOICELINES; return !!(VL && VL.ready && VL.ready(lang2(lang))); } catch (e) { return false; } }
   function whichLine(lang) {
     var t = T(lang);
     if (chosen() === 'better' && overToday()) return t.whichOver;
-    return effective() === 'better' ? t.whichBetter(minutesLeft()) : t.whichCheaper;
+    return effective() === 'better' ? t.whichBetter(minutesLeft()) : t.whichCheaper(recorded(lang));
   }
   function versionLine(lang) { return T(lang).version; }
 
@@ -132,7 +139,7 @@
     if (mode === 'better' && overToday()) { set('better'); var u0 = t.betterUsedUp; say(u0, speakFn); return u0; }
     if (chosen() === mode && before === mode) { var a0 = t.already[mode]; say(a0, speakFn); return a0; }
     set(mode);
-    var line = t[mode];
+    var line = mode === 'cheaper' ? t.cheaper(recorded(lang)) : t.better;
     if (mode === 'cheaper' && liveOn()) {
       line += t.endCall;
       later(function () { try { if (liveOn()) root.BAIN_AI.stop('user'); } catch (e) {} }, 7000);
@@ -162,6 +169,11 @@
     /^is (this|it) the (better|cheaper|cheap|human|recorded|live|phone) voice$/,
     /^(better|cheaper) or (cheaper|better) voice$/
   ];
+  var RE_OTHER = [
+    new RegExp('^' + LEAD + '(?:use|switch to|change to|go to|try|give me|i want|turn on) the other (?:voice|one voice|voice option)(?: please| now| instead)*$'),
+    /^the other voice( please)?$/,
+    /^(?:please )?(?:switch|swap) (?:the )?voices?( please| now)*$/
+  ];
   var RE_VERSION = [
     /^(what|which) (app )?(version|build)( number)?( is this| is it| are you| am i (on|using)| of the app| of ain shop| is the app)?$/,
     /^(app )?version( number)?$/,
@@ -173,6 +185,10 @@
     var lang = /[\u0590-\u05ff]/.test(t) ? 'he' : null;
     if (RE_VERSION.some(function (re) { return re.test(t); }) || /^(איזו|מה ה)גרסה/.test(t)) { say(versionLine(lang), speakFn); return 'version'; }
     if (RE_WHICH.some(function (re) { return re.test(t); }) || /^(באיזה|איזה) קול (אני|זה|את)/.test(t)) { say(whichLine(lang), speakFn); return 'which'; }
+    // Build 129: "use the other voice" / "switch voices" toggles (she says
+    // "just ask me to switch"). A bare "the other one" is NOT taken:
+    // in a shopping app it usually means another product.
+    if (RE_OTHER.some(function (re) { return re.test(t); }) || /^(תעבור |תעברי |עבור |עברי )?(ל|ב)?קול (השני|האחר)$/.test(t)) { var to = effective() === 'better' ? 'cheaper' : 'better'; choose(to, speakFn, lang); return to; }
     if (RE_BETTER.test(t) || /^(תעבור |תעברי |עבור |עברי |תשתמש |תשתמשי )?(ל|ב)?קול (המשופר|משופר|הטוב יותר|טוב יותר|האנושי|אנושי)$/.test(t)) { choose('better', speakFn, lang); return 'better'; }
     if (RE_CHEAPER.test(t) || /^(תעבור |תעברי |עבור |עברי |תשתמש |תשתמשי )?(ל|ב)?קול (החסכוני|חסכוני|הזול|זול|המוקלט|מוקלט)$/.test(t)) { choose('cheaper', speakFn, lang); return 'cheaper'; }
     return null;
@@ -212,9 +228,9 @@
 
   // ---------------- Settings rows ----------------
   var LABELS = {
-    en: { h: 'Voice: better or cheaper', better: 'Better voice — human, costs more', cheaper: 'Cheaper voice — recorded and phone voice',
+    en: { h: 'Voice: better or cheaper', better: 'Better voice — human, costs more', cheaper: 'Cheaper voice — the phone\'s voice, costs less',
       hint: 'Say "use the better voice", "use the cheaper voice" or "which voice am I using". The better voice has ' + LIMIT_MIN + ' minutes a day; after that the cheaper voice takes over until tomorrow.' },
-    he: { h: 'קול: משופר או חסכוני', better: 'קול משופר — אנושי, עולה יותר', cheaper: 'קול חסכוני — מוקלט וקול הטלפון',
+    he: { h: 'קול: משופר או חסכוני', better: 'קול משופר — אנושי, עולה יותר', cheaper: 'קול חסכוני — קול הטלפון, עולה פחות',
       hint: 'אמרו "קול משופר", "קול חסכוני" או "באיזה קול אני". לקול המשופר יש ' + LIMIT_MIN + ' דקות ביום; אחר כך הקול החסכוני ממשיך עד מחר.' }
   };
   function dlgLang() {
@@ -224,7 +240,8 @@
   }
   function curLine(lang) {
     if (chosen() === 'better' && overToday()) return T(lang).whichOver;
-    return effective() === 'better' ? T(lang).whichBetter(minutesLeft()).replace(/ Say .*$| אמרו .*$/, '') : T(lang).whichCheaper.replace(/ Say .*$| אמרו .*$/, '');
+    var cut = / To change it.*$| כדי לשנות.*$/;
+    return effective() === 'better' ? T(lang).whichBetter(minutesLeft()).replace(cut, '') : T(lang).whichCheaper(recorded(lang)).replace(cut, '');
   }
   function texts() {
     var doc = root.document; if (!doc || !doc.getElementById) return;
