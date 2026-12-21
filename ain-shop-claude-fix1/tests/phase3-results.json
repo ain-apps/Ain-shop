@@ -1,0 +1,528 @@
+{
+  "total": 99,
+  "pass": 99,
+  "fail": 0,
+  "byFeature": {
+    "price_only": {
+      "pass": 11,
+      "fail": 0
+    },
+    "voice_rate": {
+      "pass": 9,
+      "fail": 0
+    },
+    "haptics": {
+      "pass": 4,
+      "fail": 0
+    },
+    "recorded_lines": {
+      "pass": 13,
+      "fail": 0
+    },
+    "helper_send": {
+      "pass": 10,
+      "fail": 0
+    },
+    "siri": {
+      "pass": 4,
+      "fail": 0
+    }
+  },
+  "results": [
+    {
+      "name": "1a freshness loads on the server side (turnvoice import)",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "1b checked on the store page 1 min ago = plain price",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "1c checked 3 hours ago = \"as of 3 hours ago\"",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "1d remembered = \"last seen at\"",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "1e web-search price = \"about … not confirmed\"",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "1f unchecked feed/index price = not confirmed",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "1g \"store_page\" with no check time is NEVER spoken as current",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "1h no source tag (old callers) keeps the old wording",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "1i checkout \"read just now\" counts as live",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "1j an unknown tag is not trusted",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "1k no price = none",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "1l server line: live price plain, remembered + web prices labelled",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "1m multi-item line labels a remembered price too",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "1n Phase 2 wording unchanged for untagged items",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "1o phone line: a remembered price says \"last seen\" and NO \"down from\"",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "1p phone line: a live-checked sale still says \"down from\"",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "1q pricespeech without freshness.js loaded = unchanged",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "2a server \"just the price\": name + price only, no count/stars/store",
+      "feature": "price_only",
+      "pass": true
+    },
+    {
+      "name": "2b \"just the price\" still says the search was widened",
+      "feature": "price_only",
+      "pass": true
+    },
+    {
+      "name": "2c multi-item \"just the price\": one line per item, empty item still said",
+      "feature": "price_only",
+      "pass": true
+    },
+    {
+      "name": "2d default (no brevity) unchanged",
+      "feature": "price_only",
+      "pass": true
+    },
+    {
+      "name": "2e the turn endpoint passes brevity:price to both speech paths",
+      "feature": "price_only",
+      "pass": true
+    },
+    {
+      "name": "2f \"just the price\" turns it on",
+      "feature": "price_only",
+      "pass": true
+    },
+    {
+      "name": "2g \"short answers\" also clears \"just the price\" (answers.js still handles it)",
+      "feature": "price_only",
+      "pass": true
+    },
+    {
+      "name": "2h \"full details\" turns it off",
+      "feature": "price_only",
+      "pass": true
+    },
+    {
+      "name": "2i phone fallback list labels freshness",
+      "feature": "price_only",
+      "pass": true
+    },
+    {
+      "name": "2j \"just the price of the second one\" is NOT a setting (whole utterance only)",
+      "feature": "price_only",
+      "pass": true
+    },
+    {
+      "name": "2k phone sends brevity with the turn when on",
+      "feature": "price_only",
+      "pass": true
+    },
+    {
+      "name": "2l default reading speed is normal (1.0)",
+      "feature": "voice_rate",
+      "pass": true
+    },
+    {
+      "name": "2m \"speak faster\" -> faster 1.25",
+      "feature": "voice_rate",
+      "pass": true
+    },
+    {
+      "name": "2n again -> fastest 1.5, then a clear limit",
+      "feature": "voice_rate",
+      "pass": true
+    },
+    {
+      "name": "2o \"normal reading speed\" resets",
+      "feature": "voice_rate",
+      "pass": true
+    },
+    {
+      "name": "2p \"speak slower\" -> 0.8, then a clear limit",
+      "feature": "voice_rate",
+      "pass": true
+    },
+    {
+      "name": "2q the old Response-speed words are NOT taken (\"talk faster\", \"faster\", \"slow down\")",
+      "feature": "voice_rate",
+      "pass": true
+    },
+    {
+      "name": "2r product words are not settings (\"fast shipping\", \"price of milk\", \"vibrating massager\")",
+      "feature": "voice_rate",
+      "pass": true
+    },
+    {
+      "name": "2s reading speed rides on the native speak message and stretches the safety timer",
+      "feature": "voice_rate",
+      "pass": true
+    },
+    {
+      "name": "2t browser voice uses the rate (conversation.js)",
+      "feature": "voice_rate",
+      "pass": true
+    },
+    {
+      "name": "2u a beep also vibrates (start 60 ms, stop 30 ms)",
+      "feature": "haptics",
+      "pass": true
+    },
+    {
+      "name": "2v \"vibration off\" stops the buzz, beep still plays",
+      "feature": "haptics",
+      "pass": true
+    },
+    {
+      "name": "2w iPhone app: haptic goes to the wrapper only when it says it supports it",
+      "feature": "haptics",
+      "pass": true
+    },
+    {
+      "name": "2x older wrapper (no caps): no unknown message is sent",
+      "feature": "haptics",
+      "pass": true
+    },
+    {
+      "name": "3a catalog ids are unique",
+      "feature": "recorded_lines",
+      "pass": true
+    },
+    {
+      "name": "3b catalog has listen, wait, greet, question, error, confirm, setting lines",
+      "feature": "recorded_lines",
+      "pass": true
+    },
+    {
+      "name": "3c \"Still checking more stores.\" has 3 takes",
+      "feature": "recorded_lines",
+      "pass": true
+    },
+    {
+      "name": "3d every fixed line is word for word what the app says",
+      "feature": "recorded_lines",
+      "pass": true
+    },
+    {
+      "name": "3e every settings reply has a catalog line",
+      "feature": "recorded_lines",
+      "pass": true
+    },
+    {
+      "name": "3f lookup is whole-line only (no stitching inside a sentence)",
+      "feature": "recorded_lines",
+      "pass": true
+    },
+    {
+      "name": "3g no recordings / no wrapper support -> phone voice (null)",
+      "feature": "recorded_lines",
+      "pass": true
+    },
+    {
+      "name": "3h wrapper support but no manifest -> still phone voice",
+      "feature": "recorded_lines",
+      "pass": true
+    },
+    {
+      "name": "3i recorded line plays, takes rotate 1-2-3-1",
+      "feature": "recorded_lines",
+      "pass": true
+    },
+    {
+      "name": "3j a line with no recording stays phone voice",
+      "feature": "recorded_lines",
+      "pass": true
+    },
+    {
+      "name": "3k dynamic lines never match (product, price, name)",
+      "feature": "recorded_lines",
+      "pass": true
+    },
+    {
+      "name": "3l native playback keeps the same id (barge-in/echo unchanged) and the same text",
+      "feature": "recorded_lines",
+      "pass": true
+    },
+    {
+      "name": "3m voice-actor script lists every take",
+      "feature": "recorded_lines",
+      "pass": true
+    },
+    {
+      "name": "4a spoken number words -> digits",
+      "feature": "helper_send",
+      "pass": true
+    },
+    {
+      "name": "4b too short is not a number",
+      "feature": "helper_send",
+      "pass": true
+    },
+    {
+      "name": "4c parse send/forget/set, and \"send flowers to my mom\" is not this",
+      "feature": "helper_send",
+      "pass": true
+    },
+    {
+      "name": "4d no number yet -> says how to add it, no draft",
+      "feature": "helper_send",
+      "pass": true
+    },
+    {
+      "name": "4e asks first, with the honest price words",
+      "feature": "helper_send",
+      "pass": true
+    },
+    {
+      "name": "4f nothing opened before yes",
+      "feature": "helper_send",
+      "pass": true
+    },
+    {
+      "name": "4g yes -> Messages draft with product, honest price, store, link",
+      "feature": "helper_send",
+      "pass": true
+    },
+    {
+      "name": "4h no -> nothing opened",
+      "feature": "helper_send",
+      "pass": true
+    },
+    {
+      "name": "4i the number stays on the phone only (localStorage), never fetched",
+      "feature": "helper_send",
+      "pass": true
+    },
+    {
+      "name": "4j a store page is never opened (only sms:)",
+      "feature": "helper_send",
+      "pass": true
+    },
+    {
+      "name": "4k ?say=milk -> \"milk\"",
+      "feature": "siri",
+      "pass": true
+    },
+    {
+      "name": "4l #say= works too, and words are cleaned + capped at 120",
+      "feature": "siri",
+      "pass": true
+    },
+    {
+      "name": "4m no ?say= -> nothing",
+      "feature": "siri",
+      "pass": true
+    },
+    {
+      "name": "4n Siri words go through the typed box (same rules), never open a store",
+      "feature": "siri",
+      "pass": true
+    },
+    {
+      "name": "5a Node (no page): features on so tests can run them",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "5b browser with NO gate file: every new feature hidden (fails closed)",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "5c only listed features show",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "5d a hidden feature does not take its words (fall through as before) and keeps normal speed",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "5e shipped gate file is release-check written (empty until a check passes)",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "5f new Settings rows carry data-feature (hidden until passed)",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "6a deep leg 1.95c, open leg 3.06c, nano turn 0.065c",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "6b live search: 8 legs ~20.48c, 4 legs ~12.1c",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "6c blended (30% shared hits): ~14.36c full, ~8.49c lean",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "6d blended (50% shared hits): ~10.27c full, ~6.08c lean",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "6e 40 searches/month: $5.74 full, $3.39 lean (launch)",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "6f after Apple 15%: $4.99 -> $4.24, $5.99 -> $5.09, $11.99 -> $10.19",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "6g recorded lines save 0c on the turn-by-turn path (phone voice is already free)",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "6h a live voice call adds ~3.75c a search",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "6i knob OFF by default: same plan as before",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "6j knob 4: at most 4 store legs + the open search",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "6k knob 4: the item's category stores come first",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "6l stores the person named are never capped",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "7a family list owner is no longer \"Nati\" for every user",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "7b owner name = this phone's saved first name",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "7c no hard-coded \"Nati shared his\" / \"Only Nati can\" left",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "7d privacy: dated Dec 21 2026, says the phone turns words into text",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "7e privacy: no more \"kept for a few hours\" — states one-year search memory",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "7f privacy: names feedback, error reports, push token, shared list, tracking, helper",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "7g privacy: no longer claims \"We do not ask for your name\"",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "7h first-use notice matches (English + Hebrew)",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "7i one support email everywhere: ainshop.accessible@gmail.com",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "7j support page: free help, self-help steps, email button",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "7k every new Settings button has an aria-label and aria-pressed",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "7l each new Settings group is a labelled group",
+      "feature": null,
+      "pass": true
+    },
+    {
+      "name": "7m new scripts are on the page, gate before features",
+      "feature": null,
+      "pass": true
+    }
+  ]
+}

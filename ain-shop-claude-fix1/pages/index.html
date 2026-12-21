@@ -113,6 +113,46 @@
       </div>
       <p id="beepHint" class="hint">A high beep when AIN Shop starts listening, a low beep when it stops — so you always know without looking.</p>
     </div>
+    <div id="vrateSec" class="speedSec" role="group" aria-labelledby="vrateH" data-feature="voice_rate">
+      <h3 id="vrateH">Reading speed</h3>
+      <div class="speedBtns">
+        <button type="button" class="big speedBtn" data-vrate="slower" aria-pressed="false" aria-label="Reading speed: slower">Slower</button>
+        <button type="button" class="big speedBtn" data-vrate="normal" aria-pressed="true" aria-label="Reading speed: normal">Normal</button>
+        <button type="button" class="big speedBtn" data-vrate="faster" aria-pressed="false" aria-label="Reading speed: faster">Faster</button>
+        <button type="button" class="big speedBtn" data-vrate="fastest" aria-pressed="false" aria-label="Reading speed: fastest">Fastest</button>
+      </div>
+      <p id="vrateHint" class="hint">How fast AIN Shop's voice reads. Say "speak faster" or "speak slower". (Response speed above is how long it waits for you.)</p>
+    </div>
+    <div id="vpriceSec" class="speedSec" role="group" aria-labelledby="vpriceH" data-feature="price_only">
+      <h3 id="vpriceH">Just the price</h3>
+      <div class="speedBtns">
+        <button type="button" class="big speedBtn" data-vprice="on" aria-pressed="false" aria-label="Just the price: on">On</button>
+        <button type="button" class="big speedBtn" data-vprice="off" aria-pressed="true" aria-label="Just the price: off, full details">Off</button>
+      </div>
+      <p id="vpriceHint" class="hint">Results read as name and price only. Say "just the price", or "full details" to hear everything.</p>
+    </div>
+    <div id="vhapticSec" class="speedSec" role="group" aria-labelledby="vhapticH" data-feature="haptics">
+      <h3 id="vhapticH">Vibration</h3>
+      <div class="speedBtns">
+        <button type="button" class="big speedBtn" data-vhaptic="on" aria-pressed="true" aria-label="Vibration: on">On</button>
+        <button type="button" class="big speedBtn" data-vhaptic="off" aria-pressed="false" aria-label="Vibration: off">Off</button>
+      </div>
+      <p id="vhapticHint" class="hint">A short buzz when AIN Shop starts and stops listening, with the beeps.</p>
+    </div>
+    <div id="rlowSec" class="speedSec" role="group" aria-labelledby="rlowH">
+      <h3 id="rlowH">Running low reminders</h3>
+      <div class="speedBtns">
+        <button type="button" class="big speedBtn" data-rlow="on" aria-pressed="false" aria-label="Running low reminders: on">On</button>
+        <button type="button" class="big speedBtn" data-rlow="off" aria-pressed="true" aria-label="Running low reminders: off">Off</button>
+      </div>
+      <div class="speedBtns" role="group" aria-label="Running low covers">
+        <button type="button" class="big speedBtn" data-rlowcat="food" aria-pressed="false" aria-label="Running low covers food">Food</button>
+        <button type="button" class="big speedBtn" data-rlowcat="clothes" aria-pressed="false" aria-label="Running low covers clothes">Clothes</button>
+        <button type="button" class="big speedBtn" data-rlowcat="daily" aria-pressed="false" aria-label="Running low covers daily things">Daily things</button>
+        <button type="button" class="big speedBtn" data-rlowcat="all" aria-pressed="false" aria-label="Running low covers everything I buy">Everything I buy</button>
+      </div>
+      <p id="rlowHint" class="hint">Off unless you turn it on. Kept only on this phone. It counts only what you tell it you bought ("I bought milk") and how often you said you buy it ("I buy milk every week") — never searches or taps. Say "turn on running low" or "turn off running low".</p>
+    </div>
     <div id="turnSec" class="speedSec" role="group" aria-labelledby="turnH">
       <h3 id="turnH">Cheaper voice (turn-by-turn)</h3>
       <div class="speedBtns">
@@ -193,7 +233,7 @@
   <section id="notice" class="notice" aria-labelledby="noticeH">
     <h2 id="noticeH" data-i18n="noticeH">Before you start</h2>
     <p data-i18n="notice">AIN Shop is a helper.</p>
-    <p data-i18n="noticeVoice">When you tap “Tap to talk”, your voice goes live to our AI service (OpenAI) so it can understand you. AIN Shop does not record or keep it.</p>
+    <p data-i18n="noticeVoice">When you tap “Tap to talk”, your phone turns your words into text and only the text goes to our AI service (OpenAI). If you turn the cheaper voice off, your voice goes live to OpenAI instead. AIN Shop does not record or keep your voice.</p>
     <p><a href="/terms" data-i18n="termsLink">Terms</a> · <a href="/privacy" data-i18n="privacyLink">Privacy</a> · <a href="/contact" data-i18n="contactLink">Contact</a></p>
     <button id="noticeOk" type="button" class="small" data-i18n="noticeOk">OK</button>
   </section>
@@ -320,6 +360,12 @@
   </button>
 <script src="i18n.js"></script>
 <script src="textkit.js"></script>
+<script src="feature-gate.js"></script>
+<script src="featuregate.js"></script>
+<script src="freshness.js"></script>
+<script src="voiceprefs.js"></script>
+<script src="voicelines.js"></script>
+<script src="helpersend.js"></script>
 <script src="storegate.js"></script>
 <script src="app.js"></script>
 <script src="checkout.js"></script>
@@ -366,6 +412,7 @@
 <script src="savings.js"></script>
 <script src="ratings.js"></script>
 <script src="push.js"></script>
+<script src="runninglow.js"></script>
 <script src="buywalk.js"></script>
 <script src="sharelist.js"></script>
 <script src="beeps.js"></script>
@@ -382,5 +429,6 @@
 <script src="vcmd-i18n.js"></script>
 <script src="vcmd.js"></script>
 <script src="menu.js"></script>
+<script src="siri.js"></script>
 </body>
 </html>

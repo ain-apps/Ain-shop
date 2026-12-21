@@ -543,6 +543,9 @@
           TC._setPendingClarify(null);   // fresh request — fall through
         }
       }
+      // Phase 3: reading speed / "just the price" / vibration, and "send this to my helper" — typed works the same as spoken.
+      try { var VPt = window.BAIN_VOICEPREFS, vpr = VPt && VPt.cmd ? VPt.cmd(v) : null; if (vpr && vpr.msg) { status(vpr.msg); announce(vpr.msg); sayNative(vpr.msg); return; } } catch (eVP) {}
+      try { var HSt = window.BAIN_HELPERSEND, hsr = HSt && HSt.handle ? HSt.handle(v, S.results) : null; if (hsr && hsr.say) { status(hsr.say); announce(hsr.say); sayNative(hsr.say); return; } } catch (eHS) {}
       if (speedTyped(v)) return;   // v27: "faster", "wait longer", "normal speed", "what's my speed?"
       if (answersTyped(v)) return;   // v37: "short answers", "long answers", "tell me more", "what are my answers?"
       if (pricelimitTyped(v)) return;   // v40: "don't show me anything over fifty dollars", "no price limit", "what's my price limit?"

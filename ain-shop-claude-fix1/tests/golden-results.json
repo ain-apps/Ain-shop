@@ -1,0 +1,825 @@
+{
+  "total": 100,
+  "pass": 100,
+  "fail": 0,
+  "byFeature": {
+    "price_only": {
+      "pass": 7,
+      "fail": 0
+    },
+    "voice_rate": {
+      "pass": 7,
+      "fail": 0
+    },
+    "haptics": {
+      "pass": 2,
+      "fail": 0
+    },
+    "helper_send": {
+      "pass": 6,
+      "fail": 0
+    }
+  },
+  "results": [
+    {
+      "id": "G001",
+      "kind": "search",
+      "feature": null,
+      "text": "I need paper towels",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G002",
+      "kind": "search",
+      "feature": null,
+      "text": "find me running shoes for women size 8",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G003",
+      "kind": "search",
+      "feature": null,
+      "text": "men's wedding suit size 44",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G004",
+      "kind": "search",
+      "feature": null,
+      "text": "a gallon of whole milk",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G005",
+      "kind": "search",
+      "feature": null,
+      "text": "cheap bluetooth headphones",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G006",
+      "kind": "search",
+      "feature": null,
+      "text": "kosher chicken breast",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G007",
+      "kind": "search",
+      "feature": null,
+      "text": "baby diapers size 3",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G008",
+      "kind": "search",
+      "feature": null,
+      "text": "a new phone charger for iphone",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G009",
+      "kind": "search",
+      "feature": null,
+      "text": "black winter coat for men",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G010",
+      "kind": "search",
+      "feature": null,
+      "text": "dog food grain free",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G011",
+      "kind": "search",
+      "feature": null,
+      "text": "laundry detergent pods",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G012",
+      "kind": "search",
+      "feature": null,
+      "text": "toothpaste with fluoride",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G013",
+      "kind": "search",
+      "feature": null,
+      "text": "a talking watch for blind people",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G014",
+      "kind": "search",
+      "feature": null,
+      "text": "large print playing cards",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G015",
+      "kind": "search",
+      "feature": null,
+      "text": "braille labels for the kitchen",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G016",
+      "kind": "search",
+      "feature": null,
+      "text": "liquid level indicator for cups",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G017",
+      "kind": "search",
+      "feature": null,
+      "text": "a white cane that folds",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G018",
+      "kind": "search",
+      "feature": null,
+      "text": "vitamin d 1000 iu tablets",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G019",
+      "kind": "search",
+      "feature": null,
+      "text": "coffee pods for keurig",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G020",
+      "kind": "search",
+      "feature": null,
+      "text": "a cordless vacuum cleaner",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G021",
+      "kind": "search",
+      "feature": null,
+      "text": "bath towels set",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G022",
+      "kind": "search",
+      "feature": null,
+      "text": "an electric kettle",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G023",
+      "kind": "search",
+      "feature": null,
+      "text": "AA batteries pack of 24",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G024",
+      "kind": "search",
+      "feature": null,
+      "text": "shampoo for dry hair",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G025",
+      "kind": "search",
+      "feature": null,
+      "text": "sneakers for kids size 2",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G026",
+      "kind": "search",
+      "feature": null,
+      "text": "a birthday gift for my mom",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G027",
+      "kind": "search",
+      "feature": null,
+      "text": "rice cooker under 50 dollars",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G028",
+      "kind": "search",
+      "feature": null,
+      "text": "organic bananas",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G029",
+      "kind": "search",
+      "feature": null,
+      "text": "a yoga mat",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G030",
+      "kind": "search",
+      "feature": null,
+      "text": "noise cancelling headphones",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G031",
+      "kind": "search",
+      "feature": null,
+      "text": "a microwave oven",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G032",
+      "kind": "search",
+      "feature": null,
+      "text": "sugar free cookies",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G033",
+      "kind": "search",
+      "feature": null,
+      "text": "a blender for smoothies",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G034",
+      "kind": "search",
+      "feature": null,
+      "text": "slippers for women size 9",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G035",
+      "kind": "search",
+      "feature": null,
+      "text": "an air fryer",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G036",
+      "kind": "search",
+      "feature": null,
+      "text": "a soft bed pillow",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G037",
+      "kind": "search",
+      "feature": null,
+      "text": "a warm winter hat",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G038",
+      "kind": "search",
+      "feature": null,
+      "text": "hand soap refill",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G039",
+      "kind": "search",
+      "feature": null,
+      "text": "garbage bags 13 gallon",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G040",
+      "kind": "search",
+      "feature": null,
+      "text": "a smart speaker",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G041",
+      "kind": "search",
+      "feature": null,
+      "text": "an umbrella that folds small",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G042",
+      "kind": "search",
+      "feature": null,
+      "text": "chocolate chip cookies",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G043",
+      "kind": "search",
+      "feature": null,
+      "text": "extra virgin olive oil",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G044",
+      "kind": "search",
+      "feature": null,
+      "text": "a desk lamp",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G045",
+      "kind": "search",
+      "feature": null,
+      "text": "a shower chair",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G046",
+      "kind": "search",
+      "feature": null,
+      "text": "pill organizer for a week",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G047",
+      "kind": "search",
+      "feature": null,
+      "text": "a backpack for school",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G048",
+      "kind": "search",
+      "feature": null,
+      "text": "frozen pizza",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G049",
+      "kind": "search",
+      "feature": null,
+      "text": "a tea kettle that whistles",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G050",
+      "kind": "search",
+      "feature": null,
+      "text": "phone case for iphone 15",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G051",
+      "kind": "search",
+      "feature": null,
+      "text": "no I said paper towels",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G052",
+      "kind": "search",
+      "feature": null,
+      "text": "a bread maker",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G053",
+      "kind": "search",
+      "feature": "price_only",
+      "text": "laundry detergent",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G054",
+      "kind": "search",
+      "feature": "price_only",
+      "text": "a gallon of milk",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G055",
+      "kind": "list",
+      "feature": null,
+      "text": "milk and eggs and bread",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G056",
+      "kind": "list",
+      "feature": null,
+      "text": "milk, eggs, bread",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G057",
+      "kind": "list",
+      "feature": null,
+      "text": "I need milk and eggs and bread",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G058",
+      "kind": "list",
+      "feature": null,
+      "text": "a belt for an 8 year old boy and scissors and a potato peeler",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G059",
+      "kind": "list",
+      "feature": null,
+      "text": "black and white shoes",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G060",
+      "kind": "list",
+      "feature": null,
+      "text": "salt and pepper grinder",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G061",
+      "kind": "list",
+      "feature": null,
+      "text": "mac and cheese",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G062",
+      "kind": "list",
+      "feature": null,
+      "text": "milk or cream",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G063",
+      "kind": "phone",
+      "feature": "voice_rate",
+      "text": "speak faster",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G064",
+      "kind": "phone",
+      "feature": "voice_rate",
+      "text": "speak slower",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G065",
+      "kind": "phone",
+      "feature": "voice_rate",
+      "text": "read faster please",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G066",
+      "kind": "phone",
+      "feature": "voice_rate",
+      "text": "normal reading speed",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G067",
+      "kind": "phone",
+      "feature": "voice_rate",
+      "text": "what is my reading speed",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G068",
+      "kind": "phone",
+      "feature": "price_only",
+      "text": "just the price",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G069",
+      "kind": "phone",
+      "feature": "price_only",
+      "text": "only the prices",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G070",
+      "kind": "phone",
+      "feature": "price_only",
+      "text": "full details",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G071",
+      "kind": "phone",
+      "feature": "haptics",
+      "text": "vibration off",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G072",
+      "kind": "phone",
+      "feature": "haptics",
+      "text": "vibration on",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G073",
+      "kind": "phone",
+      "feature": "helper_send",
+      "text": "my helper's number is 313 555 0123",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G074",
+      "kind": "phone",
+      "feature": "helper_send",
+      "text": "send this to my helper",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G075",
+      "kind": "phone",
+      "feature": "helper_send",
+      "text": "forget my helper's number",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G076",
+      "kind": "phone",
+      "feature": "helper_send",
+      "text": "my helper's number is 248 555 0199 / send number 2 to my helper / yes",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G077",
+      "kind": "phone",
+      "feature": "helper_send",
+      "text": "my helper's number is 248 555 0199 / send this to my helper / no",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G078",
+      "kind": "phone",
+      "feature": null,
+      "text": "short answers",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G079",
+      "kind": "phone",
+      "feature": null,
+      "text": "long answers",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G080",
+      "kind": "phone",
+      "feature": null,
+      "text": "tell me more",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G081",
+      "kind": "phone",
+      "feature": null,
+      "text": "stop",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G082",
+      "kind": "phone",
+      "feature": null,
+      "text": "next",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G083",
+      "kind": "phone",
+      "feature": "price_only",
+      "text": "just the price / short answers",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G084",
+      "kind": "phone",
+      "feature": "voice_rate",
+      "text": "speak faster / speak faster / speak faster",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G085",
+      "kind": "search",
+      "feature": null,
+      "text": "tell me the price of milk",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G086",
+      "kind": "search",
+      "feature": null,
+      "text": "fast shipping phone charger",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G087",
+      "kind": "search",
+      "feature": null,
+      "text": "vibrating back massager",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G088",
+      "kind": "search",
+      "feature": null,
+      "text": "send flowers to my mom",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G089",
+      "kind": "echo",
+      "feature": null,
+      "text": "Still checking more stores.",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G090",
+      "kind": "echo",
+      "feature": null,
+      "text": "Almost there — still checking.",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G091",
+      "kind": "echo",
+      "feature": null,
+      "text": "Found 12 results for running shoes. 1. Nike Pegasus 40, $129.99 at Nike.",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G092",
+      "kind": "echo",
+      "feature": null,
+      "text": "I'm listening. What would you like to buy?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G093",
+      "kind": "echo",
+      "feature": "voice_rate",
+      "text": "Okay, reading faster.",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G094",
+      "kind": "echo",
+      "feature": "price_only",
+      "text": "Okay, just the price from now on. Say full details to hear everything again.",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G095",
+      "kind": "echo",
+      "feature": "helper_send",
+      "text": "Opening Messages with the message written. Press Send when you are ready.",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G096",
+      "kind": "echo",
+      "feature": null,
+      "text": "Still listening — just say what you want to buy.",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G097",
+      "kind": "noise",
+      "feature": null,
+      "text": "thank you",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G098",
+      "kind": "noise",
+      "feature": null,
+      "text": "umm",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G099",
+      "kind": "noise",
+      "feature": null,
+      "text": "ok",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "G100",
+      "kind": "noise",
+      "feature": null,
+      "text": "hmm",
+      "pass": true,
+      "fails": []
+    }
+  ]
+}

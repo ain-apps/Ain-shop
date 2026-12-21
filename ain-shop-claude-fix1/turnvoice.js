@@ -15,6 +15,35 @@
 // away, no code change. See the build report for the full cost note.
 
 import { parseQueryAttrs } from './attributes.js';   // Phase 2: the list splitter checks each part names a product
+import './freshness.js';   // Phase 3: honest price labels (side effect: globalThis.BAIN_FRESHNESS)
+
+// Phase 3 (Dec 21): the spoken price says how fresh it is — a price is
+// said as current only when it was checked on the store page in the
+// last 15 minutes ("last seen at", "about … not confirmed", "as of 2
+// hours ago" otherwise; freshness.js). A product with no source tag
+// keeps the old wording (old callers and tests).
+function priceSay(p) {
+  const pt = p.price_text ? String(p.price_text).trim() : (p.price != null ? '$' + p.price : '');
+  if (!pt) return '';
+  const F = globalThis.BAIN_FRESHNESS;
+  if (!F || !F.label) return pt;
+  const l = F.label(p, pt);
+  return l === 'price not listed' ? '' : l;
+}
+// Phase 3 "just the price": the shortest spoken answer — name + price
+// only (no count, no rating, no store), still honest about widening and
+// about price freshness. Asked for by voice; kept on the phone; the
+// phone sends brevity:'price' with each turn.
+function shortName(p) {
+  const n = String(p.short_name || p.title || '').trim();
+  return (n.split(/\s+/).slice(0, 5).join(' ') || 'item').slice(0, 40);
+}
+function priceOnlyLines(list, n) {
+  return list.slice(0, n).map(function (p, i) {
+    const pr = priceSay(p);
+    return (i + 1) + '. ' + shortName(p) + ', ' + (pr || 'price not listed') + (p.in_stock === false ? ', out of stock' : '') + '.';
+  }).join(' ');
+}
 
 // The answer the nano model must give back: one JSON object only.
 export const TURN_COMMANDS = ['search', 'clarify', 'recipe', 'help', 'greeting', 'stop', 'none'];
@@ -343,10 +372,11 @@ export function composeSearchSpeech(products, total, query, partial, info) {
   if (!list.length) return q ? ('I couldn\'t find anything for ' + q + '. Say it another way, or name a store.') : 'I couldn\'t find anything. Say it another way, or name a store.';
   const n = typeof total === 'number' && total > 0 ? total : list.length;
   const lead = widenedLead(info);
+  if (info && info.brevity === 'price') return (lead ? lead + ' ' : '') + priceOnlyLines(list, 3);
   let out = (lead ? lead + ' ' : '') + (partial ? ('Here are the first results' + (q ? ' for ' + q : '') + '.') : ('Found ' + n + (n === 1 ? ' result' : ' results') + (q ? ' for ' + q : '') + '.'));
   list.slice(0, 3).forEach(function (p, i) {
     const name = String(p.short_name || p.title || '').trim().slice(0, 60) || 'item';
-    const price = p.price_text ? String(p.price_text).trim() : (p.price != null ? '$' + p.price : '');
+    const price = priceSay(p);
     const store = p.store ? ' at ' + String(p.store).trim() : '';
     const stock = p.in_stock === false ? ', out of stock' : '';
     // Build 118 top-3: name, price, rating, store — rating ONLY when
@@ -367,8 +397,9 @@ export function composeSearchSpeech(products, total, query, partial, info) {
 // double count was). An item with nothing found says so briefly and
 // the rest still go on. Prices come from the products handed in, as
 // with composeSearchSpeech; nothing is invented here.
-export function composeMultiSearchSpeech(results, topN) {
+export function composeMultiSearchSpeech(results, topN, opts) {
   const groups = Array.isArray(results) ? results : [];
+  const priceOnly = !!(opts && opts.brevity === 'price');
   if (!groups.length) return 'I couldn\'t find anything.';
   // Phase 2: every item gets its own section with its own count (a
   // partial item says "first results", never a number that changes);
@@ -383,10 +414,11 @@ export function composeMultiSearchSpeech(results, topN) {
     if (g && g.error && !list.length) { parts.push('The search for ' + (q || 'one item') + ' didn\'t work right now.'); return; }
     if (!list.length) { parts.push('Nothing found' + (q ? ' for ' + q : '') + '.'); return; }
     const cnt = (typeof g.total === 'number' && g.total > 0) ? g.total : list.length;
+    if (priceOnly) { parts.push((q || 'That') + (g.relaxed_query ? ', widened to ' + g.relaxed_query : '') + ': ' + priceOnlyLines(list, 1)); return; }
     let line = 'For ' + (q || 'that') + (g.relaxed_query ? ', widened to ' + g.relaxed_query : '') + (g.partial ? ', first results:' : ', found ' + cnt + ':');
     list.slice(0, n).forEach(function (p, i) {
       const name = String(p.short_name || p.title || '').trim().slice(0, 60) || 'item';
-      const price = p.price_text ? String(p.price_text).trim() : (p.price != null ? '$' + p.price : '');
+      const price = priceSay(p);
       const store = p.store ? ' at ' + String(p.store).trim() : '';
       const stock = p.in_stock === false ? ', out of stock' : '';
       line += ' ' + (i + 1) + '. ' + name + (price ? ', ' + price : '') + store + stock + '.';

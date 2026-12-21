@@ -205,7 +205,7 @@
   var FAMILY_KEY = 'bain:familylist';   // mirror of the server family list, by URL
   function familyList() { var a = loadJSON(FAMILY_KEY); return Array.isArray(a) ? a : []; }
   function saveFamilyList(a) { saveJSON(FAMILY_KEY, a || []); }
-  function myShareName() { try { var SH = root.BAIN_SHARE; if (SH && SH.myName) return SH.myName(); } catch (e) {} return 'Nati'; }
+  function myShareName() { try { var SH = root.BAIN_SHARE; if (SH && SH.myName) return SH.myName(); } catch (e) {} return 'the list owner'; }   // Phase 3: was hard-coded 'Nati' for every user
   function addFamilyItem(p) {
     // only ever called when he chose the family list — never automatic
     if (!p || !p.url) return null;
@@ -537,7 +537,21 @@
     if (!t || NEVER_RUNNING_LOW.test(t)) return false;
     return CONSUMABLE.test(t);
   }
+  // Dec 21, 2026 (Nati, Dec 20 10:40 PM: running-low is OPTIONAL, per
+  // person, per kind of thing): running-low now lives in runninglow.js.
+  // It is OFF by default and counts ONLY what the person SAID they bought
+  // ("I bought milk") at the interval they SAID ("I buy milk every week").
+  // Buy-again history (taps / store opens) is no longer read for it — a
+  // tap is not a purchase and a rhythm is never worked out from taps.
+  // legacyHistoryDue() below is kept only so old tests of the tap filter
+  // still run; nothing spoken uses it.
+  function RLOW() { return root.BAIN_RUNLOW || null; }
   function dueItems() {
+    var R = RLOW();
+    if (!R || !R.due) return [];
+    try { return R.due(); } catch (e) { return []; }
+  }
+  function legacyHistoryDue() {
     var h = null;
     try { var H = root.BAIN_HIST; if (H && H.all) h = H.all(); } catch (e) {}
     if (!h) return [];
@@ -559,12 +573,11 @@
     return out.slice(0, 5);
   }
   function readRunningLow() {
-    var due = dueItems();
-    if (!due.length) { say('Nothing looks due right now — I\'ll tell you when something you buy regularly is due again.'); return true; }
-    var line = 'You\'re running low on ' + due.map(function (d) {
-      return shortName({ title: d.name }) + ' — you usually buy it ' + intervalWords(d.interval) + ', and it\'s been ' + d.since + (d.since === 1 ? ' day' : ' days');
-    }).join('. ') + '.';
-    say(line);
+    // only runninglow.js answers (off = says it is off and how to turn it
+    // on; on = only told-bought items at the told interval)
+    var R = RLOW();
+    var line = R && R.handle ? R.handle('what am i running low on') : null;
+    say(line || 'Running low is off.');
     return true;
   }
 
@@ -759,18 +772,22 @@
     if (welcomed) return false;
     welcomed = true;
     var a = list();
-    var due = dueItems();
+    // Dec 21, 2026: running-low is optional. OFF (the default) = '' —
+    // nothing about running low in the opening line. ON = at most one
+    // calm line for one item the person told us they bought, at the
+    // interval they told us, once per purchase. Never searches, never
+    // opens a store, never asks to buy.
+    var rlLine = '';
+    try { var R = RLOW(); if (R && R.openingLine) rlLine = R.openingLine() || ''; } catch (eR) { rlLine = ''; }
     var dueReb = dueSchedules();
-    if (!a.length && !due.length && !dueReb.length) return false;
+    if (!a.length && !rlLine && !dueReb.length) return false;
     // Build 126: ONE proactive line at open, not a stack — greeting
     // + welcome + running-low + nudge piled up while the mic was live
     // and she heard herself back as a turn (Dec 16 6:36 PM, he said
     // nothing). Proactive lines never auto-search.
     var openLine = '';
     if (a.length) openLine = 'Welcome back. ' + a.length + (a.length === 1 ? ' thing' : ' things') + ' on your list.';
-    if (due.length) openLine += (openLine ? ' ' : '') + 'You\'re running low on ' + due.map(function (d) {
-      return shortName({ title: d.name }) + ' — you usually buy it ' + intervalWords(d.interval) + ', and it\'s been ' + d.since + (d.since === 1 ? ' day' : ' days');
-    }).join('. ') + '.';
+    if (rlLine) openLine += (openLine ? ' ' : '') + rlLine;
     if (openLine) say(openLine);
     // Job 7: a scheduled re-buy that is due asks his yes first
     maybeDueRebuy();
@@ -1127,7 +1144,7 @@
     name = String(name || '').trim();
     if (!name) { say('Who should I share your list with? Say "share my list with" and their name.'); return true; }
     var st = SH.state ? SH.state() : null;
-    if (st && st.role === 'member') { say('Only Nati can invite people to this list.'); return true; }
+    if (st && st.role === 'member') { say('Only the person who made this list can invite people to it.'); return true; }
     SH.invite(name).then(function (r) {
       if (!r || r.error) { say('I couldn\'t make an invite for ' + name + ' just now.'); return; }
       say('I made an invite link for ' + name + '. Pick how to send it — text or WhatsApp.');
@@ -1139,7 +1156,8 @@
       // is not there, the link is copied so he can paste it himself.
       try {
         if (root.navigator && root.navigator.share) {
-          root.navigator.share({ title: 'AIN Shop list', text: 'Nati shared his AIN Shop shopping list with you — tap the link to join:', url: r.link }).catch(function () {});
+          var who = myShareName(); var whoTxt = who === 'the list owner' ? 'Someone shared their' : who + ' shared their';   // Phase 3: was a hard-coded owner name for every user
+          root.navigator.share({ title: 'AIN Shop list', text: whoTxt + ' AIN Shop shopping list with you — tap the link to join:', url: r.link }).catch(function () {});
         } else if (root.navigator && root.navigator.clipboard && root.navigator.clipboard.writeText) {
           root.navigator.clipboard.writeText(r.link).then(function () {
             say('I copied the invite link — paste it to ' + name + ' in a message.');
@@ -1206,7 +1224,7 @@
     if (!SH || !SH.sync || !SH.revokeMember) { say('I couldn\'t find ' + name + ' on your list.'); return true; }
     var st = SH.state ? SH.state() : null;
     if (!st || !st.code) { say('I couldn\'t find ' + name + ' on your list.'); return true; }
-    if (st.role !== 'owner') { say('Only Nati can remove people from this list.'); return true; }
+    if (st.role !== 'owner') { say('Only the person who made this list can remove people from it.'); return true; }
     SH.sync().then(function (j) {
       if (!j || j.error) { say('I couldn\'t check the shared list just now.'); return; }
       var mem = null;
@@ -1442,7 +1460,14 @@
     if (/^do i (already )?have (this|that|it)\s*$/.test(t) || /^did i already buy (this|that|it)\s*$/.test(t)) return haveThisAnswer([]);
     var hv = /^do i (already )?have (?:the )?(.+?)\s*$/.exec(t);
     if (hv) return haveThisAnswer(hv[2].split(' '));
-    // "what am I running low on?"
+    // running low (runninglow.js, optional, off by default): "turn on /
+    // turn off running low", "running low for food and daily things",
+    // "I bought milk", "I buy milk every week", "what am I running low
+    // on?". Words that are not a running-low command fall through.
+    try {
+      var RLm = RLOW();
+      if (RLm && RLm.handle) { var rlSay = RLm.handle(t); if (rlSay) { say(rlSay); return true; } }
+    } catch (eRL) {}
     if (/^(what am i running low on|am i running low|running low|what (do i need|am i out of))\s*$/.test(t)) return readRunningLow();
     // "buy my weekly shop"
     if (/^(buy my weekly shop|buy (my )?usual (basket|shop|groceries)|weekly shop)\s*$/.test(t)) return startWeeklyShop();
@@ -2091,7 +2116,7 @@
 
   var api = { handleText: handleText, walkReturn: walkReturn, startWalk: startWalk, setPendingRecipe: setPendingRecipe, maybeWelcomeBack: maybeWelcomeBack,
     syncSharedQuiet: syncSharedQuiet, syncShared: syncShared,
-    _dueItems: dueItems, _isConsumable: isConsumable, _usualBasket: usualBasket, _loadWalk: loadWalk, _spendingTotals: spendingTotals, _aisleSort: aisleSort, _brandWatches: brandWatches, _inStore: inStore,
+    _dueItems: dueItems, _legacyHistoryDue: legacyHistoryDue, _isConsumable: isConsumable, _usualBasket: usualBasket, _loadWalk: loadWalk, _spendingTotals: spendingTotals, _aisleSort: aisleSort, _brandWatches: brandWatches, _inStore: inStore,
     _pending: function () { return { add: !!pendingAdd, recipe: !!pendingRecipe, weekly: !!pendingWeekly, paper: !!pendingPaper, gift: !!pendingGift, listChoice: !!pendingListChoice, buyAt: !!pendingBuyAtPrice, rebuy: !!pendingRebuy }; },
     _familyList: familyList, _isShared: isShared, _schedules: schedules, _savedSearches: savedSearches,
     _buyAtIntents: function () { return loadJSON(BUYAT_KEY) || {}; }, _lookParts: lookParts, _parseInterval: parseInterval };

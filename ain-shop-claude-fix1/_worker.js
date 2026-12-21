@@ -41,6 +41,9 @@ export const DEFAULTS = {
   // stays in the shared cache for up to 60 minutes instead of 5. Prices are
   // always re-checked on the store page before being read out.
   popularSearchCacheS: 3600, popularSearchHits: 3,
+  // Phase 3 cost knob (Dec 21): 0 = off, every deep store leg runs exactly as before. 4 = at most 4 store legs
+  // (category stores first) — a live search drops from ~20.5 to ~12.1 cents by costmodel.js, with fewer stores searched. Owner's choice.
+  deepLegsMax: 0,
   searchModel: 'gpt-4.1', deepSearchModel: 'gpt-5-mini', quickSearchModel: 'gpt-4.1-mini', deepTimeoutMs: 22000, searchContext: 'low', visionModel: 'gpt-4.1-mini',
   widenProbeMs: 1500, widenAfterMs: 9000,   // Phase 2 (Dec 20): a slow exact search starts the widened (size-first) search side by side after 1.5 s; by 9 s a widened answer with products is spoken instead of more "still checking"
   searchCacheS: 300, detailsCacheS: 21600, pageTimeoutMs: 3500, maxResults: 100, firstResultsCapMs: 20000, thinWaveMin: 40, webFillMin: 10, indexFirstMin: 10, indexRichMin: 80, indexRichStores: 4,   // build 120 chunk C: an index answer stands alone only when rich (>=80 items, >=4 stores, priced top 3); thinner than that, the whole-web leg also runs (background merge, same caps) — see indexRichness()   // v44 (2026-12-09, user approved "keep making it better compared to other apps"): maxResults was 20 (hold 24) so a search could never return more than 24 — now 100 (hold 104), a step toward the hundreds he wants. 100, not 200-300, because enrich reads store pages 4 at a time at up to 3.5 s each: a 100-item hold costs ~90 s of background page reads, while 300 would cost ~4 minutes and risk the worker's background budget; the first answer (top 3, spoken fast) is unaffected — it still comes from the first finished job. thinWaveMin was 12, now 40, so a thin first round still triggers wave 2 against the bigger cap. Feed supply rises with it (feedMatches 8 -> 40) so the extra slots can actually fill from the D1 index instead of only from live pages.
@@ -944,7 +947,7 @@ export function categoryStores(q) {
   for (const c of CATEGORY_STORES) if (c.re.test(s)) for (const d of c.stores) if (!out.includes(d)) out.push(d);
   return out.slice(0, 3);
 }
-export function searchPlan(q) {
+export function searchPlan(q, L) {
   const named = [...new Set((q.stores || []).map(s => domainFor(s)).filter(Boolean))].slice(0, 5);
   // D.1 step 2: the short-circuit is gone — non-US countries now get their
   // deep legs from the plan table instead of one open search.
@@ -959,7 +962,19 @@ export function searchPlan(q) {
   // measured 2026-10-26: one careful search PER STORE (links taken from real results, at most 2 searches each) in parallel finds
   // 7-14 real products in 10-20 s; one search over all stores took 30-40 s. A quick open search adds local stores when a place is named.
   // Build 115: an excluded store gets no deep leg at all.
-  const deepAllowed = deep.filter(d => !excludedStore(q, d));
+  let deepAllowed = deep.filter(d => !excludedStore(q, d));
+  // Phase 3 (cost knob, OFF by default — deepLegsMax 0 = no cap, the
+  // search is exactly as before). Each deep leg is a paid web search
+  // (~2 cents); the 8-9 legs are ~80% of a live search's cost. When the
+  // owner sets deepLegsMax (e.g. 4 via /api/admin/config), the category
+  // stores for this item go first, then the big general stores, so a
+  // specialty item still reaches its specialty store. Named stores are
+  // never capped (a store the person asked for is always searched).
+  const cap = (L && Number(L.deepLegsMax)) || 0;
+  if (cap > 0 && !named.length && deepAllowed.length > cap) {
+    const cats = deepAllowed.filter(d => !DEFAULT_STORES.includes(d));
+    deepAllowed = [...cats, ...deepAllowed.filter(d => DEFAULT_STORES.includes(d))].slice(0, cap);
+  }
   const plan = deepAllowed.map(d => ({ deep: true, domains: [d] }));
   plan.push({ big: true, local: !!q.near, quick: !q.near });              // also the fallback when a careful search runs out of time
   return plan;
@@ -1001,7 +1016,7 @@ export async function collectFirst(jobs, capMs) {
 }
 export async function webSearch(env, key, q, L, o) {
   o = o || {};
-  const plan = searchPlan(q);
+  const plan = searchPlan(q, L);
   const bigIdx = plan.findIndex(p => p.big);
   const tag = (i) => (v) => Object.assign(v || {}, { _leg: i });
   const jobs = plan.map((p, i) => (p.deep
@@ -3503,7 +3518,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
           || !(await spend(env, L, L.searchReserveCents, d));
         if (!capped) {
           if (!debug) { ctx.waitUntil(usageCount(env, 'search', '')); ctx.waitUntil(usageCount(env, 'query', normName(q.query))); }
-          const partialRes = Object.assign({}, res, { partial: true, web_pending: true, progress: progressOf({ plan: searchPlan(q), legsDone: [] }) });   // real pending stores for the hunt narration
+          const partialRes = Object.assign({}, res, { partial: true, web_pending: true, progress: progressOf({ plan: searchPlan(q, L), legsDone: [] }) });   // real pending stores for the hunt narration
           await store(env).put(ck, JSON.stringify(Object.assign({}, partialRes, { cents: 0 })), { expirationTtl: L.searchCacheS }).catch(() => {});
           ctx.waitUntil((async () => {
             try {
@@ -3579,7 +3594,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
       return J(Object.assign({}, seedRes, { web_capped: true }));
     }
     if (!debug) { ctx.waitUntil(usageCount(env, 'search', '')); ctx.waitUntil(usageCount(env, 'query', normName(q.query))); }
-    const partialRes = Object.assign({}, seedRes, { partial: true, web_pending: true, progress: progressOf({ plan: searchPlan(q), legsDone: [] }) });
+    const partialRes = Object.assign({}, seedRes, { partial: true, web_pending: true, progress: progressOf({ plan: searchPlan(q, L), legsDone: [] }) });
     await store(env).put(ck, JSON.stringify(Object.assign({}, partialRes, { cents: 0 })), { expirationTtl: L.searchCacheS }).catch(() => {});
     ctx.waitUntil((async () => {
       try {
@@ -5219,6 +5234,7 @@ export async function aiTurn(req, env, ctx, url) {
   if (b.loc) sb.loc = b.loc;
   if (b.fast) sb.fast = true;
   if (b.broad_ok === true) sb.broad_ok = true;   // build 121: the type question was asked and answered "any" — search the broad item
+  const brevityOpt = b.brevity === 'price' ? { brevity: 'price' } : null;   // Phase 3: "just the price" — shortest spoken answer, same honesty rules
   // One shopSearch per query, in parallel — wall time stays about one
   // search, not one per item. Same cache, same per-phone caps, same
   // max_price/stores/near handling per item as the single path. One
@@ -5266,7 +5282,7 @@ export async function aiTurn(req, env, ctx, url) {
   if (multiQs) {
     const results = await runSearches(multiQs);
     const f = flatten(results);
-    const say = composeMultiSearchSpeech(results);
+    const say = composeMultiSearchSpeech(results, undefined, brevityOpt);
     return J({ say, command: 'search', search: { query: results[0].query, products: f.flat, total: f.totalAll, partial: f.anyPartial, results }, idle_s: idleS, turn_model: L.turnModel });
   }
   let sr = null;
@@ -5296,7 +5312,7 @@ export async function aiTurn(req, env, ctx, url) {
   // what was searched instead, said once before the top 3.
   const widenInfo = (sr.relaxed_from && sr.relaxed_query && (sr.products || []).length) ? { relaxed_from: sr.relaxed_from, relaxed_query: sr.relaxed_query, widened_early: !!sr.widened_early, widened_added: sr.widened_added || 0 } : null;
   const sayQuery = widenInfo && !widenInfo.widened_added ? sr.relaxed_query : ((sr.query && sr.query.query) || parsed.args.query);
-  let say = composeSearchSpeech(sr.products || [], sr.total, sayQuery, !!sr.partial, widenInfo);
+  let say = composeSearchSpeech(sr.products || [], sr.total, sayQuery, !!sr.partial, brevityOpt ? Object.assign({}, widenInfo || {}, brevityOpt) : widenInfo);   // Phase 3: "just the price" (phone sends brevity:'price')
   // Build 116: speculative hit/miss, counted server-side (usage_day).
   // A hit = the page's stable-partial query is exactly the query the
   // turn model extracted AND the search answered from the warmed

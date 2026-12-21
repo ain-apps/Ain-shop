@@ -1,0 +1,121 @@
+{
+  "at": "2026-12-21T02:11:51.558Z",
+  "syntax": {
+    "_worker.js": true,
+    "turnvoice.js": true,
+    "turntalk.js": true,
+    "pricespeech.js": true,
+    "conversation.js": true,
+    "beeps.js": true,
+    "app.js": true,
+    "buywalk.js": true,
+    "sharelist.js": true,
+    "i18n.js": true,
+    "freshness.js": true,
+    "voiceprefs.js": true,
+    "voicelines.js": true,
+    "helpersend.js": true,
+    "siri.js": true,
+    "featuregate.js": true,
+    "feature-gate.js": true,
+    "costmodel.js": true,
+    "tests/test-phase3-core.mjs": true,
+    "tests/test-phase3-golden.mjs": true,
+    "tests/run-release-gate.mjs": true
+  },
+  "suites": {
+    "never": {
+      "pass": 51,
+      "fail": 0
+    },
+    "phase2": {
+      "pass": 79,
+      "fail": 0
+    },
+    "harness": {
+      "total": 509,
+      "passed": 496,
+      "failed": [
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C27",
+        "C28",
+        "C61",
+        "C62",
+        "C63",
+        "C64",
+        "C71",
+        "C72",
+        "C78"
+      ]
+    },
+    "phase3": {
+      "pass": 99,
+      "total": 99,
+      "byFeature": {
+        "price_only": {
+          "pass": 11,
+          "fail": 0
+        },
+        "voice_rate": {
+          "pass": 9,
+          "fail": 0
+        },
+        "haptics": {
+          "pass": 4,
+          "fail": 0
+        },
+        "recorded_lines": {
+          "pass": 13,
+          "fail": 0
+        },
+        "helper_send": {
+          "pass": 10,
+          "fail": 0
+        },
+        "siri": {
+          "pass": 4,
+          "fail": 0
+        }
+      }
+    },
+    "golden": {
+      "pass": 100,
+      "total": 100,
+      "byFeature": {
+        "price_only": {
+          "pass": 7,
+          "fail": 0
+        },
+        "voice_rate": {
+          "pass": 7,
+          "fail": 0
+        },
+        "haptics": {
+          "pass": 2,
+          "fail": 0
+        },
+        "helper_send": {
+          "pass": 6,
+          "fail": 0
+        }
+      }
+    }
+  },
+  "held": true,
+  "problems": [],
+  "gate": {
+    "generated_at": "2026-12-21T02:11:51.558Z",
+    "passed": [
+      "voice_rate",
+      "price_only",
+      "haptics",
+      "helper_send",
+      "siri",
+      "recorded_lines"
+    ],
+    "note": "all older suites held"
+  }
+}

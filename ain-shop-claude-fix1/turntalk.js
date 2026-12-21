@@ -274,6 +274,7 @@
   // speakingNow / barge-in / the idle clock still know she is
   // talking, and the handover toggle waits for the line to finish.
   // No bridge (browser): the old WebKit path, unchanged.
+  function slowFactor() { try { var V = root.BAIN_VOICEPREFS; var r = V && V.rate ? V.rate() : 1; return r > 0 && r < 1 ? r : 1; } catch (e) { return 1; } }
   var nativeSpeech = { seq: 0, id: '', speaking: false, started: false, text: '', onDone: null, timer: null, kind: '' };
   function speakSystem(text, onDone, opts) {
     if (opts && opts.urgent) { speechQueue = []; if (session) session.greetingPlaying = false; }
@@ -299,8 +300,17 @@
       nativeSpeech.speaking = false;
       var cb = nativeSpeech.onDone; nativeSpeech.onDone = null;
       if (cb) cb(false);
-    }, Math.max(20000, String(text).length * 90));
-    nativePost({ action: 'speak', text: text, lang: lang(), id: id });
+    }, Math.max(20000, String(text).length * 90 / slowFactor()));   // Phase 3: a slower reading speed stretches the cap
+    // Phase 3: a fixed whole sentence that has a human recording plays the
+    // recording (same id, so started/ended/barge-in work the same); every
+    // other line — and every line until recordings exist and the wrapper
+    // says it can play them — is the phone's own voice, as before.
+    // Reading speed rides along as rate (the wrapper multiplies its normal
+    // rate; an older wrapper ignores the extra field).
+    var msg = { action: 'speak', text: text, lang: lang(), id: id };
+    try { var VL = root.BAIN_VOICELINES; var clip = VL && VL.clipFor ? VL.clipFor(text, lang()) : null; if (clip) msg = { action: 'playClip', text: text, lang: lang(), id: id, clip: clip.id, take: clip.take, url: clip.url }; } catch (eC) {}
+    try { var VPr = root.BAIN_VOICEPREFS; if (VPr && VPr.rate) { var rt = VPr.rate(); if (rt !== 1) msg.rate = rt; } } catch (eR) {}
+    nativePost(msg);
     return true;
   }
   function nativeSpeechEvent(e) {
@@ -1812,6 +1822,12 @@
     if (emailAddressCommand(text)) return;   // build 119: "what's your email?"
     if (narrateCommand(text)) return;
     if (savingsCommand(text)) return;
+    // Phase 3: reading speed / "just the price" / vibration — on the
+    // phone, never a search (voiceprefs.js; whole utterance only).
+    try { var VPc = root.BAIN_VOICEPREFS; var vr = VPc && VPc.cmd ? VPc.cmd(text) : null; if (vr && vr.msg) { speak(vr.msg); return; } } catch (eVP) {}
+    // Phase 3: "send this to my helper" — asks yes/no, then opens a
+    // Messages draft (helpersend.js). Never sends by itself, never a search.
+    try { var HS = root.BAIN_HELPERSEND; var s0 = S(); var hr = HS && HS.handle ? HS.handle(text, s0 && s0.results) : null; if (hr && hr.say) { speak(hr.say); return; } } catch (eHS) {}
     // Dec 7: "change my wake word to …" never goes to the server — the
     // wrapper keeps the word on this phone and says it back (through
     // onWakeWordSet). A half-heard word gets a spoken "I didn't catch
@@ -1927,6 +1943,7 @@
     var body = { text: text, lang: lang() };
     try { var L = root.BAIN_LOC; if (L && L.args) { var la = L.args(); if (la) { if (la.zip) body.zip = la.zip; if (la.loc) body.loc = la.loc; } } } catch (e) {}
     try { var P = root.BAIN_PRICELIMIT; if (P && P.getLimit) { var lim = P.getLimit(); if (lim && lim.amount != null) body.max_price = lim.amount; } } catch (e2) {}
+    try { var VPb = root.BAIN_VOICEPREFS; if (VPb && VPb.priceOnly && VPb.priceOnly()) body.brevity = 'price'; } catch (e4) {}   // Phase 3: "just the price"
     try { var X = root.BAIN_EXCLUDED; if (X && X.list) { var xl = X.list(); if (xl.length) body.exclude_stores = xl; } } catch (e3) {}   // build 120: Settings excluded stores (worker drops any the person names on purpose)
     return body;
   }
@@ -2223,6 +2240,9 @@
     var list = (r && r.products) || [];
     var total = (r && typeof r.total === 'number' && r.total > 0) ? r.total : list.length;
     if (!list.length) return 'I did not find anything for that. Say it another way, or name a store.';
+    // Phase 3 "just the price" (voiceprefs.js): name + price only.
+    var VP = root.BAIN_VOICEPREFS;
+    if (VP && VP.priceOnly && VP.priceOnly() && VP.priceOnlyList) { try { return widenedLeadLine(r) + VP.priceOnlyList(list, 3); } catch (eV) {} }
     var head = widenedLeadLine(r) + (r && r.partial ? 'Here are the first results. ' : 'I found ' + total + (total === 1 ? ' result. ' : ' results. '));
     var P = root.BAIN_PRICESPEECH;
     if (P && P.speakList) {
@@ -2230,6 +2250,7 @@
     }
     return head + list.slice(0, 3).map(function (x, i) {
       var price = (x && typeof x.price === 'number') ? moneyLine(x.price) : 'price not shown';
+      try { var F = root.BAIN_FRESHNESS; if (F && F.label && x && typeof x.price === 'number') price = F.label(x, price); } catch (eF) {}   // Phase 3: honest freshness
       return (i + 1) + '. ' + ((x && (x.short_name || x.title)) || 'Item') + ', ' + price + (x && x.store ? ' at ' + x.store : '') + '.';
     }).join(' ');
   }
