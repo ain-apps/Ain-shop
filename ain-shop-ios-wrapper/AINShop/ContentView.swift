@@ -21,6 +21,12 @@
 // is now 2.5 seconds (was 10). A tap on the logo still skips it AT ONCE
 // and starts listening (one tap = one turn, same as before). The page
 // keeps its own short web logo (home.js) for the last moments of loading.
+//
+// Build 129 (Dec 21, 2026): the logo also goes the moment the page has
+// finished loading (.ainShopSiteReady, posted by the Coordinator's
+// didFinish), whichever comes first — page ready or 2.5 s. So the logo
+// is never up longer than 2.5 s, and shorter on a fast load. Page-ready
+// only hides the logo; it never starts listening (a tap does that).
 import SwiftUI
 
 struct ContentView: View {
@@ -51,6 +57,10 @@ struct ContentView: View {
             // Build 128: 2.5 s fallback (was 10 s). Only hides the logo —
             // it never starts listening; a tap does that.
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { hideSplash() }
+        }
+        // Build 129: page ready → logo goes at once (never starts listening).
+        .onReceive(NotificationCenter.default.publisher(for: .ainShopSiteReady)) { _ in
+            hideSplash()
         }
     }
 

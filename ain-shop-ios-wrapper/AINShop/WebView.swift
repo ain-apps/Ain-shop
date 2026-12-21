@@ -68,12 +68,17 @@ struct AINShopWebView: UIViewRepresentable {
         // phone's own listener as its primary path and keeps the web
         // listener as the fallback.
         config.userContentController.add(context.coordinator, name: "ainNativeListen")
-        // Build 128: vibration with the beeps. The page (voiceprefs.js
-        // buzz) only sends {action:"haptic"} when this flag says the
-        // wrapper can do it — iPhone web views have no navigator.vibrate.
-        config.userContentController.addUserScript(WKUserScript(
-            source: "window.AIN_NATIVE_CAPS = Object.assign({}, window.AIN_NATIVE_CAPS, { haptic: true });",
-            injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        // Build 129: the page's few "remember me" settings (name, notice
+        // OK'd, tour, voice choice) are also kept in UserDefaults, so they
+        // survive even if iOS clears the web view's storage. See
+        // AINShopWebView.prefsScriptSource below.
+        config.userContentController.add(context.coordinator, name: "ainPrefs")
+        // Build 128: vibration with the beeps (caps.haptic). Build 129:
+        // recorded fixed lines (caps.clips, {action:"playClip"}) and the
+        // saved settings restored before any page script runs — so the
+        // greeting already knows the name. All document-start scripts
+        // live in installUserScripts (rebuilt when a setting changes).
+        Self.installUserScripts(config.userContentController)
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.uiDelegate = context.coordinator
@@ -130,6 +135,84 @@ struct AINShopWebView: UIViewRepresentable {
         do { try session.overrideOutputAudioPort(.speaker) } catch { }
     }
 
+    // MARK: - Build 129: saved settings kept natively + capability flags
+    //
+    // The page keeps the person's name ('bain:name'), "OK, got it" on the
+    // first-run notice ('bain:notice'), the tour ('bain:tourSeen',
+    // 'bain:tour') and the voice choice ('bain:voicemode') in its own
+    // localStorage. If iOS ever clears the web view's storage, they were
+    // lost and the greeting said "Hi" with no name. Now a copy also lives
+    // in UserDefaults (this phone only; never sent anywhere):
+    //  - restore: at document start, before ANY page script (so name.js
+    //    and the greeting see it), a saved value is put back into
+    //    localStorage only when localStorage has none;
+    //  - mirror: the same script wraps Storage.setItem / removeItem /
+    //    clear, so every change to those five keys is posted to
+    //    "ainPrefs" (handled in the Coordinator). "Delete AIN Shop data
+    //    on this phone" (localStorage.clear) clears the native copy too.
+    //  - backfill: a value already in localStorage that native does not
+    //    have yet (a name saved under build 128) is posted once.
+    // Only on our own site: the script checks location.hostname, so a
+    // store page opened in a popup never gets the name.
+    static let prefsDefaultsKey = "ainPagePrefs"
+    static let mirroredPrefKeys = ["bain:name", "bain:notice", "bain:tourSeen", "bain:tour", "bain:voicemode"]
+    static let maxPrefValueLength = 2000
+
+    static func savedPrefs() -> [String: String] {
+        let raw = UserDefaults.standard.dictionary(forKey: prefsDefaultsKey) ?? [:]
+        var out: [String: String] = [:]
+        for k in mirroredPrefKeys {
+            if let v = raw[k] as? String, v.count <= maxPrefValueLength { out[k] = v }
+        }
+        return out
+    }
+
+    static func jsLiteral(_ obj: Any) -> String {
+        guard let data = try? JSONSerialization.data(withJSONObject: obj, options: []),
+              let s = String(data: data, encoding: .utf8) else { return "null" }
+        return s
+    }
+
+    /// The document-start restore + mirror script (see above). Kept in
+    /// step with tests/test-two-options.mjs section N, which extracts and
+    /// runs this exact JavaScript against a fake localStorage.
+    static func prefsScriptSource() -> String {
+        let saved = jsLiteral(savedPrefs())
+        let keys = jsLiteral(mirroredPrefKeys)
+        let host = jsLiteral([siteHost])
+        return """
+        /*AIN_PREFS_BEGIN*/(function(){var S=\(saved),K=\(keys),H=\(host)[0];
+        try{if(String(location.hostname)!==H)return;}catch(e){return;}
+        var ls=null;try{ls=window.localStorage;}catch(e){}if(!ls)return;
+        function post(m){try{window.webkit.messageHandlers.ainPrefs.postMessage(m);}catch(e){}}
+        function mine(k){return K.indexOf(String(k))>=0;}
+        for(var k in S){if(mine(k)&&typeof S[k]==='string'){try{if(ls.getItem(k)===null)ls.setItem(k,S[k]);}catch(e){}}}
+        K.forEach(function(k){try{var v=ls.getItem(k);if(v!==null&&S[k]!==v)post({action:'set',key:k,value:v});}catch(e){}});
+        try{var P=Object.getPrototypeOf(ls),oS=P.setItem,oR=P.removeItem,oC=P.clear;
+        P.setItem=function(k,v){var r=oS.apply(this,arguments);if(this===ls&&mine(k))post({action:'set',key:String(k),value:String(v)});return r;};
+        P.removeItem=function(k){var r=oR.apply(this,arguments);if(this===ls&&mine(k))post({action:'remove',key:String(k)});return r;};
+        P.clear=function(){var r=oC.apply(this,arguments);if(this===ls)post({action:'clear'});return r;};}catch(e){}
+        window.AIN_NATIVE_CAPS=Object.assign({},window.AIN_NATIVE_CAPS,{prefs:true});})();/*AIN_PREFS_END*/
+        """
+    }
+
+    /// All document-start scripts, in order. Called at setup and again
+    /// whenever a saved setting changes, so a page reload (crash
+    /// recovery) restores the latest values, never stale ones.
+    static func installUserScripts(_ ucc: WKUserContentController) {
+        ucc.removeAllUserScripts()
+        // Build 128: haptic (vibration with the beeps). Build 129:
+        // clips — this build plays recorded fixed lines ({action:
+        // "playClip"}); voicelines.js reads the flag once at load, so it
+        // must be set at document start. Merges with any other caps.
+        ucc.addUserScript(WKUserScript(
+            source: "window.AIN_NATIVE_CAPS = Object.assign({}, window.AIN_NATIVE_CAPS, { haptic: true, clips: true });",
+            injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        ucc.addUserScript(WKUserScript(
+            source: prefsScriptSource(),
+            injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
     func updateUIView(_ uiView: WKWebView, context: Context) {
         // Nothing to update: the website drives itself.
     }
@@ -138,8 +221,26 @@ struct AINShopWebView: UIViewRepresentable {
         Coordinator()
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, AVSpeechSynthesizerDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
         weak var mainWebView: WKWebView?
+        // Build 129 — recorded fixed lines (docs/NATIVE-PLAYCLIP-PATCH.md).
+        // One clip at a time, like one spoken line at a time. clipSeq
+        // drops a download that finishes after a newer line or a
+        // stopSpeak. Nothing plays unless the site has the recordings +
+        // voice/manifest.json AND the page's recorded_lines gate is on;
+        // otherwise the page keeps sending {action:"speak"} as before.
+        private var clipPlayer: AVAudioPlayer?
+        private var clipLineId = ""
+        private var clipSeq = 0
+        // Clips are tiny (~10-50 KB) and the same for everyone: keep
+        // them in memory + on disk so a repeat plays instantly offline.
+        private static let clipSession: URLSession = {
+            let c = URLSessionConfiguration.default
+            c.requestCachePolicy = .returnCacheDataElseLoad
+            c.urlCache = URLCache(memoryCapacity: 4 << 20, diskCapacity: 20 << 20, diskPath: "ain-voice-clips")
+            c.timeoutIntervalForRequest = 4
+            return URLSession(configuration: c)
+        }()
         // Native listener (SpeechAnalyzer on iOS 26+, SFSpeechRecognizer
         // below that). Dormant until the page asks for it; see
         // handleNativeListen below.
@@ -324,6 +425,49 @@ struct AINShopWebView: UIViewRepresentable {
                 AINShopWebView.routeToSpeakerIfOnReceiver()
             }
             if message.name == "ainNativeListen" { handleNativeListen(message.body) }
+            if message.name == "ainPrefs" {
+                // Build 129: only our own site may save settings here.
+                guard message.frameInfo.isMainFrame,
+                      message.frameInfo.securityOrigin.host == AINShopWebView.siteHost else { return }
+                handlePrefs(message.body)
+            }
+        }
+
+        // MARK: - Build 129: saved settings (name, notice, tour, voice choice)
+
+        /// {action:"set", key, value} / {action:"remove", key} /
+        /// {action:"clear"} from the document-start mirror script.
+        /// Only the five known keys, values up to 2000 characters. After
+        /// a change the document-start scripts are rebuilt, so a page
+        /// reload restores the new value, never a stale one.
+        private func handlePrefs(_ body: Any) {
+            guard let dict = body as? [String: Any] else { return }
+            let action = dict["action"] as? String ?? ""
+            var saved = AINShopWebView.savedPrefs()
+            switch action {
+            case "set":
+                guard let key = dict["key"] as? String,
+                      AINShopWebView.mirroredPrefKeys.contains(key),
+                      let value = dict["value"] as? String,
+                      value.count <= AINShopWebView.maxPrefValueLength else { return }
+                if saved[key] == value { return }
+                saved[key] = value
+            case "remove":
+                guard let key = dict["key"] as? String,
+                      AINShopWebView.mirroredPrefKeys.contains(key),
+                      saved[key] != nil else { return }
+                saved.removeValue(forKey: key)
+            case "clear":
+                // "Delete AIN Shop data on this phone": the native copy goes too.
+                if saved.isEmpty { return }
+                saved = [:]
+            default:
+                return
+            }
+            UserDefaults.standard.set(saved, forKey: AINShopWebView.prefsDefaultsKey)
+            if let ucc = mainWebView?.configuration.userContentController {
+                AINShopWebView.installUserScripts(ucc)
+            }
         }
 
         // MARK: - Native listening (page asks, native transcribes)
@@ -435,9 +579,20 @@ struct AINShopWebView: UIViewRepresentable {
                 speakNativeLine(text: dict["text"] as? String ?? "",
                                 lang: dict["lang"] as? String ?? "en",
                                 id: dict["id"] as? String ?? "")
+            case "playClip":
+                // Build 129: a recorded fixed line. Same id / events as
+                // "speak"; any failure speaks the same text with the
+                // phone voice, so the turn flow never hangs.
+                playClip(url: dict["url"] as? String ?? "",
+                         text: dict["text"] as? String ?? "",
+                         lang: dict["lang"] as? String ?? "en",
+                         id: dict["id"] as? String ?? "",
+                         rate: (dict["rate"] as? NSNumber)?.floatValue ?? 1)
             case "stopSpeak":
-                // Barge-in / tap: cut the native line at once.
+                // Barge-in / tap: cut the native line at once (a
+                // recorded clip too — build 129).
                 AINNativeListener.setAppSpeaking(false)
+                stopClip(report: true)
                 if speechSynth.isSpeaking { speechSynth.stopSpeaking(at: .immediate) }
             case "setWakeWord":
                 // The person said "change my wake word to …": keep the
@@ -472,6 +627,7 @@ struct AINShopWebView: UIViewRepresentable {
         /// never a known-male voice while another exists — the same
         /// rule conversation.js pickVoice() applies to WebKit voices.
         private func speakNativeLine(text: String, lang: String, id: String) {
+            stopClip(report: true)   // build 129: never a clip under the phone voice
             let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !line.isEmpty else {
                 AINNativeListener.setAppSpeaking(false)
@@ -498,6 +654,92 @@ struct AINShopWebView: UIViewRepresentable {
             speechLineId = id
             speechUtterance = utterance
             speechSynth.speak(utterance)
+        }
+
+        // MARK: - Build 129: recorded fixed lines (docs/NATIVE-PLAYCLIP-PATCH.md)
+
+        /// Play one recorded fixed line. Only same-site https files under
+        /// /voice/ ending .m4a are accepted (the page cannot point the
+        /// app at another server). On ANY failure — bad URL, network,
+        /// 404, undecodable file, play() refused — the same text is
+        /// spoken by the phone voice under the same id, so the page's
+        /// turn flow continues exactly as if it had sent "speak".
+        private func playClip(url: String, text: String, lang: String, id: String, rate: Float) {
+            stopClip(report: true)
+            if speechSynth.isSpeaking { speechSynth.stopSpeaking(at: .immediate) }   // no TTS overlap
+            clipSeq += 1
+            let seq = clipSeq
+            clipLineId = id
+            // The page's own origin (a preview deploy works too), else the site.
+            let site = mainWebView?.url ?? AINShopWebView.siteURL
+            guard let full = URL(string: url, relativeTo: site)?.absoluteURL,
+                  full.scheme == "https", full.host == site.host,
+                  full.path.hasPrefix("/voice/"), full.pathExtension == "m4a" else {
+                fallbackToSpeech(text: text, lang: lang, id: id)
+                return
+            }
+            // Mark speaking now (echo/deaf guard), as speakNativeLine does.
+            AINNativeListener.setAppSpeaking(true)
+            Self.clipSession.dataTask(with: full) { [weak self] data, resp, err in
+                DispatchQueue.main.async {
+                    guard let self = self, seq == self.clipSeq, self.clipLineId == id else { return }   // superseded / stopped
+                    let ok = (resp as? HTTPURLResponse).map { (200..<300).contains($0.statusCode) } ?? false
+                    guard err == nil, ok, let data = data, !data.isEmpty,
+                          let player = try? AVAudioPlayer(data: data) else {
+                        self.fallbackToSpeech(text: text, lang: lang, id: id)
+                        return
+                    }
+                    player.delegate = self
+                    if rate > 0, rate != 1 { player.enableRate = true; player.rate = max(0.5, min(2, rate)) }
+                    player.prepareToPlay()
+                    self.clipPlayer = player
+                    if player.play() {
+                        self.postNativeListenJSON(function: "onSpeech",
+                            payload: ["id": id, "state": "started", "voice": "recorded", "voiceQuality": "recorded"])
+                    } else {
+                        self.clipPlayer = nil
+                        self.fallbackToSpeech(text: text, lang: lang, id: id)
+                    }
+                }
+            }.resume()
+        }
+
+        /// Stop the clip (barge-in, a newer line). report = tell the page
+        /// the line was cancelled, mirroring didCancel for spoken lines.
+        private func stopClip(report: Bool) {
+            clipSeq += 1   // also drops a download still in flight
+            guard let p = clipPlayer else { return }
+            p.delegate = nil
+            p.stop()
+            clipPlayer = nil
+            AINNativeListener.setAppSpeaking(false)
+            if report && !clipLineId.isEmpty {
+                postNativeListenJSON(function: "onSpeech", payload: ["id": clipLineId, "state": "cancelled"])
+            }
+        }
+
+        private func fallbackToSpeech(text: String, lang: String, id: String) {
+            clipPlayer = nil
+            // speakNativeLine reports started/ended under the same id
+            // (its stopClip finds no player, so no spurious "cancelled").
+            speakNativeLine(text: text, lang: lang, id: id)
+        }
+
+        // AVAudioPlayerDelegate — the completion callback that keeps the
+        // turn flow going (the page re-listens / flushes its queue on "ended").
+        func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+            guard player === clipPlayer else { return }
+            clipPlayer = nil
+            AINNativeListener.setAppSpeaking(false)
+            postNativeListenJSON(function: "onSpeech", payload: ["id": clipLineId, "state": "ended"])
+        }
+
+        func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+            guard player === clipPlayer else { return }
+            clipPlayer = nil
+            AINNativeListener.setAppSpeaking(false)
+            // Mid-clip decode failure: the page still gets an end, never a hang.
+            postNativeListenJSON(function: "onSpeech", payload: ["id": clipLineId, "state": "ended"])
         }
 
         // Build 120: gender/accent steer the same name scoring.
