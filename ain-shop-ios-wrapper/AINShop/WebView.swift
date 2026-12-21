@@ -68,6 +68,12 @@ struct AINShopWebView: UIViewRepresentable {
         // phone's own listener as its primary path and keeps the web
         // listener as the fallback.
         config.userContentController.add(context.coordinator, name: "ainNativeListen")
+        // Build 128: vibration with the beeps. The page (voiceprefs.js
+        // buzz) only sends {action:"haptic"} when this flag says the
+        // wrapper can do it — iPhone web views have no navigator.vibrate.
+        config.userContentController.addUserScript(WKUserScript(
+            source: "window.AIN_NATIVE_CAPS = Object.assign({}, window.AIN_NATIVE_CAPS, { haptic: true });",
+            injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.uiDelegate = context.coordinator
@@ -439,6 +445,19 @@ struct AINShopWebView: UIViewRepresentable {
                 let word = dict["word"] as? String ?? ""
                 let saved = nativeListener.setWakeWord(word)
                 postNativeListenJSON(function: "onWakeWordSet", payload: ["word": saved])
+            case "haptic":
+                // Build 128: short buzz with the high beep (listening
+                // starts, medium) and the low beep (listening stops,
+                // light); error = notification buzz. Page setting
+                // "vibration on/off" decides whether this is sent.
+                let style = (dict["style"] as? String ?? "").lowercased()
+                DispatchQueue.main.async {
+                    if style == "error" {
+                        UINotificationFeedbackGenerator().notificationOccurred(.error)
+                    } else {
+                        UIImpactFeedbackGenerator(style: style == "light" ? .light : .medium).impactOccurred()
+                    }
+                }
             default:
                 break
             }
