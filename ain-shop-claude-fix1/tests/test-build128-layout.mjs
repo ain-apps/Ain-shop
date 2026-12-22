@@ -103,12 +103,14 @@ function makePage(opts = {}) {
 console.log('\nA. Front screen buttons and labels (index.html)');
 const gridStart = html.indexOf('class="mainGrid"'), gridEnd = html.indexOf('</div>', gridStart);
 const grid = html.slice(gridStart, gridEnd);
+// Build 130 (intentional): the on-screen words are short whole words (Camera / Ask / List) so no word breaks
+// inside a button at large text; the VoiceOver labels stay the full names.
 const FRONT = [
   ['searchBtn', 'Search: say what you want to buy', 'Search'],
-  ['camBtn', 'Take a picture', 'Take a picture'],
-  ['askBtn', 'Ask a question', 'Ask a question'],
+  ['camBtn', 'Take a picture', 'Camera'],
+  ['askBtn', 'Ask a question', 'Ask'],
   ['shareBtn', 'Share AIN Shop', 'Share'],
-  ['listBtn', 'Shopping list', 'Shopping list']
+  ['listBtn', 'Shopping list', 'List']
 ];
 FRONT.forEach(([id, label, word], i) => {
   const re = new RegExp('<button id="' + id + '"[^>]*aria-label="' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[^>]*>' + word + '</button>');
@@ -288,22 +290,22 @@ check('D2 no autofocus anywhere on the page', !/\sautofocus\b/i.test(html));
 console.log('\nE. Logo screen (real home.js)');
 {
   const src = read('home.js');
-  const m = /SPLASH_MAX_MS\s*=\s*(\d+)/.exec(src);
-  check('E1 the logo safety timer is 2 s or less (was 1.6 s; now ' + (m && m[1]) + ' ms)', !!m && +m[1] <= 2000);
+  // Build 130 (intentional reversal — Nati, build 129: "the start button disappears after 1-2 seconds"):
+  // the logo screen is the start button and has NO timer and NO page-ready hide any more.
+  check('E1 (build 130) no logo timer at all: no SPLASH_MAX_MS, no setTimeout(hide, …), no DOMContentLoaded hide', !/SPLASH_MAX_MS/.test(src) && !/setTimeout\(hide/.test(src) && !/addEventListener\('DOMContentLoaded',\s*hide\)/.test(src));
 }
 {
-  // page still loading: the logo must still go by the timer
+  // page still loading: the start screen stays (30 s, untouched)
   const p = makePage({ readyState: 'loading', ids: ['splash'] });
   p.run('home.js');
-  p.advance(1100);
-  const before = p.els.splash.style.opacity;
-  p.advance(400);
-  check('E2 still loading: the logo fades out by 1.5 s anyway', before !== '0' && p.els.splash.style.opacity === '0', [before, p.els.splash.style.opacity]);
+  p.advance(30000);
+  check('E2 (build 130) still loading, 30 s untouched: the start screen is still there', p.els.splash.style.opacity !== '0', p.els.splash.style.opacity);
 }
 {
   const p = makePage({ readyState: 'complete', ids: ['splash'] });
   p.run('home.js');
-  check('E3 page ready: the logo goes at once', p.els.splash.style.opacity === '0');
+  p.document.fire('DOMContentLoaded'); p.advance(30000);
+  check('E3 (build 130) page ready, 30 s untouched: the start screen is still there (only a tap removes it)', p.els.splash.style.opacity !== '0');
 }
 {
   // tap on the logo while scripts are loaded → hide + start listening at once
@@ -323,7 +325,8 @@ console.log('\nE. Logo screen (real home.js)');
   p.document.readyState = 'interactive'; p.document.fire('DOMContentLoaded'); p.advance(10);
   check('E6 a tap before the app finished loading still starts listening once it has', taps === 1, taps);
 }
-check('E7 turntalk still offers onSplashTap with the one-tap-one-turn guard', /onSplashTap: function \(\) \{\s*if \(session \|\| autoStarted\) return;/.test(read('turntalk.js')));
+// build 130: onSplashTap first removes the page's own start screen, then the same one-tap-one-turn guard
+check('E7 turntalk still offers onSplashTap with the one-tap-one-turn guard', /onSplashTap: function \(\) \{\s*(?:try \{ var SP = root\.BAIN_SPLASH;[^\n]*\n\s*)?if \(session \|\| autoStarted\) return;/.test(read('turntalk.js')));
 
 // ---------------------------------------------------------------------
 console.log('\nF. Greeting by the saved name');
@@ -337,7 +340,7 @@ function loadNameMenu(saved) {
 {
   const p = loadNameMenu({ name: 'Nati', asked: true, skipped: false, asks: 1 });
   check('F1 saved name → screen says "Hello, Nati"', p.els.greetLine.textContent === 'Hello, Nati', p.els.greetLine.textContent);
-  check('F2 saved name → the spoken greeting line uses it', /^Hi Nati, welcome to AIN Shop/.test(p.ctx.BAIN_NAME.greetLine('en')), p.ctx.BAIN_NAME.greetLine('en'));
+  check('F2 saved name → the spoken greeting line uses it (build 130 wording)', p.ctx.BAIN_NAME.greetLine('en') === 'Hi Nati, what are you looking for today?', p.ctx.BAIN_NAME.greetLine('en'));
 }
 {
   const p = loadNameMenu();
@@ -356,7 +359,7 @@ function loadNameMenu(saved) {
   p.ctx.AbortController = class { constructor() { this.signal = {}; } abort() {} };
   p.run('name.js'); p.run('storegate.js'); p.run('turntalk.js');
   const line = p.ctx.BAIN_TURNTALK._listenLine();
-  check('F7 turn-by-turn: the spoken greeting says "Hi Nati, …"', /^Hi Nati, welcome to AIN Shop/.test(line), line);
+  check('F7 turn-by-turn: the spoken greeting says "Hi Nati, what are you looking for today?" (build 130 wording)', line === 'Hi Nati, what are you looking for today?', line);
   p.store['bain:name'] = JSON.stringify({ name: null, asked: true, skipped: true, asks: 1 });
   check('F8 he said "skip" → greeting has no name and does not ask again', /^Hi, welcome to AIN Shop/.test(p.ctx.BAIN_TURNTALK._listenLine()));
 }

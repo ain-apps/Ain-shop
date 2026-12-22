@@ -85,6 +85,12 @@ struct AINShopWebView: UIViewRepresentable {
         webView.navigationDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = false
         webView.scrollView.bounces = false
+        // Build 130 (black space under Tap to talk): the page already
+        // keeps clear of the notch and home bar itself (CSS
+        // env(safe-area-inset-*), viewport-fit=cover). Letting the scroll
+        // view ALSO inset its content by the safe area could add the home
+        // bar height a second time — a black band under the talk button.
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.backgroundColor = .black
         webView.isOpaque = true
         // Any touch or scroll counts as use for the 20-second screen

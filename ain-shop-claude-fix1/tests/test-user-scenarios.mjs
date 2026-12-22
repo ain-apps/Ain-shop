@@ -44,11 +44,12 @@ console.log('\nAIN Shop build 129 — user scenarios (whole app in Node; no brow
 {
   const p = phone({ 'bain:voicemode': 'cheaper', 'bain:name': NAME('Nati') });
   const g = p.tap();
-  scenario(1, 'Greeting with saved name (cheaper voice): "Hi Nati, welcome to AIN Shop. What would you like to buy today?"', g[0] === 'Hi Nati, welcome to AIN Shop. What would you like to buy today?', g);
+  // build 130: Nati's wording for a known name (was "Hi Nati, welcome to AIN Shop. What would you like to buy today?")
+  scenario(1, 'Greeting with saved name (cheaper voice): "Hi Nati, what are you looking for today?"', g[0] === 'Hi Nati, what are you looking for today?', g);
   const ai = read('ai.js');
   const b = makeApp({ inApp: true, store: { 'bain:name': NAME('Nati') } });
   scenario('1b', 'Greeting with saved name (better voice): the live call greets by name in the phone\'s own voice (name never sent to the server)',
-    /localGreet|sayNative/.test(ai) && b.ctx.BAIN_NAME.greetLine('en') === 'Hi Nati, welcome to AIN Shop. What would you like to buy today?' && b.ctx.BAIN_NAME.forAI() === '');
+    /localGreet|sayNative/.test(ai) && b.ctx.BAIN_NAME.greetLine('en') === 'Hi Nati, what are you looking for today?' && b.ctx.BAIN_NAME.forAI() === '');
   scenario('1c', 'Greeting after iOS wiped web storage: the wrapper\'s UserDefaults copy restores the name before the page runs (see test-two-options N1-N3)',
     /static func prefsScriptSource\(\)/.test(read('../ain-shop-ios-wrapper-test127/AINShop/WebView.swift')));
 }
@@ -140,8 +141,9 @@ console.log('\nAIN Shop build 129 — user scenarios (whole app in Node; no brow
 {
   const p = phone({ 'bain:voicemode': 'cheaper', 'bain:name': NAME('Nati') });
   const g = p.tap();
-  const e1 = p.say('Hi Nati, welcome to AIN Shop. What would you like to buy today?');
-  const e2 = p.say('what would you like to buy today', 500);
+  // build 130: her named greeting is now "Hi Nati, what are you looking for today?" — its echo is what the mic hears back
+  const e1 = p.say('Hi Nati, what are you looking for today?');
+  const e2 = p.say('what are you looking for today', 500);
   const r = p.say('red running shoes', 7000);
   const e3 = p.say('Looking for red running shoes.', 200);
   scenario(11, 'Never searches on her own voice: her greeting / her "Looking for…" heard back by the mic → no search; his real request → one search',
@@ -160,6 +162,32 @@ console.log('\nAIN Shop build 129 — user scenarios (whole app in Node; no brow
   const gate = p.a.ctx.BAIN_STOREGATE;
   scenario(12, 'Never opens a store before he says buy: 6 turns about the results ("tell me more about number 2", "yeah", "the second one", "okay"…) open nothing; the one gate refuses anything but tap / buy words / a clear yes to a store question',
     openedBefore.length === 0 && gate.mayOpen('tap') && gate.mayOpen('command') && !gate.mayOpen('auto') && !gate.mayOpen('speech') && !gate.mayOpen(undefined) && gate.strictYes('Okay, find me shoes') === null, { openedBefore, said: outs.map((o) => o.said[0]) });
+}
+
+// 13. Build 130 — Nati's build-129 failure, as he lived it: open the app, wait 30 s without touching it
+{
+  const p = phone({ 'bain:voicemode': 'cheaper', 'bain:name': NAME('Nati') });
+  p.a.advance(30000);
+  const stillThere = p.a.els.splash.style.opacity !== '0';
+  const nothingYet = !p.a.log.native.some((m) => m.action === 'start') && p.lines().length === 0;
+  p.a.els.splash.click(); p.a.advance(50); p.N.onStarted({ engine: 'speech-analyzer' }); p.a.advance(200);
+  const g = p.lines().map((m) => m.text);
+  scenario(13, 'Open, wait 30 s untouched → the start screen is still there (nothing started on its own); one tap anywhere → listening + "Hi Nati, what are you looking for today?"',
+    stillThere && nothingYet && p.a.els.splash.style.opacity === '0' && p.a.log.native.some((m) => m.action === 'start') && g[0] === 'Hi Nati, what are you looking for today?', { stillThere, nothingYet, g });
+}
+
+// 14. Build 130 — buy is read back first; only a clear yes opens the store
+{
+  const p = phone({ 'bain:voicemode': 'cheaper', 'bain:name': NAME('Nati') });
+  p.tap();
+  const S = p.a.ctx.BAIN_APP.S; S.results = RESULTS.map((x) => Object.assign({}, x)); S.shown = 3; S.query = 'suit size 44';
+  const b = p.say('buy number 2');
+  const n = p.say('no');
+  const b2 = p.say('buy number 2', 2500);
+  const y = p.say('yes');
+  scenario(14, '"Buy number 2" → item, total (about / not confirmed), store, returns read back + "Is this right?"; "no" opens nothing; "yes" opens Nordstrom',
+    b.opened.length === 0 && /Calvin Klein suit 44/.test(b.said[0] || '') && /Total about \$299\.00 — not confirmed yet/.test(b.said[0] || '') && /From Nordstrom\./.test(b.said[0] || '') && /Returns not shown\./.test(b.said[0] || '') && /Is this right\?$/.test(b.said[0] || '') &&
+    n.opened.length === 0 && b2.opened.length === 0 && y.opened.length === 1 && /nordstrom\.com/.test(y.opened[0]), { b, n, y });
 }
 
 const passed = results.filter((r) => r.ok).length;

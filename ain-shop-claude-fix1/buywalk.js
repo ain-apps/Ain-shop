@@ -837,18 +837,26 @@
   // "what do people say about this?" — the real reviews the store
   // publishes (reviews.js), never invented. Rating + count only when the
   // written reviews could not be read; plain "none" when there are none.
-  function reviewsFor() {
+  // Build 130: two sentences only (reviews.js twoSentences), and the
+  // listing's own review data is used first (no network). "About number
+  // 2" picks that result; otherwise the one he chose, else number 1.
+  function reviewsFor(n) {
     var RV = root.BAIN_REVIEWS;
     if (!RV || !RV.describe) { say('I can\'t read reviews right now.'); return true; }
-    var p = results()[0] || null;
-    if (!p) { say('Search for something first, then ask what people say about it.'); return true; }
+    var res = results();
+    if (!res.length) { say('Search for something first, then ask what people say about it.'); return true; }
+    var s0 = S(), idx = (n && n >= 1) ? n - 1 : ((s0 && typeof s0.chosen === 'number' && s0.chosen >= 0 && s0.chosen < res.length) ? s0.chosen : 0);
+    if (idx >= res.length) { say('I have ' + res.length + (res.length === 1 ? ' result' : ' results') + '. Ask about a number from 1 to ' + res.length + '.'); return true; }
+    var p = res[idx];
+    var own = RV.fromProduct ? RV.fromProduct(p) : null;
+    if (own && RV.twoSentences) { say(RV.twoSentences(own).text); return true; }
     function done(d) {
       if (!d || d.error) { say('I couldn\'t read the reviews for this one just now.'); return; }
-      try { say(RV.describe(d).text); } catch (e) { say('I couldn\'t read the reviews for this one just now.'); }
+      try { say(RV.twoSentences ? RV.twoSentences(d).text : RV.describe(d).text); } catch (e) { say('I couldn\'t read the reviews for this one just now.'); }
     }
     try {
       var a = APP();
-      if (a && a.details) { a.details(0).then(done).catch(function () { done(null); }); return true; }
+      if (a && a.details) { a.details(idx).then(done).catch(function () { done(null); }); return true; }
     } catch (e) {}
     var f = root.fetch;
     if (!f) { say('I couldn\'t read the reviews for this one just now.'); return true; }
@@ -1349,9 +1357,120 @@
   }
 
   // ---------------- the router: whole-sentence commands in the turn path ----------------
-  function handleText(text) {
+  // ---------------- Build 130: read the key facts back before Buy ----------------
+  // "Buy number 2" (or "I'll take the first one", "buy it") no longer goes
+  // straight to the store. She first reads back what is known — the item,
+  // its size/option if the listing gives one separately, the total (said
+  // honestly: "confirmed by the store" only when the store page checked it,
+  // otherwise "about … not confirmed yet"), the seller / store, and returns
+  // ("returns not shown" when the listing does not say — never invented) —
+  // then asks "Is this right?". Only a CLEAR yes opens the store (the one
+  // store gate, how = 'yes'). No = back to the results, nothing opens. Any
+  // other words drop the question and go on as a new request.
+  // Spoken words only (turn / typed); a live call keeps its own
+  // checkout_prepare read-back (ai.js), so 'call' mode is left alone.
+  var NUMW = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, '1st': 1, '2nd': 2, '3rd': 3, '4th': 4, '5th': 5 };
+  var BUY_ONE_RE = /^(?:(?:ok(?:ay)?|yes|please)\s+)?(?:i(?:'ll| will)? take|i want to buy|i'd like to buy|let's buy|buy|purchase|order|get me)\s+(?:the\s+)?(?:(?:number|item|no)\s+)?([a-z0-9]+)(?:\s+one)?(?:\s+please)?$/;
+  var pendingBuyConfirm = null;   // { n, p, at }
+  function buyTarget(t) {
+    var m = BUY_ONE_RE.exec(t); if (!m) return null;
+    var w = m[1], res = results();
+    if (/^(it|this|that)$/.test(w)) {
+      if (!res.length) return null;
+      var s = S(), ci = (s && typeof s.chosen === 'number' && s.chosen >= 0 && s.chosen < res.length) ? s.chosen : 0;
+      return { n: ci + 1 };
+    }
+    var n = /^\d+$/.test(w) ? parseInt(w, 10) : NUMW[w];
+    return n ? { n: n } : null;
+  }
+  function returnsOf(p) {
+    var r = p && (p.returns != null ? p.returns : (p.returns_text != null ? p.returns_text : p.return_policy));
+    if (r && typeof r === 'object') r = r.text || r.summary || '';
+    r = String(r || '').replace(/\s+/g, ' ').trim();
+    return r;
+  }
+  function priceConfirmed(p) {
+    if (!p) return false;
+    if (p.price_confirmed === true || p.price_checked === true) return true;
+    var src = String(p.price_source || '');
+    return !!src && /store page|checked|confirmed/i.test(src) && !/search listing|not checked|estimate/i.test(src);
+  }
+  function buyFactsLine(p, n) {
+    var parts = [];
+    var title = shortName(p);
+    parts.push('Before I open the store: number ' + n + ', ' + title + '.');
+    var opt = String((p && (p.variant || p.size || p.option)) || '').trim();
+    if (opt && norm(title).indexOf(norm(opt)) < 0) parts.push('Size or option: ' + opt + '.');
+    else if (!opt) {
+      // the listing's own title names the size ("…, size 44R") but the short name dropped it
+      var sm = /\bsize\s+([a-z0-9][a-z0-9.\/-]*)/i.exec(String((p && p.title) || ''));
+      if (sm && norm(title).indexOf(norm(sm[1])) < 0) parts.push('Size ' + sm[1] + ', as the listing says.');
+    }
+    var pr = (p && typeof p.price === 'number' && isFinite(p.price) && p.price > 0) ? p.price : null;
+    if (pr == null) parts.push('The price is not shown, so the store will show the total.');
+    else if (priceConfirmed(p)) parts.push('Total ' + money(pr) + ', confirmed by the store. Tax or delivery, if any, show at the store.');
+    else parts.push('Total about ' + money(pr) + ' — not confirmed yet; the store shows the final total.');
+    var store = String((p && p.store) || '').trim() || 'the store';
+    var seller = String((p && p.seller) || '').trim();
+    parts.push(seller && norm(seller) !== norm(store) ? 'Sold by ' + seller + ' on ' + store + '.' : 'From ' + store + '.');
+    var r = returnsOf(p);
+    parts.push(r ? 'Returns: ' + r.replace(/[.\s]+$/, '') + '.' : 'Returns not shown.');
+    parts.push('Is this right?');
+    return parts.join(' ');
+  }
+  var BUY_NO_RE = /^(?:no|nope|nah|wrong|that's wrong|thats wrong|that is wrong|not right|that's not right|thats not right|not that one|wrong one|cancel|never mind|nevermind|don't|dont|do not|stop|wait)\b/;
+  function askBuyConfirm(n) {
+    var res = results();
+    if (!res.length) { say('Search for something first, then say buy and its number.'); return true; }
+    if (n < 1 || n > res.length) { say('I have ' + res.length + (res.length === 1 ? ' result' : ' results') + '. Say buy and a number from 1 to ' + res.length + '.'); return true; }
+    var p = res[n - 1];
+    pendingBuyConfirm = { n: n, p: p, at: Date.now() };
+    try { var s = S(); if (s) s.chosen = n - 1; } catch (e) {}
+    try { var G0 = gate(); if (G0 && G0.clear) G0.clear(); } catch (e2) {}   // one question at a time
+    say(buyFactsLine(p, n));
+    return true;
+  }
+  function answerBuyConfirm(t) {
+    var pc = pendingBuyConfirm;
+    if (!pc) return null;
+    if (Date.now() - pc.at > 5 * 60 * 1000) { pendingBuyConfirm = null; return null; }   // a late "yes" never opens an old question
+    var p = pc.p, store = String(p.store || '').trim();
+    if (BUY_NO_RE.test(t)) {
+      pendingBuyConfirm = null;
+      say('Okay, I won\'t open it. Back to the results — say a number to hear one again, or say next for more.');
+      return 'declined';
+    }
+    var G = gate();
+    var yes = G && G.strictYes ? G.strictYes(t, [store].concat(wordsOf(p.title || ''))) === 'yes' : /^(yes|yeah|yep|correct|right)( please| it is| that's right)?$/.test(t);
+    if (yes) {
+      pendingBuyConfirm = null;
+      var c = CO();
+      var info = { checkout_url: p.checkout_url || p.url, url: p.url, store: store, title: p.title, price: p.price, currency: p.currency };
+      if (c && c.go && info.checkout_url) {
+        say('Opening ' + (store || 'the store') + '.');
+        if (c.go(info, true, 'yes')) return 'opened';
+      }
+      say('I couldn\'t open ' + (store || 'the store') + '. Tap the ' + (store || 'store') + ' button on the screen.');
+      return 'failed';
+    }
+    pendingBuyConfirm = null;   // any other words: a new request — the question is forgotten
+    return null;
+  }
+
+  function handleText(text, speakArg, mode) {
     var t = norm(text);
     if (!t) return false;
+    // Build 130: the buy read-back question is answered first.
+    if (pendingBuyConfirm && mode !== 'call') {
+      var bc = answerBuyConfirm(t);
+      if (bc) return true;
+    }
+    if (mode !== 'call') {
+      var bt = buyTarget(t);
+      var wk0 = loadWalk();
+      var walking = !!(wk0 && wk0.items && wk0.items.length && wk0.askedAt && Date.now() - wk0.askedAt < 10 * 60 * 1000);
+      if (bt && !(walking && /\b(it|this|that)\b/.test(t))) return askBuyConfirm(bt.n);
+    }
     // Dec 20, 2026 — the one store gate: a store she ASKED about ("say
     // yes to open Walmart") opens only on a clear yes. "Next" during a
     // walk still skips (below); any other words drop the question and
@@ -1504,7 +1623,10 @@
     // Job 6: "find me a cheaper one"
     if (/^(find( me)? a cheaper( one| version)?|is there a cheaper one|cheaper one( please)?)\s*$/.test(t)) return cheaperOne();
     // Job 6: "what do people say about this?"
-    if (/^what do (people|buyers) say( about (this|that|it))?\s*$/.test(t) || /^what are the reviews( for (this|that|it))?\s*$/.test(t) || /^read( me)?( the)? reviews\s*$/.test(t)) return reviewsFor();
+    if (/^what do (people|buyers) say( about (this|that|it))?\s*$/.test(t) || /^what are the reviews( for (this|that|it))?\s*$/.test(t) || /^read( me)?( the)? reviews\s*$/.test(t) || /^(any reviews|are there (any )?reviews|reviews|the reviews|how are the reviews)\s*$/.test(t)) return reviewsFor();
+    // build 130: about one numbered result ("what do people say about number 2", "reviews for the second one")
+    var rvn = /^(?:what do (?:people|buyers) say about|what are the reviews (?:for|of|on)|(?:read (?:me )?)?(?:the )?reviews (?:for|of|on)|any reviews (?:for|on))\s+(?:the\s+)?(?:number\s+|item\s+)?([a-z0-9]+)(?:\s+one)?\s*$/.exec(t);
+    if (rvn) { var rn = /^\d+$/.test(rvn[1]) ? parseInt(rvn[1], 10) : NUMW[rvn[1]]; if (rn) return reviewsFor(rn); }
     // Job 6: "where is my order?"
     var om = /^(where is|where are) my orders?(?: at (.+?))?\s*$/.exec(t);
     if (om) return ordersList(om[2] ? om[2].trim() : null);
@@ -2117,7 +2239,8 @@
   var api = { handleText: handleText, walkReturn: walkReturn, startWalk: startWalk, setPendingRecipe: setPendingRecipe, maybeWelcomeBack: maybeWelcomeBack,
     syncSharedQuiet: syncSharedQuiet, syncShared: syncShared,
     _dueItems: dueItems, _legacyHistoryDue: legacyHistoryDue, _isConsumable: isConsumable, _usualBasket: usualBasket, _loadWalk: loadWalk, _spendingTotals: spendingTotals, _aisleSort: aisleSort, _brandWatches: brandWatches, _inStore: inStore,
-    _pending: function () { return { add: !!pendingAdd, recipe: !!pendingRecipe, weekly: !!pendingWeekly, paper: !!pendingPaper, gift: !!pendingGift, listChoice: !!pendingListChoice, buyAt: !!pendingBuyAtPrice, rebuy: !!pendingRebuy }; },
+    _pending: function () { return { add: !!pendingAdd, recipe: !!pendingRecipe, weekly: !!pendingWeekly, paper: !!pendingPaper, gift: !!pendingGift, listChoice: !!pendingListChoice, buyAt: !!pendingBuyAtPrice, rebuy: !!pendingRebuy, buyConfirm: !!pendingBuyConfirm }; },
+    _buyFactsLine: buyFactsLine, _buyTarget: buyTarget, _pendingBuyConfirm: function () { return pendingBuyConfirm; },
     _familyList: familyList, _isShared: isShared, _schedules: schedules, _savedSearches: savedSearches,
     _buyAtIntents: function () { return loadJSON(BUYAT_KEY) || {}; }, _lookParts: lookParts, _parseInterval: parseInterval };
   root.BAIN_BUYWALK = api;

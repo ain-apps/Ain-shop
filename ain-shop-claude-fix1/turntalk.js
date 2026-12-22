@@ -196,8 +196,10 @@
   // answered — build 116 heard her own answers, endpointed on them,
   // and answered herself back-and-forth (6 finals in 30 s).
   var recentSpoken = [];   // {text, at}, newest last, ~20 s memory
+  var lastSpokeAt = 0;     // build 130: when she last started a line (any voice path on this page)
   function noteSpoken(text) {
     if (!text) return;
+    lastSpokeAt = Date.now();
     recentSpoken.push({ text: String(text), at: Date.now() });
     while (recentSpoken.length > 12) recentSpoken.shift();   // build 126: greeting+welcome+running-low+nudge stack — remember them all
   }
@@ -559,11 +561,22 @@
   // cuts in on its own: a real "stop" still works — it reaches
   // handleFinal and stops the turn there. Callers only pass final
   // results here; interim results only update the heard-words line.
+  // Build 130 (results 3 at a time, interrupt any time): a SHORT command
+  // said on its own — "next", "more", "stop", "wait", "number 2", "buy
+  // number 2" — also cuts her off at once (final results only, never her
+  // whole line heard back), so he never has to wait for three results to
+  // finish. "Stop" / "wait" said over her reading only hushes her and she
+  // keeps listening (handleFinal: hushedAt); said when she is quiet it
+  // still ends the conversation, as before.
+  var hushedAt = 0;
+  var SHORT_CUT_RE = /^(?:next|more|next one|next three|more please|go on|stop|stop it|stop talking|wait|hold on|pause|quiet|be quiet|shh+|enough|that's enough|thats enough|okay stop|ok stop|(?:buy |open |tell me about )?(?:number |item )?(?:\d+|one|two|three|four|five|six|seven|eight|nine|first|second|third))$/;
+  function shortCut(text) { return SHORT_CUT_RE.test(String(text || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9\s']/g, ' ').replace(/\s+/g, ' ').trim()); }
   function bargeIn(text) {
     if (!speakingNow() || !text) return false;
-    if (echoWords(text).length < 3) return false;
-    if (isEcho(text)) return false;
-    cancelSpeech(); return true;
+    var sc = shortCut(text);
+    if (!sc && echoWords(text).length < 3) return false;
+    if (sc ? echoWords(text).join(' ') === echoWords(lastSpokenText()).join(' ') : isEcho(text)) return false;
+    cancelSpeech(); hushedAt = Date.now(); return true;
   }
   // Dec 10 name greeting, scoped: while the mic-live listen line — the
   // greeting, or the first-run name ask — is the line playing, an
@@ -2022,6 +2035,9 @@
     if (BW && BW.handleText) { try { if (BW.handleText(text)) return; } catch (e) {} }
     if (I && I.quick) {
       var qk = I.quick(text);
+      // Build 130: "stop" / "wait" said OVER her (it just cut her off) =
+      // hush and keep listening; said when she was quiet = goodbye, as before.
+      if (qk === 'stop' && hushedAt && Date.now() - hushedAt < 3000) { hushedAt = 0; status('Listening…'); setCard('Listening'); return; }
       if (qk === 'stop') { speak('Goodbye.'); root.setTimeout(function () { stop(false); }, STOP_AFTER_GOODBYE_MS); return; }
       if (qk === 'next' || qk === 'back') { readMore(qk); return; }
     }
@@ -2695,6 +2711,34 @@
     return !!start();
   }
 
+  // Build 130: never silence after the start tap. Checked once,
+  // TAP_WATCHDOG_MS after the tap: if no line has started on this page
+  // since the tap and the live call has not sounded either, she says a
+  // plain line in the phone's voice — and if nothing is listening (the
+  // chosen path never started), the cheaper turn path starts, so the
+  // mic is live. A live call still connecting only gets "One moment".
+  var TAP_WATCHDOG_MS = 6000;
+  var TAP_FALLBACK_LINE = "I'm here. What are you looking for today?";
+  var TAP_WAIT_LINE = "One moment, I'm getting ready.";
+  function aiSounded(since) {
+    try {
+      var a = A(), st = a && a._state;
+      if (!st) return false;
+      if (st.speaking || st.greetHeard) return true;
+      return !!(st.localGreetAt && st.localGreetAt >= since);
+    } catch (e) { return false; }
+  }
+  function armTapWatchdog(t0) {
+    root.setTimeout(function () {
+      if (lastSpokeAt >= t0 || speakingNow() || aiSounded(t0)) return;   // she spoke — fine
+      var a = A(), aiOn = false;
+      try { aiOn = !!(a && a.active && a.active()); } catch (e) {}
+      if (aiOn) { speakSystem(TAP_WAIT_LINE); return; }
+      speakSystem(TAP_FALLBACK_LINE);
+      if (!session) { try { start(); } catch (e2) {} }
+    }, TAP_WATCHDOG_MS);
+  }
+
   // The old "Cheaper voice (turn-by-turn) On/Off" Settings rows are gone
   // (test 128): the one choice is Menu → Settings → "Voice: better or
   // cheaper" (voicemode.js), which writes this file's 'bain:turnvoice'.
@@ -2800,10 +2844,19 @@
     // listening right away, WITH the beep when the mic goes live (no
     // silenceNextBeep here: a tap is the person's own gesture, so they
     // must hear the beep that says the mic is truly live).
+    // Build 130: the native start screen stays until this tap (no
+    // timer), and the page's own start screen (home.js) goes with it.
+    // Never silence after the tap: if nothing at all has been spoken
+    // TAP_WATCHDOG_MS later (the live call stuck, the phone voice
+    // swallowed), a plain spoken line says she is there, and the
+    // cheaper turn path starts listening if nothing else is.
     onSplashTap: function () {
+      try { var SP = root.BAIN_SPLASH; if (SP && SP.hide) SP.hide(); } catch (eSP) {}
       if (session || autoStarted) return;
       autoStarted = true;
-      startChosen();   // test 128: the chosen voice (Better = the live call), never forced cheaper
+      var t0 = Date.now();
+      try { startChosen(); } catch (eSC) {}   // test 128: the chosen voice (Better = the live call), never forced cheaper
+      armTapWatchdog(t0);
     }
   };
 
@@ -2818,6 +2871,7 @@
     _nativeSpeech: function () { return { speaking: nativeSpeech.speaking, text: nativeSpeech.text, id: nativeSpeech.id }; },
     _nativeDiagnostic: nativeDiagnostic,
     _watchdogMs: WATCHDOG_MS,
+    _tapWatchdogMs: TAP_WATCHDOG_MS, _tapFallbackLine: TAP_FALLBACK_LINE, _tapWaitLine: TAP_WAIT_LINE,
     _nudgeMs: NUDGE_MS,
     _listenLine: listenLine, _nudgeLine: nudgeLine, _isSysLine: isSysLine,
     _expectingName: expectingName, _answerName: answerName, _handleNameAnswer: handleNameAnswer,

@@ -7,8 +7,11 @@
    network-first: the cache is only the offline fallback.
    tests/test-two-options.mjs checks SHELL == the index.html script list.
    Test 129 (Dec 21, 2026): bumped again (native name keeping + recorded-line
-   player in the wrapper) — never reuse a 128 cache name. */
-var V = 'ainshop-v38-test129';
+   player in the wrapper) — never reuse a 128 cache name.
+   Test 130 (Dec 21, 2026): bumped again (start screen stays until tapped,
+   whole-word buttons, buy read-back, 3-at-a-time, two-sentence reviews) —
+   never reuse a 129 cache name. */
+var V = 'ainshop-v39-test130';
 var SHELL = ['./', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/logo-512.png',
   'boot.js', 'home.js', 'i18n.js', 'textkit.js', 'feature-gate.js', 'featuregate.js', 'freshness.js', 'voiceprefs.js', 'voicelines.js', 'helpersend.js', 'storegate.js',
   'app.js', 'checkout.js', 'intent.js', 'stores.js', 'history.js', 'watchlist.js', 'conversation.js', 'name.js', 'favorites.js', 'excludedstores.js', 'voicechoice.js',

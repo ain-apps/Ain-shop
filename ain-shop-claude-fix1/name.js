@@ -155,11 +155,14 @@
   function lang2(lang) { return String(lang || 'en').slice(0, 2) === 'he' ? 'he' : 'en'; }
   function greetLine(lang, nm) {
     nm = nm == null ? name() : nm;
+    // Build 130 (Nati's words): a known name is greeted short and warm —
+    // "Hi <name>, what are you looking for today?". The nameless line is
+    // unchanged (it is a recorded clip, voicelines.js 'greet').
     if (lang2(lang) === 'he') {
-      return nm ? 'שלום ' + nm + ', ברוכים הבאים ל־AIN Shop. מה תרצו לקנות היום?'
+      return nm ? 'שלום ' + nm + ', מה אתם מחפשים היום?'
         : 'שלום, ברוכים הבאים ל־AIN Shop. מה תרצו לקנות היום?';
     }
-    return nm ? 'Hi ' + nm + ', welcome to AIN Shop. What would you like to buy today?'
+    return nm ? 'Hi ' + nm + ', what are you looking for today?'
       : 'Hi, welcome to AIN Shop. What would you like to buy today?';
   }
   function askLine(lang) {

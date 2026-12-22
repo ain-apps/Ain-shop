@@ -141,7 +141,9 @@ const langBtn = N('button', 'langBtn', ['small', 'langBtn'], header), moreBtn = 
 const main = N('main', null, [], body), greet = N('p', 'greetLine', ['greetLine'], main), grid = N('div', null, ['mainGrid'], main);
 const btn = (id, cls) => N('button', id, ['mainBtn', 'icoBtn'].concat(cls), grid);
 const B = { searchBtn: btn('searchBtn', ['searchBtn', 'ico-search']), camBtn: btn('camBtn', ['camIco']), askBtn: btn('askBtn', ['ico-ask']), shareBtn: btn('shareBtn', ['ico-share']), listBtn: btn('listBtn', ['ico-list']) };
-const LABEL = { searchBtn: 'Search', camBtn: 'Take a picture', askBtn: 'Ask a question', shareBtn: 'Share', listBtn: 'Shopping list' };
+// Build 130: short whole-word labels on screen (VoiceOver keeps the full aria-labels — checked in D1b).
+const LABEL = { searchBtn: 'Search', camBtn: 'Camera', askBtn: 'Ask', shareBtn: 'Share', listBtn: 'List' };
+const FULL = { searchBtn: 'Search: say what you want to buy', camBtn: 'Take a picture', askBtn: 'Ask a question', shareBtn: 'Share AIN Shop', listBtn: 'Shopping list' };
 const cap = N('div', 'captionBar', [], body), capLine = N('p', 'said', ['line'], cap);
 const talk = N('button', 'talk', [], body), mic = N('span', null, ['mic'], talk), talkLabel = N('span', 'talkLabel', [], talk);
 
@@ -150,8 +152,10 @@ const talk = N('button', 'talk', [], body), mic = N('span', null, ['mic'], talk)
   const mainHtml = html.slice(html.indexOf('<main>'), html.indexOf('</main>'));
   const gridHtml = mainHtml.slice(mainHtml.indexOf('class="mainGrid"'), mainHtml.indexOf('</div>', mainHtml.indexOf('class="mainGrid"')));
   const order = [...gridHtml.matchAll(/<button id="([a-zA-Z]+)"[^>]*class="([^"]+)"[^>]*>([^<]+)</g)].map((m) => ({ id: m[1], cls: m[2].split(' '), text: m[3] }));
-  check('D1 index.html: the Main actions group holds Search, Take a picture, Ask a question, Share, Shopping list in that order, with those classes',
+  check('D1 index.html: the Main actions group holds Search, Camera, Ask, Share, List in that order, with those classes (build 130 short labels)',
     order.map((o) => o.id).join() === 'searchBtn,camBtn,askBtn,shareBtn,listBtn' && order.every((o) => B[o.id].cls.every((c) => o.cls.includes(c)) && LABEL[o.id] === o.text), order);
+  check('D1b VoiceOver still hears the full names (aria-label): Take a picture, Ask a question, Share AIN Shop, Shopping list',
+    Object.entries(FULL).every(([id, l]) => gridHtml.includes('<button id="' + id + '"') && gridHtml.slice(gridHtml.indexOf('<button id="' + id + '"')).split('>')[0].includes('aria-label="' + l + '"')));
   check('D2 index.html: header holds the title, Language and Menu; caption bar + talk button come after </main> (not inside the scrolling page)',
     /<header>\s*<h1><img class="logo"[\s\S]*?id="langBtn"[\s\S]*?id="moreBtn"[\s\S]*?<\/header>/.test(html) && html.indexOf('<div id="captionBar">') > html.indexOf('</main>') && html.indexOf('<button id="talk"') > html.indexOf('<div id="captionBar">'));
   check('D3 index.html: the type box starts folded (hidden) and nothing autofocuses', /<form id="typeForm" autocomplete="off" hidden>/.test(html) && !/\bautofocus\b/.test(html));
@@ -303,8 +307,8 @@ for (const [pname, W, H, st, sb] of PHONES) {
     check('R4 ' + tag + ': touch targets at least 56 x 56 (Apple minimum is 44)', small.length === 0, small.map((k) => [k, rnd(R[k] || R.talk)]));
     // R5: words never break in the middle
     const broke = BTNS.filter((k) => m.words[k].broke || m.words[k].midword);
-    if (REM === 17) check('R5 ' + tag + ': every button word fits whole at the default text size (wraps only between words)', broke.length === 0, broke.map((k) => [k, m.words[k]]));
-    else if (broke.length) infos.push(tag + ': a word would break INSIDE its button (overflow-wrap anywhere; never past the edge): ' + JSON.stringify(broke.map((k) => [LABEL[k], m.words[k]])));
+    // Build 130: whole words at EVERY text size (was: default size only — large text broke "questi on").
+    check('R5 ' + tag + ': every button word fits whole (never breaks inside a button)', broke.length === 0, broke.map((k) => [k, m.words[k]]));
     if (REM === 17) check('R8 ' + tag + ': at the default text size each label sits BESIDE its symbol (buttons stay compact)', BTNS.every((k) => !m.words[k].under), BTNS.map((k) => [k, m.words[k].under]));
     // R6: the talk button stays bottom centre, full width, above the home indicator
     check('R6 ' + tag + ': talk button bottom centre, nearly full width, above the home bar', Math.abs(R.talk.x + R.talk.w / 2 - W / 2) < 1 && R.talk.w >= W - 30 && R.talk.y + R.talk.h <= H - sb + 0.5, rnd(R.talk));
@@ -331,8 +335,13 @@ for (const [pname, W, H, st, sb] of PHONES) {
   const c = cascade(talk, 390, 844);
   check('M1 cascade: #talk is position relative, z-index auto, no transform (in flow, never over the page)', c.position === 'relative' && c['z-index'] === 'auto' && c.transform === 'none', { position: c.position, z: c['z-index'], t: c.transform });
   const g = cascade(B.shareBtn, 375, 667);
-  check('M2 cascade: a grid button is exactly its column (width 100%, min-width 0), label beside the symbol (nowrap) and allowed to wrap anywhere inside (never spills), padding 6px sides',
-    g.width === '100%' && g['min-width'] === '0' && g['flex-wrap'] === 'nowrap' && g['overflow-wrap'] === 'anywhere' && g['padding-left'] === '6px', { width: g.width, minw: g['min-width'], wrap: g['flex-wrap'], ow: g['overflow-wrap'], pl: g['padding-left'] });
+  check('M2 cascade: a grid button is exactly its column (width 100%, min-width 0), label beside the symbol (nowrap), whole words only (overflow-wrap normal, no hyphens — build 130), padding 6px sides',
+    g.width === '100%' && g['min-width'] === '0' && g['flex-wrap'] === 'nowrap' && g['overflow-wrap'] === 'normal' && g.hyphens === 'manual' && g['padding-left'] === '6px', { width: g.width, minw: g['min-width'], wrap: g['flex-wrap'], ow: g['overflow-wrap'], hy: g.hyphens, pl: g['padding-left'] });
+  const noBreak = ['camBtn', 'askBtn', 'shareBtn', 'listBtn', 'searchBtn'].every((k) => [[320, 568], [375, 667], [390, 844], [430, 932]].every(([w, h]) => { const c = cascade(B[k], w, h); return c['overflow-wrap'] !== 'anywhere' && c['word-break'] !== 'break-all'; }));
+  check('M2b cascade: no rule gives any grid button overflow-wrap: anywhere / word-break: break-all, at any phone size', noBreak);
+  const tk = cascade(talk, 390, 844), bd = cascade(body, 390, 844);
+  check('M5 cascade (build 130 black space): body has no bottom padding; the talk button sits just above the home bar (margin-bottom = safe area + 4px)',
+    /^0(px)?$/.test(bd['padding-bottom'] || '') && (tk['margin-bottom'] || '') === 'calc(4px + env(safe-area-inset-bottom))', { pb: bd['padding-bottom'], mb: tk['margin-bottom'] });
   const gr = cascade(grid, 375, 667);
   check('M3 cascade: two equal shrinkable columns', /repeat\(2, minmax\(0, 1fr\)\)/.test(gr['grid-template-columns'] || ''), gr['grid-template-columns']);
   const cb = cascade(cap, 375, 667);

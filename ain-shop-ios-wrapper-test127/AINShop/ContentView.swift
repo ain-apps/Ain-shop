@@ -8,26 +8,27 @@
 // added here). The website loads underneath.
 //
 // Build 111 (Dec 8): the logo screen WAITS FOR A TAP — no auto-listen
-// on open, no fallback listen. Tapping ANYWHERE on the logo starts
-// listening right away: the tap posts .ainShopSplashTapped, the
-// Coordinator tells the page (onSplashTap), and the page starts a
-// normal turn WITH its beep when the mic goes live. The logo stays up
-// until the tap. If the site never loads (no network, slow load), the
-// logo still goes away on its own so the person is never trapped
-// behind it — that fallback only hides the logo, it never starts
-// listening.
+// on open. Tapping ANYWHERE on the logo starts listening right away:
+// the tap posts .ainShopSplashTapped, the Coordinator tells the page
+// (onSplashTap), and the page starts a normal turn WITH its beep when
+// the mic goes live.
 //
-// Build 128 (Dec 21, 2026 — Nati: the logo stayed ~8 s): the fallback
-// is now 2.5 seconds (was 10). A tap on the logo still skips it AT ONCE
-// and starts listening (one tap = one turn, same as before). The page
-// keeps its own short web logo (home.js) for the last moments of loading.
-//
-// Build 129 (Dec 21, 2026): the logo also goes the moment the page has
-// finished loading (.ainShopSiteReady, posted by the Coordinator's
-// didFinish), whichever comes first — page ready or 2.5 s. So the logo
-// is never up longer than 2.5 s, and shorter on a fast load. Page-ready
-// only hides the logo; it never starts listening (a tap does that).
+// Build 130 (Dec 21, 2026 — Nati, build 129: "the start button
+// disappears after 1-2 seconds, I cannot activate the app"). Root
+// cause: build 128 added a 2.5 s timer that hid this screen, and build
+// 129 also hid it the moment the page finished loading — so a blind
+// person who had not found the screen yet lost the one big start
+// button. Now there is NO timer and NO page-ready hide: this screen is
+// the start button and it stays until it is tapped, however long that
+// takes (30 s, 5 minutes — it is still there). Only a tap (or the
+// VoiceOver double-tap, same action) hides it and starts listening.
+// If the site has not loaded yet, the Coordinator keeps the tap and
+// starts listening the moment the page is ready (pendingSplashTap); if
+// the site cannot be reached, the tap reveals the plain "could not be
+// reached" message underneath. The tap also gives a short vibration at
+// once, so the person feels it was taken.
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
     @State private var showSplash = true
@@ -43,28 +44,28 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
                     .ignoresSafeArea()
+                    .contentShape(Rectangle())
                     .transition(.opacity)
-                    .onTapGesture {
-                        // Build 111: any tap on the logo starts listening.
-                        hideSplash()
-                        NotificationCenter.default.post(name: .ainShopSplashTapped, object: nil)
-                    }
+                    .onTapGesture { startTapped() }
+                    // VoiceOver: the whole screen is one big button.
+                    .accessibilityLabel(Text("AIN Shop. Start"))
+                    .accessibilityHint(Text("Double tap anywhere to start talking."))
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { startTapped() }
             }
         }
         .preferredColorScheme(.dark)
-        .animation(.easeOut(duration: 0.6), value: showSplash)
-        .onAppear {
-            // Build 128: 2.5 s fallback (was 10 s). Only hides the logo —
-            // it never starts listening; a tap does that.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { hideSplash() }
-        }
-        // Build 129: page ready → logo goes at once (never starts listening).
-        .onReceive(NotificationCenter.default.publisher(for: .ainShopSiteReady)) { _ in
-            hideSplash()
-        }
+        .animation(.easeOut(duration: 0.4), value: showSplash)
+        // Build 130: no timer and no .ainShopSiteReady hide here — the
+        // start screen only ever goes away on the person's own tap.
     }
 
-    private func hideSplash() {
-        if showSplash { showSplash = false }
+    /// One tap = start: vibrate at once, hide the start screen, and tell
+    /// the page to start listening (with its beep and greeting).
+    private func startTapped() {
+        guard showSplash else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        showSplash = false
+        NotificationCenter.default.post(name: .ainShopSplashTapped, object: nil)
     }
 }

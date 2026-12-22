@@ -225,7 +225,10 @@
     }
     var bk = $('coBack'), lc = lastCo();
     if (bk) { bk.hidden = !lc || !!C.co; if (lc) bk.textContent = t('coBack', { store: lc.store || '' }); }
-    var cb = $('camBtn'); if (cb) cb.textContent = t('camBtn');
+    // Build 130: in English the front-screen word is the short whole word "Camera" (it was t('camBtn') =
+    // "Camera: what is this?", which broke as "Camer a" at large text); VoiceOver keeps the button's full
+    // aria-label ("Take a picture", index.html). Other languages keep their own translated word.
+    var cb = $('camBtn'); if (cb) { var en = String((APP().S && APP().S.lang) || 'en').slice(0, 2) === 'en'; cb.textContent = en ? 'Camera' : t('camBtn'); }
     var ct = $('camTake'); if (ct) ct.textContent = t('camTake'); var cc = $('camClose'); if (cc) cc.textContent = t('camClose');
     var ch = $('coH'); if (ch) ch.textContent = t('coH'); var lh = $('listH'); if (lh) lh.textContent = groups().length > 1 ? t('cartsH') : t('listH');
     if (window.BAIN_STORES) try { BAIN_STORES.render(); } catch (e) {}   // the store buttons show each cart's count

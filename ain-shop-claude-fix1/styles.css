@@ -779,3 +779,34 @@ header button.langBtn, header button.moreBtn { font-size: min(max(17px, 1rem), 2
    problem stays fixed); only at the very largest text sizes may a long
    word break inside its button rather than run off it. */
 .mainGrid > .mainBtn { flex-wrap: nowrap; }
+
+/* Build 130 (Dec 21, 2026 — Nati, build 129 at his large text size: words
+   broke INSIDE the buttons — "Camer a", "questi on", "Shopp ing" — and a big
+   black space sat under Tap to talk).
+   1. Whole words only. Build 129 kept each two-word label ("Take a
+      picture") BESIDE its symbol and let it break anywhere (overflow-wrap:
+      anywhere) when the space left beside the symbol was narrower than a
+      word. Now the English labels are short single whole words (Camera /
+      Ask / Share / List — VoiceOver still hears the full "Take a picture",
+      "Ask a question", "Share AIN Shop", "Shopping list"), on one line
+      beside a slightly smaller symbol, and words never break inside:
+      overflow-wrap normal, no hyphens, no wrapping. The text size is capped
+      at 22px, so the longest word ("Camera", ~80px) always fits even on a
+      320px phone (~94px beside the symbol). Symbol-above was tried and
+      dropped: it made each button ~25px taller and pushed the second row
+      under the caption bar at large text (tests/test-render-phone.mjs).
+   2. Black space under Tap to talk: the body kept the home-bar safe area as
+      padding AND the talk button added its own 10px margin under it (and the
+      iPhone wrapper's web view could add the same safe area again as a
+      scroll inset — WebView.swift now sets contentInsetAdjustmentBehavior =
+      .never). Now the talk button itself sits just above the home bar: the
+      body has no bottom padding, the talk button's bottom margin is the safe
+      area plus 4px. The page above still fills every pixel between the
+      header and the talk button. */
+body { padding-bottom: 0; }
+#talk { margin-bottom: calc(4px + env(safe-area-inset-bottom)); }
+.mainGrid > #camBtn, .mainGrid > #askBtn, .mainGrid > #shareBtn, .mainGrid > #listBtn { flex-direction: row; flex-wrap: nowrap; gap: 6px;
+  overflow-wrap: normal; word-break: normal; -webkit-hyphens: manual; hyphens: manual; white-space: nowrap;
+  font-size: min(max(19px, 1.118rem), 22px); }
+.mainGrid > #camBtn::before, .mainGrid > #askBtn::before, .mainGrid > #shareBtn::before, .mainGrid > #listBtn::before { width: min(max(26px, 1.529rem), 28px); height: min(max(26px, 1.529rem), 28px); }
+.mainGrid > .searchBtn { overflow-wrap: normal; word-break: normal; }

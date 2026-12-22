@@ -52,12 +52,13 @@ console.log('\nA. Wiring and version 129');
   const shellJs = shell.filter((f) => /\.js$/.test(f));
   check('A3 service worker SHELL lists exactly the scripts index.html loads (same set)', JSON.stringify([...shellJs].sort()) === JSON.stringify([...s].sort()),
     { missing: s.filter((f) => !shellJs.includes(f)), extra: shellJs.filter((f) => !s.includes(f)) });
-  check('A4 service worker cache renamed for 129 (the phone drops the 128 shell)', /var V = 'ainshop-v38-test129';/.test(sw) && !/var V = '[^']*test128'/.test(sw));
-  check('A5 spoken + Menu version marker is "test 129"', /var BUILD = 'test 129';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 129</.test(html) && !/AIN Shop test 128/.test(html));
-  check('A6 wrapper CURRENT_PROJECT_VERSION 129 in Debug and Release, no 128 left', (pbx.match(/CURRENT_PROJECT_VERSION = 129;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 128;/.test(pbx));
+  // Build 130: version checks moved from 129 to 130 (intentional bump).
+  check('A4 service worker cache renamed for 130 (the phone drops the 129 shell)', /var V = 'ainshop-v39-test130';/.test(sw) && !/var V = '[^']*test129'/.test(sw));
+  check('A5 spoken + Menu version marker is "test 130"', /var BUILD = 'test 130';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 130</.test(html) && !/AIN Shop test 129/.test(html));
+  check('A6 wrapper CURRENT_PROJECT_VERSION 130 in Debug and Release, no 129 left', (pbx.match(/CURRENT_PROJECT_VERSION = 130;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 129;/.test(pbx));
   const app = makeApp({ inApp: true, webSpeech: true });
   check('A7 the whole app loads in the sandbox: all ' + s.length + ' scripts, no script error', app.failed.length === 0 && app.loaded.length === s.length, app.failed);
-  check('A8 the version question answers 129 by voice', /test 129/.test(app.ctx.BAIN_VOICEMODE.versionLine('en')));
+  check('A8 the version question answers 130 by voice', /test 130/.test(app.ctx.BAIN_VOICEMODE.versionLine('en')));
 }
 
 // =====================================================================
@@ -107,7 +108,8 @@ for (const how of ['talk', 'Search', 'Ask', 'logo', 'wake']) {
   check('C ' + how + ' with Cheaper → the phone\'s own listener (turn by turn), never the live call', c.live === 0 && c.turn === 1 && c.tt, c);
 }
 check('C11 turntalk: logo + wake word go through startChosen (cannot force cheaper)',
-  /onWakeWord: function \(\) \{ if \(!session\) startChosen\(\); \}/.test(read('turntalk.js')) && /autoStarted = true;\s*startChosen\(\);/.test(read('turntalk.js')));
+  // build 130: the logo tap's startChosen() is wrapped in try (so the never-silent watchdog always arms)
+  /onWakeWord: function \(\) \{ if \(!session\) startChosen\(\); \}/.test(read('turntalk.js')) && /autoStarted = true;\s*(?:var t0 = Date\.now\(\);\s*)?(?:try \{ )?startChosen\(\);/.test(read('turntalk.js')));
 
 // =====================================================================
 console.log('\nD. Voice words (whole sentence only)');
@@ -250,7 +252,7 @@ function convo(store) {
 }
 {
   const c = convo({ 'bain:name': NAME('Nati') });
-  check('H1 the greeting uses the saved name: "Hi Nati, welcome to AIN Shop…"', /^Hi Nati, welcome to AIN Shop/.test(c.greeting[0] || ''), c.greeting);
+  check('H1 the greeting uses the saved name: "Hi Nati, what are you looking for today?" (build 130 wording)', c.greeting[0] === 'Hi Nati, what are you looking for today?', c.greeting);
   const h = c.say('hello');
   check('H2 "hello" → "Hi Nati, what are you looking for today?", nothing searched', h.said[0] === 'Hi Nati, what are you looking for today?' && h.posted.length === 0, h);
   const y = c.say('yeah', 7000);
@@ -353,9 +355,12 @@ check('I11 barge-in stops a clip (stopSpeak) and a new spoken line never plays o
 check('I12 a clip reports started / ended like a spoken line and marks the app speaking (echo guard)',
   /"state": "started", "voice": "recorded"/.test(wv) && /func audioPlayerDidFinishPlaying[\s\S]{0,300}"state": "ended"/.test(wv) && /AINNativeListener\.setAppSpeaking\(true\)\s*Self\.clipSession/.test(wv));
 check('I13 Coordinator adopts AVAudioPlayerDelegate', /class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate/.test(wv));
-check('I14 logo: hides the moment the page is ready, 2.5 s at most, a tap still skips + listens; page-ready never starts listening',
-  /\.onReceive\(NotificationCenter\.default\.publisher\(for: \.ainShopSiteReady\)\) \{ _ in\s*hideSplash\(\)\s*\}/.test(cv) && /\.now\(\) \+ 2\.5\) \{ hideSplash\(\) \}/.test(cv) &&
-  /\.onTapGesture \{[\s\S]*?\.ainShopSplashTapped/.test(cv) && /NotificationCenter\.default\.post\(name: \.ainShopSiteReady, object: nil\)/.test(wv));
+// Build 130 (intentional change): the start screen no longer hides on a timer or at page-ready — only a tap.
+check('I14 start screen (build 130): NO timer, NO page-ready hide; only a tap (or VoiceOver activate) hides it and starts listening; a tap before page-ready is kept',
+  !/asyncAfter/.test(cv) && !/publisher\(for: \.ainShopSiteReady\)/.test(cv) &&
+  /\.onTapGesture \{ startTapped\(\) \}/.test(cv) && /\.accessibilityAction \{ startTapped\(\) \}/.test(cv) &&
+  /private func startTapped\(\) \{[\s\S]*?showSplash = false[\s\S]*?\.ainShopSplashTapped/.test(cv) &&
+  /pendingSplashTap = true/.test(wv) && /if pendingSplashTap \{\s*pendingSplashTap = false\s*postNativeListenJSON\(function: "onSplashTap"/.test(wv));
 check('I15 still the TEST site', /static let siteHost = "test-ain-shop\.natimedwed\.workers\.dev"/.test(wv));
 check('I16 Swift braces balance in the two changed files (cheap syntax sanity — not a compile)', [wv, cv].every((s) => { const t = s.replace(/"""[\s\S]*?"""/g, '""').replace(/"(?:[^"\\\n]|\\.)*"/g, '""').replace(/\/\/[^\n]*/g, ''); let d = 0; for (const ch of t) { if (ch === '{') d++; else if (ch === '}') d--; if (d < 0) return false; } return d === 0; }));
 
@@ -384,7 +389,7 @@ if (swiftJs) {
   check('N1 web storage wiped by iOS: name, notice and voice choice come back before any page script', r.ls.getItem('bain:name') === saved['bain:name'] && r.ls.getItem('bain:notice') === '1' && r.ls.getItem('bain:voicemode') === 'cheaper');
   check('N2 … restoring posts nothing back (no loop)', r.posts.length === 0, r.posts);
   vm.runInContext(read('name.js'), r.ctx);
-  check('N3 … so the greeting already knows the name: "Hi Nati, welcome to AIN Shop…"', r.ctx.BAIN_NAME.name() === 'Nati' && /^Hi Nati, welcome/.test(r.ctx.BAIN_NAME.greetLine('en')));
+  check('N3 … so the greeting already knows the name: "Hi Nati, what are you looking for today?"', r.ctx.BAIN_NAME.name() === 'Nati' && r.ctx.BAIN_NAME.greetLine('en') === 'Hi Nati, what are you looking for today?');
   r.ctx.BAIN_NAME.save('Dana');
   check('N4 saying a new name (name.js save) is mirrored to the wrapper', r.posts.some((p) => p.action === 'set' && p.key === 'bain:name' && /"Dana"/.test(p.value)), r.posts);
   r.ctx.BAIN_NAME.clear();

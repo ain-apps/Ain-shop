@@ -318,10 +318,11 @@ console.log('\nF. Native wrapper (test copy)');
   const cv = fs.readFileSync(path.join(WRAP, 'AINShop', 'ContentView.swift'), 'utf8');
   const pbx = fs.readFileSync(path.join(WRAP, 'AINShop', 'AINShop.xcodeproj', 'project.pbxproj'), 'utf8');
   const wv = fs.readFileSync(path.join(WRAP, 'AINShop', 'WebView.swift'), 'utf8');
-  check('F1 logo fallback is 2.5 s (was 10 s)', /asyncAfter\(deadline: \.now\(\) \+ 2\.5\) \{ hideSplash\(\) \}/.test(cv) && !/\.now\(\) \+ 10\)/.test(cv));
-  check('F2 a tap on the logo still hides it and starts listening', /\.onTapGesture \{[\s\S]*?hideSplash\(\)[\s\S]*?\.ainShopSplashTapped/.test(cv));
-  // Build 129 (Dec 21): native wrapper changed again → 129; 128 is on TestFlight and is never reused.
-  check('F3 build number 129 in both configurations (never 127/128 again)', (pbx.match(/CURRENT_PROJECT_VERSION = 129;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 12[78];/.test(pbx));
+  // Build 130 (intentional reversal): the 2.5 s logo fallback is GONE — the start screen stays until tapped.
+  check('F1 (build 130) no logo fallback timer at all (was 2.5 s, before that 10 s)', !/asyncAfter/.test(cv) && !/\.now\(\) \+ (2\.5|10)\)/.test(cv));
+  check('F2 a tap on the logo still hides it and starts listening', /\.onTapGesture \{ startTapped\(\) \}/.test(cv) && /private func startTapped\(\) \{[\s\S]*?showSplash = false[\s\S]*?\.ainShopSplashTapped/.test(cv));
+  // Build 130 (Dec 21): native wrapper changed again → 130; 128 and 129 are on TestFlight and are never reused.
+  check('F3 build number 130 in both configurations (never 127/128/129 again)', (pbx.match(/CURRENT_PROJECT_VERSION = 130;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 12[789];/.test(pbx));
   check('F4 still the TEST site (test-ain-shop)', /static let siteHost = "test-ain-shop\.natimedwed\.workers\.dev"/.test(wv));
 }
 

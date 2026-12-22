@@ -101,9 +101,14 @@ if (BUILT && fs.existsSync(path.join(FILES, BUILT, 'AINShop')) && fs.existsSync(
   check('5a same file list', JSON.stringify(a) === JSON.stringify(b), { onlyBuilt: a.filter(x => !b.includes(x)), onlyTest: b.filter(x => !a.includes(x)) });
   const differ = a.filter(f => b.includes(f) && !fs.readFileSync(path.join(FILES, BUILT, 'AINShop', f)).equals(fs.readFileSync(path.join(FILES, TEST_COPY, 'AINShop', f))));
   check('5b every file byte-identical', differ.length === 0, differ);
-  const swift = (read(path.join(FILES, BUILT, 'AINShop/WebView.swift')) || '') + (read(path.join(FILES, BUILT, 'AINShop/ContentView.swift')) || '');
-  check('5c built wrapper has the build-129 native code (ainPrefs, playClip, site-ready logo)',
-    /name:\s*"ainPrefs"/.test(swift) && /case "playClip"/.test(swift) && /publisher\(for: \.ainShopSiteReady\)/.test(swift));
+  const wvB = read(path.join(FILES, BUILT, 'AINShop/WebView.swift')) || '';
+  const cvB = read(path.join(FILES, BUILT, 'AINShop/ContentView.swift')) || '';
+  check('5c built wrapper has the build-129 native code (ainPrefs, playClip)',
+    /name:\s*"ainPrefs"/.test(wvB) && /case "playClip"/.test(wvB));
+  // Build 130: the start screen stays until tapped — the built wrapper must
+  // NOT carry the build-128/129 2.5 s timer or the page-ready hide.
+  check('5d built wrapper has the build-130 start screen (no timer, no page-ready hide; tap = startTapped; early tap kept)',
+    !/asyncAfter/.test(cvB) && !/publisher\(for: \.ainShopSiteReady\)/.test(cvB) && /private func startTapped\(\)/.test(cvB) && /pendingSplashTap = true/.test(wvB));
 } else {
   check('5a both wrapper AINShop/ folders exist', false, { BUILT, TEST_COPY, FILES });
 }
