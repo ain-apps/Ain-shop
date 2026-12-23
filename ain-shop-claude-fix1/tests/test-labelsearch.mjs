@@ -81,5 +81,61 @@ const sp = sponsoredFirst(list, { SPONSORED_TEST_STORES: 'watch gang' });
 ok('sponsored first + spoken', sp[0].sponsored === true && sp[0].title === 'Sponsored: B' && sp.length === 2);
 ok('sponsored never adds junk', sponsoredFirst(list, { SPONSORED_TEST_STORES: 'nobody' }) === list);
 
+// Dec 23 fix: month memory must not block the label index in labels mode
+// (test site: "Sam Edelman shoes size 10" got remembered junk -> guard dropped
+// all 6 -> nothing, label search never ran). Old mode keeps month memory.
+{
+  const W = await import('../_worker.js');
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../_worker.js', import.meta.url), 'utf8');
+  const memEnv = Object.assign({ BAIN_DB: {} }, env);
+  ok('mm: labels mode -> memory not used', W.memoryAllowed(memEnv, { query: 'Sam Edelman shoes size 10' }) === false);
+  ok('mm: no labels binding (live) -> memory used', W.memoryAllowed({ BAIN_DB: {} }, { query: 'x' }) === true);
+  ok('mm: SEARCH_MODE old -> memory used', W.memoryAllowed(Object.assign({ SEARCH_MODE: 'old' }, memEnv), { query: 'x' }) === true);
+  ok('mm: request search_mode old -> memory used', W.memoryAllowed(memEnv, { query: 'x', search_mode: 'old' }) === true);
+  ok('mm: old names gone', !('monthMemoryReadAllowed' in W) && !('monthMemoryAllowed' in W) && !/monthMemoryReadAllowed|monthMemoryAllowed|\bmmRead\b|\bmmUse\b/.test(src));
+  // every month-memory lookup in the search path is gated, and the gate sits
+  // before the index-first (label) search
+  const GATE = 'const memUse = memoryAllowed(env, q);';
+  const gateAt = src.indexOf(GATE);
+  const inner = src.slice(gateAt);
+  const idxAt = inner.indexOf('indexFirstSearch(env, q, L)');
+  const pre = inner.slice(0, idxAt);
+  ok('mm: gate defined before lookups', gateAt > 0 && idxAt > 0 && src.indexOf(GATE, gateAt + 1) === -1);
+  ok('mm: speculative lookup gated', /if \(speculative && !debug && memUse\) \{[\s\S]{0,400}monthMemoryLookup/.test(pre));
+  ok('mm: main lookup gated', /if \(!fresh && !debug && !speculative && memUse\) \{\s*const mmKey = await monthMemoryKey\(q\);\s*const mm = mmKey \? await monthMemoryLookup/.test(pre));
+  ok('mm: exactly 2 lookups, none ungated', (src.match(/monthMemoryLookup\(env/g) || []).length === 2);
+  // Dec 23 follow-up: TEST and live share BAIN_DB, so labels-mode results must
+  // not be WRITTEN to month memory either. All 5 write sites gated by memUse,
+  // all after the gate, inside the same function (before nearbyPrompt).
+  const endAt = src.indexOf('export function nearbyPrompt(');
+  const writes = [...src.matchAll(/monthMemoryRemember\(env/g)].map((m) => m.index);
+  const gatedWrites = [...src.matchAll(/if \((mk\d?) && memUse\) await monthMemoryRemember\(env, \1,/g)].map((m) => m.index + m[0].indexOf('monthMemoryRemember'));
+  ok('mm: exactly 5 month-memory writes', writes.length === 5, writes.length);
+  ok('mm: all 5 writes gated by memUse', gatedWrites.length === 5 && writes.every((i) => gatedWrites.includes(i)), gatedWrites.length);
+  ok('mm: writes sit after the gate, in the search function', writes.every((i) => i > gateAt && i < endAt));
+  for (const k of ['mk4', 'mk', 'mk5', 'mk2', 'mk3']) ok(`mm: write ${k} gated`, src.includes(`if (${k} && memUse) await monthMemoryRemember(env, ${k},`));
+  // Dec 23 follow-up 2: shared pure memory is also in BAIN_DB (DBOF), so in
+  // labels mode it is neither read (memoryGet seed) nor written
+  // (memoryRememberSearch) by the search. 4 write sites, each gated.
+  const smCalls = [...src.matchAll(/(?<!function )memoryRememberSearch\(env/g)].map((m) => m.index);   // call sites, not the definition
+  const smGated = [
+    'if (!debug && memUse) await memoryRememberSearch(env, merged).catch(',
+    'if (!debug && !stillThin && memUse) await memoryRememberSearch(env, merged3).catch(',
+    'if (!debug && !thinBg && memUse) await memoryRememberSearch(env, mergedBg);',
+    'if (!fresh && !debug && !finalThin && memUse) ctx.waitUntil(memoryRememberSearch(env, finalList).catch(',
+  ].map((s) => { const i = src.indexOf(s); return i < 0 ? -1 : i + s.indexOf('memoryRememberSearch'); });
+  ok('sm: exactly 4 shared-memory search writes', smCalls.length === 4, smCalls.length);
+  ok('sm: all 4 writes gated by memUse', smGated.every((i) => i > 0) && smCalls.every((i) => smGated.includes(i)), smGated);
+  ok('sm: writes sit after the gate, in the search function', smCalls.every((i) => i > gateAt && i < endAt));
+  const seedRe = /if \(!fresh && !debug && memUse\) \{\s*const mk = memoryKey\('nm', q\.query\);\s*if \(mk\) \{\s*const m = await memoryGet\(env, mk\);/;
+  ok('sm: memoryGet seed gated by memUse', seedRe.test(pre));
+  ok('sm: only one memoryGet before the label search, and it is gated', (pre.match(/memoryGet\(env/g) || []).length === 1);
+  ok('sm: memoryRememberSearch itself unchanged (still defined)', /async function memoryRememberSearch\(env, items\)/.test(src));
+  // with memory skipped, the label index answers the Sam Edelman query
+  r = await S('Sam Edelman sandals size 10');   // tiny fixture has sandals only
+  ok('mm: label search serves Sam Edelman (size 10 first)', r.length >= 1 && titles(r).every((t) => t.startsWith('Sam Edelman')) && /- 10$/.test(titles(r)[0]), titles(r));
+}
+
 console.log(`labelsearch: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -2810,6 +2810,14 @@ export function mergeSearchLists(indexList, webList, q, max) {
 // US stores; a GB query must go live. The returned list carries the
 // .dbsQueried / .dbsMissing / .dbsFailed status from
 // feedCandidatesForD1 so the answer can say which databases answered.
+// Dec 23 (catalog labels, TEST): search memory — month memory AND shared pure
+// memory (memoryGet seed / memoryRememberSearch) — is read and written only in
+// old search mode; in labels mode the label index alone answers and its results
+// are not saved (TEST and live share BAIN_DB, so a labels-mode write could
+// later answer a live old-mode search).
+export function memoryAllowed(env, q) {
+  return labelSearchMode(env, { search_mode: q && q.search_mode }) !== 'labels';
+}
 async function indexFirstSearch(env, q, L) {
   if (!q || q.country !== 'US') return null;
   try {
@@ -3536,7 +3544,14 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   // checked. No AI calls, no budget, no rate-limit count. Fresh checks
   // (price drops) and debug never use it. The re-checked answer is also
   // written into the 5-minute cache, so the next repeat is instant.
-  if (speculative && !debug) {
+  // Dec 23 (catalog labels, TEST): in labels mode month memory is not read
+  // at all — a remembered (old title-search) list must not answer before the
+  // label index runs. Nor is it written (all 5 monthMemoryRemember sites below
+  // check memUse). Same for shared pure memory: the memoryGet seed below and
+  // all 4 memoryRememberSearch sites check memUse.
+  // Old mode (no labels binding / SEARCH_MODE 'old') unchanged.
+  const memUse = memoryAllowed(env, q);
+  if (speculative && !debug && memUse) {
     // Build 116: remembered results as held speculation — no price
     // recheck, no feed merge, no cache write. The final turn re-runs
     // the normal memory path and re-checks prices before speaking.
@@ -3548,7 +3563,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
       if (listS.length) return J({ query: q, products: listS, total: listS.length, searched_at: mmS.searched_at, source: 'month_memory', from_memory: true, cached: false, speculative: true, cents: 0, fresh: false });
     }
   }
-  if (!fresh && !debug && !speculative) {
+  if (!fresh && !debug && !speculative && memUse) {
     const mmKey = await monthMemoryKey(q);
     const mm = mmKey ? await monthMemoryLookup(env, mmKey) : null;
     if (mm) {
@@ -3585,7 +3600,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   // v36 (shared pure memory): an item remembered by name answers instantly — no live search, no cost. Exact name only
   // (the query words must match the remembered name); anything else falls through to the live search below. A fresh
   // check (price drops) never uses memory. The answer always says when the price was seen and offers a live check.
-  if (!fresh && !debug) {
+  if (!fresh && !debug && memUse) {
     const mk = memoryKey('nm', q.query);
     if (mk) {
       const m = await memoryGet(env, mk);
@@ -3701,8 +3716,8 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
               const fullRes = { query: q, products: merged, total: merged.length, searched_at: Date.now(), source: 'feed_index+web_search', from_memory: false, cached: false, popular: popular, cents: cents2, fresh: false,
                 index_richness: rich, index_dbs: res.index_dbs, index_dbs_missing: res.index_dbs_missing };
               await store(env).put(ck, JSON.stringify(Object.assign({}, fullRes, { cents: 0, popular: popular })), { expirationTtl: cacheTtl });
-              if (!debug) await memoryRememberSearch(env, merged).catch(() => {});
-              if (!debug) { const mk4 = await monthMemoryKey(q); if (mk4) await monthMemoryRemember(env, mk4, merged, merged.length); }
+              if (!debug && memUse) await memoryRememberSearch(env, merged).catch(() => {});
+              if (!debug) { const mk4 = await monthMemoryKey(q); if (mk4 && memUse) await monthMemoryRemember(env, mk4, merged, merged.length); }
               await settle(env, d, L.searchReserveCents, cents2);
             } catch (e) {
               // The web leg died: keep the index answer, marked final
@@ -3724,7 +3739,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
         // year of repeats; rich answers keep the old behaviour.
         const ttl = rich.thin ? L.searchCacheS : cacheTtl;
         ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: ttl }).catch(() => {}));
-        if (!rich.thin) ctx.waitUntil((async () => { const mk = await monthMemoryKey(q); if (mk) await monthMemoryRemember(env, mk, list, list.length); })().catch(() => {}));
+        if (!rich.thin) ctx.waitUntil((async () => { const mk = await monthMemoryKey(q); if (mk && memUse) await monthMemoryRemember(env, mk, list, list.length); })().catch(() => {}));
         ctx.waitUntil((async () => {
           try {
             const more = await enrich(env, idxList.slice(checkedN, 50), L, []);
@@ -3775,8 +3790,8 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
         const stillThin = thinAnswer(merged3, q, L).thin;
         const fullRes3 = { query: q, products: merged3, total: merged3.length, searched_at: Date.now(), source: (seedSource || 'seed') + '+web_search', from_memory: false, cached: false, popular: popular, cents: cents3, fresh: false, web_filled: true };
         await store(env).put(ck, JSON.stringify(Object.assign({}, fullRes3, { cents: 0, popular: popular })), { expirationTtl: stillThin ? L.searchCacheS : cacheTtl });
-        if (!debug && !stillThin) await memoryRememberSearch(env, merged3).catch(() => {});
-        if (!debug && !stillThin) { const mk5 = await monthMemoryKey(q); if (mk5) await monthMemoryRemember(env, mk5, merged3, merged3.length); }
+        if (!debug && !stillThin && memUse) await memoryRememberSearch(env, merged3).catch(() => {});
+        if (!debug && !stillThin) { const mk5 = await monthMemoryKey(q); if (mk5 && memUse) await monthMemoryRemember(env, mk5, merged3, merged3.length); }
         await settle(env, d, L.searchReserveCents, cents3);
       } catch (e) {
         try { await store(env).put(ck, JSON.stringify(Object.assign({}, seedRes, { cents: 0, popular: popular })), { expirationTtl: L.searchCacheS }); } catch (_) {}
@@ -3838,8 +3853,8 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
         const fullRes = { query: q, products: mergedBg, total: mergedBg.length, searched_at: Date.now(), source: (seedList.length ? (seedSource || 'seed') + '+' : (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '')) + 'web_search', cents: (full.cents || 0), fresh: fresh, web_filled: !!seedList.length };
         if (debug) { fullRes.stats = out2.stats; fullRes.raw = full.items; fullRes.error = full.error; fullRes.raw_text = full.text; fullRes.plan = full.plan; fullRes.cited = (full.urls || []).length; fullRes.cited_urls = (full.urls || []).slice(0, 60); fullRes.why = out2.why; fullRes.oa_status = full.status; fullRes.incomplete = 0; }
         await store(env).put(ck, JSON.stringify(Object.assign({}, fullRes, { cents: 0, popular: popular })), { expirationTtl: thinBg ? L.searchCacheS : cacheTtl });
-        if (!debug && !thinBg) await memoryRememberSearch(env, mergedBg);   // v36 (shared pure memory): remember the top results
-        if (!debug && !thinBg) { const mk2 = await monthMemoryKey(q); if (mk2) await monthMemoryRemember(env, mk2, mergedBg, mergedBg.length); }   // v41 (year-long search memory): remember this search for 1 year
+        if (!debug && !thinBg && memUse) await memoryRememberSearch(env, mergedBg);   // v36 (shared pure memory): remember the top results
+        if (!debug && !thinBg) { const mk2 = await monthMemoryKey(q); if (mk2 && memUse) await monthMemoryRemember(env, mk2, mergedBg, mergedBg.length); }   // v41 (year-long search memory): remember this search for 1 year
         await settle(env, d, L.searchReserveCents, full.cents || 0);
       } catch (e) {
         // D.1 step 5 (§B.6): a dead background fill must not leave the
@@ -3880,8 +3895,8 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   const res = { query: q, products: finalList, total: finalList.length, progress: progressOf(web), searched_at: Date.now(), source: (seedList.length ? (seedSource || 'seed') + '+' : (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '')) + 'web_search', cents: (web.cents || 0), fresh: fresh, web_filled: !!seedList.length };
   if (debug) { res.stats = out.stats; res.raw = web.items; res.error = web.error; res.raw_text = web.text; res.plan = web.plan; res.cited = (web.urls || []).length; res.cited_urls = (web.urls || []).slice(0, 60); res.why = out.why; res.oa_status = web.status; res.incomplete = web.incomplete; }
   if (!fresh) ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: finalThin ? L.searchCacheS : cacheTtl }).catch(() => {}));
-  if (!fresh && !debug && !finalThin) ctx.waitUntil(memoryRememberSearch(env, finalList).catch(() => {}));   // v36 (shared pure memory): remember the top results
-  if (!fresh && !debug && !finalThin) ctx.waitUntil((async () => { const mk3 = await monthMemoryKey(q); if (mk3) await monthMemoryRemember(env, mk3, finalList, finalList.length); })().catch(() => {}));   // v41 (year-long search memory): remember this search for 1 year
+  if (!fresh && !debug && !finalThin && memUse) ctx.waitUntil(memoryRememberSearch(env, finalList).catch(() => {}));   // v36 (shared pure memory): remember the top results
+  if (!fresh && !debug && !finalThin) ctx.waitUntil((async () => { const mk3 = await monthMemoryKey(q); if (mk3 && memUse) await monthMemoryRemember(env, mk3, finalList, finalList.length); })().catch(() => {}));   // v41 (year-long search memory): remember this search for 1 year
   return J(res);
 }
 
