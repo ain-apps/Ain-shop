@@ -1,0 +1,26 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "lang": "en",
+   "name": "Nati",
+   "out": "Hi Nati, what are you looking for today?"
+  },
+  {
+   "lang": "en",
+   "name": null,
+   "out": "Hi, welcome to AIN Shop. What would you like to buy today?"
+  },
+  {
+   "lang": "he",
+   "name": "נתי",
+   "out": "שלום נתי, מה אתם מחפשים היום?"
+  },
+  {
+   "lang": "he",
+   "name": null,
+   "out": "שלום, ברוכים הבאים ל־AIN Shop. מה תרצו לקנות היום?"
+  }
+ ]
+}

@@ -1,83 +1,70 @@
 # AIN Shop — how one update reaches all three platforms
 
-Standing rule: every update updates iPhone, Android, and the website.
-This page says exactly how, for each kind of change.
+Standing rule (Nati, Dec 22 2026): every update goes to iPhone, Android and
+the website, and Android runs the same tests as iPhone.
 
 ## The three receivers
 
 | Platform | What it is | Where it lives |
 |---|---|---|
-| Website | The website + the server, served from Cloudflare | `ain-shop-shared/web/` (deployed from `ain-shop-deploy-own-account/`) |
-| iPhone | Thin Swift shell (WKWebView) that opens the website | `ain-shop-ios-wrapper/` |
-| Android | Full native app (Kotlin + Jetpack Compose) that calls the same backend API | `ain-shop-android-app/` |
+| Website + server | Web pages + `_worker.js` (Cloudflare) | `config.json` → `web_source_dir` = `../ain-shop-claude-fix1` (THE one web copy; see its `docs/ONE-SOURCE.md`) |
+| iPhone | Thin Swift shell (WKWebView) that opens the test site | `ain-shop-ios-wrapper/` + `ain-shop-ios-wrapper-test127/` (kept byte-identical) |
+| Android | Native app (Kotlin + Compose) on the same server and API | `ain-shop-android-app/` |
 
-## 1. A change to the shared web core (`ain-shop-shared/web/`)
+The old `ain-shop-shared/web/` copy is NOT the source any more. Every tool
+reads the web copy through `config.json` → `web_source_dir`.
 
-This is most updates: a search fix, a new voice feature, a spoken line, a
-page, a new API route in `_worker.js`.
+## What keeps them together
 
-- **Website:** deploy it. From `ain-shop-deploy-own-account/`, run
-  `npx wrangler deploy` (needs his Cloudflare token, pasted fresh each
-  time — the token is never saved). Then re-run the tests (see below).
-- **iPhone:** nothing to rebuild. The wrapper opens the website, so the
-  change is in the iPhone app the moment the deploy is live. Rebuild the
-  wrapper only if its own Swift code changed.
-- **Android:** check `features.json` for the feature. If the change is
-  **server-only** (a route in `_worker.js`, the search matching, a price
-  rule), Android gets it free — it calls the same backend. If the change
-  is **a screen, a spoken line, or a new voice command**, change the
-  matching Kotlin file listed in `features.json` too, then rebuild the
-  app (`./gradlew assembleDebug` on a machine with the Android SDK).
+| Piece | One source | How the others follow |
+|---|---|---|
+| Server, search, clarify answer, `broad_ok` | `_worker.js` in the web copy | Android calls the same `/api/shop/search` → gets server fixes free. `verify-shared` checks the clarify contract on both sides. |
+| Addresses (live + test site) | `config.json` | `tools/generate-android-api.mjs` writes `ApiEndpoints.kt`; both wrappers checked. |
+| Build number | `config.json` → `test_build` (130) | web `voicemode.js BUILD`, `sw.js`, both wrapper pbxproj, Android `versionCode 1000+N`, `versionName`, Settings marker — all checked. |
+| Voice rules (clarify, never-search-on-echo/bare-yes, buy read-back gate, names, reviews, running-low) | the web JS files | `tools/make-parity-fixtures.mjs` runs the REAL web JS and writes JSON answers into the Android tests. If the web rule changes, `--check` says which fixture is stale, and the Android tests fail until the Kotlin port matches. |
+| Feature list | `features.json` | Each entry lists the web file and the Android file. |
 
-## 2. A change to the API contract (`api-contract.json`)
+## Doing an update
 
-1. Change the route in `web/_worker.js` AND in `api-contract.json`
-   together — never one without the other.
-2. Run `node tools/verify-shared.mjs` — it fails if the two disagree.
-3. If Android calls the route, re-run
-   `node tools/generate-android-api.mjs` and use the new constant in the
-   Android API files. The generated file is `ApiEndpoints.kt`.
-4. Deploy the website (step 1). Rebuild Android only if its code changed.
-
-## 3. A change to the addresses (`config.json`)
-
-1. Change `config.json` (site URL / API base URL).
-2. Re-run `node tools/generate-android-api.mjs` — Android picks the new
-   address up from the generated file.
-3. Change the one line in `ain-shop-ios-wrapper/AINShop/WebView.swift`
-   (`siteURL`) to the same address.
-4. Deploy the website; rebuild both apps.
-
-## 4. A change to the iPhone wrapper only
-
-(Swift code: audio session, picture-in-picture, permissions, `tel:` handling.)
-
-1. Edit the wrapper in `ain-shop-ios-wrapper/`.
-2. The website and Android are untouched.
-3. The wrapper still needs its first real build: his own Codemagic
-   account + a fresh Apple signing key, and the live v1.0.0 bundle ID
-   (the wrapper currently says `app.ain.shop` as a placeholder).
-
-## 5. A change to the Android app only
-
-(Kotlin screens, on-phone listening, PiP, notifications.)
-
-1. Edit the Android project in `ain-shop-android-app/`.
-2. The website and iPhone are untouched — unless the change also needs a
-   server route, in which case see step 2.
-3. The app has never been compiled here (no Android SDK). The first
-   `./gradlew assembleDebug` is the real compile test.
-
-## After every shared-layer change
+1. Change the web copy (`ain-shop-claude-fix1`), like now.
+2. If a voice rule changed: `node tools/make-parity-fixtures.mjs`, then
+   change the matching Kotlin file in `app/src/main/java/com/ainshop/app/rules/`
+   (`features.json` names it) until the Android tests pass.
+3. If the build number changes: bump `config.json` `test_build`, the web
+   markers and both wrappers. Android picks it up from `config.json` by itself.
+4. If an address or route changes: `config.json` / `api-contract.json`, then
+   `node tools/generate-android-api.mjs`.
+5. Run the one check:
 
 ```
-cd ain-shop-shared
-node tools/verify-shared.mjs
-cd ../ain-shop-deploy-own-account/tests
-node harness-509.mjs          # must stay 496/509
-node test-v36-features.mjs    # must stay 75/75
+bash tools/check-all-platforms.sh            # shared + iPhone/web suites + Android tests/lint/build
+SKIP_ANDROID=1 bash tools/check-all-platforms.sh   # when no Android toolchain is around
 ```
 
-Then deploy the website with his token, and rebuild the apps whose own
-code changed. Nothing goes live, to the App Store, or to Google Play
-without his say-so.
+The web suites run in a throw-away real copy, so the check never writes into
+the source folders. Nothing is deployed, pushed, uploaded or signed.
+
+6. Ship: website deploy (his Cloudflare token), iPhone build (his
+   Codemagic/App Store), Android build (Play Console internal testing with
+   his upload key). Each needs his say-so. Nothing counts fixed until he has
+   tried it on the real phone.
+
+## Differences that cannot be shared (said plainly)
+
+- TalkBack (Android) vs VoiceOver (iPhone): Android labels are Compose
+  semantics; checked by `ScreenLayoutTest`, but only a real phone proves them.
+- Opening a store: Android hands the link to the phone's browser/Chrome;
+  iPhone opens it in Safari. Both only after the spoken "yes".
+- Push: Android would use FCM, iPhone APNs. Neither is used now.
+- Assistant (Android) vs Siri (iPhone) shortcuts.
+- "Better" voice (OpenAI live voice): web/iPhone use the browser's WebRTC;
+  Android (test 130) has its own WebRTC client to the same `/api/ai/session`
+  route, with the session set-up generated from web `ai.js` by
+  `tools/make-live-config.mjs` (re-run it after changing ai.js or
+  voicemode.js; `verify-shared.mjs` fails if it is stale). Android's live
+  call has fewer tools (search, more, details, buy read-back, which-kind,
+  tour, end); the store opens in Chrome after the call ends. Not yet tried
+  on a real Android phone.
+- Cutting her off mid-sentence depends on the phone's echo cancelling.
+- Shared memory: Android still calls `/api/memory/*`, the server has
+  `/api/shop/memory` (status `drift` in `api-contract.json`).

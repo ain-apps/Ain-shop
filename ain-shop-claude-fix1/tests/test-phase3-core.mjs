@@ -127,7 +127,8 @@ console.log('\n2. "Just the price", reading speed, vibration');
   const vib = [];
   const ctxV = sandbox(['voiceprefs.js', 'beeps.js'], { navigator: { vibrate: (p) => { vib.push(p); return true; } } });
   ctxV.BAIN_BEEPS.playHigh(); ctxV.BAIN_BEEPS.playLow();
-  check('2u a beep also vibrates (start 60 ms, stop 30 ms)', vib.length === 2 && vib[0] === 60 && vib[1] === 30, vib);
+  // apply-five item 5 (Dec 22, 2026, Nati): stop now feels clearly different from start — one LONG soft buzz (was 30 ms)
+  check('2u a beep also vibrates (start 60 ms, stop one long 250 ms buzz)', vib.length === 2 && vib[0] === 60 && Array.isArray(vib[1]) && vib[1].length === 1 && vib[1][0] === 250, vib);
   ctxV.BAIN_VOICEPREFS.cmd('vibration off'); ctxV.BAIN_BEEPS.playHigh();
   check('2v "vibration off" stops the buzz, beep still plays', vib.length === 2 && ctxV.BAIN_BEEPS.played.length >= 3);
   const posted = [];

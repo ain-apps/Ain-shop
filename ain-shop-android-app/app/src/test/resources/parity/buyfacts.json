@@ -1,0 +1,87 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "product": {
+    "title": "Silk Necktie Navy",
+    "store": "Walmart",
+    "price": 19.99
+   },
+   "n": 1,
+   "out": "Before I open the store: number 1, Silk Necktie Navy. Total about $19.99 — not confirmed yet; the store shows the final total. From Walmart. Returns not shown. Is this right?"
+  },
+  {
+   "product": {
+    "title": "Classic Wool Suit, size 44R, charcoal",
+    "store": "Macys",
+    "price": 499,
+    "seller": "Macys"
+   },
+   "n": 2,
+   "out": "Before I open the store: number 2, Classic Wool Suit, size 44R, charcoal. Total about $499.00 — not confirmed yet; the store shows the final total. From Macys. Returns not shown. Is this right?"
+  },
+  {
+   "product": {
+    "title": "Cordless Drill 20V",
+    "store": "Amazon",
+    "price": 89.5,
+    "seller": "ToolWorld",
+    "returns": "Free returns within 30 days."
+   },
+   "n": 3,
+   "out": "Before I open the store: number 3, Cordless Drill 20V. Total about $89.50 — not confirmed yet; the store shows the final total. Sold by ToolWorld on Amazon. Returns: Free returns within 30 days. Is this right?"
+  },
+  {
+   "product": {
+    "title": "Oat Milk 64oz",
+    "store": "Target",
+    "price": 4.49,
+    "price_confirmed": true,
+    "variant": "64 oz"
+   },
+   "n": 4,
+   "out": "Before I open the store: number 4, Oat Milk 64oz. Size or option: 64 oz. Total $4.49, confirmed by the store. Tax or delivery, if any, show at the store. From Target. Returns not shown. Is this right?"
+  },
+  {
+   "product": {
+    "title": "Mystery Item",
+    "store": "",
+    "price": null
+   },
+   "n": 5,
+   "out": "Before I open the store: number 5, Mystery Item. The price is not shown, so the store will show the total. From the store. Returns not shown. Is this right?"
+  },
+  {
+   "product": {
+    "title": "Running Shoes",
+    "store": "Nike",
+    "price": 120,
+    "price_source": "store page checked",
+    "size": "10.5"
+   },
+   "n": 6,
+   "out": "Before I open the store: number 6, Running Shoes. Size or option: 10.5. Total $120.00, confirmed by the store. Tax or delivery, if any, show at the store. From Nike. Returns not shown. Is this right?"
+  },
+  {
+   "product": {
+    "title": "Running Shoes",
+    "store": "Nike",
+    "price": 120,
+    "price_source": "search listing estimate"
+   },
+   "n": 7,
+   "out": "Before I open the store: number 7, Running Shoes. Total about $120.00 — not confirmed yet; the store shows the final total. From Nike. Returns not shown. Is this right?"
+  },
+  {
+   "product": {
+    "title": "A very long product title that goes on and on describing every single feature of the thing in detail",
+    "short_name": "Long Thing",
+    "store": "eBay",
+    "price": 12
+   },
+   "n": 8,
+   "out": "Before I open the store: number 8, Long Thing. Total about $12.00 — not confirmed yet; the store shows the final total. From eBay. Returns not shown. Is this right?"
+  }
+ ]
+}

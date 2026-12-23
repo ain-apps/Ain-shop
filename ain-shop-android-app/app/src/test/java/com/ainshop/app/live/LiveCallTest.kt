@@ -1,0 +1,380 @@
+package com.ainshop.app.live
+
+import com.google.gson.JsonParser
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+// The Better live call end to end with a fake WebRTC pipe and a fake server:
+// how it connects (no key), greets, screens sentences, runs tools, gates the
+// buy, and falls back to the cheaper voice on any failure.
+class LiveCallTest {
+    private val scope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob())
+    @After fun done() = scope.cancel()
+    private val cfg = LiveConfig.parse(File("src/main/assets/live/realtime-config.json").readText())
+    private var now = 1_800_000_000_000L
+
+    class FakeTransport : LiveTransport {
+        override var listener: TransportListener? = null
+        val raw = ArrayList<String>()
+        /** what was sent, with Gson's \u0027-style escapes turned back into the letters */
+        val sent: List<String> get() = raw.map { it.replace("\\u0027", "'").replace("\\u003d", "=").replace("\\u0026", "&").replace("\\u003c", "<").replace("\\u003e", ">") }
+        var answered: String? = null
+        var offerError: Exception? = null
+        var closed = false
+        override suspend fun offer(): String { offerError?.let { throw it }; return "v=0\r\no=offer" }
+        override suspend fun answer(sdp: String) { answered = sdp }
+        override fun send(json: String): Boolean { raw.add(json); return true }
+        override fun close() { closed = true }
+    }
+
+    inner class Host : FakeToolHost(), LiveCallHost {
+        override val voiceMode = VoiceMode(MapKeyValue()) { now }
+        override val baseUrl = "https://test-ain-shop.natimedwed.workers.dev"
+        var name: String? = null
+        var asks = 0
+        val spoken = ArrayList<String>()
+        var stopped = 0
+        val cues = ArrayList<Cue>()
+        val opened = ArrayList<Int>()
+        val ended = ArrayList<Pair<String, String?>>()
+        val posts = ArrayList<LiveSession.Request>()
+        val json = ArrayList<String>()
+        var reply = HttpReply(201, "rtc_1", "600", "v=0\r\nanswer")
+        var isOnline = true
+        var localTalking = false
+        override fun appLang() = "en"
+        override fun langName() = "English"
+        override fun userName() = name
+        override fun shouldAskName() = name == null && asks < 2
+        override fun noteNameAsk() { asks++ }
+        override fun saveName(name: String) { this.name = name }
+        override fun skipName() {}
+        override fun clearName() { name = null }
+        override fun speakLocal(text: String) { spoken.add(text); localTalking = true }
+        override fun stopLocal(): Boolean { val w = localTalking; if (w) stopped++; localTalking = false; return w }
+        override fun localSpeaking() = localTalking
+        override fun cue(c: Cue) { cues.add(c) }
+        var headset = false
+        var interrupts = 0
+        override fun headsetRoute() = headset
+        override fun interrupted() { interrupts++ }
+        override fun onCard(state: String) {}
+        override fun onHeard(text: String) {}
+        override fun onSaid(text: String) {}
+        override fun openStore(index: Int) { opened.add(index) }
+        override fun onEnded(why: String, line: String?) { ended.add(why to line) }
+        override fun online() = isOnline
+        override suspend fun postSession(req: LiveSession.Request): HttpReply { posts.add(req); return reply }
+        override fun postJson(path: String, body: String) { json.add("$path $body") }
+    }
+
+    private val transports = ArrayList<FakeTransport>()
+    private fun call(h: Host) = LiveCall(cfg, h, { FakeTransport().also { transports.add(it) } }, scope) { now }
+    private fun ev(json: String) = RealtimeEvent.parse(json)!!
+    private fun open(h: Host): LiveCall { val c = call(h); c.start(); transports.last().listener!!.onOpen(); return c }
+    private fun types(t: FakeTransport) = t.sent.map { JsonParser.parseString(it).asJsonObject.get("type").asString }
+    private fun said(c: LiveCall, text: String, item: String = "i" + (++seq)) {
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_started\",\"item_id\":\"$item\"}"))
+        now += 1500
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_stopped\",\"item_id\":\"$item\"}"))
+        c.onEvent(RealtimeEvent.TranscriptDone(item, text))
+    }
+    private var seq = 0
+
+    @Test fun connectsThroughTheServerWithNoKeyAndSetsUpTheIphoneSession() {
+        val h = Host()
+        val c = open(h)
+        assertEquals(LiveCall.State.ON, c.state)
+        val req = h.posts.single()
+        assertEquals("https://test-ain-shop.natimedwed.workers.dev/api/ai/session?lang=en&voice=marin", req.url)
+        assertEquals("v=0\r\no=offer", req.body)
+        assertFalse(req.headers.keys.any { it.equals("Authorization", true) })
+        val t = transports.single()
+        assertEquals("v=0\r\nanswer", t.answered)
+        val first = JsonParser.parseString(t.sent[0]).asJsonObject.getAsJsonObject("session")
+        assertTrue(first.get("instructions").asString.startsWith("You are AIN Shop"))
+        assertEquals(cfg.tools.size(), first.getAsJsonArray("tools").size())
+        assertTrue(t.sent[1].contains("gpt-4o-mini-transcribe"))
+        assertTrue(t.sent[2].contains("\"create_response\":false"))
+        assertEquals(Cue.LISTEN_START, h.cues.first())
+        // no name yet: she greets and asks the name once
+        val greet = JsonParser.parseString(t.sent[3]).asJsonObject
+        assertEquals("response.create", greet.get("type").asString)
+        assertTrue(greet.getAsJsonObject("response").get("instructions").asString.contains("what their name is"))
+        assertEquals(1, h.asks)
+        c.stop("user")
+        assertEquals(Cue.LISTEN_STOP, h.cues.last())
+        assertTrue(t.closed)
+        assertTrue(h.json.any { it.startsWith("/api/ai/end") && it.contains("rtc_1") })
+    }
+
+    @Test fun aKnownNameIsGreetedByThePhoneAndTalkingOverItStopsIt() {
+        val h = Host(); h.name = "Dana"
+        val c = open(h)
+        assertEquals("Hi Dana, what are you looking for today?", h.spoken.single())
+        assertFalse("the model is not asked to greet (the name never goes to the server)", transports.last().sent.any { it.contains("Greet the person") })
+        assertFalse(transports.last().sent.any { it.contains("Dana") })
+        now += 2000
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_started\",\"item_id\":\"x1\"}"))
+        assertEquals("talk-over stops the greeting", 1, h.stopped)
+    }
+
+    @Test fun theNameAnswerIsSavedOnThePhoneAndRemovedFromTheModel() {
+        val h = Host()
+        val c = open(h)
+        said(c, "my name is Dana", "n1")
+        assertEquals("Dana", h.name)
+        val t = transports.last()
+        assertTrue(t.sent.any { it.contains("conversation.item.delete") && it.contains("n1") })
+        assertFalse("the name is never written to the model", t.sent.any { it.contains("Dana") })
+    }
+
+    @Test fun echoesNoiseAndABareYeahNeverReachTheModelAsARequest() {
+        // a known name (while "What's your name?" is open, web name.js takes a one-word answer as the name)
+        val h = Host(); h.name = "Dana"
+        val c = open(h)
+        val t = transports.last()
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.started\"}"))
+        c.onEvent(RealtimeEvent.SaidDone("I found 7 results for running shoes. Number one, Nike Revolution."))
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_started\",\"item_id\":\"e1\"}"))
+        c.onEvent(RealtimeEvent.TranscriptDone("e1", "seven results for running shoes"))
+        assertEquals(TurnDecision.Drop("self-echo"), c.lastDecision)
+        assertTrue(t.sent.last().contains("conversation.item.delete"))
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.stopped\"}"))
+        now += 5000
+        val before = t.sent.size
+        said(c, "thank you for watching")
+        assertTrue("${c.lastDecision}", c.lastDecision is TurnDecision.Drop)
+        assertFalse(t.sent.drop(before).any { it.contains("latest words") })
+        said(c, "yeah")
+        assertTrue("${c.lastDecision}", c.lastDecision is TurnDecision.SmallTalk)
+        assertFalse("a bare yeah is never sent as a request", t.sent.any { it.contains("latest words") })
+        assertTrue(h.searches.isEmpty())
+    }
+
+    @Test fun aRealRequestGoesToHerAndHerSearchRunsOnTheServer() = runBlocking {
+        val h = Host()
+        val c = open(h)
+        val t = transports.last()
+        said(c, "find me running shoes under fifty dollars")
+        assertTrue(t.sent.any { it.contains("latest words") && it.contains("running shoes") })
+        assertEquals("response.create", types(t).last())
+        c.onEvent(ev("{\"type\":\"response.done\",\"response\":{\"status\":\"completed\",\"output\":[{\"type\":\"function_call\",\"name\":\"search_products\",\"call_id\":\"c1\",\"arguments\":\"{\\\"query\\\":\\\"running shoes\\\",\\\"max_price\\\":50}\"}]}}"))
+        assertEquals("running shoes", h.searches.single().first)
+        assertTrue(t.sent.any { it.contains("function_call_output") && it.contains("c1") && it.contains("speak_first_3") })
+        assertTrue(h.cues.contains(Cue.RESULTS_READY))
+        assertEquals("response.create", types(t).last())
+    }
+
+    @Test fun herSearchWithoutAnyRealRequestIsRefused() {
+        val h = Host()
+        val c = open(h)
+        c.onEvent(ev("{\"type\":\"response.done\",\"response\":{\"status\":\"completed\",\"output\":[{\"type\":\"function_call\",\"name\":\"search_products\",\"call_id\":\"c9\",\"arguments\":\"{\\\"query\\\":\\\"headphones\\\"}\"}]}}"))
+        assertTrue("never search on silence / her own voice", h.searches.isEmpty())
+        assertTrue(transports.last().sent.any { it.contains("c9") && it.contains("not searched") })
+    }
+
+    @Test fun buyReadsBackAndOnlyAClearYesOpensChromeAfterTheCall() = runBlocking {
+        val h = Host()
+        h.res = FakeToolHost.products("kettle", 5); h.total = 5
+        val c = open(h)
+        val t = transports.last()
+        said(c, "yes")
+        assertTrue("yes with nothing to buy opens nothing", h.opened.isEmpty())
+        now += 7000
+        said(c, "buy number 2")
+        assertEquals(2, h.pendingBuy!!.n)
+        assertTrue("${c.lastDecision} ${t.sent.takeLast(3)}", t.sent.any { it.contains("Before I open the store: number 2") && it.contains("Is this right?") })
+        assertTrue(h.opened.isEmpty())
+        said(c, "yes")
+        assertTrue(t.sent.any { it.contains("Opening Target now") })
+        assertTrue("not before she has said it", h.opened.isEmpty())
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.started\"}"))
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.stopped\"}"))
+        delay(1800)
+        assertEquals(listOf(1), h.opened)
+        assertEquals(LiveCall.State.OFF, c.state)
+    }
+
+    @Test fun aNoToTheReadBackGoesBackToTheResults() {
+        val h = Host()
+        h.res = FakeToolHost.products("kettle", 5); h.total = 5
+        val c = open(h)
+        said(c, "buy number 1")
+        said(c, "no")
+        assertTrue(transports.last().sent.any { it.contains("I won't open it") })
+        assertTrue(h.opened.isEmpty())
+        assertEquals(null, h.pendingBuy)
+    }
+
+    @Test fun whatAreTheOptionsInTheLiveCallKeepsTheItem() {
+        val h = Host()
+        h.pendingClarify = com.ainshop.app.rules.PendingClarify("men's tie", listOf("neckties", "bow ties", "skinny ties"), question = "What kind of men's tie — neckties, bow ties, or skinny ties?", at = now)
+        val c = open(h)
+        said(c, "what are the options?")
+        assertTrue(transports.last().sent.any { it.contains("The options are neckties, bow ties, or skinny ties") })
+        assertTrue(h.searches.isEmpty())
+        assertEquals("men's tie", h.pendingClarify!!.item)
+        said(c, "I don't know")
+        assertTrue(h.searches.single().first.contains("tie"))
+        assertEquals(true, h.searches.single().third)
+    }
+
+    @Test fun switchingToCheaperByVoiceEndsTheLiveCallAfterSheSaysSo() = runBlocking {
+        val h = Host()
+        val c = open(h)
+        said(c, "use the cheaper voice")
+        assertTrue(transports.last().sent.any { it.contains("I'll end this live call now") })
+        assertEquals("cheaper", h.voiceMode.chosen())
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.started\"}"))
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.stopped\"}"))
+        delay(1800)
+        assertEquals(LiveCall.State.OFF, c.state)
+        assertEquals("cheaper", h.ended.last().first)
+    }
+
+    @Test fun aRefusedCallFallsBackToCheaperWithAPlainLine() {
+        val h = Host(); h.reply = HttpReply(429, null, null, "{\"error\":\"rate_limited\",\"scope\":\"device\"}")
+        val c = call(h); c.start()
+        assertEquals(LiveCall.State.OFF, c.state)
+        assertEquals("fail:limit", h.ended.single().first)
+        assertEquals("The better voice isn't available right now, so I switched to the cheaper voice. Tap Talk to keep going.", h.ended.single().second)
+        assertEquals("cheaper", h.voiceMode.effective())
+    }
+
+    @Test fun offlineMicAndServerErrorsNeverHang() {
+        val off = Host(); off.isOnline = false
+        call(off).start()
+        assertEquals("fail:offline", off.ended.single().first)
+        assertTrue(off.ended.single().second!!.contains("cheaper voice"))
+        val mic = Host()
+        val c = LiveCall(cfg, mic, { FakeTransport().apply { offerError = SecurityException("denied") } }, scope) { now }
+        c.start()
+        assertEquals("fail:mic", mic.ended.single().first)
+        assertTrue(mic.ended.single().second!!.contains("microphone"))
+        val bad = Host(); bad.reply = HttpReply(503, null, null, "{\"error\":\"not_configured\"}")
+        call(bad).start()
+        assertEquals("fail:unavailable", bad.ended.single().first)
+        assertTrue(bad.ended.single().second!!.contains("I'll use the cheaper voice for now"))
+        assertEquals("better stays chosen for next time", "better", bad.voiceMode.effective())
+    }
+
+    @Test fun aDroppedConnectionReconnectsOnceThenFallsBack() {
+        val h = Host()
+        val c = open(h)
+        transports.last().listener!!.onState(true, "pc:failed")
+        assertEquals(2, transports.size)
+        assertTrue(h.spoken.contains("One moment — reconnecting."))
+        transports.last().listener!!.onOpen()
+        assertEquals(LiveCall.State.ON, c.state)
+        transports.last().listener!!.onState(true, "pc:failed")
+        assertEquals(2, transports.size)
+        assertEquals("fail:unavailable", h.ended.last().first)
+        assertEquals(LiveCall.State.OFF, c.state)
+    }
+
+    @Test fun stopOverHerQuietsHerAtOnce() {
+        // a known name: right after "What's your name?" a one-word answer is the name (same as web name.js)
+        val h = Host(); h.name = "Dana"
+        val c = open(h)
+        val t = transports.last()
+        c.onEvent(ev("{\"type\":\"response.created\",\"response\":{\"id\":\"r1\"}}"))
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.started\"}"))
+        said(c, "stop")
+        assertEquals(TurnDecision.Stop, c.lastDecision)
+        assertTrue(types(t).contains("response.cancel"))
+        assertTrue(types(t).contains("output_audio_buffer.clear"))
+        assertFalse("she says nothing after a stop", types(t).last() == "response.create")
+    }
+
+    // ---- apply-five item 2: the interrupt state machine ----
+    private fun herTalking(c: LiveCall) {
+        c.onEvent(ev("{\"type\":\"response.created\",\"response\":{\"id\":\"r9\"}}"))
+        c.onEvent(ev("{\"type\":\"response.output_item.added\",\"item\":{\"id\":\"out_9\"}}"))
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.started\"}"))
+        c.onEvent(ev("{\"type\":\"response.output_audio_transcript.delta\",\"delta\":\"I found three red running shoes.\"}"))
+    }
+
+    @Test fun headsetVoiceOverHerFlushesCancelsAndTruncatesAtOnce() {
+        val h = Host(); h.headset = true
+        val c = open(h); val t = transports.last()
+        herTalking(c); now += 1500
+        val n = t.sent.size
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_started\",\"item_id\":\"u1\"}"))
+        val after = types(t).drop(n)
+        assertTrue(after.toString(), after.containsAll(listOf("response.cancel", "output_audio_buffer.clear", "conversation.item.truncate")))
+        val tr = t.sent.drop(n).map { JsonParser.parseString(it).asJsonObject }.first { it.get("type").asString == "conversation.item.truncate" }
+        assertEquals("out_9", tr.get("item_id").asString)
+        assertEquals(1500L, tr.get("audio_end_ms").asLong)
+        assertEquals(1, h.interrupts)
+    }
+
+    @Test fun loudspeakerSpeechStartAloneNeverCutsHerEchoNeverCuts() {
+        val h = Host()
+        val c = open(h); val t = transports.last()
+        herTalking(c); now += 1500
+        val n = t.sent.size
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_started\",\"item_id\":\"u2\"}"))
+        c.onEvent(ev("{\"type\":\"conversation.item.input_audio_transcription.delta\",\"item_id\":\"u2\",\"delta\":\"red running\"}"))
+        assertFalse(types(t).drop(n).toString(), types(t).drop(n).contains("output_audio_buffer.clear"))
+        assertEquals(0, h.interrupts)
+    }
+
+    @Test fun hisNewWordsOrStopOverHerCutAtOnce() {
+        for (words in listOf("find me a lamp", "stop")) {
+            val h = Host()
+            val c = open(h); val t = transports.last()
+            herTalking(c); now += 1500
+            val n = t.sent.size
+            c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_started\",\"item_id\":\"u3\"}"))
+            c.onEvent(ev("{\"type\":\"conversation.item.input_audio_transcription.delta\",\"item_id\":\"u3\",\"delta\":\"$words\"}"))
+            assertTrue(words, types(t).drop(n).containsAll(listOf("response.cancel", "output_audio_buffer.clear")))
+            assertEquals(words, 1, h.interrupts)
+        }
+    }
+
+    // ---- phase 2 (Dec 22): Nati's "Sam Edelman shoes size 10" searched as pieces ----
+    @Test fun aPieceWaitsForTheRestAndTheModelGetsTheWholeSentence() = runBlocking {
+        val h = Host().apply { name = "Nati" }   // name known: "Sam" is not a name answer here
+        val c = open(h)
+        val t = transports.last()
+        val before = types(t).count { it == "response.create" }
+        said(c, "Sam")
+        assertEquals("\"Sam\" alone never reaches the model", before, types(t).count { it == "response.create" })
+        said(c, "Edelman shoes size 10")
+        assertTrue("one turn with the whole sentence", t.sent.any { it.contains("latest words") && it.contains("sam edelman shoes size 10") })
+        // the model searched only part of it -> the whole sentence is searched
+        c.onEvent(ev("{\"type\":\"response.done\",\"response\":{\"status\":\"completed\",\"output\":[{\"type\":\"function_call\",\"name\":\"search_products\",\"call_id\":\"c5\",\"arguments\":\"{\\\"query\\\":\\\"sam edelman size 10\\\"}\"}]}}"))
+        assertEquals("sam edelman shoes size 10", h.searches.single().first)
+        assertEquals("sam edelman shoes size 10", c.sentence())
+    }
+
+    @Test fun aPieceWithNothingAfterItIsAskedAboutNeverSearched() = runBlocking {
+        val h = Host().apply { name = "Nati" }
+        val c = open(h)
+        val t = transports.last()
+        said(c, "find me steve")
+        delay(com.ainshop.app.rules.WholeItem.HOLD_MS + 300)
+        assertTrue("she asks for the whole thing", t.sent.any { it.contains("Say the whole thing") && it.contains("Do not search yet") })
+        assertTrue(h.searches.isEmpty())
+        said(c, "Madden boots size 8")
+        assertTrue("his answer joins the piece", t.sent.any { it.contains("latest words") && it.contains("steve madden boots size 8") })
+    }
+
+    @Test fun rightAfterTheNameQuestionSamIsHisNameNotAPiece() {
+        val h = Host()   // no name: she asks "What's your name?"
+        val c = open(h)
+        said(c, "Sam")
+        assertEquals("Sam", h.name)
+    }
+}

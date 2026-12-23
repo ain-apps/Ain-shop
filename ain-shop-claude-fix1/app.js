@@ -324,11 +324,23 @@
       setTimeout(function () { if (S._zeroLine === line) { S._zeroLine = null; say(line); } }, 0);
     } catch (eSp) {}
   }
+  // Apply-five items 4 + 5 (Dec 22, 2026): the breath while a typed/menu
+  // search runs (a turn session runs its own in turntalk.js; the live call
+  // never plays it — its mic could hear it), and the felt "results ready" /
+  // "couldn't find" patterns. gapThen(): the breath fades + short silence
+  // before the voice, never over it.
+  function inTurn() { try { var TT = window.BAIN_TURNTALK; return !!(TT && TT.active && TT.active()); } catch (e) { return false; } }
+  function waitStart() { try { if (!inTurn() && window.BAIN_WAITSOUND) BAIN_WAITSOUND.start('search'); } catch (e) {} }
+  function waitStop(why) { try { return (!inTurn() && window.BAIN_WAITSOUND) ? (BAIN_WAITSOUND.stop(why) || 0) : 0; } catch (e) { return 0; } }
+  function cue(kind) { try { if (!inTurn() && window.BAIN_CUES) BAIN_CUES.fire(kind); } catch (e) {} }
+  function gapThen(gap, fn) { if (gap > 0) setTimeout(fn, gap); else fn(); }
   function search(args) {
     status(t('searching'));
     var body = searchBody(args);
+    waitStart();
     return postJSON('/api/shop/search', body, 50000).then(function (j) {
-      if (j.error) { status(''); speakOutcome(j, true); return j; }   // Phase 2: an error is spoken too, never screen-only
+      var gap = waitStop(j && j.error ? 'error' : 'results');
+      if (j.error) { status(''); cue('error'); gapThen(gap, function () { speakOutcome(j, true); }); return j; }   // Phase 2: an error is spoken too, never screen-only
       // Build 121: broad item, no type named — the server asks one type
       // question instead of searching. Ask it (status + voice), hold it
       // for the answer (turntalk resolves a type word / "any"), and do
@@ -338,7 +350,7 @@
       if (j.clarify) {
         var cq = j.say || '';
         status(cq); announce(cq);
-        try { var TT = window.BAIN_TURNTALK; if (TT && TT._setPendingClarify) TT._setPendingClarify(j.clarify, j.say); } catch (eC) {}
+        try { var TT = window.BAIN_TURNTALK; if (TT && TT._setPendingClarify) TT._setPendingClarify(Object.assign({}, j.clarify, { said: (j.query && j.query.query) || (typeof j.query === 'string' ? j.query : '') }), j.say); } catch (eC) {}
         try {
           var TTa = window.BAIN_TURNTALK;
           if (cq && TTa && TTa.active && TTa.active() && TTa.speak) TTa.speak(cq);
@@ -365,7 +377,9 @@
       // session postTurn speaks them — never two voices at once.
       // Phase 2: zero results, a widened search and a list of items are
       // spoken the same way (speakOutcome).
-      speakOutcome(Object.assign({}, j, { products: S.results, total: S.total }), false);
+      cue(S.results.length || (S.groups && S.groups.length) ? 'results' : 'error');
+      var outcome = Object.assign({}, j, { products: S.results, total: S.total });
+      gapThen(gap, function () { speakOutcome(outcome, false); });
       try { var rs = $('resultsSec'); if (rs && !rs.hidden && S.results.length && rs.scrollIntoView) rs.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}   // v21: the results come into view (the focus is not moved, so a talking screen reader is not cut off)
       if (window.BAIN_STORES) BAIN_STORES.landed();
       if (window.BAIN_AI && BAIN_AI.resultsIn) try { BAIN_AI.resultsIn(); } catch (e) {}   // no stale "Still checking the stores…" / "Connecting…" once results are here
@@ -547,6 +561,9 @@
         if (pc) {
           var cr = TC._resolveClarify(v, pc);
           if (cr.cancel) { TC._setPendingClarify(null); status('Okay, forget that.'); announce('Okay, forget that.'); sayNative('Okay, forget that.'); return; }
+          // Dec 22: typed "what are the options?" — the options again; the
+          // question stays open (never a new search, never the tour).
+          if (cr.meta === 'repeat') { pc.repeats = (pc.repeats || 0) + 1; pc.at = Date.now(); status(cr.say); announce(cr.say); sayNative(cr.say); return; }
           if (cr.resolved) {
             var bare = String(cr.resolved).trim().toLowerCase() === String(pc.item || '').trim().toLowerCase();
             TC._setPendingClarify(null);

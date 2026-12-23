@@ -54,8 +54,78 @@ class SpeechEngine(private val context: Context) {
     private val beeps = Beeps()
     private var lastBeepListening: Boolean? = null
 
+    // ---- echo guard timing (iPhone/web turntalk.js, Dec 20, 2026) ----
+    // Her own line heard back through the speaker is never a request. To
+    // tell her echo from his reply we keep her recent lines and when her
+    // voice last stopped, and note whether each stretch of his speech
+    // STARTED while her voice was sounding (≤0.6 s after it; ≤0.25 s =
+    // "tight"). See rules/EchoGuard.kt.
+    @Volatile var lastSpeechEndedAt: Long = 0L
+        private set
+    private val recent = ArrayList<com.ainshop.app.rules.EchoGuard.SpokenLine>()
+    @Volatile private var utterOnHer = false
+    @Volatile private var utterTight = false
+
+    /** Her lines from the last minute, oldest first. */
+    fun recentLines(): List<com.ainshop.app.rules.EchoGuard.SpokenLine> = synchronized(recent) {
+        val now = System.currentTimeMillis()
+        recent.removeAll { now - it.at > 60_000 }
+        recent.toList()
+    }
+
+    /** Did the last stretch of his speech start on her voice? (onHer, tight) */
+    fun lastUtteranceOnHer(): Pair<Boolean, Boolean> = utterOnHer to utterTight
+
+    private fun herVoiceWithin(ms: Long): Boolean {
+        if (_isSpeaking.value) return true
+        val end = lastSpeechEndedAt
+        return end > 0 && System.currentTimeMillis() - end in 0 until ms
+    }
+
+    /** The tap beep (the same high tone as "listening"). */
+    fun beepNow() { if (beepsEnabled) beeps.playHigh() }
+
+    /** Better live voice (LiveCues): the listening-start / listening-stop tones, played by the app itself. */
+    fun beepHigh() = beeps.playHigh()
+    fun beepLow() = beeps.playLow()
+    /** Apply-five item 5 C: the soft two-note "got it". */
+    fun beepConfirm() = beeps.playConfirm()
+    /** Apply-five item 5: the cheaper voice's listening change also buzzes (A start / B stop) — set by AppViewModel. */
+    var onListeningCue: ((Boolean) -> Unit)? = null
+
+    /**
+     * Better live voice: while the live call is on, the phone's own voice
+     * (name greeting, a results line it reads itself) plays on the
+     * voice-call path, so the phone's echo canceller can hear it as "her"
+     * and does not take it for his words. Back to normal media when the call ends.
+     */
+    fun setVoiceCallAudio(on: Boolean) {
+        val usage = when {
+            on -> android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION
+            android.os.Build.VERSION.SDK_INT >= 26 -> android.media.AudioAttributes.USAGE_ASSISTANT
+            else -> android.media.AudioAttributes.USAGE_MEDIA
+        }
+        runCatching {
+            tts?.setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(usage).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+        }
+    }
+
+    // Phase 2 (Nati, Dec 22: "Android does nothing"): a line asked for before the phone's
+    // voice engine is ready used to be dropped without a sound (the greeting right after the
+    // start tap on a fresh launch). Now it waits for the engine and is spoken then.
+    private var pendingLine: Pair<String, (() -> Unit)?>? = null
+    @Volatile var ttsFailed = false
+        private set
+    /** Set by AppViewModel: the phone has no working voice engine (it shows the words and buzzes instead). */
+    var onVoiceUnavailable: ((String) -> Unit)? = null
+
     fun init(onReady: () -> Unit = {}) {
         tts = TextToSpeech(context) { status ->
+            if (status != TextToSpeech.SUCCESS) {
+                ttsFailed = true
+                val p = pendingLine; pendingLine = null
+                p?.let { onVoiceUnavailable?.invoke(it.first); it.second?.invoke() }
+            }
             if (status == TextToSpeech.SUCCESS) {
                 ttsReady = true
                 applyLanguage()
@@ -67,6 +137,7 @@ class SpeechEngine(private val context: Context) {
 
                     override fun onDone(utteranceId: String) {
                         _isSpeaking.value = false
+                        lastSpeechEndedAt = System.currentTimeMillis()
                         val cb = onDoneCallback
                         onDoneCallback = null
                         cb?.invoke()
@@ -75,6 +146,7 @@ class SpeechEngine(private val context: Context) {
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String) {
                         _isSpeaking.value = false
+                        lastSpeechEndedAt = System.currentTimeMillis()
                         val cb = onDoneCallback
                         onDoneCallback = null
                         cb?.invoke()
@@ -82,12 +154,14 @@ class SpeechEngine(private val context: Context) {
 
                     override fun onError(utteranceId: String, errorCode: Int) {
                         _isSpeaking.value = false
+                        lastSpeechEndedAt = System.currentTimeMillis()
                         val cb = onDoneCallback
                         onDoneCallback = null
                         cb?.invoke()
                     }
                 })
                 onReady()
+                pendingLine?.let { (text, done) -> pendingLine = null; speak(text, done) }
             }
         }
     }
@@ -105,7 +179,10 @@ class SpeechEngine(private val context: Context) {
     private fun applyLanguage() {
         val lang = Languages.byCode(currentLang)
         val locale = Locale.forLanguageTag(lang.speechLocale)
-        tts?.language = locale
+        // Phase 2: a language whose voice data is missing on this phone falls back to
+        // English instead of going silent.
+        val r = runCatching { tts?.setLanguage(locale) }.getOrNull()
+        if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) runCatching { tts?.setLanguage(Locale.US) }
         try {
             tts?.setAudioAttributes(
                 AudioAttributes.Builder()
@@ -125,11 +202,14 @@ class SpeechEngine(private val context: Context) {
 
     /** Speak text aloud. When done, `onDone` runs on the main thread. */
     fun speak(text: String, onDone: (() -> Unit)? = null) {
-        if (!ttsReady || text.isBlank()) {
-            onDone?.invoke()
+        if (text.isBlank()) { onDone?.invoke(); return }
+        if (!ttsReady) {
+            if (ttsFailed) { onVoiceUnavailable?.invoke(text); onDone?.invoke(); return }
+            pendingLine = text to onDone   // spoken the moment the engine is ready (the newest line wins)
             return
         }
         onDoneCallback = onDone
+        synchronized(recent) { recent.add(com.ainshop.app.rules.EchoGuard.SpokenLine(text, System.currentTimeMillis())) }
         val utteranceId = UUID.randomUUID().toString()
         scope.launch {
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
@@ -145,6 +225,7 @@ class SpeechEngine(private val context: Context) {
 
     fun stopSpeaking() {
         tts?.stop()
+        if (_isSpeaking.value) lastSpeechEndedAt = System.currentTimeMillis()
         _isSpeaking.value = false
         onDoneCallback = null
     }
@@ -197,6 +278,9 @@ class SpeechEngine(private val context: Context) {
             return
         }
         stopListening()
+        // A final with no "beginning of speech" event: judge by now.
+        utterOnHer = herVoiceWithin(2500)
+        utterTight = herVoiceWithin(1500)
         val lang = Languages.byCode(languageCode)
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -216,7 +300,10 @@ class SpeechEngine(private val context: Context) {
         recognizer = SpeechRecognizer.createSpeechRecognizer(context).apply {
             setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) { _isListening.value = true; listeningChanged(true) }
-                override fun onBeginningOfSpeech() {}
+                override fun onBeginningOfSpeech() {
+                    utterOnHer = herVoiceWithin(600)
+                    utterTight = herVoiceWithin(250)
+                }
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
                 override fun onEndOfSpeech() { _isListening.value = false; listeningChanged(false) }
@@ -266,7 +353,9 @@ class SpeechEngine(private val context: Context) {
     private fun listeningChanged(listening: Boolean) {
         val was = lastBeepListening
         lastBeepListening = listening
-        if (!beepsEnabled || listening == was) return
+        if (listening == was) return
+        try { onListeningCue?.invoke(listening) } catch (_: Exception) { }
+        if (!beepsEnabled) return
         if (listening) beeps.playHigh() else beeps.playLow()
     }
 

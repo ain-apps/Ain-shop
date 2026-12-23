@@ -1,0 +1,4548 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "kind": "consts",
+   "HOLD_MS": 2500,
+   "JOIN_MS": 9000,
+   "brands": 177
+  },
+  {
+   "kind": "text",
+   "text": "sam",
+   "fragment": true,
+   "strip": "sam",
+   "norm": "sam",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"sam\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "Sam.",
+   "fragment": true,
+   "strip": "sam",
+   "norm": "sam",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"Sam\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "find me sam",
+   "fragment": true,
+   "strip": "sam",
+   "norm": "find me sam",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"find me sam\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "steve",
+   "fragment": true,
+   "strip": "steve",
+   "norm": "steve",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"steve\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "calvin",
+   "fragment": true,
+   "strip": "calvin",
+   "norm": "calvin",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"calvin\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "I want",
+   "fragment": true,
+   "strip": "",
+   "norm": "i want",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"I want\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "find me",
+   "fragment": true,
+   "strip": "",
+   "norm": "find me",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"find me\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "socks size",
+   "fragment": true,
+   "strip": "socks size",
+   "norm": "socks size",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"socks size\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "red shoes and",
+   "fragment": true,
+   "strip": "red shoes and",
+   "norm": "red shoes and",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"red shoes and\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "tommy",
+   "fragment": true,
+   "strip": "tommy",
+   "norm": "tommy",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"tommy\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "the north",
+   "fragment": true,
+   "strip": "north",
+   "norm": "the north",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"the north\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "new",
+   "fragment": true,
+   "strip": "new",
+   "norm": "new",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"new\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "sam edelman",
+   "fragment": false,
+   "strip": "sam edelman",
+   "norm": "sam edelman",
+   "brand": "sam edelman",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"sam edelman\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "sam edelman shoes size 10",
+   "fragment": false,
+   "strip": "sam edelman shoes size 10",
+   "norm": "sam edelman shoes size 10",
+   "brand": "sam edelman",
+   "size": "size 10",
+   "audience": "",
+   "ask": "I heard \"sam edelman shoes size 10\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "Sam Edelman shoes, size 10.",
+   "fragment": false,
+   "strip": "sam edelman shoes size 10",
+   "norm": "sam edelman shoes size 10",
+   "brand": "sam edelman",
+   "size": "size 10",
+   "audience": "",
+   "ask": "I heard \"Sam Edelman shoes, size 10\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "socks size 12",
+   "fragment": false,
+   "strip": "socks size 12",
+   "norm": "socks size 12",
+   "brand": "",
+   "size": "size 12",
+   "audience": "",
+   "ask": "I heard \"socks size 12\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "men socks size 12",
+   "fragment": false,
+   "strip": "men socks size 12",
+   "norm": "men socks size 12",
+   "brand": "",
+   "size": "size 12",
+   "audience": "mens",
+   "ask": "I heard \"men socks size 12\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "new balance",
+   "fragment": false,
+   "strip": "new balance",
+   "norm": "new balance",
+   "brand": "new balance",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"new balance\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "yes",
+   "fragment": false,
+   "strip": "yes",
+   "norm": "yes",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"yes\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "no",
+   "fragment": false,
+   "strip": "no",
+   "norm": "no",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"no\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "stop",
+   "fragment": false,
+   "strip": "stop",
+   "norm": "stop",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"stop\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "next",
+   "fragment": false,
+   "strip": "next",
+   "norm": "next",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"next\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "number two",
+   "fragment": false,
+   "strip": "number two",
+   "norm": "number two",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"number two\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "the second one",
+   "fragment": false,
+   "strip": "second one",
+   "norm": "the second one",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"the second one\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "calvin klein jeans",
+   "fragment": false,
+   "strip": "calvin klein jeans",
+   "norm": "calvin klein jeans",
+   "brand": "calvin klein",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"calvin klein jeans\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "red shoes",
+   "fragment": false,
+   "strip": "red shoes",
+   "norm": "red shoes",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"red shoes\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "milk",
+   "fragment": false,
+   "strip": "milk",
+   "norm": "milk",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"milk\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "socks",
+   "fragment": false,
+   "strip": "socks",
+   "norm": "socks",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"socks\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "buy it",
+   "fragment": false,
+   "strip": "it",
+   "norm": "buy it",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"buy it\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "hello",
+   "fragment": false,
+   "strip": "hello",
+   "norm": "hello",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"hello\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "steve madden boots size 8",
+   "fragment": false,
+   "strip": "steve madden boots size 8",
+   "norm": "steve madden boots size 8",
+   "brand": "steve madden",
+   "size": "size 8",
+   "audience": "",
+   "ask": "I heard \"steve madden boots size 8\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "shoes",
+   "fragment": false,
+   "strip": "shoes",
+   "norm": "shoes",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"shoes\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "",
+   "fragment": false,
+   "strip": "",
+   "norm": "",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard part of it. Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "thank you",
+   "fragment": false,
+   "strip": "thank you",
+   "norm": "thank you",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"thank you\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "I'm looking for Steve Madden boots please",
+   "fragment": false,
+   "strip": "steve madden boots",
+   "norm": "im looking for steve madden boots please",
+   "brand": "steve madden",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"I'm looking for Steve Madden boots please\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "size ten and a half",
+   "fragment": false,
+   "strip": "size ten and a half",
+   "norm": "size ten and a half",
+   "brand": "",
+   "size": "size 10 and a half",
+   "audience": "",
+   "ask": "I heard \"size ten and a half\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "women's sandals size 7",
+   "fragment": false,
+   "strip": "womens sandals size 7",
+   "norm": "womens sandals size 7",
+   "brand": "",
+   "size": "size 7",
+   "audience": "womens",
+   "ask": "I heard \"women's sandals size 7\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "kids sneakers",
+   "fragment": false,
+   "strip": "kids sneakers",
+   "norm": "kids sneakers",
+   "brand": "",
+   "size": "",
+   "audience": "kids",
+   "ask": "I heard \"kids sneakers\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "black and decker drill",
+   "fragment": false,
+   "strip": "black and decker drill",
+   "norm": "black and decker drill",
+   "brand": "black and decker",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"black and decker drill\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "edelman set",
+   "fragment": false,
+   "strip": "edelman set",
+   "norm": "edelman set",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"edelman set\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "נעלי ריצה",
+   "fragment": false,
+   "strip": "נעלי ריצה",
+   "norm": "נעלי ריצה",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"נעלי ריצה\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "um so sam",
+   "fragment": true,
+   "strip": "sam",
+   "norm": "um so sam",
+   "brand": "",
+   "size": "",
+   "audience": "",
+   "ask": "I heard \"um so sam\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "text",
+   "text": "get me a pair of new balance sneakers size 11 wide",
+   "fragment": false,
+   "strip": "new balance sneakers size 11 wide",
+   "norm": "get me a pair of new balance sneakers size 11 wide",
+   "brand": "new balance",
+   "size": "size 11 wide",
+   "audience": "",
+   "ask": "I heard \"get me a pair of new balance sneakers size 11 wide\". Say the whole thing, the brand and the item, and I'll find it."
+  },
+  {
+   "kind": "merge",
+   "a": "sam",
+   "b": "edelman",
+   "out": "sam edelman"
+  },
+  {
+   "kind": "merge",
+   "a": "sam",
+   "b": "edelman shoes size 10",
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "merge",
+   "a": "sam edelman",
+   "b": "sam edelman shoes size 10",
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "merge",
+   "a": "sam edelman",
+   "b": "edelman shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "merge",
+   "a": "socks",
+   "b": "size 12",
+   "out": "socks size 12"
+  },
+  {
+   "kind": "merge",
+   "a": "sam",
+   "b": "find me edelman shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "merge",
+   "a": "find me sam",
+   "b": "sam edelman shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "merge",
+   "a": "steve",
+   "b": "madden boots size 8",
+   "out": "steve madden boots size 8"
+  },
+  {
+   "kind": "merge",
+   "a": "red shoes and",
+   "b": "a blue hat",
+   "out": "red shoes and blue hat"
+  },
+  {
+   "kind": "merge",
+   "a": "calvin",
+   "b": "klein jeans size 32",
+   "out": "calvin klein jeans size 32"
+  },
+  {
+   "kind": "merge",
+   "a": "new",
+   "b": "balance sneakers size 11",
+   "out": "new balance sneakers size 11"
+  },
+  {
+   "kind": "merge",
+   "a": "",
+   "b": "milk",
+   "out": "milk"
+  },
+  {
+   "kind": "merge",
+   "a": "milk",
+   "b": "",
+   "out": "milk"
+  },
+  {
+   "kind": "merge",
+   "a": "I want",
+   "b": "red shoes",
+   "out": "i want red shoes"
+  },
+  {
+   "kind": "sentence",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "sam",
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "edelman",
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "sam edelman",
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "sam edelman shoes",
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "sam edelman size 10",
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "shoes",
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "shoes size 10",
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "socks",
+   "out": "socks"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "lamp",
+   "out": "lamp"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "nike shoes",
+   "out": "nike shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "milk",
+   "out": "milk"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "black and decker",
+   "out": "black and decker"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "red shoes",
+   "out": "red shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "running shoes",
+   "out": "running shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "steve madden",
+   "out": "steve madden"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "north face jacket",
+   "out": "north face jacket"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "edelman set",
+   "out": "edelman set"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 2000
+    },
+    {
+     "text": "shoes size 10",
+     "at": 4000
+    }
+   ],
+   "now": 5000,
+   "query": "blue shoes",
+   "out": "blue shoes"
+  },
+  {
+   "kind": "sentence",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "out": "i want sam edelman shoes size 10 please"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam",
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman",
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman",
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman shoes",
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman size 10",
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes",
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes size 10",
+   "out": "sam edelman shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "socks",
+   "out": "socks"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "lamp",
+   "out": "lamp"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "nike shoes",
+   "out": "nike shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "milk",
+   "out": "milk"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "black and decker",
+   "out": "black and decker"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "red shoes",
+   "out": "red shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "running shoes",
+   "out": "running shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "steve madden",
+   "out": "steve madden"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "north face jacket",
+   "out": "north face jacket"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman set",
+   "out": "edelman set"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "I want Sam Edelman shoes size 10 please",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "blue shoes",
+   "out": "blue shoes"
+  },
+  {
+   "kind": "sentence",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "out": "socks size 12"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "sam",
+   "out": "sam"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "edelman",
+   "out": "edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "sam edelman",
+   "out": "sam edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "sam edelman shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "sam edelman size 10",
+   "out": "sam edelman size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "shoes",
+   "out": "shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "shoes size 10",
+   "out": "shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "socks",
+   "out": "socks size 12"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "lamp",
+   "out": "lamp"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "nike shoes",
+   "out": "nike shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "milk",
+   "out": "milk"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "black and decker",
+   "out": "black and decker"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "red shoes",
+   "out": "red shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "running shoes",
+   "out": "running shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "steve madden",
+   "out": "steve madden"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "north face jacket",
+   "out": "north face jacket"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "edelman set",
+   "out": "edelman set"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "socks",
+     "at": 0
+    },
+    {
+     "text": "size 12",
+     "at": 3000
+    }
+   ],
+   "now": 4000,
+   "query": "blue shoes",
+   "out": "blue shoes"
+  },
+  {
+   "kind": "sentence",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "out": "find me a lamp"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "sam",
+   "out": "sam"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "edelman",
+   "out": "edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "sam edelman",
+   "out": "sam edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "sam edelman shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "sam edelman size 10",
+   "out": "sam edelman size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "shoes",
+   "out": "shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "shoes size 10",
+   "out": "shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "socks",
+   "out": "socks"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "lamp",
+   "out": "lamp"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "nike shoes",
+   "out": "nike shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "milk",
+   "out": "milk"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "black and decker",
+   "out": "black and decker"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "red shoes",
+   "out": "red shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "running shoes",
+   "out": "running shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "steve madden",
+   "out": "steve madden"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "north face jacket",
+   "out": "north face jacket"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "edelman set",
+   "out": "edelman set"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "find me a lamp",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "blue shoes",
+   "out": "blue shoes"
+  },
+  {
+   "kind": "sentence",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "out": "milk and eggs"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam",
+   "out": "sam"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman",
+   "out": "edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman",
+   "out": "sam edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman size 10",
+   "out": "sam edelman size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes",
+   "out": "shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes size 10",
+   "out": "shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "socks",
+   "out": "socks"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "lamp",
+   "out": "lamp"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "nike shoes",
+   "out": "nike shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "milk",
+   "out": "milk"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "black and decker",
+   "out": "black and decker"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "red shoes",
+   "out": "red shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "running shoes",
+   "out": "running shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "steve madden",
+   "out": "steve madden"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "north face jacket",
+   "out": "north face jacket"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman set",
+   "out": "edelman set"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "milk and eggs",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "blue shoes",
+   "out": "blue shoes"
+  },
+  {
+   "kind": "sentence",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "out": "sam edelman shoes and nike socks"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman size 10",
+   "out": "sam edelman size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes size 10",
+   "out": "shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "socks",
+   "out": "nike socks"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "lamp",
+   "out": "lamp"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "nike shoes",
+   "out": "nike shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "milk",
+   "out": "milk"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "black and decker",
+   "out": "black and decker"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "red shoes",
+   "out": "red shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "running shoes",
+   "out": "running shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "steve madden",
+   "out": "steve madden"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "north face jacket",
+   "out": "north face jacket"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman set",
+   "out": "edelman set"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam edelman shoes and nike socks",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "blue shoes",
+   "out": "blue shoes"
+  },
+  {
+   "kind": "sentence",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "out": "black and decker drill"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam",
+   "out": "sam"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman",
+   "out": "edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman",
+   "out": "sam edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman size 10",
+   "out": "sam edelman size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes",
+   "out": "shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes size 10",
+   "out": "shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "socks",
+   "out": "socks"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "lamp",
+   "out": "lamp"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "nike shoes",
+   "out": "nike shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "milk",
+   "out": "milk"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "black and decker",
+   "out": "black and decker drill"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "red shoes",
+   "out": "red shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "running shoes",
+   "out": "running shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "steve madden",
+   "out": "steve madden"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "north face jacket",
+   "out": "north face jacket"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman set",
+   "out": "edelman set"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "black and decker drill",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "blue shoes",
+   "out": "blue shoes"
+  },
+  {
+   "kind": "sentence",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "out": "find red shoes under 50 dollars"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam",
+   "out": "sam"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman",
+   "out": "edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman",
+   "out": "sam edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman size 10",
+   "out": "sam edelman size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes",
+   "out": "red shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes size 10",
+   "out": "shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "socks",
+   "out": "socks"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "lamp",
+   "out": "lamp"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "nike shoes",
+   "out": "nike shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "milk",
+   "out": "milk"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "black and decker",
+   "out": "black and decker"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "red shoes",
+   "out": "red shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "running shoes",
+   "out": "running shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "steve madden",
+   "out": "steve madden"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "north face jacket",
+   "out": "north face jacket"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman set",
+   "out": "edelman set"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find red shoes under 50 dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "blue shoes",
+   "out": "blue shoes"
+  },
+  {
+   "kind": "sentence",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "out": "find me running shoes under fifty dollars"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam",
+   "out": "sam"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman",
+   "out": "edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman",
+   "out": "sam edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman size 10",
+   "out": "sam edelman size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes",
+   "out": "running shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes size 10",
+   "out": "shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "socks",
+   "out": "socks"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "lamp",
+   "out": "lamp"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "nike shoes",
+   "out": "nike shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "milk",
+   "out": "milk"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "black and decker",
+   "out": "black and decker"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "red shoes",
+   "out": "red shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "running shoes",
+   "out": "running shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "steve madden",
+   "out": "steve madden"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "north face jacket",
+   "out": "north face jacket"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman set",
+   "out": "edelman set"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me running shoes under fifty dollars",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "blue shoes",
+   "out": "blue shoes"
+  },
+  {
+   "kind": "sentence",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "out": "נעלי ריצה"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam",
+   "out": "sam"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman",
+   "out": "edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman",
+   "out": "sam edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman size 10",
+   "out": "sam edelman size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes",
+   "out": "shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes size 10",
+   "out": "shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "socks",
+   "out": "socks"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "lamp",
+   "out": "lamp"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "nike shoes",
+   "out": "nike shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "milk",
+   "out": "milk"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "black and decker",
+   "out": "black and decker"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "red shoes",
+   "out": "red shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "running shoes",
+   "out": "running shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "steve madden",
+   "out": "steve madden"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "north face jacket",
+   "out": "north face jacket"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman set",
+   "out": "edelman set"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "נעלי ריצה",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "blue shoes",
+   "out": "blue shoes"
+  },
+  {
+   "kind": "sentence",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "out": "find me steve madden boots size 8"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam",
+   "out": "sam"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman",
+   "out": "edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman",
+   "out": "sam edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman size 10",
+   "out": "sam edelman size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes",
+   "out": "shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes size 10",
+   "out": "shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "socks",
+   "out": "socks"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "lamp",
+   "out": "lamp"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "nike shoes",
+   "out": "nike shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "milk",
+   "out": "milk"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "black and decker",
+   "out": "black and decker"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "red shoes",
+   "out": "red shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "running shoes",
+   "out": "running shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "steve madden",
+   "out": "steve madden boots size 8"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "north face jacket",
+   "out": "north face jacket"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman set",
+   "out": "edelman set"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "find me steve madden boots size 8",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "blue shoes",
+   "out": "blue shoes"
+  },
+  {
+   "kind": "sentence",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "out": "the north face jacket size large"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam",
+   "out": "sam"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman",
+   "out": "edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman",
+   "out": "sam edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman size 10",
+   "out": "sam edelman size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes",
+   "out": "shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes size 10",
+   "out": "shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "socks",
+   "out": "socks"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "lamp",
+   "out": "lamp"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "nike shoes",
+   "out": "nike shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "milk",
+   "out": "milk"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "black and decker",
+   "out": "black and decker"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "red shoes",
+   "out": "red shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "running shoes",
+   "out": "running shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "steve madden",
+   "out": "steve madden"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "north face jacket",
+   "out": "north face jacket size large"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman set",
+   "out": "edelman set"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "the north face jacket size large",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "blue shoes",
+   "out": "blue shoes"
+  },
+  {
+   "kind": "sentence",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "out": "men socks size 12"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam",
+   "out": "sam"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman",
+   "out": "edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman",
+   "out": "sam edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "sam edelman size 10",
+   "out": "sam edelman size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes",
+   "out": "shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "shoes size 10",
+   "out": "shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "socks",
+   "out": "men socks size 12"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "lamp",
+   "out": "lamp"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "nike shoes",
+   "out": "nike shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "milk",
+   "out": "milk"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "black and decker",
+   "out": "black and decker"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "red shoes",
+   "out": "red shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "running shoes",
+   "out": "running shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "steve madden",
+   "out": "steve madden"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "north face jacket",
+   "out": "north face jacket"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "edelman set",
+   "out": "edelman set"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "men socks size 12",
+     "at": 0
+    }
+   ],
+   "now": 1000,
+   "query": "blue shoes",
+   "out": "blue shoes"
+  },
+  {
+   "kind": "sentence",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "out": "edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "sam",
+   "out": "sam"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "edelman",
+   "out": "edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "sam edelman",
+   "out": "sam edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "sam edelman shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "sam edelman size 10",
+   "out": "sam edelman size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "shoes",
+   "out": "shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "shoes size 10",
+   "out": "shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "socks",
+   "out": "socks"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "lamp",
+   "out": "lamp"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "nike shoes",
+   "out": "nike shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "milk",
+   "out": "milk"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "black and decker",
+   "out": "black and decker"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "red shoes",
+   "out": "red shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "running shoes",
+   "out": "running shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "steve madden",
+   "out": "steve madden"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "north face jacket",
+   "out": "north face jacket"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "edelman set",
+   "out": "edelman set"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "sam",
+     "at": 0
+    },
+    {
+     "text": "edelman",
+     "at": 20000
+    }
+   ],
+   "now": 21000,
+   "query": "blue shoes",
+   "out": "blue shoes"
+  },
+  {
+   "kind": "sentence",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "out": "blue ones size 9"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "sam",
+   "out": "sam"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "edelman",
+   "out": "edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "sam edelman",
+   "out": "sam edelman"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "sam edelman shoes",
+   "out": "sam edelman shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "sam edelman size 10",
+   "out": "sam edelman size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "shoes",
+   "out": "shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "shoes size 10",
+   "out": "shoes size 10"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "socks",
+   "out": "socks"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "lamp",
+   "out": "lamp"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "nike shoes",
+   "out": "nike shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "milk",
+   "out": "milk"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "black and decker",
+   "out": "black and decker"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "red shoes",
+   "out": "red shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "running shoes",
+   "out": "running shoes"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "steve madden",
+   "out": "steve madden"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "north face jacket",
+   "out": "north face jacket"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "edelman set",
+   "out": "edelman set"
+  },
+  {
+   "kind": "whole",
+   "turns": [
+    {
+     "text": "red shoes",
+     "at": 0
+    },
+    {
+     "text": "blue ones",
+     "at": 3000
+    },
+    {
+     "text": "size 9",
+     "at": 5000
+    }
+   ],
+   "now": 6000,
+   "query": "blue shoes",
+   "out": "blue shoes"
+  },
+  {
+   "kind": "keep",
+   "original": "sam edelman shoes size 10",
+   "chosen": "dress shoes",
+   "out": "sam edelman dress shoes size 10"
+  },
+  {
+   "kind": "keep",
+   "original": "men's socks size 12",
+   "chosen": "crew socks",
+   "out": "mens crew socks size 12"
+  },
+  {
+   "kind": "keep",
+   "original": "screws",
+   "chosen": "wood screws",
+   "out": "wood screws"
+  },
+  {
+   "kind": "keep",
+   "original": "steve madden boots",
+   "chosen": "ankle boots",
+   "out": "steve madden ankle boots"
+  },
+  {
+   "kind": "keep",
+   "original": "women's sandals size 7",
+   "chosen": "flat sandals",
+   "out": "womens flat sandals size 7"
+  },
+  {
+   "kind": "keep",
+   "original": "nike sneakers size 9",
+   "chosen": "nike running sneakers",
+   "out": "nike running sneakers size 9"
+  },
+  {
+   "kind": "keep",
+   "original": "",
+   "chosen": "x",
+   "out": "x"
+  }
+ ]
+}

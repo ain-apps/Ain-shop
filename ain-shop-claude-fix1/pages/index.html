@@ -86,7 +86,7 @@
     <button id="miniShrinkBtn" type="button" class="camBtn sideBtn icoBtn ico-bgtalk miniShrink" data-i18n="miniShrink" aria-label="Keep talking in background: a small window keeps talking while you use other apps">Keep talking in background</button>
     <p class="hint sideHint">Keep talking in background: a small window keeps the voice going while you use other apps. Voice, language, stores not to search, price limit, your name, listening beeps, response speed and the tour are all in Settings.</p>
     <p class="sideLinks"><a class="sideLink" href="/privacy">Privacy</a><a class="sideLink" href="/terms">Terms</a><a class="sideLink" href="/contact">Contact</a><a class="sideLink" href="mailto:ainshop.accessible@gmail.com">Email ainshop.accessible@gmail.com</a></p>
-    <p id="buildMark" class="hint sideHint">AIN Shop test 130</p>
+    <p id="buildMark" class="hint sideHint">AIN Shop test 131</p>
   </section>
 </dialog>
 <dialog id="langDlg" class="langDlg" aria-labelledby="langTitle" aria-describedby="langHint">
@@ -117,6 +117,22 @@
         <button type="button" class="big speedBtn" data-beeps="off" aria-pressed="false">Off</button>
       </div>
       <p id="beepHint" class="hint">A high beep when AIN Shop starts listening, a low beep when it stops — so you always know without looking.</p>
+    </div>
+    <div id="waitSec" class="speedSec" role="group" aria-labelledby="waitH">
+      <h3 id="waitH">Searching sound</h3>
+      <div class="speedBtns">
+        <button type="button" class="big speedBtn" data-wait="breath" aria-pressed="true">Soft sound</button>
+        <button type="button" class="big speedBtn" data-wait="off" aria-pressed="false">Off</button>
+        <button type="button" class="big speedBtn" data-wait="words" aria-pressed="false">Words instead</button>
+        <button type="button" class="big speedBtn" data-wait="vibrate" aria-pressed="false">Vibrate instead</button>
+      </div>
+      <div class="speedBtns">
+        <button type="button" class="big speedBtn" data-wait="quieter">Quieter</button>
+        <button type="button" class="big speedBtn" data-wait="louder">Louder</button>
+        <button type="button" class="big speedBtn" data-wait="reset">Reset sounds</button>
+      </div>
+      <p id="waitLevel" class="hint" aria-live="polite">Level 1 of 4 (quietest)</p>
+      <p id="waitHint" class="hint">A very soft breath while AIN Shop searches — only when it takes more than a second and a half. Or say: searching sound off, quieter, louder.</p>
     </div>
     <div id="vrateSec" class="speedSec" role="group" aria-labelledby="vrateH" data-feature="voice_rate">
       <h3 id="vrateH">Reading speed</h3>
@@ -434,6 +450,11 @@
 <script src="buywalk.js"></script>
 <script src="sharelist.js"></script>
 <script src="beeps.js"></script>
+<script src="cues.js"></script>
+<script src="wave.js"></script>
+<script src="waitsound.js"></script>
+<script src="wholeitem.js"></script>
+<script src="bargein.js"></script>
 <script src="pricelimit.js"></script>
 <script src="tracking.js"></script>
 <script src="checkoutsteps.js"></script>

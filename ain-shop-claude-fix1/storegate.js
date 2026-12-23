@@ -88,6 +88,7 @@
       pend = null;
       if (!mayOpen('yes', { store: p.store })) return null;
       try { p.open(); } catch (e) {}
+      try { var CU = (typeof window !== 'undefined' ? window : globalThis).BAIN_CUES; if (CU && CU.fire) CU.fire('picked'); } catch (eC) {}   // apply-five item 5 C: he feels the buy yes landed
       return 'opened';
     }
     if (a === 'no') { pend = null; return 'declined'; }

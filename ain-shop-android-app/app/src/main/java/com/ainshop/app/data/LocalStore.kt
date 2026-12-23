@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -54,9 +55,21 @@ class LocalStore(private val context: Context) {
         private val AISLES_MINE = stringPreferencesKey("aisles_mine")
         private val OWNER_COOKIE = stringPreferencesKey("owner_cookie")
         private val ROUNDUP_ENABLED = booleanPreferencesKey("roundup_enabled")
+        private val BEEPS = booleanPreferencesKey("beeps")
+        // Apply-five item 4 (Dec 22, 2026): the searching sound — on this phone only.
+        private val WAIT_MODE = stringPreferencesKey("wait_mode")
+        private val WAIT_LEVEL = intPreferencesKey("wait_level")
         private val LAST_ROUNDUP = longPreferencesKey("last_roundup")
         private val WHISPER_MODEL = stringPreferencesKey("whisper_model")
         private val WHISPER_ASKED = booleanPreferencesKey("whisper_asked")
+        // Build 130 parity (Dec 22, 2026) — all on this phone only, never sent.
+        private val USER_NAME = stringPreferencesKey("user_name")
+        private val NAME_SKIPPED = booleanPreferencesKey("name_skipped")
+        private val NAME_ASKS = intPreferencesKey("name_asks")
+        private val VOICE_MODE = stringPreferencesKey("voice_mode")
+        private val RUNNING_LOW_ON = booleanPreferencesKey("running_low_on")
+        private val RUNNING_LOW_KINDS = stringPreferencesKey("running_low_kinds")
+        private val RUNNING_LOW_ITEMS = stringPreferencesKey("running_low_items")
 
         const val MAX_FAVORITES = 10
         const val MAX_WATCHES = 20
@@ -73,16 +86,44 @@ class LocalStore(private val context: Context) {
         runCatching { ResponseSpeed.valueOf(it[SPEED] ?: "NORMAL") }.getOrDefault(ResponseSpeed.NORMAL)
     }
     val roundupEnabled: Flow<Boolean> = context.dataStore.data.map { it[ROUNDUP_ENABLED] ?: false }
+    // Listening beeps (v37): high beep when listening starts, low beep when
+    // it stops. On by default, on this phone only.
+    val beepsOn: Flow<Boolean> = context.dataStore.data.map { it[BEEPS] ?: true }
     val lastRoundup: Flow<Long> = context.dataStore.data.map { it[LAST_ROUNDUP] ?: 0L }
 
     suspend fun setLanguage(code: String) = context.dataStore.edit { it[LANG] = code }
     suspend fun setSpeed(speed: ResponseSpeed) = context.dataStore.edit { it[SPEED] = speed.name }
     suspend fun setRoundupEnabled(enabled: Boolean) = context.dataStore.edit { it[ROUNDUP_ENABLED] = enabled }
+    suspend fun setBeepsOn(enabled: Boolean) = context.dataStore.edit { it[BEEPS] = enabled }
+    /** Apply-five item 4: searching sound mode (breath / words / vibrate / off) + level (0 = quietest, the default). */
+    val waitSettings: Flow<com.ainshop.app.voice.WaitSettings> = context.dataStore.data.map { com.ainshop.app.voice.WaitSettings(it[WAIT_MODE] ?: "breath", it[WAIT_LEVEL] ?: 0).clean() }
+    suspend fun setWaitSettings(w: com.ainshop.app.voice.WaitSettings) = context.dataStore.edit { it[WAIT_MODE] = w.mode; it[WAIT_LEVEL] = w.level }
     suspend fun setLastRoundup(at: Long) = context.dataStore.edit { it[LAST_ROUNDUP] = at }
     suspend fun setWhisperModel(path: String) = context.dataStore.edit { it[WHISPER_MODEL] = path }
     suspend fun setWhisperAsked() = context.dataStore.edit { it[WHISPER_ASKED] = true }
     val whisperModel: Flow<String?> = context.dataStore.data.map { it[WHISPER_MODEL] }
     val whisperAsked: Flow<Boolean> = context.dataStore.data.map { it[WHISPER_ASKED] ?: false }
+
+    // ---- the name (greeting by name; on this phone only, never sent) ----
+    val userName: Flow<String?> = context.dataStore.data.map { it[USER_NAME] }
+    val nameSkipped: Flow<Boolean> = context.dataStore.data.map { it[NAME_SKIPPED] ?: false }
+    val nameAsks: Flow<Int> = context.dataStore.data.map { it[NAME_ASKS] ?: 0 }
+    suspend fun saveName(name: String) = context.dataStore.edit { it[USER_NAME] = name; it[NAME_SKIPPED] = false }
+    suspend fun skipName() = context.dataStore.edit { it.remove(USER_NAME); it[NAME_SKIPPED] = true }
+    suspend fun clearName() = context.dataStore.edit { it.remove(USER_NAME); it.remove(NAME_SKIPPED); it.remove(NAME_ASKS) }
+    suspend fun noteNameAsk() = context.dataStore.edit { it[NAME_ASKS] = (it[NAME_ASKS] ?: 0) + 1 }
+
+    // ---- voice: "cheaper" (the phone's own voice) or "better" ----
+    val voiceMode: Flow<String> = context.dataStore.data.map { it[VOICE_MODE] ?: "cheaper" }
+    suspend fun setVoiceMode(mode: String) = context.dataStore.edit { it[VOICE_MODE] = mode }
+
+    // ---- running low: OFF by default for everyone (Nati, Dec 20, 2026) ----
+    val runningLowOn: Flow<Boolean> = context.dataStore.data.map { it[RUNNING_LOW_ON] ?: false }
+    val runningLowKinds: Flow<String> = context.dataStore.data.map { it[RUNNING_LOW_KINDS] ?: "" }
+    val runningLowItems: Flow<String> = context.dataStore.data.map { it[RUNNING_LOW_ITEMS] ?: "" }
+    suspend fun setRunningLowOn(on: Boolean) = context.dataStore.edit { it[RUNNING_LOW_ON] = on }
+    suspend fun setRunningLowKinds(kinds: String) = context.dataStore.edit { it[RUNNING_LOW_KINDS] = kinds }
+    suspend fun setRunningLowItems(json: String) = context.dataStore.edit { it[RUNNING_LOW_ITEMS] = json }
 
     // ---- place (ZIP/town only) ----
 
@@ -116,7 +157,7 @@ class LocalStore(private val context: Context) {
         }.getOrDefault(emptyList())
     }
 
-    private suspend fun <T> readList(key: Preferences.Key<String>): List<T> {
+    private suspend inline fun <reified T> readList(key: Preferences.Key<String>): List<T> {
         val json = context.dataStore.data.first()[key]
         return decode(json)
     }

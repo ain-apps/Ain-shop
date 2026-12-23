@@ -115,10 +115,11 @@ private fun mlKitFormatName(format: Int): String = when (format) {
     Barcode.FORMAT_CODE_128 -> "CODE_128"
     Barcode.FORMAT_ITF -> "ITF"
     Barcode.FORMAT_DATA_MATRIX -> "DATA_MATRIX"
-    Barcode.FORMAT_PDF_417 -> "PDF_417"
+    Barcode.FORMAT_PDF417 -> "PDF_417"
     else -> "UNKNOWN"
 }
 
+@androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
 @Composable
 private fun CameraPreview(onBarcode: (String, Int) -> Unit) {
     val context = LocalContext.current
@@ -140,7 +141,7 @@ private fun CameraPreview(onBarcode: (String, Int) -> Unit) {
                                 Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E,
                                 Barcode.FORMAT_QR_CODE, Barcode.FORMAT_CODE_39,
                                 Barcode.FORMAT_CODE_128, Barcode.FORMAT_ITF,
-                                Barcode.FORMAT_DATA_MATRIX, Barcode.FORMAT_PDF_417,
+                                Barcode.FORMAT_DATA_MATRIX, Barcode.FORMAT_PDF417,
                             )
                             .build()
                     )

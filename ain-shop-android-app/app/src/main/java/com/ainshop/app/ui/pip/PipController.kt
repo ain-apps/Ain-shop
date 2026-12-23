@@ -11,6 +11,7 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.util.Rational
 import androidx.activity.ComponentActivity
+import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -74,12 +75,8 @@ class PipController(private val activity: ComponentActivity) {
             addAction(ACTION_TALK)
             addAction(ACTION_STOP)
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            activity.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            activity.registerReceiver(receiver, filter)
-        }
+        // Only this app's own small-window buttons send these (setPackage), so not exported.
+        ContextCompat.registerReceiver(activity, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         registered = true
     }
 
@@ -98,20 +95,21 @@ class PipController(private val activity: ComponentActivity) {
 
     /** Enter the mini window. Does nothing on phones without PiP. */
     fun enterPip() {
-        if (!isSupported) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         activity.enterPictureInPictureMode(buildParams())
     }
 
     /** Refresh the small window's buttons (e.g. Talk becomes Stop while
      *  listening). Safe to call any time; ignored outside PiP. */
     fun updateActions(isListening: Boolean) {
-        if (!isSupported || !_inPip.value) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !_inPip.value) return
         try {
             activity.setPictureInPictureParams(buildParams(isListening))
         } catch (e: Exception) {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun buildParams(isListening: Boolean = false): PictureInPictureParams {
         val builder = PictureInPictureParams.Builder()
             .setAspectRatio(Rational(16, 9))
@@ -125,6 +123,7 @@ class PipController(private val activity: ComponentActivity) {
         return builder.build()
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun talkAction(isListening: Boolean): RemoteAction {
         val intent = Intent(ACTION_TALK).setPackage(activity.packageName)
         val pending = PendingIntent.getBroadcast(
@@ -139,6 +138,7 @@ class PipController(private val activity: ComponentActivity) {
         return RemoteAction(icon, if (isListening) "Stop listening" else "Talk", "Talk to AIN Shop", pending)
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun stopAction(): RemoteAction {
         val intent = Intent(ACTION_STOP).setPackage(activity.packageName)
         val pending = PendingIntent.getBroadcast(

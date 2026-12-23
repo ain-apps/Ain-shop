@@ -1,0 +1,194 @@
+package com.ainshop.app.rules
+
+// AIN Shop — never act on her own voice, never search on a bare "yeah".
+// Ports of the iPhone/web rules (ain-shop-claude-fix1):
+//   • turntalk.js isEchoOf / isFragmentOf / isEchoFinal (Dec 20, 2026):
+//     her own line heard back through the speaker is never a request.
+//   • intent.js bareAck + smalltalk.js kind (build 128, Nati's Dec 21
+//     video 2): a bare yes ("yeah", "yes please", "okay sure") with no item
+//     is NEVER a search. It only answers a question that is open right now;
+//     with no open question she says the small-talk line and keeps listening.
+// Parity fixtures: parity/echo.json, parity/bareack.json.
+
+object EchoGuard {
+    data class SpokenLine(val text: String, val at: Long)
+
+    fun echoWords(s: String?): List<String> =
+        (s ?: "").lowercase().replace(Regex("[^\\p{L}\\p{N}\\s]"), " ").split(Regex("\\s+")).filter { it.length > 1 }
+
+    fun isEchoOf(text: String, ref: String?): Boolean {
+        val ws = echoWords(text)
+        if (ws.isEmpty() || ref.isNullOrEmpty()) return false
+        val rw = echoWords(ref)
+        val rs = rw.toSet()
+        if (ws.count { it in rs }.toDouble() / ws.size < 0.6) return false
+        if (ws.size < 3) return true
+        val bi = HashSet<String>()
+        for (i in 1 until rw.size) bi.add(rw[i - 1] + " " + rw[i])
+        var hit = 0
+        for (j in 1 until ws.size) if ((ws[j - 1] + " " + ws[j]) in bi) hit++
+        return hit.toDouble() / (ws.size - 1) >= 0.5
+    }
+
+    fun editDist(a: String, b: String): Int {
+        if (a == b) return 0
+        val m = a.length
+        val n = b.length
+        if (m == 0) return n
+        if (n == 0) return m
+        var prev = IntArray(n + 1) { it }
+        for (i in 1..m) {
+            val cur = IntArray(n + 1)
+            cur[0] = i
+            for (j in 1..n) cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+            prev = cur
+        }
+        return prev[n]
+    }
+
+    private fun stem(w: String) = if (w.length > 4) w.replace(Regex("(ing|ed|es|s)$"), "") else w
+    private fun skel(w: String) = if (w.isEmpty()) w else w[0] + w.substring(1).replace(Regex("[aeiouy]"), "")
+
+    fun wordSim(a: String, b: String): Boolean {
+        if (a == b) return true
+        val sa = stem(a)
+        val sb = stem(b)
+        if (sa.length >= 3 && sa == sb) return true
+        if (a.length >= 4 && b.length >= 4 && editDist(a, b) <= (if (maxOf(a.length, b.length) >= 7) 2 else 1)) return true
+        val ka = skel(a)
+        val kb = skel(b)
+        if (a.isNotEmpty() && b.isNotEmpty() && a[0] == b[0] && ka.length >= 4 && kb.length >= 4 && editDist(ka, kb) <= 1) return true
+        return false
+    }
+
+    /** Is `text` a piece of her line? onHerVoice: the speech started while she talked. */
+    fun isFragmentOf(text: String, line: String, onHerVoice: Boolean, tight: Boolean? = null): Boolean {
+        val fw = echoWords(text)
+        val lw = echoWords(line)
+        if (fw.isEmpty() || lw.isEmpty()) return false
+        if (fw.joinToString(" ") == lw.joinToString(" ")) return true
+        if (!onHerVoice) return false
+        if (fw.size < 2) return false
+        if (fw.size == 2 && tight == false) return false
+        var at = -1
+        var unmatched = 0
+        var first = -1
+        var last = -1
+        for (i in fw.indices) {
+            var hit = -1
+            var j = at + 1
+            while (j < lw.size && j <= at + 3) { if (wordSim(fw[i], lw[j])) { hit = j; break }; j++ }
+            if (hit < 0 && at < 0) { for (k in lw.indices) if (wordSim(fw[i], lw[k])) { hit = k; break } }
+            if (hit < 0) {
+                if (fw.size >= 3 && fw[i].length <= 3 && unmatched == 0) { unmatched++; continue }
+                return false
+            }
+            if (first < 0) first = hit
+            last = hit
+            at = hit
+        }
+        if (first < 0) return false
+        if (fw.size == 2 && last - first != 1) return false
+        return true
+    }
+
+    /**
+     * Is this FINAL her own recent line heard back? `recent` = her lines,
+     * newest last. `onHer`/`tight` = did his speech start while her voice
+     * was sounding (≤0.6 s / ≤0.25 s after it)?
+     */
+    fun isEchoFinal(text: String, recent: List<SpokenLine>, now: Long, onHer: Boolean, tight: Boolean): Boolean {
+        val fw = echoWords(text)
+        if (fw.isEmpty()) return false
+        val norm = fw.joinToString(" ")
+        for (line in recent.asReversed()) {
+            if (now - line.at > 60_000) continue
+            val lw = echoWords(line.text)
+            if (lw.isEmpty()) continue
+            if (norm == lw.joinToString(" ")) return true
+            if (fw.size >= 2 && onHer && isFragmentOf(text, line.text, onHerVoice = true, tight = tight)) return true
+            if ("right" in fw && isEchoOf(text, line.text)) return true
+            if (fw.size >= 4 && fw.size >= lw.size * 0.5 && isEchoOf(text, line.text)) return true
+            if (fw.size >= 3 && fw.all { it in lw } && isEchoOf(text, line.text)) return true
+        }
+        return false
+    }
+
+    // ---- bare yes (intent.js bareAck) ----
+    private val ACK_WORDS = setOf(
+        "yes", "yeah", "yea", "ya", "yah", "yep", "yup", "ok", "okay", "okey", "k", "sure", "right", "correct", "alright", "exactly",
+        "definitely", "absolutely", "mhm", "mmhm", "uhhuh", "aha", "please", "totally", "indeed",
+        "כן", "בטח", "בסדר", "אוקיי", "אוקי", "נכון", "סבבה", "יופי", "בהחלט", "ודאי",
+    )
+    private val ACK_FILL = setOf(
+        "oh", "um", "umm", "uh", "ah", "well", "so", "hmm", "hm", "mm", "and", "all", "of", "course", "sounds", "good", "that",
+        "thats", "s", "is", "it", "go", "ahead", "do", "fine", "cool", "great", "thanks", "thank", "you", "טוב",
+    )
+
+    /** intent.js normalize (the parts that matter for English + Hebrew). */
+    fun intentNorm(s: String?): String {
+        var t = (s ?: "").lowercase()
+        t = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFKD)
+        t = t.replace(Regex("[\\u0300-\\u036f]"), "")
+            .replace(Regex("[\\u0591-\\u05c7]"), "")
+            .replace(Regex("[\\u064b-\\u065f\\u0670]"), "")
+            .replace(Regex("[\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069]"), "")
+            .replace(Regex("[’'`´]"), "")
+            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+        return t.replace(Regex("\\s+"), " ").trim()
+    }
+
+    fun bareAck(text: String?): Boolean {
+        val t = intentNorm(text).replace(Regex("\\buh huh\\b"), "uhhuh").replace(Regex("\\bmm hmm\\b"), "mmhm").replace(Regex("\\bmm hm\\b"), "mmhm")
+        if (t.isEmpty() || t.length > 40) return false
+        var ack = 0
+        for (w in t.split(" ").filter { it.isNotEmpty() }) {
+            if (w in ACK_WORDS) { ack++; continue }
+            if (w in ACK_FILL) continue
+            return false
+        }
+        return ack > 0
+    }
+
+    // ---- small talk (smalltalk.js kind / reply) ----
+    private val GREET = setOf(
+        "hello", "hi", "hey", "hiya", "howdy", "heya", "good morning", "good afternoon", "good evening", "good day",
+        "שלום", "היי", "הי", "אהלן", "בוקר טוב", "ערב טוב", "צהריים טובים",
+    )
+    private val AROUND = setOf("there", "ain", "shop", "ayin", "again", "everyone", "you", "oh", "um", "uh", "well", "so", "עין", "שופ")
+
+    private fun stNorm(s: String?): String {
+        var t = (s ?: "").lowercase()
+        t = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFKD).replace(Regex("[\\u0300-\\u036f]"), "")
+        return t.replace(Regex("[^a-z0-9\\u05d0-\\u05ea\\s]"), " ").replace(Regex("\\s+"), " ").trim()
+    }
+
+    /** "greet" | "ack" | null */
+    fun smallTalkKind(text: String?): String? {
+        val t = stNorm(text)
+        if (t.isEmpty()) return null
+        val w = t.split(" ")
+        if (w.size > 6) return null
+        var greet = false
+        val rest = ArrayList<String>()
+        var i = 0
+        while (i < w.size) {
+            val two = if (i + 1 < w.size) w[i] + " " + w[i + 1] else null
+            if (two != null && two in GREET) { greet = true; i += 2; continue }
+            if (w[i] in GREET) greet = true else if (w[i] !in AROUND) rest.add(w[i])
+            i++
+        }
+        if (greet) return if (rest.isEmpty() || bareAck(rest.joinToString(" "))) "greet" else null
+        return if (bareAck(text)) "ack" else null
+    }
+
+    fun smallTalkReply(kind: String?, hasResults: Boolean, name: String?, lang: String = "en"): String {
+        val nm = name?.takeIf { it.isNotBlank() }
+        if (lang.startsWith("he")) {
+            if (kind == "ack" && hasResults) return "בסדר. אמרו \"הבא\" כדי לשמוע עוד, או מה עוד אתם מחפשים."
+            return "היי" + (if (nm != null) " $nm" else "") + ", מה אתם מחפשים היום?"
+        }
+        if (kind == "ack" && hasResults) return "Okay. Say next to hear more, or tell me what else you're looking for."
+        return "Hi" + (if (nm != null) " $nm" else "") + ", what are you looking for today?"
+    }
+}

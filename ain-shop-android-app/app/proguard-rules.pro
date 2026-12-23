@@ -4,3 +4,7 @@
 # Keep the API models: Gson reads them by field name.
 -keep class com.ainshop.app.data.** { *; }
 -keepclassmembers class com.ainshop.app.data.** { *; }
+
+# Better live voice: WebRTC is called from native code (JNI) — keep it whole.
+-keep class org.webrtc.** { *; }
+-dontwarn org.webrtc.**

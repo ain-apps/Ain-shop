@@ -1,0 +1,70 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "text": "buy number 2",
+   "out": 2
+  },
+  {
+   "text": "I'll take the first one",
+   "out": 1
+  },
+  {
+   "text": "buy it",
+   "out": null
+  },
+  {
+   "text": "buy that",
+   "out": null
+  },
+  {
+   "text": "purchase number 5",
+   "out": 5
+  },
+  {
+   "text": "order the third one",
+   "out": 3
+  },
+  {
+   "text": "get me number 10",
+   "out": 10
+  },
+  {
+   "text": "buy two",
+   "out": 2
+  },
+  {
+   "text": "okay buy number 3",
+   "out": 3
+  },
+  {
+   "text": "buy number 2 please",
+   "out": 2
+  },
+  {
+   "text": "buy shoes",
+   "out": null
+  },
+  {
+   "text": "buy",
+   "out": null
+  },
+  {
+   "text": "i want to buy the second one",
+   "out": 2
+  },
+  {
+   "text": "let's buy number 1",
+   "out": 1
+  },
+  {
+   "text": "buy the 4th one",
+   "out": 4
+  },
+  {
+   "text": "please buy number 2",
+   "out": 2
+  }
+ ]
+}

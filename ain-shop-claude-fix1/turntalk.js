@@ -571,12 +571,27 @@
   var hushedAt = 0;
   var SHORT_CUT_RE = /^(?:next|more|next one|next three|more please|go on|stop|stop it|stop talking|wait|hold on|pause|quiet|be quiet|shh+|enough|that's enough|thats enough|okay stop|ok stop|(?:buy |open |tell me about )?(?:number |item )?(?:\d+|one|two|three|four|five|six|seven|eight|nine|first|second|third))$/;
   function shortCut(text) { return SHORT_CUT_RE.test(String(text || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9\s']/g, ' ').replace(/\s+/g, ' ').trim()); }
-  function bargeIn(text) {
+  // Apply-five item 2 (Dec 22): the same shared rule as the live voice
+  // (bargein.js onWords) also runs on INTERIM words, so his first clear words
+  // cut her off at once instead of after he finishes his sentence: a stop
+  // word, or two+ words that are mostly not hers ("red shoes"). Her own
+  // voice heard back never cuts — the shared echo rule AND the Dec 20 echo
+  // guard (isEchoFinal) must both say it is him. cancelSpeech() drops every
+  // queued line too. The mic is never muted while she talks.
+  function bargeIn(text, isFinal) {
     if (!speakingNow() || !text) return false;
+    var final = isFinal !== false;
     var sc = shortCut(text);
-    if (!sc && echoWords(text).length < 3) return false;
-    if (sc ? echoWords(text).join(' ') === echoWords(lastSpokenText()).join(' ') : isEcho(text)) return false;
-    cancelSpeech(); hushedAt = Date.now(); return true;
+    var oldRule = final && (sc || echoWords(text).length >= 3) && !(sc ? echoWords(text).join(' ') === echoWords(lastSpokenText()).join(' ') : isEcho(text));
+    var B = root.BAIN_BARGEIN, d = null;
+    if (!oldRule && B && B.onWords) {
+      d = B.onWords({ herSpeaking: true, text: text, herText: lastSpokenText(), final: final, onsetTight: false });
+      if (d.action !== 'cut' || isEchoFinal(String(text).trim()) || isSysLine(String(text).trim())) return false;
+      if (sc && echoWords(text).join(' ') === echoWords(lastSpokenText()).join(' ')) return false;
+    } else if (!oldRule) return false;
+    cancelSpeech(); hushedAt = Date.now();
+    try { if (root.BAIN_WAITSOUND) root.BAIN_WAITSOUND.stop('interrupt'); } catch (e) {}
+    return true;
   }
   // Dec 10 name greeting, scoped: while the mic-live listen line — the
   // greeting, or the first-run name ask — is the line playing, an
@@ -1042,7 +1057,7 @@
     session.micAlive = true;   // build 129: even her own echo proves the mic hears — no "can't hear you" handover
     noteUserSpeech(text, !!r.isFinal);   // build 122
     if (r.isFinal) { heard(text.trim()); bargeInGreeting(text.trim()); bargeIn(text.trim()); if (text.trim() && (!isSysLine(text.trim()) || isNameAnswer(text.trim()))) handleFinal(text.trim()); }
-    else { heard(text); bargeInGreeting(text); specNotePartial(text); }   // interim cuts only the greeting, never an ordinary line (Dec 6 fix 3); build 116: stable partials start the speculative search
+    else { heard(text); bargeInGreeting(text) || bargeIn(text.trim(), false); specNotePartial(text); }   // interim cuts only the greeting, never an ordinary line (Dec 6 fix 3); build 116: stable partials start the speculative search
   }
   function nativeError(e) {
     if (!session || session.stopping || session.mode !== 'native') return;
@@ -1168,6 +1183,15 @@
   function hasShoppingNoun(contentWords) {
     for (var i = 0; i < contentWords.length; i++) if (SHOPPING_NOUNS[contentWords[i]]) return true;
     return false;
+  }
+  // Phase 2 (Dec 22): whole-sentence rules (wholeitem.js) — shared with ai.js and Android.
+  function WI() { return root.BAIN_WHOLEITEM || null; }
+  var WHOLE_HOLD_MS = 2500;
+  var fragCarry = null;   // {text, at}: an unfinished piece she asked him to finish
+  function wiFragment(text) { try { var w = WI(); return !!(w && w.isFragment(text)); } catch (e) { return false; } }
+  function fragmentAsk(text) {
+    var t = String(text || '').trim().replace(/[.?!,]+$/, '');
+    return 'I heard ' + (t ? '"' + t + '"' : 'part of it') + '. Say the whole thing, the brand and the item, and I\'ll find it.';
   }
   function completeness(text) {
     var w = specWords(text);
@@ -1470,7 +1494,7 @@
         if (r.isFinal) finalText += r[0].transcript;
         else {
           noteUserSpeech(r[0].transcript, false);   // build 122
-          heard(r[0].transcript); bargeInGreeting(r[0].transcript); specNotePartial(r[0].transcript);   // Dec 10 name greeting: interim words stop the greeting at once — and only the greeting (Dec 6 fix 3); build 116 speculative
+          heard(r[0].transcript); bargeInGreeting(r[0].transcript) || bargeIn(String(r[0].transcript).trim(), false); specNotePartial(r[0].transcript);   // Dec 10 name greeting: interim words stop the greeting at once — and only the greeting (Dec 6 fix 3); build 116 speculative
         }
         anyText += r[0].transcript;
       }
@@ -1572,11 +1596,21 @@
     var item = typeof c.item === 'string' ? c.item.trim() : '';
     var options = (Array.isArray(c.options) ? c.options : []).map(function (o) { return String(o || '').trim(); }).filter(Boolean);
     if (!item || options.length < 2) { pendingClarify = null; return; }
-    pendingClarify = { item: item, options: options, question: typeof question === 'string' ? question : '', asked: 1 };
+    pendingClarify = { item: item, options: options, question: typeof question === 'string' ? question : '', asked: 1, repeats: 0, at: Date.now() };
+    // Phase 2: his own words, so the answer keeps his brand / size / men's-women's
+    if (typeof c.said === 'string' && c.said.trim()) pendingClarify.said = c.said.trim().slice(0, 200);
     if (Array.isArray(c.queries) && c.queries.length > 1) pendingClarify.queries = c.queries.map(function (q) { return String(q || '').trim(); }).filter(Boolean);
   }
+  // Dec 22: the ONE held question for every path (turn, typed, live
+  // call). A question nobody answered for 5 minutes is stale — dropped
+  // here, so an old question can never hijack a later sentence.
+  var CLARIFY_TTL_MS = 5 * 60 * 1000;
+  function currentClarify() {
+    if (pendingClarify && pendingClarify.at && Date.now() - pendingClarify.at > CLARIFY_TTL_MS) pendingClarify = null;
+    return pendingClarify;
+  }
   function clarifyNorm(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}\s/]/gu, ' ').replace(/\s+/g, ' ').trim(); }
-  function resolveClarifyText(item, chosen, queries) {
+  function resolveClarifyText(item, chosen, queries, said) {
     if (Array.isArray(queries) && queries.length > 1) {
       var replaced = false;
       var list = queries.map(function (q) {
@@ -1594,7 +1628,12 @@
       }
       return list.join(', ');
     }
-    return chosen || item;
+    var one = chosen || item;
+    // Phase 2 (Dec 22, Nati's shoes): a type picked from the options keeps the
+    // brand, size and men's/women's he said ("dress shoes" -> "sam edelman dress
+    // shoes size 10"), never just the option words.
+    try { var w = WI(); if (w && said && chosen) return w.keepParts(said, one); } catch (e) {}
+    return one;
   }
   // every word in the question — the item plus all the options — so an
   // unclear short answer sharing one of them can be recognised as a
@@ -1610,15 +1649,59 @@
   //    word with the question — ask it once more) |
   //    { resolved: null } (not an answer — a fresh request; the caller
   //    clears the pending question and falls through to normal handling).
+  // Dec 22, 2026 (Nati, build 130: "a man's tie" -> "what kind?" ->
+  // "what are the options?" -> a $500 suit). A META answer talks ABOUT
+  // the open question instead of answering it: "what are the options?",
+  // "I don't know", "show me", "what do you have?". It never clears the
+  // question, never becomes a fresh request and never starts the app
+  // tour. General rule, every item: an answer is meta when EVERY word is
+  // a question/filler word, a meta cue, or a word of the question itself
+  // (item / option words, plural or singular) — so no new product is
+  // named. A REPEAT cue (options, kinds, again…) repeats the options
+  // once; a BROAD cue (don't know, show me, what do you have, you pick…)
+  // or a second repeat request searches the broad item as asked.
+  var META_REPEAT_CUES = { options: 1, option: 1, choices: 1, choice: 1, kinds: 1, kind: 1, types: 1, type: 1, sorts: 1, sort: 1, varieties: 1, variety: 1, styles: 1, difference: 1, differences: 1, repeat: 1, again: 1, pardon: 1, sorry: 1, huh: 1, were: 1, was: 1 };
+  var META_BROAD_CUES = { know: 1, sure: 1, idea: 1, show: 1, have: 1, got: 1, sell: 1, carry: 1, recommend: 1, suggest: 1, choose: 1, pick: 1, decide: 1, surprise: 1, anything: 1, everything: 1, whatever: 1, best: 1, popular: 1, much: 1, cost: 1, costs: 1, price: 1, prices: 1, cheapest: 1 };
+  var META_FILLER = ('what which whats are is the there do does did you your yours i me my s t don dont not no can could would will please of it them those ' +
+    'these that a an to for say tell list read give available um uh hmm well oh ok okay so just really hey let hear see us some one ones about how many ' +
+    'offer here they we in on with mean between').split(' ').reduce(function (o, w) { if (w) o[w] = 1; return o; }, {});
+  function clarifyMeta(t, item, options) {
+    var tw = t.split(' ').filter(Boolean);
+    if (!tw.length) return '';
+    var own = {};
+    clarifyWords(item, options).forEach(function (w) { own[w] = 1; own[w.replace(/s$/, '')] = 1; own[w + 's'] = 1; });
+    var repeat = false, broad = false;
+    for (var i = 0; i < tw.length; i++) {
+      var w = tw[i];
+      if (META_REPEAT_CUES[w]) { repeat = true; continue; }
+      if (META_BROAD_CUES[w]) { broad = true; continue; }
+      if (META_FILLER[w] || own[w]) continue;
+      return '';   // a word that names something new: not meta
+    }
+    // only item/option words ("ties", "screws") are the item said again —
+    // the reask rule below handles that, not meta
+    if (!repeat && !broad && !tw.some(function (w) { return META_FILLER[w]; })) return '';
+    if (repeat) return 'repeat';
+    if (broad) return 'broad';
+    return tw.length <= 3 ? 'repeat' : '';   // "what?", "which?", "which one?" — say the options again
+  }
+  // The spoken repeat: the options again, nothing else (never the tour).
+  function clarifyOptionsLine(clarify) {
+    var opts = ((clarify && clarify.options) || []).map(function (o) { return String(o || '').trim(); }).filter(Boolean);
+    if (opts.length < 2) return (clarify && clarify.question) || '';
+    var list = opts.slice(0, -1).join(', ') + ', or ' + opts[opts.length - 1];
+    return 'The options are ' + list + '. Which one would you like? Or say any.';
+  }
   function resolveClarifyAnswer(text, clarify) {
     if (!clarify || !Array.isArray(clarify.options) || !clarify.options.length) return { resolved: null };
     var t = clarifyNorm(text);
-    if (/^(never mind|forget it|cancel|stop|nevermind)\s*$/.test(t)) return { cancel: true };
+    if (/^(never mind|nevermind|forget it|forget about it|forget that|cancel|cancel that|cancel it|stop|no thanks|no thank you|none|nothing|neither|skip it)\s*$/.test(t)) return { cancel: true };
     var item = String(clarify.item || '').trim();
     var options = clarify.options.map(function (o) { return String(o || '').trim(); }).filter(Boolean);
     if (!item || !options.length) return { resolved: null };
-    // "any" / "all": the broad item, as first asked
-    if (/^(any|all|any kind|any of them|all of them|doesn'?t matter|don'?t care)\b/.test(t)) return { resolved: resolveClarifyText(item, null, clarify.queries) };
+    // "any" / "all": the broad item, as first asked (clarifyNorm turns
+    // "doesn't" into "doesn t", so the apostrophe is optional AND may be a space)
+    if (/^(any|all|any kind|any of them|all of them|doesn'?\s?t matter|don'?\s?t care|it doesn'?\s?t matter|either|either one|both)\b/.test(t)) return { resolved: resolveClarifyText(item, null, clarify.queries, clarify.said) };
     // ordinal: "the first one", "second", "number 2"
     var idx = -1;
     var ord = /^(?:the\s+)?(first|second|third|fourth|1st|2nd|3rd|4th|number\s*(\d+)|(\d+))\b/.exec(t);
@@ -1652,7 +1735,22 @@
       }
       idx = best;
     }
-    if (idx >= 0 && idx < options.length) return { resolved: resolveClarifyText(item, options[idx], clarify.queries) };
+    if (idx >= 0 && idx < options.length) return { resolved: resolveClarifyText(item, options[idx], clarify.queries, clarify.said) };
+    // a meta answer (Dec 22): repeat the options once, else search the
+    // broad item — the question is never dropped by it.
+    var meta = clarifyMeta(t, item, options);
+    if (meta === 'repeat' && !(clarify.repeats >= 1)) return { resolved: null, meta: 'repeat', say: clarifyOptionsLine({ options: options, question: clarify.question }) };
+    if (meta) return { resolved: resolveClarifyText(item, null, clarify.queries, clarify.said), meta: 'broad' };
+    // "the red one", "silk ones please": "one(s)" points back at the held
+    // item, so the other words describe IT — search them with the item
+    // instead of dropping the question ("red men's tie"). Up to 3
+    // describing words; more than that is a sentence, read as fresh.
+    var aw = t.split(' ').filter(Boolean);
+    if (aw.indexOf('one') >= 0 || aw.indexOf('ones') >= 0) {
+      var ownW = {}; clarifyWords(item, options).forEach(function (w) { ownW[w] = 1; });
+      var mods = aw.filter(function (w) { return !META_FILLER[w] && !ownW[w] && w !== 'one' && w !== 'ones'; });
+      if (mods.length >= 1 && mods.length <= 3) return { resolved: resolveClarifyText(item, mods.join(' ') + ' ' + item, clarify.queries, clarify.said) };
+    }
     // no type matched: a short answer sharing a word with the question
     // ("inch", "screws") is a misheard answer, not a new request — ask
     // once more. Anything else is a fresh request.
@@ -1911,6 +2009,13 @@
         return;
       }
     }
+    // Phase 2 (Dec 22, Nati: "Sam Edelman shoes size 10" searched as "sam", "edelman"…):
+    // an unfinished piece she already asked about ("Say the whole thing") is joined
+    // with what he says next, so the brand + item + size stay one sentence.
+    if (fragCarry && !(opts && (opts.held || opts.correction))) {
+      var fc = fragCarry; fragCarry = null;
+      if (Date.now() - fc.at < 20000 && WI()) { handleFinal(WI().merge(fc.text, text), { held: true }); return; }
+    }
     if (heldFinal && !(opts && opts.held)) {
       var heldText = heldFinal.text; clearHeldFinal();
       var merged = heldText + ' ' + text;
@@ -1927,16 +2032,20 @@
     if (!(opts && (opts.held || opts.fromCap || opts.correction)) && !pendingRepeat && !pendingClarify &&
         !(session && session.expectingName) &&
         !(root.BAIN_NAME && root.BAIN_NAME.classify(text, { expecting: false, has: root.BAIN_NAME.has() }).kind !== 'none') &&
-        completeness(text) === 'incomplete' &&
-        Date.now() - lastPartialAt < 6000 && lastPartialAt > 0) {
+        ((completeness(text) === 'incomplete' && Date.now() - lastPartialAt < 6000 && lastPartialAt > 0) || wiFragment(text))) {
       clearHeldFinal();
-      var mine = { text: text, at: Date.now(), timer: null };
+      var mine = { text: text, at: Date.now(), timer: null, frag: wiFragment(text) };
       heldFinal = mine;
       mine.timer = root.setTimeout(function () {
         if (heldFinal !== mine) return;
         heldFinal = null;
-        if (session && !session.stopping) handleFinal(mine.text, { held: true });
-      }, 1400);
+        if (!session || session.stopping) return;
+        // Phase 2: still only the first word of a brand / a sentence ending on
+        // "and" / "size": never searched as it is — she asks for the whole thing
+        // and keeps the piece, so his next words join it.
+        if (mine.frag && wiFragment(mine.text)) { fragCarry = { text: mine.text, at: Date.now() }; speak(fragmentAsk(mine.text)); return; }
+        handleFinal(mine.text, { held: true });
+      }, mine.frag ? WHOLE_HOLD_MS : 1400);
       return;
     }
     // Build 116 cap dedupe: the cap fallback already ran this exact
@@ -1981,7 +2090,23 @@
     armIdle(session.idleS);   // something was heard: the silence clock restarts
     if (greet || (ack && !openQ)) { if (!hunt.active) askWhatToBuy(greet ? 'greet' : 'ack'); return; }   // mid-search "yeah"/"hi" is just agreement: the search goes on, nothing asked
     if (ack && openQ === 'name') return;   // the name question already had its chance above; a bare "yeah" stays ignored there, as before
+    // Apply-five item 4: the ~20 s "Keep waiting, or try again?" answer.
+    try {
+      var WSa = WS();
+      if (WSa && WSa.asked && WSa.asked() && hunt.active) {
+        var wa = WSa.answer(text);
+        if (wa === 'wait') { speak('Okay, still looking.'); return; }
+        if (wa === 'retry' && lastTurnText) { var again = lastTurnText; cancelInFlightTurn(); postTurn(again); return; }
+      }
+      // after the ~30 s stop she said "Say try again": that re-asks the same words
+      if (hardStopAt && Date.now() - hardStopAt < 120000 && lastTurnText && /^(?:please )?(?:try (?:it )?again|again|retry|search again)(?: please)?[.!]?$/i.test(String(text).trim())) {
+        var again2 = lastTurnText; hardStopAt = 0; cancelInFlightTurn(); postTurn(again2); return;
+      }
+    } catch (eWA) {}
     huntStop();   // build 118: the person spoke — narration stops at once (barge-in)
+    // Apply-five item 4: "searching sound off / quieter / louder / words
+    // instead / vibrate instead / reset sounds" — on the phone, said back.
+    try { var WSc = WS(); var wr = WSc && WSc.cmd ? WSc.cmd(text) : null; if (wr && wr.msg) { speak(wr.msg); return; } } catch (eWC) {}
     // Build 118: voice feedback email. An open dictation/confirm wins
     // over everything; the trigger phrases start it. Never a search.
     if (feedbackHandle(text)) return;
@@ -2014,9 +2139,12 @@
     // question is asked once more; anything else is a fresh request and
     // the question is forgotten.
     var clarifyFresh = false;
-    if (pendingClarify) {
+    if (currentClarify()) {
       var cr = resolveClarifyAnswer(text, pendingClarify);
       if (cr.cancel) { pendingClarify = null; speak('Okay, forget that.'); return; }
+      // Dec 22: "what are the options?" — the options again, the question
+      // stays open (never a fresh request, never the tour).
+      if (cr.meta === 'repeat') { pendingClarify.repeats = (pendingClarify.repeats || 0) + 1; pendingClarify.at = Date.now(); speak(cr.say); return; }
       if (cr.resolved) { var rt = cr.resolved; var bare = clarifyNorm(rt) === clarifyNorm(pendingClarify.item); pendingClarify = null; postTurn(rt, bare ? { broad_ok: true } : undefined); return; }   // build 121: "any/all" = the bare item — broad_ok so the server searches it instead of re-asking
       if (cr.reask && pendingClarify.asked < 2) { pendingClarify.asked++; if (pendingClarify.question) speak(pendingClarify.question); return; }
       pendingClarify = null; clarifyFresh = true;   // fresh request — fall through below, no repeat-back on it
@@ -2181,9 +2309,33 @@
     return best;
   }
   function moneyLine(n) { return '$' + Number(n).toFixed(2); }
+  // Apply-five item 4 (Dec 22, 2026): the soft breath while searching.
+  // waitsound.js owns the wait: silence 1.5 s, the breath, ~8 s "Still
+  // checking more stores.", ~20 s keep-waiting question, ~30 s hard stop.
+  // Its lines come through here so they wait until he is quiet.
+  function WS() { return root.BAIN_WAITSOUND || null; }
+  var hardStopAt = 0;
+  function wsSay(text, kind) {
+    if (!hunt.active) return false;
+    if (kind === 'still') huntBox('Still checking more stores…', null);
+    if (kind === 'hard') {
+      // ~30 s: stop for real — the late answer never lands, nothing loops
+      var line = text;
+      hardStopAt = Date.now();
+      turnSeq++;
+      if (turnAbort) { try { turnAbort.abort(); } catch (eA) {} turnAbort = null; }
+      huntStop();
+      speak(line);
+      return true;
+    }
+    speakWhenQuiet(function () { if (hunt.active) speak(text); }, 6000, function () { return hunt.active; });
+    return true;
+  }
   function huntStart(text, specTotal) {
     huntClearTimers();
     hunt.active = true; hunt.partial = null;
+    var ws = WS();
+    if (ws && ws.start) { try { if (ws.setSay) ws.setSay(wsSay); ws.start('turn'); } catch (eWS) { ws = null; } }
     if (!narrateOn()) return;
     huntBox('Checking stores…', null);
     if (specTotal > 0) {
@@ -2196,6 +2348,7 @@
     // Build 122: a search past ~4 s gets one honest progress line
     // (real elapsed time only — no invented stores or counts), spoken
     // only when he is not mid-sentence.
+    if (ws) return;   // apply-five item 4: waitsound.js speaks the wait lines (8 s / 20 s / 30 s)
     huntLater(4000, function () {
       if (!hunt.active) return;
       huntBox('Still checking more stores…', null);
@@ -2229,6 +2382,7 @@
     });
   }
   function huntStop() {
+    try { var ws = WS(); if (ws && ws.active && ws.active()) ws.stop('user'); } catch (eWS) {}   // he spoke / cancelled: the breath stops at once
     huntClearTimers();
     hunt.active = false; hunt.partial = null;
     huntBox(null);
@@ -2467,7 +2621,9 @@
     function traceRetry(t) { try { status(t); var a = APP(); if (a && a.announce) a.announce(t); } catch (e) {} }
   }
 
+  var lastTurnText = '';   // apply-five item 4: "try again" re-asks this
   function postTurn(text, opts) {
+    lastTurnText = text;
     setCard('Searching');   // build 122: card says Searching, not frozen Listening
     clearAfterAnswerPrompt();   // build 123
     var mySeq = ++turnSeq;      // build 123: a newer turn/correction supersedes this one
@@ -2510,6 +2666,25 @@
         ackDone = true;
         try { root.clearTimeout(ackTimer); } catch (e) {}
         huntClearTimers();   // build 118: results are ready — narration stops
+        // Apply-five item 4: the breath fades (200 ms) + a short silence
+        // before she speaks — never over her voice. No breath (a fast
+        // answer) = no wait at all.
+        var gap = 0;
+        try { var ws = WS(); if (ws && ws.stop) gap = ws.stop('results') || 0; } catch (eWS) {}
+        if (gap > 0) { root.setTimeout(function () { if (mySeq === turnSeq) land(j); }, gap); return; }
+        land(j);
+      })
+      .catch(function () {
+        if (mySeq !== turnSeq) return;   // build 123: aborted by a correction — stay quiet, the new search is running
+        ackDone = true;
+        try { root.clearTimeout(ackTimer); } catch (e) {}
+        var gapE = 0;
+        try { var wsE = WS(); if (wsE && wsE.stop) gapE = wsE.stop('error') || 0; } catch (eWS2) {}
+        huntStop();
+        var failLine = function () { if (mySeq !== turnSeq) return; speakChecked('The search didn\'t work right now. Please try again.'); try { var CU = root.BAIN_CUES; if (CU && CU.fire) CU.fire('error'); } catch (eC) {} if (session) armIdle(session.idleS); };
+        if (gapE > 0) root.setTimeout(failLine, gapE); else failLine();
+      });
+    function land(j) {
         var d = handleTurn(j);
         // Ask-to-identify (Dec 8, Job 8): the server asked what type —
         // hold the question until the person answers it. Set before the
@@ -2550,20 +2725,21 @@
           if (d.clarify) speakWhenQuiet(function () { speak(d.speak); }, 6000, function () { return !!pendingClarify; });
           else speakChecked(d.speak);   // build 123: every answer is read aloud, with the after-answer prompt
         }
+        // Apply-five item 5: he FEELS which it was — results ready (E) or
+        // couldn't find / error (D). Only for a real answer to his turn.
+        try {
+          var CUr = root.BAIN_CUES;
+          if (CUr && CUr.fire) {
+            if (d.results && d.results.products && d.results.products.length) CUr.fire('results');
+            else if (d.error || (d.results && j && (j.nothing_found || (d.results.products && !d.results.products.length && !(d.results.results && d.results.results.length))))) CUr.fire('error');
+          }
+        } catch (eCU) {}
         if (d.error) status(d.speak || '');
         if (!session) return;
         session.idleDefers = 0;
         if (d.stop) root.setTimeout(function () { stop(false); }, STOP_AFTER_GOODBYE_MS);
         else armIdle(session.idleS);
-      })
-      .catch(function () {
-        if (mySeq !== turnSeq) return;   // build 123: aborted by a correction — stay quiet, the new search is running
-        ackDone = true;
-        try { root.clearTimeout(ackTimer); } catch (e) {}
-        huntStop();
-        speakChecked('The search didn\'t work right now. Please try again.');
-        if (session) armIdle(session.idleS);
-      });
+    }
   }
 
   var fillSeq = 0;   // Build 111: a new search cancels the fill-in still asking for the last one
@@ -2882,7 +3058,8 @@
     _specHintFor: specHintFor, _specReset: specReset,
     _specState: function () { return { attempts: spec.attempts, outcome: spec.outcome, stableQuery: spec.stableQuery, result: spec.result, capUsed: spec.capUsed }; },
     _specDebounceMs: SPEC_DEBOUNCE_MS, _turnCapMs: TURN_CAP_MS,
-    _pendingClarify: function () { return pendingClarify; },
+    _pendingClarify: function () { return currentClarify(); },
+    _clarifyOptionsLine: clarifyOptionsLine,
     speak: speak, startFeedback: feedbackStart, askServer: postTurn,
     _feedbackTrigger: feedbackTrigger, _feedbackHandle: feedbackHandle,
     _emailAddressCommand: emailAddressCommand, _feedbackEmail: FEEDBACK_EMAIL,
@@ -2898,6 +3075,7 @@
     _isEchoFinal: isEchoFinal, _completeness: completeness,
     _setPendingClarify: setPendingClarify,
     _resolveClarify: resolveClarifyAnswer,
+    _fragmentAsk: fragmentAsk, _wiFragment: wiFragment,
     _wakeWordCommand: wakeWordCommand, _correctionText: correctionText,
     _turnSeq: function () { return turnSeq; }, _cancelInFlightTurn: cancelInFlightTurn,
     _armAfterAnswerPrompt: armAfterAnswerPrompt, _clearAfterAnswerPrompt: clearAfterAnswerPrompt,

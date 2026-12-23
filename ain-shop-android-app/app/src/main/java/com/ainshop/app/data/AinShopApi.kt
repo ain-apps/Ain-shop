@@ -22,9 +22,11 @@ import java.util.concurrent.TimeUnit
 // re-run tools/generate-android-api.mjs.
 
 object AinShopApi {
-    // Kept so the rest of the app keeps working unchanged; the value
-    // itself lives in the generated ApiEndpoints.
-    const val BASE_URL = ApiEndpoints.BASE_URL
+    // The address comes from the generated ApiEndpoints (shared config).
+    // Test builds talk to the SAME test server the iPhone test wrappers
+    // load, so a server fix reaches both phones at once; -PainServer=live
+    // builds talk to production.
+    val BASE_URL: String = if (com.ainshop.app.BuildConfig.USE_TEST_SERVER) ApiEndpoints.TEST_BASE_URL else ApiEndpoints.LIVE_BASE_URL
 
     private val json = "application/json; charset=utf-8".toMediaType()
     private val gson = Gson()
@@ -50,7 +52,7 @@ object AinShopApi {
             val request = Request.Builder()
                 .url(BASE_URL + path)
                 .post(gson.toJson(body).toRequestBody(json))
-                .header("X-AIN-App", "android/1.0.1")
+                .header("X-AIN-App", "android/${ApiEndpoints.APP_VERSION}-test${ApiEndpoints.TEST_BUILD}")
                 .build()
             client.newCall(request).execute().use { response ->
                 val text = response.body?.string().orEmpty()

@@ -1,0 +1,146 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "text": "yeah",
+   "bare": true,
+   "kind": "ack"
+  },
+  {
+   "text": "Yeah.",
+   "bare": true,
+   "kind": "ack"
+  },
+  {
+   "text": "yes please",
+   "bare": true,
+   "kind": "ack"
+  },
+  {
+   "text": "okay sure",
+   "bare": true,
+   "kind": "ack"
+  },
+  {
+   "text": "uh huh",
+   "bare": true,
+   "kind": "ack"
+  },
+  {
+   "text": "mm hmm",
+   "bare": true,
+   "kind": "ack"
+  },
+  {
+   "text": "yeah milk",
+   "bare": false,
+   "kind": null
+  },
+  {
+   "text": "yes red shoes",
+   "bare": false,
+   "kind": null
+  },
+  {
+   "text": "ok",
+   "bare": true,
+   "kind": "ack"
+  },
+  {
+   "text": "sure thing",
+   "bare": false,
+   "kind": null
+  },
+  {
+   "text": "hello",
+   "bare": false,
+   "kind": "greet"
+  },
+  {
+   "text": "hi there",
+   "bare": false,
+   "kind": "greet"
+  },
+  {
+   "text": "hi milk",
+   "bare": false,
+   "kind": null
+  },
+  {
+   "text": "hey AIN Shop",
+   "bare": false,
+   "kind": "greet"
+  },
+  {
+   "text": "good morning",
+   "bare": false,
+   "kind": "greet"
+  },
+  {
+   "text": "hi, yes",
+   "bare": false,
+   "kind": "greet"
+  },
+  {
+   "text": "oh okay",
+   "bare": true,
+   "kind": "ack"
+  },
+  {
+   "text": "that sounds good",
+   "bare": false,
+   "kind": null
+  },
+  {
+   "text": "sounds good",
+   "bare": false,
+   "kind": null
+  },
+  {
+   "text": "yep go ahead",
+   "bare": true,
+   "kind": "ack"
+  },
+  {
+   "text": "כן",
+   "bare": true,
+   "kind": "ack"
+  },
+  {
+   "text": "בסדר",
+   "bare": true,
+   "kind": "ack"
+  },
+  {
+   "text": "no",
+   "bare": false,
+   "kind": null
+  },
+  {
+   "text": "next",
+   "bare": false,
+   "kind": null
+  },
+  {
+   "text": "paper towels",
+   "bare": false,
+   "kind": null
+  },
+  {
+   "text": "",
+   "bare": false,
+   "kind": null
+  },
+  {
+   "text": "thank you",
+   "bare": false,
+   "kind": null
+  },
+  {
+   "text": "well um",
+   "bare": false,
+   "kind": null
+  }
+ ]
+}

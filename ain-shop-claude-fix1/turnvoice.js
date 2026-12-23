@@ -282,6 +282,24 @@ export function broadItemClarify(query) {
   return { item: t, options: options.slice(), question };
 }
 
+// Dec 22, 2026: the type question was already asked and answered with
+// "any" / "I don't know" / "show me" — the phone re-posts the bare item
+// with broad_ok. The turn model may still answer that bare item with a
+// clarify (any item it thinks is broad: a tie, a faucet), which would ask
+// the same question again in a loop. With broad_ok a model clarify
+// becomes a search of the item (or the listed items). Pure; returns the
+// same parsed object, changed in place, or untouched without broad_ok.
+export function honorBroadOk(parsed, broadOk) {
+  if (!parsed || !broadOk || parsed.command !== 'clarify') return parsed;
+  const args = parsed.args || {};
+  const c = args.clarify || {};
+  delete args.clarify;
+  parsed.command = 'search';
+  if (!(Array.isArray(args.queries) && args.queries.length)) args.query = String(c.item || args.query || '').trim();
+  parsed.args = args;
+  return parsed;
+}
+
 // Parse the nano model's answer. Returns {say, command, args} or null
 // when the model did not answer in the shape we can trust. The caller
 // answers 502 (ai_bad_answer) on null, the same as /api/ai/intent.

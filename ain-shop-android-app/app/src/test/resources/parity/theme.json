@@ -1,0 +1,25 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "kind": "colors",
+   "colors": {
+    "bg": "#000000",
+    "fg": "#FFFFFF",
+    "accent": "#FFD400",
+    "accent-fg": "#000000",
+    "muted": "#D9D9D9",
+    "card": "#141414",
+    "line": "#555555",
+    "ok": "#7CFC9A",
+    "warn": "#FFB36B",
+    "live-on": "#B3BEFF",
+    "navy": "#09122B",
+    "gold": "#E8C478",
+    "gold-light": "#FDEEC6",
+    "gold-deep": "#B38C45"
+   }
+  }
+ ]
+}

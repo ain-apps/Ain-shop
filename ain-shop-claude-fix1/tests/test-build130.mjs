@@ -315,7 +315,7 @@ console.log('\nF. Build number 130 everywhere; the guard still catches a mismatc
   const pbxA = fs.readFileSync(path.join(FILES, 'ain-shop-ios-wrapper', 'AINShop', 'AINShop.xcodeproj', 'project.pbxproj'), 'utf8');
   const pbxB = fs.readFileSync(path.join(FILES, 'ain-shop-ios-wrapper-test127', 'AINShop', 'AINShop.xcodeproj', 'project.pbxproj'), 'utf8');
   check('F1 CURRENT_PROJECT_VERSION = 130 in both configs of BOTH wrappers', (pbxA.match(/CURRENT_PROJECT_VERSION = 130;/g) || []).length === 2 && (pbxB.match(/CURRENT_PROJECT_VERSION = 130;/g) || []).length === 2);
-  check('F2 sw.js cache test130, spoken + on-screen marker "test 130"', /var V = 'ainshop-v39-test130';/.test(read('sw.js')) && /var BUILD = 'test 130';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 130</.test(html));
+  check('F2 sw.js cache test130, spoken + on-screen marker "test 131"', /var V = 'ainshop-v40-test131';/.test(read('sw.js')) && /var BUILD = 'test 131';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 131</.test(html));
   const g = spawnSync(process.execPath, [path.join(ROOT, 'tests', 'test-build-number.mjs')], { encoding: 'utf8' });
   check('F3 tests/test-build-number.mjs passes on the real files', g.status === 0, (g.stdout || '').split('\n').filter((l) => /FAIL|passed/.test(l)));
   // a copy where the test wrapper is still 129 → the guard must fail

@@ -25,6 +25,24 @@ data class SearchRequest(
     val fresh: Boolean = false,
     val zip: String = "",
     val loc: LocPayload? = null,
+    /** true ONLY after the "which kind?" question was asked and answered
+     *  any / I don't know / show me — the server then searches the broad
+     *  item instead of asking again (same as the iPhone, build 121/Dec 22).
+     *  null = not sent (Gson skips nulls). */
+    @SerializedName("broad_ok") val broadOk: Boolean? = null,
+)
+
+/** The server's "which kind?" question for a vague item. */
+data class ClarifyPayload(
+    val item: String = "",
+    val options: List<String> = emptyList(),
+    val queries: List<String>? = null,
+)
+
+/** One written review the store itself published (worker reads up to 6). */
+data class ReviewTextItem(
+    val text: String = "",
+    val rating: Double? = null,
 )
 
 data class LocPayload(
@@ -53,10 +71,40 @@ data class Product(
     /** Higher old price, when the page says one — this is what makes a deal. */
     @SerializedName("was_price") val wasPrice: Double? = null,
     val local: String? = null,
-)
+    /** The server's short spoken name, when it sends one. */
+    @SerializedName("short_name") val shortName: String? = null,
+    val seller: String? = null,
+    /** Returns policy — a string or an object on different stores, so it is
+     *  read loosely (see Product.returnsText()). Never invented. */
+    val returns: com.google.gson.JsonElement? = null,
+    /** Size/option — a string or an object, read loosely. */
+    val variant: com.google.gson.JsonElement? = null,
+    val size: String? = null,
+    @SerializedName("price_confirmed") val priceConfirmed: Boolean? = null,
+    @SerializedName("checkout_url") val checkoutUrl: String? = null,
+    @SerializedName("reviews_text") val reviewsText: List<ReviewTextItem>? = null,
+) {
+    /** Plain text of the returns field, or "" when the listing does not say. */
+    fun returnsText(): String = looseText(returns, listOf("text", "summary"))
+    /** Plain text of the variant/size/option, or "". */
+    fun optionText(): String = looseText(variant, listOf("name", "title", "text", "value")).ifEmpty { size.orEmpty() }
+
+    private fun looseText(e: com.google.gson.JsonElement?, keys: List<String>): String {
+        if (e == null || e.isJsonNull) return ""
+        if (e.isJsonPrimitive) return e.asString.trim()
+        if (e.isJsonObject) {
+            val o = e.asJsonObject
+            for (k in keys) { val v = o.get(k); if (v != null && v.isJsonPrimitive) return v.asString.trim() }
+        }
+        return ""
+    }
+}
 
 data class SearchResponse(
-    val query: SearchRequest? = null,
+    /** The server sends the query back as plain text (`query: q`). It was
+     *  typed as an object before Dec 22, 2026, which made Gson throw on
+     *  EVERY search answer — Android search could never have worked. */
+    val query: String? = null,
     val products: List<Product> = emptyList(),
     /** The server's true count of good matches (before the top-3 cut). */
     val total: Int = 0,
@@ -65,6 +113,12 @@ data class SearchResponse(
     @SerializedName("searched_at") val searchedAt: Long = 0,
     val source: String? = null,
     val error: String? = null,
+    /** "clarify" when the server asks which kind first (vague item). */
+    val command: String? = null,
+    @SerializedName("needs_type") val needsType: Boolean? = null,
+    val clarify: ClarifyPayload? = null,
+    /** The spoken question that goes with clarify. */
+    val say: String? = null,
 )
 
 /** A store's own site, read by the server ("open Walmart"). */
@@ -109,6 +163,9 @@ data class DetailsResponse(
     val looks: String? = null,
     val image: String? = null,
     val error: String? = null,
+    /** Written reviews the store published (the worker reads up to 6). */
+    @SerializedName("reviews_text") val reviewsText: List<ReviewTextItem>? = null,
+    val returns: com.google.gson.JsonElement? = null,
 )
 
 /** One price the app itself has seen, on this phone only.

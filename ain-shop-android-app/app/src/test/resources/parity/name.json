@@ -1,0 +1,182 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "text": "my name is Nati",
+   "expecting": false,
+   "out": {
+    "kind": "set",
+    "name": "Nati"
+   }
+  },
+  {
+   "text": "Nati",
+   "expecting": true,
+   "out": {
+    "kind": "set",
+    "name": "Nati"
+   }
+  },
+  {
+   "text": "Nati",
+   "expecting": false,
+   "out": {
+    "kind": "none",
+    "name": null
+   }
+  },
+  {
+   "text": "red shoes",
+   "expecting": true,
+   "out": {
+    "kind": "none",
+    "name": null
+   }
+  },
+  {
+   "text": "I want milk",
+   "expecting": true,
+   "out": {
+    "kind": "none",
+    "name": null
+   }
+  },
+  {
+   "text": "skip",
+   "expecting": true,
+   "out": {
+    "kind": "skip",
+    "name": null
+   }
+  },
+  {
+   "text": "I'd rather not say",
+   "expecting": true,
+   "out": {
+    "kind": "skip",
+    "name": null
+   }
+  },
+  {
+   "text": "forget my name",
+   "expecting": false,
+   "out": {
+    "kind": "clear",
+    "name": null
+   }
+  },
+  {
+   "text": "what's my name",
+   "expecting": false,
+   "out": {
+    "kind": "ask",
+    "name": null
+   }
+  },
+  {
+   "text": "change my name to Dana",
+   "expecting": false,
+   "out": {
+    "kind": "set",
+    "name": "Dana"
+   }
+  },
+  {
+   "text": "change my name",
+   "expecting": false,
+   "out": {
+    "kind": "change",
+    "name": null
+   }
+  },
+  {
+   "text": "call me Sam",
+   "expecting": false,
+   "out": {
+    "kind": "set",
+    "name": "Sam"
+   }
+  },
+  {
+   "text": "I'm Rivka",
+   "expecting": false,
+   "out": {
+    "kind": "none",
+    "name": null
+   }
+  },
+  {
+   "text": "milk",
+   "expecting": true,
+   "out": {
+    "kind": "set",
+    "name": "milk"
+   }
+  },
+  {
+   "text": "hello",
+   "expecting": true,
+   "out": {
+    "kind": "none",
+    "name": null
+   }
+  },
+  {
+   "text": "שמי נתי",
+   "expecting": false,
+   "out": {
+    "kind": "set",
+    "name": "נתי"
+   }
+  },
+  {
+   "text": "דלג",
+   "expecting": true,
+   "out": {
+    "kind": "skip",
+    "name": null
+   }
+  },
+  {
+   "text": "my name is 123",
+   "expecting": false,
+   "out": {
+    "kind": "none",
+    "name": null
+   }
+  },
+  {
+   "text": "it is Avi",
+   "expecting": false,
+   "out": {
+    "kind": "set",
+    "name": "Avi"
+   }
+  },
+  {
+   "text": "looking for shoes",
+   "expecting": true,
+   "out": {
+    "kind": "none",
+    "name": null
+   }
+  },
+  {
+   "text": "Jean-Luc",
+   "expecting": true,
+   "out": {
+    "kind": "set",
+    "name": "Jean-Luc"
+   }
+  },
+  {
+   "text": "O'Brien",
+   "expecting": true,
+   "out": {
+    "kind": "set",
+    "name": "O'Brien"
+   }
+  }
+ ]
+}

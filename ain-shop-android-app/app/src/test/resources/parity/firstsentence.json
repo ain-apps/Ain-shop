@@ -1,0 +1,26 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "text": "Hello there. More text.",
+   "out": "Hello there"
+  },
+  {
+   "text": "\"Quoted\" text!",
+   "out": "Quoted text"
+  },
+  {
+   "text": "no punctuation",
+   "out": "no punctuation"
+  },
+  {
+   "text": "Ends with paren (yes). Next",
+   "out": "Ends with paren (yes)"
+  },
+  {
+   "text": "Multiple   spaces here.",
+   "out": "Multiple spaces here"
+  }
+ ]
+}

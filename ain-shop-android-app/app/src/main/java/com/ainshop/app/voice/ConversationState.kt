@@ -59,6 +59,8 @@ class ConversationManager {
         return c
     }
 
+    fun hasConfirm(): Boolean = pendingConfirm != null
+
     fun clearConfirm() {
         pendingConfirm = null
     }

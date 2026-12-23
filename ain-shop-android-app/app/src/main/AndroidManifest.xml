@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Voice: listen to the shopper. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Better live voice: voice-call audio mode + loudspeaker for the live call (WebRTC). -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Camera: barcode scanning and "what is this?" -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Location: one coarse reading, turned into a ZIP/town only. -->
@@ -52,10 +54,7 @@
             </intent-filter>
         </activity>
 
-        <!-- CameraX: the preview and capture use the phone's back camera. -->
-        <service
-            android:name="androidx.camera.core.impl.utils.executor.CameraXExecutors"
-            android:exported="false"
-            tools:ignore="MissingService" />
+        <!-- CameraX needs no entry here (an old <service> line named a CameraX
+             helper class that is not a Service; lint flagged it Fatal, removed). -->
     </application>
 </manifest>

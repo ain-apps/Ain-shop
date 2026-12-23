@@ -98,7 +98,13 @@ export function normalizeWord(w) {
   let s = String(w == null ? '' : w).toLowerCase().replace(/[^a-z0-9]/g, '');
   if (!s) return '';
   if (IRREGULAR[s]) return IRREGULAR[s];
-  if (s.length > 3 && s.endsWith('ies')) return s.slice(0, -3) + 'y';
+  // Dec 22: "-ie" words. A 4-letter "-ies" word is "-ie" + s ("ties",
+  // "pies") — a one-letter stem + y ("ty") is never the singular. And a
+  // longer "-ie" singular folds to the same "-y" stem as its "-ies"
+  // plural ("necktie"/"neckties" -> "neckty", "hoodie"/"hoodies" ->
+  // "hoody"), so singular and plural always meet. Stem rule, no words.
+  if (s.length > 3 && s.endsWith('ies')) return s.length === 4 ? s.slice(0, -1) : s.slice(0, -3) + 'y';
+  if (s.length > 3 && s.endsWith('ie')) return s.slice(0, -2) + 'y';
   if (s.length > 3 && /(ses|xes|ches|shes)$/.test(s)) return s.slice(0, -2);
   if (s.length > 2 && s.endsWith('s') && !s.endsWith('ss')) return s.slice(0, -1);
   return s;

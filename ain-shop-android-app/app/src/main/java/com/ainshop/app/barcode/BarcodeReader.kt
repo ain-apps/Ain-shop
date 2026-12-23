@@ -31,7 +31,7 @@ object BarcodeReader {
                 Barcode.FORMAT_CODE_128,
                 Barcode.FORMAT_ITF,
                 Barcode.FORMAT_DATA_MATRIX,
-                Barcode.FORMAT_PDF_417,
+                Barcode.FORMAT_PDF417,
             )
             .build()
     )

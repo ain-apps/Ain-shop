@@ -1,5 +1,14 @@
 # AIN Shop — shared codebase
 
+> **Dec 22 2026 update — read this first.** The web core is no longer
+> `web/` in this folder. The one web copy is the folder named in
+> `config.json` → `web_source_dir` (now `../ain-shop-claude-fix1`). This
+> folder keeps the shared *mechanism*: config, contract, feature list,
+> generators, parity fixtures and the one check
+> (`tools/check-all-platforms.sh`). The Android app now compiles and runs
+> the same rule tests as iPhone. See `UPDATE-FLOW.md` for the current flow;
+> the text below is older and describes the earlier layout.
+
 One shared layer feeds all three platforms — iPhone, Android, and the
 website. That is the standing rule: every update updates all three.
 

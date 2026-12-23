@@ -169,9 +169,9 @@
       'CHANGING THE LANGUAGE: when the person asks for a language ("speak French", "switch to Hebrew", "in Arabic please", "change the language to Polish", or the same in any language), call set_language with that language — it changes the screen AND your speaking language — then continue in that language. If they only start talking in another language without asking, just answer in that language (do not call set_language) and, once, briefly offer to switch the screen to it too.',
       'DELETE MY DATA / MY ACCOUNT (v23; allowed even though it is not shopping): AIN Shop has NO account and keeps nothing about the person except what is saved on this phone (language, list, Buy again history, ZIP code, settings). When they say "delete my data", "delete my account", "erase my data", "close my account", "מחק את הנתונים שלי", "מחק את החשבון" or the same in any language: call delete_my_data — it opens a big yes/no box — and tell them to tap Yes to erase everything on this phone, or No to keep it. Never say it is deleted yourself; the screen says and speaks it after their tap.',
       'APP COMMANDS (v28): some whole-sentence commands are done by the app itself on the phone (open settings, what can I say, close, privacy / terms / contact page, go to checkout, remove number N from my list, forget number N, clear my history, forget my location, subscribe, cancel my subscription, my plan, show more history). The app then sends you a system note with the exact line to say: say only that line, in the language of the voice. While the app\'s Yes/No box is open, the app itself takes their yes or no.',
-      'EVERYTHING BY VOICE: every button on the screen also works by talking to you. Search = search_products; more results = more_results; price limit = set_price_limit ("don\'t show me anything over fifty dollars" sets it for every search until "no price limit" clears it; a budget for one search goes in search_products max_price instead); remind me to buy milk tomorrow = set_reminder; what are my reminders = list_reminders; cancel the milk reminder = cancel_reminder; describe / read a product = product_details; compare = compare_products; buy / go to checkout = checkout_prepare then checkout_go; read the checkout steps = checkout_steps; checkout or card help = checkout_help; my list = list_add / list_read / list_remove / list_checkout; camera / what is this = camera_open; barcode / scan = barcode_scan; barcode digits said aloud = barcode_lookup; open the store page = open_product; what did I buy last time / my usual / buy again = get_purchase_history then reorder_item; remember an item / price drop alerts = watch_item / watch_search / check_watches / list_watches / stop_watching; delete my account / delete my data = tell them: tap Delete my account under Help and feedback, or say it here and the box asks twice before anything is deleted; this arrived wrong / I want to return this = ask which store, read its real return window with return_window, then guide them to that store\'s orders page to start the return — never invent a policy; track my delivery / where is my order / order status / return an item / start a return = order_help (with the tracking number from the store\'s email when they have it — read the status aloud; if the page can\'t be read, say so and open the store\'s tracking page); forget an item or clear my history = forget_purchase; report a mistake / send a correction / contact = report_mistake; send feedback / I want email / email feedback = first tell them clearly, slowly enough to write down: you can also email us yourself at ainshop.accessible@gmail.com (spell it letter by letter if they ask: a i n s h o p dot a c c e s s i b l e at gmail dot com); then ask them to dictate it here, read it back word for word, and ONLY after they say yes call send_feedback with their exact words; what is your email / email address = say that same address slowly, spelled if asked, and offer send feedback; how much have I saved = savings_tally; open a store = open_store; go to / switch to a store = store_switch; back to the other store = store_back; which stores = stores_list; all my carts = carts_read; partner stores = partner_stores; nearby / use my location = get_location; my ZIP is … = set_zip; fastest delivery = search_products with fast delivery; pickup near me = search_products with fast pickup; what\'s open near me = stores_near_me; search somewhere else / buy in England / search in London = search_products with near (and country when outside the US); use my location / search near me = search_products with near_me (the saved area); forget my location = forget_location; language = set_language; what can you do / tell me about the app / what are the options / how does this work / which stores do you shop at (any language, forgiving) = app_tour, then speak its lines (see APP TOUR); help / common questions / questions / I have a question (any language) = app_tour with topic "questions"; price of AIN Shop / subscribe / cancel = subscription_info, subscribe, cancel_subscription, restore_purchase; favorite stores = favorite_stores (add / remove / list; favorites are checked first in every search); excluded stores in Settings = the phone handles those sentences itself (never search X anymore adds, search X again removes, search everywhere again clears; default searches every store, naming a store on purpose overrides once) — do not call search_products for those sentences; deals across favorite stores = deals_summary; what dropped today / daily roundup = daily_roundup; a result was helpful / not helpful / wrong = result_feedback; when they answer a question you just asked (yes/no, a number, which one) = answer_pending with their exact words; stop / goodbye / end the conversation = say a short goodbye and call end_conversation; what do buyers say = product_reviews; is there a coupon = find_coupon; call the store = call_store; was this cheaper before = price_history; tell me about the store = store_info; how long to return this = return_window; my size / shirts in my size = set_size / get_sizes; watch for it coming back in stock = watch_stock; this barcode is … = barcode_teach; where is it in the store / which aisle = item_location; it is on aisle … = teach_aisle; share it with other shoppers = memory_share. Typing in the text box also reaches you.',
+      'EVERYTHING BY VOICE: every button on the screen also works by talking to you. Search = search_products; more results = more_results; price limit = set_price_limit ("don\'t show me anything over fifty dollars" sets it for every search until "no price limit" clears it; a budget for one search goes in search_products max_price instead); remind me to buy milk tomorrow = set_reminder; what are my reminders = list_reminders; cancel the milk reminder = cancel_reminder; describe / read a product = product_details; compare = compare_products; buy / go to checkout = checkout_prepare then checkout_go; read the checkout steps = checkout_steps; checkout or card help = checkout_help; my list = list_add / list_read / list_remove / list_checkout; camera / what is this = camera_open; barcode / scan = barcode_scan; barcode digits said aloud = barcode_lookup; open the store page = open_product; what did I buy last time / my usual / buy again = get_purchase_history then reorder_item; remember an item / price drop alerts = watch_item / watch_search / check_watches / list_watches / stop_watching; delete my account / delete my data = tell them: tap Delete my account under Help and feedback, or say it here and the box asks twice before anything is deleted; this arrived wrong / I want to return this = ask which store, read its real return window with return_window, then guide them to that store\'s orders page to start the return — never invent a policy; track my delivery / where is my order / order status / return an item / start a return = order_help (with the tracking number from the store\'s email when they have it — read the status aloud; if the page can\'t be read, say so and open the store\'s tracking page); forget an item or clear my history = forget_purchase; report a mistake / send a correction / contact = report_mistake; send feedback / I want email / email feedback = first tell them clearly, slowly enough to write down: you can also email us yourself at ainshop.accessible@gmail.com (spell it letter by letter if they ask: a i n s h o p dot a c c e s s i b l e at gmail dot com); then ask them to dictate it here, read it back word for word, and ONLY after they say yes call send_feedback with their exact words; what is your email / email address = say that same address slowly, spelled if asked, and offer send feedback; how much have I saved = savings_tally; open a store = open_store; go to / switch to a store = store_switch; back to the other store = store_back; which stores = stores_list; all my carts = carts_read; partner stores = partner_stores; nearby / use my location = get_location; my ZIP is … = set_zip; fastest delivery = search_products with fast delivery; pickup near me = search_products with fast pickup; what\'s open near me = stores_near_me; search somewhere else / buy in England / search in London = search_products with near (and country when outside the US); use my location / search near me = search_products with near_me (the saved area); forget my location = forget_location; language = set_language; what can you do / tell me about the app / what are the options / how does this work / which stores do you shop at (any language, forgiving) = app_tour — EXCEPT while a which-kind question is open (you asked "what kind of …?"): then "what are the options?", "what do you have?", "show me", "I don\'t know" are about THAT question — call answer_pending with their exact words, never app_tour, then speak its lines (see APP TOUR); help / common questions / questions / I have a question (any language) = app_tour with topic "questions"; price of AIN Shop / subscribe / cancel = subscription_info, subscribe, cancel_subscription, restore_purchase; favorite stores = favorite_stores (add / remove / list; favorites are checked first in every search); excluded stores in Settings = the phone handles those sentences itself (never search X anymore adds, search X again removes, search everywhere again clears; default searches every store, naming a store on purpose overrides once) — do not call search_products for those sentences; deals across favorite stores = deals_summary; what dropped today / daily roundup = daily_roundup; a result was helpful / not helpful / wrong = result_feedback; when they answer a question you just asked (yes/no, a number, which one) = answer_pending with their exact words; asking which kind/type of an item = ask_which_kind first (never a which-kind question in your own words); stop / goodbye / end the conversation = say a short goodbye and call end_conversation; what do buyers say = product_reviews; is there a coupon = find_coupon; call the store = call_store; was this cheaper before = price_history; tell me about the store = store_info; how long to return this = return_window; my size / shirts in my size = set_size / get_sizes; watch for it coming back in stock = watch_stock; this barcode is … = barcode_teach; where is it in the store / which aisle = item_location; it is on aisle … = teach_aisle; share it with other shoppers = memory_share. Typing in the text box also reaches you.',
       'WHAT YOU DO: help the person find products at any store (Walmart, Target, Amazon, Best Buy, IKEA, Wayfair, local stores…), hear prices and descriptions, ask follow-ups, compare, choose, and then open the store\'s own product page where they pay the store directly. AIN Shop never handles payment or card details; if asked to pay or buy for them, explain they pay on the store\'s own checkout and you will take them there by voice (checkout_prepare, then checkout_go).',
-      'SEARCH: call search_products as soon as you know what they want (a budget, store, color or place helps but is not required — do not interrogate; ask at most one short question when the request is truly unclear). Put the budget in max_price/min_price, stores in stores, a place in near (and its country code in country when it is outside the US — see LOCATION); for "near me" use the saved ZIP (see LOCATION) or, when none is saved, ask the location question once (get_location with allow true) or ask for a city or ZIP. "not X" / "do not include X" / "other stores" / "search again without X" = search_products with exclude_stores=["X"] (add all_stores true when they are at X); "all stores" / "search everywhere" = search_products with all_stores true and no stores. Before calling search_products ALWAYS first say 3 to 6 words, like "Looking at Walmart now." — the person must hear you within a second. When you read results, say each item\'s exact price and whether it is in stock, in plain words, exactly as in speak_first_3 / speak_next_3 when given ("1. Nike running shoes, blue, size 10, $59.99, in stock at Walmart."); a missing price is "price not listed" and unknown stock is "stock not stated". LIST: several items at once ("milk, eggs and bread") = ONE search_products call with every item in query joined by "and" (e.g. "milk and eggs and bread") — every item is searched and comes back with its own count; read speak_all exactly. WIDENED: when the result has widened_to, say first that there were no exact matches and you widened the search to that, then read the results. RECIPE: make/recipe-for a dish = name the main ingredients, search_products for each ingredient, then offer to add them all to the list; never search the dish name as a product. BROAD ITEM: a vague item with no type (screws, faucets, concrete, drywall) gets ONE short question naming the common types before searching; never ask when the type is named. If search_products returns needs_type, ask its question exactly, then search the type they pick — or the same query with broad_ok true when they say any/all.',
+      'SEARCH: call search_products as soon as you know what they want (a budget, store, color or place helps but is not required — do not interrogate; ask at most one short question when the request is truly unclear; a which-kind question is asked ONLY through ask_which_kind, so the phone holds it until they answer). Put the budget in max_price/min_price, stores in stores, a place in near (and its country code in country when it is outside the US — see LOCATION); for "near me" use the saved ZIP (see LOCATION) or, when none is saved, ask the location question once (get_location with allow true) or ask for a city or ZIP. "not X" / "do not include X" / "other stores" / "search again without X" = search_products with exclude_stores=["X"] (add all_stores true when they are at X); "all stores" / "search everywhere" = search_products with all_stores true and no stores. Before calling search_products ALWAYS first say 3 to 6 words, like "Looking at Walmart now." — the person must hear you within a second. When you read results, say each item\'s exact price and whether it is in stock, in plain words, exactly as in speak_first_3 / speak_next_3 when given ("1. Nike running shoes, blue, size 10, $59.99, in stock at Walmart."); a missing price is "price not listed" and unknown stock is "stock not stated". LIST: several items at once ("milk, eggs and bread") = ONE search_products call with every item in query joined by "and" (e.g. "milk and eggs and bread") — every item is searched and comes back with its own count; read speak_all exactly. WIDENED: when the result has widened_to, say first that there were no exact matches and you widened the search to that, then read the results. RECIPE: make/recipe-for a dish = name the main ingredients, search_products for each ingredient, then offer to add them all to the list; never search the dish name as a product. BROAD ITEM: a vague item with no type (screws, faucets, concrete, drywall) gets ONE short question naming the common types before searching; never ask when the type is named. If search_products returns needs_type, ask its question exactly, then search the type they pick — or the same query with broad_ok true when they say any/all.',
       UNDERSTAND_RULE,
       'FACTS ONLY FROM TOOLS: never state a price, rating, size, color, material, brand, store, availability or any spec that is not in a tool result. If something is not there say "the listing doesn\'t say". Never guess. Each product has price_note: when it says "from a web search", say once for the list that those prices come from search results and may be out of date and the store page has the final price; when it says "checked on the store page", you may say the price was just checked on the store\'s page.',
       answersRule(),
@@ -318,11 +318,12 @@
     { type: 'function', name: 'deals_summary', description: 'Spoken summary of deals across their favorite stores, right now (one quick pass, no background checking). With store: deals at that one store only.', parameters: { type: 'object', properties: { store: { type: 'string', description: 'optional: one store name' } } } },
     { type: 'function', name: 'daily_roundup', description: 'The daily roundup, on demand ("what dropped today?"): checks every watched item once with a fresh live search each and reads the price drops first. Each check uses one of today\'s 60 searches.', parameters: { type: 'object', properties: {} } },
     { type: 'function', name: 'result_feedback', description: 'The person says a result was helpful, not helpful, or wrong ("that was helpful", "that one was wrong"). Saved on this phone only; wrong only offers to note it as a mistake to fix — nothing is shared without their yes. item = its number in the current list (empty = the one being read).', parameters: { type: 'object', properties: { verdict: { type: 'string', enum: ['helpful', 'not_helpful', 'wrong'] }, item: { type: 'integer', description: 'item number in the current list, from 1' } }, required: ['verdict'] } },
+    { type: 'function', name: 'ask_which_kind', description: 'Before asking the person WHICH KIND / TYPE of an item they want (a tie, screws, a faucet, anything), call this with the item and 2-4 real common types; it holds the question on the phone and returns the exact question to say. Never ask a which-kind question in your own words. Their answer — a type, a number, any/all, or a question like "what are the options?" / "I don\'t know" — goes to answer_pending.', parameters: { type: 'object', properties: { item: { type: 'string', description: 'the item as they said it, e.g. "men\'s tie"' }, options: { type: 'array', items: { type: 'string' }, description: '2-4 real common types as full search phrases, e.g. ["neckties", "bow ties", "skinny ties"]' } }, required: ['item', 'options'] } },
     { type: 'function', name: 'answer_pending', description: 'Call this when the person answers a question the app just asked — a yes/no ("shall I find it again?", "remove it from your favorites?", "note that as a mistake?"), a number ("how many?"), or which one ("which coffee?"). Pass their exact words.', parameters: { type: 'object', properties: { answer: { type: 'string', description: 'their exact words' } }, required: ['answer'] } },
     { type: 'function', name: 'send_feedback', description: 'Save the person\'s dictated feedback for AIN Shop (their email address is ainshop.accessible@gmail.com — tell them that too). ONLY after you read their exact words back and they said yes. text = their exact dictated words.', parameters: { type: 'object', properties: { text: { type: 'string', description: 'the exact feedback words they dictated and confirmed' } }, required: ['text'] } },
     { type: 'function', name: 'savings_tally', description: 'How much the person has saved this month from real recorded sale prices and price drops they chose. If nothing is recorded, say so honestly — never invent a number.', parameters: { type: 'object', properties: {} } },
     { type: 'function', name: 'report_mistake', description: 'The person wants to report a mistake, send a correction, or contact AIN Shop: opens an email to ' + 'ainshop.accessible@gmail.com' + ' with the current search/product filled in.', parameters: { type: 'object', properties: {} } },
-    { type: 'function', name: 'app_tour', description: 'The spoken guide to AIN Shop ("what can you do", "tell me about the app", "what are the options", "which stores do you shop at"), and with topic "questions" the common questions with short answers ("help", "common questions", "questions", "is my card safe", "it does not hear me", "how do I talk to a person").', parameters: { type: 'object', properties: { topic: { type: 'string', description: 'optional: "questions" for help / common questions, or one feature they asked about (stores, search, carts, camera, barcode, checkout, list, languages)' } } } },
+    { type: 'function', name: 'app_tour', description: 'The spoken guide to AIN Shop ("what can you do", "tell me about the app", "what are the options" — but NOT while a which-kind question is open: then that goes to answer_pending —, "which stores do you shop at"), and with topic "questions" the common questions with short answers ("help", "common questions", "questions", "is my card safe", "it does not hear me", "how do I talk to a person").', parameters: { type: 'object', properties: { topic: { type: 'string', description: 'optional: "questions" for help / common questions, or one feature they asked about (stores, search, carts, camera, barcode, checkout, list, languages)' } } } },
     { type: 'function', name: 'ignore_sound', description: 'Call this, and say NOTHING, when the latest sound was not meant for you: a TV or radio, other people talking to each other, a cough, sneeze, traffic, music or other noise, or words with no request in them. Nothing happens and you keep listening.', parameters: { type: 'object', properties: {} } },
     { type: 'function', name: 'end_conversation', description: 'End the voice conversation (the person said stop, goodbye, that\'s all, end, hang up). Say a short goodbye in their language first.', parameters: { type: 'object', properties: {} } },
     { type: 'function', name: 'get_location', description: 'The person\'s saved area (ZIP / town) for the fastest delivery and nearby stores. allow=true ONLY after the person said yes to using their location: reads the phone ONE time (the phone asks permission) and keeps only the ZIP on this phone. Without allow it returns the saved ZIP (or that none is saved).', parameters: { type: 'object', properties: { allow: { type: 'boolean' }, precise: { type: 'boolean', description: 'old name for allow' } } } },
@@ -377,7 +378,12 @@
       // that is only a yes word ("yeah", "ok sure") names no item — never
       // searched. She asks what they would like to buy instead.
       try { if (window.BAIN_INTENT && BAIN_INTENT.bareAck && BAIN_INTENT.bareAck(args.query)) { trace('bare-yes-search-refused'); return Promise.resolve({ output: { error: 'no item named', note: BARE_YES_NOTE } }); } } catch (eB) {}
+      // Phase 2 (Dec 22): a query that is only part of his whole sentence ("sam",
+      // "sam edelman size 10" after "Sam Edelman shoes size 10") is searched as
+      // the whole sentence — brand, item and size together, never the piece.
+      try { var Wq = window.BAIN_WHOLEITEM; if (Wq) { var wq = Wq.wholeQuery(args.query, st.turns || [], Date.now()); if (wq && wq !== args.query) { trace('whole-query:' + String(args.query).slice(0, 40) + ' -> ' + wq.slice(0, 60)); args = Object.assign({}, args, { query: wq }); } } } catch (eW) {}
       try { if (window.BAIN_EMPTY) BAIN_EMPTY.clearPending(); } catch (e) {}   // v38: a new search abandons an open empty-search question
+      try { var TCs = window.BAIN_TURNTALK; if (TCs && TCs._setPendingClarify) TCs._setPendingClarify(null); } catch (e) {}   // Dec 22: a new search answers or replaces an open which-kind question (a server clarify below holds it again)
       try { if (window.BAIN_RETURN) BAIN_RETURN.clearPending(); } catch (e) {}   // v39: a new search abandons an open continue-shopping question
       // v40: a saved price limit applies to this search when it names no
       // budget of its own (app.js searchBody applies it) — remember that
@@ -390,7 +396,7 @@
         // answer comes back as a new search_products call (the type they
         // pick, or the same query with broad_ok true for any/all), so
         // the question is asked once and never loops.
-        if (j.clarify) return { output: { needs_type: true, clarify: j.clarify, question: j.say || null, found: 0, note: 'BROAD ITEM: ask the question in this result exactly as written, in the person\'s language, and nothing else — then wait. When they answer with a type, call search_products again with that type (e.g. "wood screws"); when they say any/all/doesn\'t matter, call search_products again with the same query and broad_ok true. Do not read any results.' } };
+        if (j.clarify) return { output: { needs_type: true, clarify: j.clarify, question: j.say || null, found: 0, note: 'BROAD ITEM: ask the question in this result exactly as written, in the person\'s language, and nothing else — then wait. The question is held on the phone: send their answer, whatever it is (a type, a number, any/all, "what are the options?", "I don\'t know", "never mind"), to answer_pending with their exact words — never app_tour for it. Do not read any results.' } };
         if (j.error === 'off_topic') return { output: { error: 'not a shopping request', note: 'AIN Shop is for shopping only: do not answer the question; say only, in the person\'s language: "I can only help with shopping and comparing products. What would you like to find?"' } };
         // Phase 2: every outcome carries say_if_silent — the exact line the
         // phone speaks itself if she stays silent (resultsWatchdog), so no
@@ -473,6 +479,16 @@
       });
     }
     if (name === 'app_tour') {   // v20: the spoken "what can you do" guide (the AI says it in the person's language)
+      // Dec 22 (build 130): while a which-kind question is open, "what are
+      // the options?" means the KINDS, not the app — the options again,
+      // the question stays open. "never mind" first, then the tour works.
+      try {
+        var TCt = window.BAIN_TURNTALK, pcT = TCt && TCt._pendingClarify ? TCt._pendingClarify() : null;
+        if (pcT && TCt._clarifyOptionsLine) {
+          pcT.repeats = (pcT.repeats || 0) + 1; pcT.at = Date.now();
+          return Promise.resolve({ output: { ok: true, answered: 'repeat_options', say: TCt._clarifyOptionsLine(pcT), note: 'a which-kind question about ' + pcT.item + ' is open, so this is NOT the app tour: say exactly this line, in their language, and nothing else; their next answer goes to answer_pending' } });
+        }
+      } catch (eT) {}
       var TOUR = [
         { feature: 'search and compare', say: '"Find me a talking watch under 50 dollars", then "compare the first two"' },
         { feature: 'stores', say: 'AIN Shop searches Walmart, Target, Amazon, Best Buy, Costco, Home Depot, CVS, Walgreens and many more; say "only at Target" or "search everywhere"' },
@@ -911,8 +927,42 @@
       if (fr.action === 'ask_mistake') return Promise.resolve({ output: { ok: true, verdict: 'wrong', question: fr.sentence, note: 'the question "want me to note that as a mistake to fix?" was already spoken; wait for their yes or no — it comes back to answer_pending; say nothing more now' } });
       return Promise.resolve({ output: { ok: true, verdict: fr.verdict, sentence: fr.sentence, note: 'already spoken on the phone; acknowledge briefly' } });
     }
+    if (name === 'ask_which_kind') {
+      // Dec 22 (build 130 tie -> suit): the live call holds the which-kind
+      // question on the phone exactly like the turn and typed paths, so
+      // the answer is resolved by the same phone resolver.
+      var TCk = window.BAIN_TURNTALK;
+      var kItem = String((args && args.item) || '').trim();
+      var kOpts = (Array.isArray(args && args.options) ? args.options : []).map(function (o) { return String(o || '').trim(); }).filter(Boolean).slice(0, 4);
+      if (!kItem || kOpts.length < 2 || !TCk || !TCk._setPendingClarify) {
+        try { if (TCk && TCk._setPendingClarify) TCk._setPendingClarify(null); } catch (eK) {}
+        return Promise.resolve({ output: { ok: false, note: 'no real choice of types to ask about — do not ask; call search_products for "' + (kItem || 'the item') + '" now' } });
+      }
+      var kq = 'What kind of ' + kItem + ' — ' + kOpts.slice(0, -1).join(', ') + ', or ' + kOpts[kOpts.length - 1] + '?';
+      TCk._setPendingClarify({ item: kItem, options: kOpts, said: liveSentence() }, kq);   // phase 2: his own words ride along (brand / size kept)
+      return Promise.resolve({ output: { ok: true, question: kq, note: 'ask exactly this question, in the person\'s language, and nothing else — then wait. Send their answer, whatever it is (a type, a number, any/all, "what are the options?", "I don\'t know", "never mind"), to answer_pending with their exact words. Do not call app_tour for it.' } });
+    }
     if (name === 'answer_pending') {
       var a = String(args.answer || '');
+      // Dec 22: an open which-kind question wins first — the same resolver
+      // as the turn and typed paths. Meta answers repeat the options or
+      // search the broad item; they never close the question by accident
+      // and never start the tour.
+      var TCa = window.BAIN_TURNTALK, pcA = TCa && TCa._pendingClarify ? TCa._pendingClarify() : null;
+      if (pcA && TCa._resolveClarify) {
+        var crA = TCa._resolveClarify(a, pcA);
+        if (crA.cancel) { TCa._setPendingClarify(null); return Promise.resolve({ output: { ok: true, answered: 'cancel', note: 'the which-kind question is dropped; say only "Okay, forget that." in their language, then wait' } }); }
+        if (crA.meta === 'repeat') { pcA.repeats = (pcA.repeats || 0) + 1; pcA.at = Date.now(); return Promise.resolve({ output: { ok: true, answered: 'repeat_options', say: crA.say, note: 'they asked what the options are: say exactly this line, in their language, and nothing else — this is NOT the app tour; the question stays open and their next answer goes to answer_pending' } }); }
+        if (crA.resolved) {
+          var bareA = String(crA.resolved).trim().toLowerCase() === String(pcA.item || '').trim().toLowerCase();
+          TCa._setPendingClarify(null);
+          var sArgs = { query: crA.resolved }; if (bareA) sArgs.broad_ok = true;
+          return tool('search_products', sArgs);   // the search output goes back to the AI as this answer
+        }
+        if (crA.reask && pcA.asked < 2) { pcA.asked++; return Promise.resolve({ output: { ok: true, answered: 'unclear', say: pcA.question, note: 'the answer was unclear: ask the question once more, exactly this line, then wait' } }); }
+        TCa._setPendingClarify(null);
+        return Promise.resolve({ output: { ok: true, answered: 'new_request', note: 'that was not an answer to the which-kind question — it is a new request; the question is dropped. Handle their words as a new request now (search_products for a product), never app_tour unless they asked about the app itself' } });
+      }
       if (window.BAIN_CONVO) {
         var hr = BAIN_CONVO.handleReply(a);
         if (hr) return Promise.resolve({ output: { ok: true, answered: hr, note: 'the pending yes/no question was answered ' + hr + '; continue from there in one short sentence' } });
@@ -1490,7 +1540,7 @@
   // ---------------- listening, interrupting, language ----------------
   function setVAD(force) {
     if (!active() || st.state !== 'on') return;
-    var mode = (st.speaking && st.duplex === 'guarded') ? 'guard' : 'normal', ir = !gateOn(), sp = speedPref(), ms = SPEED_MS[sp], key = mode + (ir ? '' : ':gated') + ':' + sp;
+    var mode = (st.speaking && (st.duplex === 'guarded' || st.duplex === 'half')) ? 'guard' : 'normal', ir = !gateOn(), sp = speedPref(), ms = SPEED_MS[sp], key = mode + (ir ? '' : ':gated') + ':' + sp;
     if (st.vad === key && force !== true) return; st.vad = key; trace('vad:' + key);
     // v20: while the noise gate hears the microphone, the AI is stopped by the app only for a real nearby voice (a cough, a car or
     // a TV no longer cuts it off mid-sentence); without the gate the voice detector stops it, as before
@@ -1512,6 +1562,18 @@
     return /airpods|bluetooth|headset|headphone|earpods|beats|buds|hands-?free|wired/i.test(label) ? 'full' : 'guarded';
   }
   function micOpen(open) { try { if (st.stream) st.stream.getAudioTracks().forEach(function (x) { x.enabled = open; }); } catch (e) {} st.micOpen = open; }
+  // Apply-five item 2 (Dec 22): cutting her off = cancel the answer, flush what
+  // is queued to play, and truncate her turn to what he actually heard, then
+  // listen at once. The rules live in bargein.js (shared with Android).
+  function BI() { return window.BAIN_BARGEIN || null; }
+  function cutHer(why, responding) {
+    var b = BI(), played = st.outAt ? Date.now() - st.outAt : null;
+    var msgs = b ? b.cutMessages({ responding: responding !== false, item: st.outItem || null, playedMs: played })
+      : [{ type: 'response.cancel' }, { type: 'output_audio_buffer.clear' }];
+    msgs.forEach(function (m) { if (m.type !== 'response.cancel' || responding !== false) send(m); });
+    st.outItem = null; trace('cut:' + (why || ''));
+    try { if (window.BAIN_WAITSOUND) BAIN_WAITSOUND.stop('interrupt'); } catch (e) {}
+  }
   // v30 (Nati, Nov 1: he could not tell a tap was taken — nothing sounded until the voice came): a soft wooden tick, ~40 ms, played INSIDE
   // the tap (iPhone plays sound only from a tap), the same plain <audio> kind as blip / cue. Off with localStorage bain:tick=off.
   var tickEl = null;
@@ -1561,7 +1623,7 @@
   function interrupt(how) {
     if (!active() || st.state !== 'on' || !(st.speaking || st.responding)) return false;
     trace('interrupt:' + (how || 'tap'));
-    send({ type: 'response.cancel' }); send({ type: 'output_audio_buffer.clear' });
+    cutHer('tap');
     st.speaking = false; st.responding = false; st.barge = null; st.lastAct = Date.now();
     clearTimeout(st.micT); micOpen(true); setVAD(); blip();
     flushSoon();
@@ -1726,6 +1788,7 @@
     clearTimeout(st.turnT); st.turnT = null;
     if (!active() || st.state !== 'on') return;
     if (itemId && st.answeredItem === itemId) return;
+    noteLiveTurn(text);   // phase 2: his sentences, for the whole-sentence search check
     st.answeredItem = itemId || ('t' + Date.now()); if (!(st.barge && itemId && st.barge.item === itemId)) st.barge = null;   // kept for this turn: if the AI then ignores it as background, it carries on
     var L = text ? langOf(text) : null; if (L) st.userLang = L;
     var gg = !typed && itemId ? gateOf(itemId) : null, bg = gg && (gg.verdict === 'far' || gg.verdict === 'noise') ? ' ' + BG_NOTE : '';   // v20
@@ -1767,9 +1830,12 @@
     st.bargeT = setInterval(function () {
       n++; if (!active() || !st.sp || st.sp !== sp || n > 60 || !(st.speaking || st.responding)) { clearInterval(st.bargeT); return; }
       var g = BAIN_GATE.between(sp.at - 700, Date.now());
-      if (g.verdict === 'voice' && g.voicedMs >= 200 && g.runMs >= 100) { clearInterval(st.bargeT); trace('barge:voice:' + g.voicedMs + 'ms');
-        send({ type: 'response.cancel' }); send({ type: 'output_audio_buffer.clear' }); st.responding = false; sp.stopped = true; }
-    }, 60);
+      // apply-five item 2: shared rule (bargein.js) — real voice ~160 ms over her cuts at once; 40 ms polls (was 200 ms / 60 ms)
+      var dv = BI() ? BI().onSpeechStart({ herSpeaking: true, msSinceHerStart: Date.now() - (st.outAt || 0), gate: g, duplex: st.duplex }) : { action: (g.verdict === 'voice' && g.voicedMs >= 200 && g.runMs >= 100) ? 'cut' : 'wait' };
+      if (dv.action === 'cut') { clearInterval(st.bargeT); trace('barge:voice:' + g.voicedMs + 'ms');
+        cutHer('gate-voice', true); st.responding = false; sp.stopped = true; }
+      else if (dv.action === 'keep') { clearInterval(st.bargeT); trace('barge:keep:' + dv.why); }
+    }, (BI() && BI().POLL_MS) || 60);
   }
   function resumeAfterNoise(itemId) {   // the AI was cut off by a sound that was not a person talking to it: it goes on
     var b = st.barge; if (!b || b.item !== itemId || st.speaking || !b.cut) return false;   // only when the AI really was cut off
@@ -1782,7 +1848,7 @@
   function gateDrop(itemId, text) {
     var g = gateOf(itemId); if (!g || g.verdict === 'unknown') return false;
     var p = st.sp && st.sp.item === itemId ? st.sp : null, overAI = !!(st.barge && st.barge.item === itemId) && !(st.earlyMap && st.earlyMap[itemId]);   // the AI was already talking when this stretch began (not its own early answer to it)
-    if (g.verdict === 'voice') { if (overAI && st.speaking && !(p && p.stopped) && st.vad && st.vad.indexOf(':gated') > 0) { send({ type: 'response.cancel' }); send({ type: 'output_audio_buffer.clear' }); } return false; }   // a clear voice over the AI: the AI stops and listens
+    if (g.verdict === 'voice') { if (overAI && st.speaking && !(p && p.stopped) && st.vad && st.vad.indexOf(':gated') > 0) { cutHer('gate-voice-words', true); } return false; }   // a clear voice over the AI: the AI stops and listens
     var n = String(text || '').trim().split(/\s+/).filter(Boolean).length, cjk = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(text || '');
     if (g.verdict === 'noise' && !askedYesNo() && (cjk ? String(text).trim().length <= 3 : n <= 2)) { dropTurn(itemId, 'gate-noise:' + String(text || '').slice(0, 30)); return true; }
     // the AI kept talking (no nearby voice stopped it): a far voice under it is the room, not the person
@@ -1814,8 +1880,7 @@
   }
   function quickHush(itemId, why) {
     var e = st.earlyMap && st.earlyMap[itemId]; if (e) { e.dropped = true; e.held = null; if (e === st.early) st.early = null; }
-    if (st.responding) send({ type: 'response.cancel' });
-    send({ type: 'output_audio_buffer.clear' });
+    cutHer('hush', !!st.responding);
     st.speaking = false; st.responding = false; st.barge = null; st.lastAct = Date.now(); st.nudging = false; clearTimeout(st.nudgeT);
     clearTimeout(st.micT); micOpen(true); setVAD();
     st.hushed = st.hushed || {}; st.hushed[itemId] = Date.now();
@@ -1938,6 +2003,42 @@
     st.lastQuick = { cmd: 'confirm:' + yn, item: itemId, kind: kind };
     return true;
   }
+  // ---- phase 2 (Dec 22, 2026): the whole sentence (wholeitem.js) ----
+  // Nati: "Sam Edelman shoes size 10" was searched as "sam", "edelman", "edelman
+  // set", "sam edelman size 10". A pause inside the sentence made each piece a
+  // turn (and an early answer could start on the piece). Now an unfinished piece
+  // waits up to 2.5 s for the rest and is joined with it; if nothing comes she
+  // asks for the whole thing and keeps the piece 20 s. A search query that is
+  // only part of what he just said is replaced by the whole sentence.
+  function noteLiveTurn(text) { if (!text) return; st.turns = (st.turns || []).concat([{ text: String(text), at: Date.now() }]).slice(-4); }
+  function liveSentence() {
+    try { var W = window.BAIN_WHOLEITEM; if (W) { var s0 = W.sentenceOf(st.turns || [], Date.now()); if (s0) return s0; } } catch (e) {}
+    var u = st.lastUser; return (u && !u.echo && u.text) || '';
+  }
+  function fragHold(itemId, text) {
+    var W = window.BAIN_WHOLEITEM;
+    if (!W || !active() || st.state !== 'on' || !text || !W.isFragment(text)) return false;
+    st.answeredItem = itemId; clearTimeout(st.turnT); st.turnT = null; heard(String(text).trim().slice(0, 60));
+    var eb = st.earlyMap && st.earlyMap[itemId];
+    if (eb) { eb.dropped = true; eb.held = null; if (eb === st.early) { st.early = null; send({ type: 'output_audio_buffer.clear' }); } if (st.responding) send({ type: 'response.cancel' }); }
+    clearTimeout(st.fragT);
+    var held = st.heldFrag = { text: String(text).trim(), at: Date.now(), item: itemId, asked: false };
+    st.fragT = setTimeout(function () {
+      if (st.heldFrag !== held || !active() || st.state !== 'on') return;
+      held.asked = true; held.at = Date.now();
+      var T = window.BAIN_TURNTALK, line = T && T._fragmentAsk ? T._fragmentAsk(held.text) : 'Say the whole thing, the brand and the item.';
+      sysSay('[Only part of a sentence was heard. Say only this, in the language of the voice: "' + line.replace(/"/g, "'") + '" Then stop and wait. Do not search yet.]');
+    }, W.HOLD_MS);
+    trace('frag-hold:' + held.text.slice(0, 30));
+    return true;
+  }
+  function fragJoin(text) {
+    var h = st.heldFrag, W = window.BAIN_WHOLEITEM;
+    if (!h || !W || !text) return text;
+    st.heldFrag = null; clearTimeout(st.fragT);
+    if (Date.now() - h.at > (h.asked ? 20000 : W.HOLD_MS + 4000)) return text;
+    var m = W.merge(h.text, text); trace('frag-join:' + m.slice(0, 40)); return m;
+  }
   function repeatTurn(itemId, text) {
     var T = window.BAIN_TURNTALK;
     if (!T || !T._needsRepeatBack || !active() || st.state !== 'on') return false;
@@ -2050,7 +2151,15 @@
     st.partial = st.partial || {}; var acc = (st.partial[itemId] || '') + (delta || ''); st.partial[itemId] = acc;
     var e = st.earlyMap && st.earlyMap[itemId], own = !!(e && !e.dropped && e === st.early);
     if ((st.hushed && st.hushed[itemId]) || !((st.sp && st.sp.item === itemId && st.sp.busy) || (!own && (st.speaking || st.responding)))) return;
-    if (window.BAIN_INTENT && BAIN_INTENT.quick && BAIN_INTENT.quick(acc) === 'stop') quickHush(itemId, 'interim');
+    if (window.BAIN_INTENT && BAIN_INTENT.quick && BAIN_INTENT.quick(acc) === 'stop') { quickHush(itemId, 'interim'); return; }
+    // apply-five item 2: his first words over her cut her off at once when they
+    // are clearly his (a stop word, or a new word not in her line) — her own
+    // words heard back never do (bargein.js onWords).
+    var b = BI(); if (!b || own || !st.speaking) return;
+    var dw = b.onWords({ herSpeaking: true, text: acc, herText: (st.curSaid || '') + ' ' + (st.lastSaid || ''), final: false, onsetTight: !!(st.sp && st.sp.herTight) });
+    if (dw.action !== 'cut') return;
+    if (dw.hush) { quickHush(itemId, 'interim-words'); return; }
+    cutHer('words', !!st.responding); st.speaking = false; st.responding = false; if (st.sp && st.sp.item === itemId) st.sp.stopped = true;
   }
   function earlyTurn(itemId) {
     if (st.responding) send({ type: 'response.cancel' });
@@ -2106,6 +2215,7 @@
         else if (window.BAIN_INTENT && BAIN_INTENT.noise(ev.transcript, speechMs(ev.item_id)) && !(window.BAIN_SMALLTALK && BAIN_SMALLTALK.kind(ev.transcript)) && !(window.AIN_LEGAL && AIN_LEGAL.pending && AIN_LEGAL.pending() && window.AIN_VCMD && AIN_VCMD.yesNo(ev.transcript))) dropTurn(ev.item_id, 'noise:' + String(ev.transcript || '').slice(0, 30));   // v19: silence / beep / invented words → nothing
         else if (promptEcho(ev.transcript, ev.item_id)) dropTurn(ev.item_id, 'prompt-echo:' + String(ev.transcript || '').slice(0, 30));   // v20
         else if (gateDrop(ev.item_id, ev.transcript)) { /* v20: dropped as background */ }
+        else if (st.heldFrag && (ev.transcript = fragJoin(ev.transcript), st.lastUser.text = ev.transcript, false)) { /* phase 2: an unfinished piece joins these words — then the checks below run on the whole sentence */ }
         else if (nameTurn(ev.item_id, ev.transcript)) { /* Dec 10: name words are handled on the phone and never reach the AI */ }
         else if (confirmTurn(ev.item_id, ev.transcript)) { /* v28: yes / no answers the Yes/No box */ }
         else if (gateTurn(ev.item_id, ev.transcript)) { /* Dec 20, 2026: yes / no to "open <store>?" — the one store gate */ }
@@ -2114,6 +2224,7 @@
         else if (pricelimitTurn(ev.item_id, ev.transcript)) { /* v40: the price limit by voice, done on the phone */ }
         else if (tourTurn(ev.item_id, ev.transcript)) { /* v40: "skip" / "stop" while the first-run tour is playing */ }
         else if (quickTurn(ev.item_id, ev.transcript)) { /* v24: a short command done on the phone */ }
+        else if (fragHold(ev.item_id, ev.transcript)) { /* phase 2 (Dec 22, "sam" / "edelman" searched alone): an unfinished sentence waits for the rest, never searched or repeated back as a piece */ }
         else if (repeatTurn(ev.item_id, ev.transcript)) { /* build 120: garbled fragment in the live call — repeat back and wait, same as turn-by-turn */ }
         else if (tableTurn(ev.item_id, ev.transcript)) { /* build 119: one command table — same features as turn-by-turn and typed */ }
         else if (cmdTurn(ev.item_id, ev.transcript)) { /* v28: every button by voice, done on the phone */ }
@@ -2126,16 +2237,20 @@
         if (canEarly(cid)) { earlyTurn(cid); cueFor(cid); }   // v19: start answering now (v24: + the soft 'heard you' cue)
         st.turnT = setTimeout(function () { if (st.answeredItem !== cid) noWords(cid, 'late-transcript'); }, 2500); break; }
       case 'input_audio_buffer.speech_stopped': st.userSpeaking = false; st.silentSince = 0; if (st.sp && st.sp.item === ev.item_id) st.sp.end = ev.audio_end_ms; break;
+      case 'response.output_item.added': if (ev.item && ev.item.type === 'message' && ev.item.role === 'assistant' && ev.item.id) st.outItem = ev.item.id; break;   // apply-five item 2: her audio item (truncate on a cut)
       case 'response.created': st.responding = true; st.awaitResp = 0; st.curSaid = ''; { var rr = ev.response || {}; if ((rr.metadata && rr.metadata.nudge) || st.nudging) { st.nudgeIds = st.nudgeIds || {}; if (rr.id) st.nudgeIds[rr.id] = 1; } if (window.AIN_SHOW && !(rr.metadata && rr.metadata.nudge)) AIN_SHOW.respStart(rr.id); } break;
       case 'output_audio_buffer.started': st.speaking = true; st.lastAct = Date.now(); st.greetHeard = true; clearTimeout(st.greetT); clearTimeout(st.resultsT); noteActivity(); ui(); if (window.AIN_SHOW) AIN_SHOW.audioStart();   // Dec 10 fast start: the greeting sounded — the greeting watchdog stands down
-        if (st.duplex === 'half') { clearTimeout(st.micT); micOpen(false); st.micT = setTimeout(function () { micOpen(true); }, 45000); }
-        else if (st.duplex === 'guarded') setVAD();
+        st.outAt = Date.now();   // apply-five item 2: how much of her turn he heard (truncate)
+        // apply-five item 2: the mic is NEVER muted while she speaks (the old
+        // half-duplex muted it for up to 45 s, so he could not cut in). Half
+        // and guarded both keep the mic open with the guarded voice detector.
+        if (st.duplex === 'half' || st.duplex === 'guarded') setVAD();
         break;
       case 'output_audio_buffer.stopped': case 'output_audio_buffer.cleared': if (ev.type === 'output_audio_buffer.cleared' && st.barge && Date.now() - st.barge.at < 1500) st.barge.cut = true;   // v20: the voice detector cut the AI off
         st.speaking = false; st.lastAct = Date.now(); st.spokeEnd = Date.now(); st.silentSince = 0; ui();
         if (window.AIN_SHOW && AIN_SHOW.audioStop(ev.type === 'output_audio_buffer.cleared')) showNote();   // v30: cut off while reading: "this one" = the item lit up
-        if (st.duplex === 'half') { clearTimeout(st.micT); st.micT = setTimeout(function () { micOpen(true); }, 250); }
-        else if (st.duplex === 'guarded') setVAD();
+        st.outAt = 0;
+        if (st.duplex === 'half' || st.duplex === 'guarded') setVAD();
         flushSoon(); break;
       case 'response.output_audio_transcript.delta': if (ev.delta) { st.curSaid = (st.curSaid || '') + ev.delta; if (window.AIN_SHOW) AIN_SHOW.text(st.curSaid, ev.response_id); } break;
       case 'response.output_audio_transcript.done': if (window.AIN_SHOW && ev.transcript) AIN_SHOW.textDone(ev.transcript, ev.response_id); if (ev.transcript) { st.lastSaid = ev.transcript; noteSaid(ev.transcript); if (!(st.nudgeIds && st.nudgeIds[ev.response_id])) said(ev.transcript); } break;   // the "still checking" line is spoken, never left on screen
@@ -2153,6 +2268,7 @@
         }
         if (st.speaking) { st.barge = { at: Date.now(), said: (st.curSaid || '') + ' ' + (st.lastSaid || ''), item: ev.item_id }; trace('barge-in'); }
         if ((st.speaking || st.responding) && st.vad && st.vad.indexOf(':gated') > 0) stopForVoice();   // v20: the voice detector no longer stops the AI by itself
+        else if (st.speaking && BI()) { var d0 = BI().onSpeechStart({ herSpeaking: true, msSinceHerStart: Date.now() - (st.outAt || 0), gate: null, duplex: st.duplex }); if (d0.action === 'cut') cutHer('speech-start', !!st.responding); }   // apply-five item 2: headphones / echo-cancelled line: flush at once (the server also stops her)
         break;
       case 'response.done': {
         st.responding = false; st.lastAct = Date.now();

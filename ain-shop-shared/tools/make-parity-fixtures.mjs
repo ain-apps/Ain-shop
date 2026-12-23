@@ -1,0 +1,307 @@
+#!/usr/bin/env node
+// AIN Shop — ONE source of truth for the voice rules on iPhone, Android and web.
+//
+// The iPhone app IS the website (thin wrapper), so the web JavaScript in the
+// current web working copy is the reference. This script runs the REAL web
+// functions on a fixed list of inputs and writes their answers as JSON
+// fixtures into the Android project. The Android unit tests
+// (app/src/test/java/com/ainshop/app/rules/*ParityTest.kt) load these files
+// and require the Kotlin ports to give exactly the same answers.
+//
+//   node tools/make-parity-fixtures.mjs          write the fixtures
+//   node tools/make-parity-fixtures.mjs --check  fail (exit 1) if the fixtures
+//                                                on disk are out of date, i.e.
+//                                                the web rules changed and
+//                                                Android has not been re-checked
+//
+// Covered rules (web file → Kotlin file):
+//   turntalk.js resolveClarifyAnswer  → rules/ClarifyResolver.kt
+//   turntalk.js isFragmentOf           → rules/EchoGuard.kt
+//   intent.js bareAck, smalltalk.js    → rules/EchoGuard.kt
+//   storegate.js strictYes             → rules/StoreGate.kt
+//   buywalk.js buyTarget, buyFactsLine → rules/StoreGate.kt
+//   reviews.js twoSentences            → rules/ReviewSummary.kt
+//   name.js classify, greetLine        → rules/NameGreeting.kt
+//   runninglow.js handle, openingLine  → rules/RunningLow.kt
+//   bargein.js (apply-five item 2)     → live/BargeIn.kt
+//   waitsound.js (apply-five item 4)   → voice/WaitSound.kt
+//   voiceprefs.js BUZZ + beeps.js SHAPES (item 5) → live/LiveCues.kt + voice/Beeps.kt
+//   wholeitem.js (phase 2, whole sentence)      → rules/WholeItem.kt
+//   styles.css :root + wave + live colours (phase 2) → ui/theme/Theme.kt AinColors
+//
+// No network, no keys, no deploy. Reads the web copy, writes JSON only.
+import fs from 'node:fs';
+import vm from 'node:vm';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SHARED = path.resolve(HERE, '..');
+const cfg = JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8'));
+const WEB = path.resolve(SHARED, cfg.web_source_dir || '../ain-shop-claude-fix1');
+const OUT = path.resolve(SHARED, cfg.android_dir || '../ain-shop-android-app', 'app/src/test/resources/parity');
+const CHECK = process.argv.includes('--check');
+
+function ctx(extra) {
+  const store = {};
+  const c = Object.assign({
+    console: { log() {}, warn() {}, error() {}, info() {} }, Math, JSON, Promise, URL, URLSearchParams, Date,
+    encodeURIComponent, decodeURIComponent,
+    setTimeout() { return 0; }, clearTimeout() {}, setInterval() { return 0; }, clearInterval() {},
+    localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
+    dispatchEvent() {}, addEventListener() {}, removeEventListener() {},
+    navigator: { userAgent: 'node' },
+  }, extra || {});
+  c.window = c; c.globalThis = c; c.self = c;
+  vm.createContext(c);
+  return c;
+}
+function load(c, file) { vm.runInContext(fs.readFileSync(path.join(WEB, file), 'utf8'), c, { filename: file }); }
+
+const c = ctx();
+for (const f of ['intent.js', 'smalltalk.js', 'storegate.js', 'reviews.js', 'name.js', 'wholeitem.js', 'turntalk.js']) load(c, f);
+let BW = null;
+try { const cb = ctx(); for (const f of ['storegate.js', 'buywalk.js']) load(cb, f); BW = cb.BAIN_BUYWALK || null; } catch (e) { BW = null; }
+if (!BW || !BW._buyFactsLine) { console.error('buywalk.js did not expose _buyFactsLine/_buyTarget — cannot build the buy fixtures'); process.exit(2); }
+const TT = c.BAIN_TURNTALK, I = c.BAIN_INTENT, ST = c.BAIN_SMALLTALK, G = c.BAIN_STOREGATE, RV = c.BAIN_REVIEWS, NM = c.BAIN_NAME;
+const plain = (o) => JSON.parse(JSON.stringify(o === undefined ? null : o));
+
+// ---------------- clarify ----------------
+const CL_ITEMS = [
+  { item: "men's tie", options: ['neckties', 'bow ties', 'skinny ties'] },
+  { item: 'screws', options: ['wood screws', 'drywall screws', 'machine screws'] },
+  { item: 'faucet', options: ['kitchen faucet', 'bathroom faucet', 'utility faucet'] },
+  { item: 'drywall', options: ['1/2 inch drywall', '5/8 inch drywall', 'moisture resistant drywall'] },
+  { item: 'milk', options: ['whole milk', '2% milk', 'oat milk'], queries: ['eggs', 'milk', 'bread'] },
+  // phase 2: his own words ride along — a picked type keeps brand / size / men's-women's
+  { item: 'shoes', options: ['sneakers', 'dress shoes', 'boots'], said: 'Sam Edelman shoes size 10' },
+  { item: 'socks', options: ['crew socks', 'ankle socks', 'dress socks'], said: "men's socks size 12" },
+];
+const CL_TEXTS = [
+  "what's the difference?", 'what are the options?', 'What are the options', 'options', 'show me the options', 'what kinds are there?',
+  'which ones?', 'say that again', 'what types do you have', 'what were the choices', "I don't know", 'i dont know', 'not sure', 'no idea',
+  'show me', 'what do you have?', 'what have you got', 'you choose', 'what do you recommend', 'anything', 'how much are they?', 'which is cheapest',
+  'the second one', 'number 3', 'first', '2nd', 'any', 'all of them', "doesn't matter", 'never mind', 'cancel', 'no thanks', 'forget it',
+  'paper towels', 'find me a red dress under 40 dollars', 'I need dog food', 'the red one', 'silk ones please', 'which one?', 'what?',
+  'wood', 'bow', 'kitchen', 'half inch', '5/8', 'inch', 'screws', 'ties', 'oat', 'whole', 'moisture', 'machine screws please', 'stop',
+  'number 9', 'either one', "it doesn't matter", 'tell me the options again', 'what kind', 'blue ones', 'a cheap one',
+];
+const clarify = [];
+for (const it of CL_ITEMS) for (const repeats of [0, 1]) for (const text of CL_TEXTS) {
+  const held = Object.assign({ question: 'What kind of ' + it.item + '?', repeats }, it);
+  clarify.push({ held: plain(held), text, out: plain(TT._resolveClarify(text, held)) });
+}
+
+// ---------------- whole sentence (phase 2) ----------------
+const WI = c.BAIN_WHOLEITEM;
+const WI_TEXTS = ['sam', 'Sam.', 'find me sam', 'steve', 'calvin', 'I want', 'find me', 'socks size', 'red shoes and', 'tommy', 'the north', 'new',
+  'sam edelman', 'sam edelman shoes size 10', 'Sam Edelman shoes, size 10.', 'socks size 12', 'men socks size 12', 'new balance', 'yes', 'no', 'stop',
+  'next', 'number two', 'the second one', 'calvin klein jeans', 'red shoes', 'milk', 'socks', 'buy it', 'hello', 'steve madden boots size 8', 'shoes', '',
+  'thank you', "I'm looking for Steve Madden boots please", 'size ten and a half', "women's sandals size 7", 'kids sneakers', 'black and decker drill', 'edelman set',
+  'נעלי ריצה', 'um so sam', 'get me a pair of new balance sneakers size 11 wide'];
+const MERGES = [['sam', 'edelman'], ['sam', 'edelman shoes size 10'], ['sam edelman', 'sam edelman shoes size 10'], ['sam edelman', 'edelman shoes'], ['socks', 'size 12'],
+  ['sam', 'find me edelman shoes'], ['find me sam', 'sam edelman shoes'], ['steve', 'madden boots size 8'], ['red shoes and', 'a blue hat'], ['calvin', 'klein jeans size 32'],
+  ['new', 'balance sneakers size 11'], ['', 'milk'], ['milk', ''], ['I want', 'red shoes']];
+const TURNSETS = [
+  [['sam', 0], ['edelman', 2000], ['shoes size 10', 4000]], [['I want Sam Edelman shoes size 10 please', 0]], [['socks', 0], ['size 12', 3000]],
+  [['red shoes', 0], ['find me a lamp', 20000]], [['milk and eggs', 0]], [['sam edelman shoes and nike socks', 0]], [['black and decker drill', 0]],
+  [['find red shoes under 50 dollars', 0]], [['find me running shoes under fifty dollars', 0]], [['נעלי ריצה', 0]], [['find me steve madden boots size 8', 0]], [['the north face jacket size large', 0]], [['men socks size 12', 0]],
+  [['sam', 0], ['edelman', 20000]], [['red shoes', 0], ['blue ones', 3000], ['size 9', 5000]],
+];
+const QUERIES = ['sam', 'edelman', 'sam edelman', 'sam edelman shoes', 'sam edelman size 10', 'shoes', 'shoes size 10', 'socks', 'lamp', 'nike shoes', 'milk', 'black and decker',
+  'red shoes', 'running shoes', 'steve madden', 'north face jacket', 'edelman set', 'blue shoes'];
+const wholeitem = [
+  { kind: 'consts', HOLD_MS: WI.HOLD_MS, JOIN_MS: WI.JOIN_MS, brands: WI.MULTI_BRANDS.length + WI.SINGLE_BRANDS.length },
+  ...WI_TEXTS.map((t) => ({ kind: 'text', text: t, fragment: WI.isFragment(t), strip: WI.stripLead(t), norm: WI.norm(t), brand: WI.brandIn(t), size: WI.sizeOf(t), audience: WI.audienceOf(t), ask: TT._fragmentAsk(t) })),
+  ...MERGES.map(([a, b]) => ({ kind: 'merge', a, b, out: WI.merge(a, b) })),
+  ...TURNSETS.flatMap((ts) => { const turns = ts.map(([text, at]) => ({ text, at })); const now = ts[ts.length - 1][1] + 1000;
+    return [{ kind: 'sentence', turns, now, out: WI.sentenceOf(turns, now) }, ...QUERIES.map((q) => ({ kind: 'whole', turns, now, query: q, out: WI.wholeQuery(q, turns, now) }))]; }),
+  ...[['sam edelman shoes size 10', 'dress shoes'], ["men's socks size 12", 'crew socks'], ['screws', 'wood screws'], ['steve madden boots', 'ankle boots'], ["women's sandals size 7", 'flat sandals'], ['nike sneakers size 9', 'nike running sneakers'], ['', 'x']]
+    .map(([o, ch]) => ({ kind: 'keep', original: o, chosen: ch, out: WI.keepParts(o, ch) })),
+];
+
+// ---------------- theme colours (phase 2: Android = iPhone) ----------------
+const css = fs.readFileSync(path.join(WEB, 'styles.css'), 'utf8');
+const rootVars = {};
+for (const m of (css.match(/:root\s*\{([^}]*)\}/) || ['', ''])[1].matchAll(/--([a-z-]+)\s*:\s*(#[0-9a-fA-F]{3,6})/g)) rootVars[m[1]] = m[2];
+const hex6 = (h) => { h = String(h).replace('#', ''); if (h.length === 3) h = h.split('').map((x) => x + x).join(''); return '#' + h.toUpperCase(); };
+const liveOn = (css.match(/body\.ai-on #talk \{ background: (#[0-9a-fA-F]{3,6})/) || [])[1];
+const waveOn = css.match(/body\.wave-on #talk \{ background: (#[0-9a-fA-F]{6}); border-color: (#[0-9a-fA-F]{6}); color: (#[0-9a-fA-F]{6})/) || [];
+const deep = (css.match(/#talk \.wave i:nth-child\(3n\+2\) \{ background: (#[0-9a-fA-F]{6})/) || [])[1];
+const theme = [{ kind: 'colors', colors: {
+  bg: hex6(rootVars.bg), fg: hex6(rootVars.fg), accent: hex6(rootVars.accent), 'accent-fg': hex6(rootVars['accent-fg']), muted: hex6(rootVars.muted), card: hex6(rootVars.card),
+  line: hex6(rootVars.line), ok: hex6(rootVars.ok), warn: hex6(rootVars.warn), 'live-on': hex6(liveOn), navy: hex6(waveOn[1]), gold: hex6(waveOn[2]), 'gold-light': hex6(waveOn[3]), 'gold-deep': hex6(deep),
+} }];
+for (const [k, v] of Object.entries(theme[0].colors)) if (!/^#[0-9A-F]{6}$/.test(v)) { console.error('theme colour not found in styles.css: ' + k); process.exit(2); }
+
+// ---------------- echo fragments ----------------
+const FR = [
+  ['still checking', 'Still checking more stores.', true, true], ['still checking', 'Still checking more stores.', false, null],
+  ['family list', 'Your list or the family list?', true, false], ['yes', 'Say yes to open Walmart.', true, true],
+  ['track my order at walmart', 'Say "track my order at Walmart" and I\'ll offer to open its order page.', true, true],
+  ['track my order at target', 'Say "track my order at Walmart" and I\'ll offer to open its order page.', true, true],
+  ['still checkin more store', 'Still checking more stores.', true, true], ['chicken more stores', 'Still checking more stores.', true, true],
+  ['red running shoes please', 'Here are the top three running shoes.', true, true], ['running low on', 'You are running low on milk. Want me to add it?', true, true],
+  ['the top three', 'We found 30 results. Here are the top three.', true, false], ['here are the top three', 'We found 30 results. Here are the top three.', false, null],
+  ['we found 30 results here are the top three', 'We found 30 results. Here are the top three.', false, null], ['is this right', 'Returns not shown. Is this right?', true, true],
+];
+const fragments = FR.map(([text, line, onHer, tight]) => ({ text, line, onHer, tight, out: !!TT._isFragmentOf(text, line, { onHerVoice: onHer, tight: tight === null ? undefined : tight }) }));
+
+// ---------------- bare ack / small talk ----------------
+const ACKS = ['yeah', 'Yeah.', 'yes please', 'okay sure', 'uh huh', 'mm hmm', 'yeah milk', 'yes red shoes', 'ok', 'sure thing', 'hello', 'hi there', 'hi milk',
+  'hey AIN Shop', 'good morning', 'hi, yes', 'oh okay', 'that sounds good', 'sounds good', 'yep go ahead', 'כן', 'בסדר', 'no', 'next', 'paper towels', '', 'thank you', 'well um'];
+const bareack = ACKS.map((t) => ({ text: t, bare: !!I.bareAck(t), kind: ST.kind(t) || null }));
+
+// ---------------- store gate ----------------
+const YES = ['yes', 'Yes.', 'okay go ahead', 'yeah do it', 'yes please', 'Okay, find me shoes', 'sure, show me red shoes', 'no thanks', 'nope', 'wait',
+  'yes, number 2', 'Yes please, order it from Walmart', 'correct', "that's right", 'right', 'yes open it', 'of course', 'alright then', 'go for it', 'ok 1',
+  'yeah but cheaper', 'stop', 'definitely', 'please do', 'sounds good to me'];
+const strictyes = YES.map((t) => ({ text: t, extra: ['Walmart'], out: G.strictYes(t, ['Walmart']) }));
+const BUYS = ['buy number 2', "I'll take the first one", 'buy it', 'buy that', 'purchase number 5', 'order the third one', 'get me number 10', 'buy two',
+  'okay buy number 3', 'buy number 2 please', 'buy shoes', 'buy', 'i want to buy the second one', "let's buy number 1", 'buy the 4th one', 'please buy number 2'];
+const buytarget = BUYS.map((t) => { const r = BW._buyTarget(String(t).toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9\s'-]/g, ' ').replace(/\s+/g, ' ').trim()); return { text: t, out: r ? r.n : null }; });
+const PRODUCTS = [
+  { title: 'Silk Necktie Navy', store: 'Walmart', price: 19.99 },
+  { title: 'Classic Wool Suit, size 44R, charcoal', store: 'Macys', price: 499, seller: 'Macys' },
+  { title: 'Cordless Drill 20V', store: 'Amazon', price: 89.5, seller: 'ToolWorld', returns: 'Free returns within 30 days.' },
+  { title: 'Oat Milk 64oz', store: 'Target', price: 4.49, price_confirmed: true, variant: '64 oz' },
+  { title: 'Mystery Item', store: '', price: null },
+  { title: 'Running Shoes', store: 'Nike', price: 120, price_source: 'store page checked', size: '10.5' },
+  { title: 'Running Shoes', store: 'Nike', price: 120, price_source: 'search listing estimate' },
+  { title: 'A very long product title that goes on and on describing every single feature of the thing in detail', short_name: 'Long Thing', store: 'eBay', price: 12 },
+];
+const buyfacts = PRODUCTS.map((p, i) => ({ product: p, n: i + 1, out: BW._buyFactsLine(p, i + 1) }));
+
+// ---------------- reviews ----------------
+const RVS = [
+  {}, { rating: 4.5, reviews: 120 }, { rating: 0, reviews: 3 }, { rating: 6, reviews: 3 }, { reviews: 1 }, { reviews: 12 },
+  { rating: 4, reviews: 2, reviews_text: [{ text: 'Great tie. Fits well!', rating: 5 }, { text: 'Fell apart after a week. Bad stitching.', rating: 1 }] },
+  { reviews_text: [{ text: 'It is okay I guess', rating: 3 }] },
+  { rating: 3.8, reviews_text: [{ text: 'Terrible quality, would not buy again.', rating: 2 }] },
+  { rating: 5, reviews: 1, reviews_text: [{ text: '"Love it" — exactly as pictured. Will buy again!', rating: 5 }] },
+  { rating: 4.2, reviews: 88, reviews_text: [{ text: 'This is a very long review sentence that keeps going and going without stopping for punctuation at all and it is longer than ninety characters', rating: 4 }] },
+];
+const reviews = RVS.map((d) => ({ data: d, out: plain(RV.twoSentences(d)) }));
+const FS = ['Hello there. More text.', '"Quoted" text!', 'no punctuation', 'Ends with paren (yes). Next', 'Multiple   spaces here.'];
+const firstsentence = FS.map((s) => ({ text: s, out: RV.firstSentence(s) }));
+
+// ---------------- name ----------------
+const NAMES = [['my name is Nati', false], ['Nati', true], ['Nati', false], ['red shoes', true], ['I want milk', true], ['skip', true], ["I'd rather not say", true],
+  ['forget my name', false], ["what's my name", false], ['change my name to Dana', false], ['change my name', false], ['call me Sam', false], ["I'm Rivka", false],
+  ['milk', true], ['hello', true], ['שמי נתי', false], ['דלג', true], ['my name is 123', false], ['it is Avi', false], ['looking for shoes', true], ['Jean-Luc', true], ["O'Brien", true]];
+const name = NAMES.map(([t, e]) => ({ text: t, expecting: e, out: plain(NM.classify(t, { expecting: e, has: false })) }));
+const greet = [['en', 'Nati'], ['en', null], ['he', 'נתי'], ['he', null]].map(([l, n]) => ({ lang: l, name: n, out: NM.greetLine(l, n === null ? '' : n) }));
+
+// ---------------- running low (scripted days, fake clock) ----------------
+const RL_SCRIPTS = [
+  ['I bought milk', 'what am i running low on', 'turn on running low', 'food and daily things', 'I bought milk', 'I buy milk every week', '+8', '@open', '@open', 'what am i running low on', 'turn off running low', '@open'],
+  ['turn on running low', 'everything', 'I bought socks yesterday', 'socks last me two weeks', '+15', '@open', 'is running low on', 'stop tracking socks', '@open'],
+  ['turn on running low for clothes', 'I buy paper towels every other week', 'I bought paper towels', '+20', '@open', 'running low for food', 'I bought it', 'what did I buy last week'],
+  ['start running low on milk', 'turn on running low', 'no', 'running low status', 'running low for everything', 'I buy bread every 3 days', 'I bought bread', '+200', '@open'],
+];
+const runninglow = RL_SCRIPTS.map((script) => {
+  const clock = { t: 1_800_000_000_000 };
+  class FDate extends Date { constructor(...a) { if (a.length) super(...a); else super(clock.t); } static now() { return clock.t; } }
+  const cr = ctx({ Date: FDate }); load(cr, 'runninglow.js'); const RLW = cr.BAIN_RUNLOW;
+  const steps = script.map((step) => {
+    if (step.startsWith('+')) { clock.t += Number(step.slice(1)) * 86400000; return { step, out: null }; }
+    if (step === '@open') return { step, out: RLW.openingLine() };
+    return { step, out: RLW.handle(step) };
+  });
+  return { start: 1_800_000_000_000, steps };
+});
+
+// ---------------- apply-five (Dec 22, 2026): barge-in, searching sound, cues ----------------
+const cBI = ctx(); load(cBI, 'bargein.js'); const BI = cBI.BAIN_BARGEIN;
+const HER = 'I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.';
+const BI_START = [
+  [false, 0, null, 'guarded'], [true, 2000, { verdict: 'voice', voicedMs: 180, runMs: 120 }, 'guarded'], [true, 2000, { verdict: 'voice', voicedMs: 120, runMs: 120 }, 'guarded'],
+  [true, 2000, { verdict: 'voice', voicedMs: 180, runMs: 40 }, 'guarded'], [true, 2000, { verdict: 'noise', voicedMs: 300, runMs: 300 }, 'full'], [true, 2000, { verdict: 'far', voicedMs: 300, runMs: 300 }, 'guarded'],
+  [true, 2000, { verdict: 'unknown', voicedMs: 0, runMs: 0 }, 'full'], [true, 2000, null, 'full'], [true, 120, null, 'guarded'], [true, 3000, null, 'guarded'], [true, 3000, null, 'half'],
+];
+const bargeStart = BI_START.map(([h, ms, g, d]) => ({ herSpeaking: h, msSinceHerStart: ms, gate: g, duplex: d, out: plain(BI.onSpeechStart({ herSpeaking: h, msSinceHerStart: ms, gate: g, duplex: d })) }));
+const BI_WORDS = ['stop', 'Stop!', 'wait', 'wait wait', 'hold on', 'be quiet', 'shhh', "that's enough", 'okay stop', 'cancel', 'next', 'more', 'number two', 'buy number 3', 'the second one', 'tell me about item 4',
+  'find me a lamp', 'blue sandals', 'red running shoes', 'red runnin shoe', 'number one Nike Pegasus', 'three red running', 'Nike Pegasus 129 dollars at Nike', 'yeah', 'okay', '', 'I found three', 'running shoes for kids',
+  'how much is the second one', 'no the blue ones', 'Nike', 'cheaper ones please', 'what about Adidas', 'stop talking', 'skip', 'go on', 'previous', 'Pegasus', 'found three red', 'dollars at Nike please', 'שלום', 'כמה זה עולה'];
+const bargeWords = [];
+for (const t of BI_WORDS) for (const [fin, tight] of [[false, false], [true, false], [false, true]]) bargeWords.push({ text: t, herText: HER, final: fin, onsetTight: tight, out: plain(BI.onWords({ herSpeaking: true, text: t, herText: HER, final: fin, onsetTight: tight })) });
+bargeWords.push({ text: 'stop', herText: 'Say stop any time.', final: false, onsetTight: true, out: plain(BI.onWords({ herSpeaking: true, text: 'stop', herText: 'Say stop any time.', final: false, onsetTight: true })) });
+bargeWords.push({ text: 'stop', herText: 'Say stop any time.', final: false, onsetTight: false, out: plain(BI.onWords({ herSpeaking: true, text: 'stop', herText: 'Say stop any time.', final: false, onsetTight: false })) });
+const bargeCut = [[true, 'item_9', 1834.6], [false, null, null], [true, null, 500], [false, 'a', 0]].map(([r, i, ms]) => ({ responding: r, item: i, playedMs: ms, out: plain(BI.cutMessages({ responding: r, item: i, playedMs: ms })) }));
+const bargein = [{ kind: 'consts', VOICED_MS: BI.VOICED_MS, RUN_MS: BI.RUN_MS, ONSET_ECHO_MS: BI.ONSET_ECHO_MS, TARGET_CUT_MS: BI.TARGET_CUT_MS, POLL_MS: BI.POLL_MS, worst: BI.worstCutMs(BI.POLL_MS) }]
+  .concat(bargeStart.map((x) => Object.assign({ kind: 'start' }, x)), bargeWords.map((x) => Object.assign({ kind: 'words' }, x)), bargeCut.map((x) => Object.assign({ kind: 'cut' }, x)));
+
+// searching sound: scripted clock scenarios through the REAL createWaiter
+const WS_SCRIPTS = [
+  { name: 'fast answer', settings: { mode: 'breath', level: 0 }, steps: ['start', '+1400', 'stop:results', '+20000'] },
+  { name: 'slow answer', settings: { mode: 'breath', level: 0 }, steps: ['start', '+12000', 'stop:results', '+10000'] },
+  { name: 'all the way', settings: { mode: 'breath', level: 1 }, steps: ['start', '+21000', 'answer:keep waiting', '+15000', '+30000'] },
+  { name: 'she speaks', settings: { mode: 'breath', level: 0 }, steps: ['start', '+1600', 'speak:on', '+6400', 'speak:off', '+3200', 'stop:user'] },
+  { name: 'tap', settings: { mode: 'breath', level: 3 }, steps: ['start', '+5000', 'stop:tap', '+5000'] },
+  { name: 'background', settings: { mode: 'breath', level: 0 }, steps: ['start', '+2000', 'stop:background', 'start', '+5000', 'unblock', 'start', '+2000', 'stop:results'] },
+  { name: 'call', settings: { mode: 'breath', level: 0 }, steps: ['start', '+2000', 'stop:call', 'start', '+9000'] },
+  { name: 'live call', settings: { mode: 'breath', level: 0 }, steps: ['risk:on', 'start', '+10000', 'stop:results'] },
+  { name: 'vibrate', settings: { mode: 'vibrate', level: 0 }, steps: ['start', '+9000', 'stop:results'] },
+  { name: 'off', settings: { mode: 'off', level: 0 }, steps: ['start', '+9000', 'stop:results'] },
+  { name: 'words, narrate off', settings: { mode: 'words', level: 0 }, steps: ['narrate:off', 'start', '+9000', 'stop:results'] },
+  { name: 'off, narrate off', settings: { mode: 'off', level: 0 }, steps: ['narrate:off', 'start', '+9000', 'stop:results'] },
+  { name: 'retry', settings: { mode: 'breath', level: 0 }, steps: ['start', '+20500', 'answer:what', 'answer:try again', '+20000'] },
+];
+const waitTimeline = WS_SCRIPTS.map((sc) => {
+  const cw = ctx(); load(cw, 'waitsound.js'); const WS = cw.BAIN_WAITSOUND;
+  const clock = { t: 1_800_000_000_000 }; let seq = 0; const timers = new Map();
+  const st = { speaking: false, risk: false, narrate: true };
+  const calls = [];
+  const w = WS.createWaiter({
+    setTimeout: (fn, ms) => { const id = ++seq; timers.set(id, { fn, at: clock.t + ms, id }); return id; }, clearTimeout: (id) => timers.delete(id), now: () => clock.t,
+    playBreath: (c, db) => calls.push('play:' + c + ':' + db), fadeOut: (ms) => calls.push('fade:' + ms), stopNow: () => calls.push('stopNow'),
+    say: (t, k) => calls.push('say:' + k), vibrate: () => calls.push('vibrate'),
+    isSpeaking: () => st.speaking, micRisk: () => st.risk, narrate: () => st.narrate, settings: () => sc.settings,
+  });
+  const out = [];
+  const adv = (ms) => { const end = clock.t + ms; for (;;) { let nx = null; for (const x of timers.values()) if (x.at <= end && (!nx || x.at < nx.at || (x.at === nx.at && x.id < nx.id))) nx = x; if (!nx) break; timers.delete(nx.id); clock.t = nx.at; nx.fn(); } clock.t = end; };
+  for (const step of sc.steps) {
+    let r = null;
+    if (step.startsWith('+')) adv(Number(step.slice(1)));
+    else if (step === 'start') r = w.start('t');
+    else if (step === 'unblock') w.unblock();
+    else if (step.startsWith('stop:')) r = w.stop(step.slice(5));
+    else if (step.startsWith('answer:')) r = w.answer(step.slice(7));
+    else if (step.startsWith('speak:')) st.speaking = step.endsWith('on');
+    else if (step.startsWith('risk:')) st.risk = step.endsWith('on');
+    else if (step.startsWith('narrate:')) st.narrate = step.endsWith('on');
+    out.push({ step, ret: r === undefined ? null : r, active: w.active(), playing: w.playing(), asked: w.asked() });
+  }
+  return { name: sc.name, settings: sc.settings, steps: out, events: w.events().map((e) => e.t + ':' + e.e), calls };
+});
+const WS_CMDS = ['searching sound quieter', 'make the searching sound louder', 'searching sound louder', 'searching sound louder', 'searching sound louder', 'quieter', 'turn off the searching sound',
+  'louder', 'words instead', 'vibrate instead', 'use vibration instead', 'turn on the searching sound', 'reset sounds', 'searching sound off', 'no waiting sound', 'mute the searching sound',
+  'silence while you search', 'tell me in words', 'vibrate while searching', 'sounds back to default', 'softer searching sound', 'Searching sound, louder!', 'breathing sound off',
+  'sound machine', 'white noise machine', 'quieter blender', 'louder speaker', 'reset', 'turn off sound', 'searching sound', 'thinking noise on', 'make the waiting sound softer'];
+const waitCmds = (() => {
+  const cw = ctx(); load(cw, 'waitsound.js'); const WS = cw.BAIN_WAITSOUND;
+  return WS_CMDS.map((t, i) => { const playing = i % 3 === 0; const before = plain(WS.settings()); const r = WS.cmd(t, playing); return { text: t, playing, before, out: r ? { kind: r.kind, msg: r.msg } : null, after: plain(WS.settings()) }; });
+})();
+const waitConsts = (() => { const cw = ctx(); load(cw, 'waitsound.js'); const WS = cw.BAIN_WAITSOUND; return { kind: 'consts', LEVELS_DB: plain(WS.LEVELS_DB), FADE_IN_DB: plain(WS.FADE_IN_DB), TIMING: plain(WS.TIMING), LINES: plain(WS.LINES), MODES: plain(WS.MODES), peak: [0, 1, 2, 5].map((c) => [0, 3].map((l) => WS.createWaiter({ setTimeout() {}, clearTimeout() {} })._peakDb(c, l))), samples: Array.from(new Int16Array(WS.buildBreathWav(-28).slice(44))).filter((_, i) => i % 1000 === 0) }; })();
+const waitsound = [waitConsts].concat(waitTimeline.map((x) => Object.assign({ kind: 'timeline' }, x)), waitCmds.map((x) => Object.assign({ kind: 'cmd' }, x)));
+
+// cues: vibration table + beep shapes
+const cC = ctx({ navigator: { userAgent: 'node' } }); load(cC, 'voiceprefs.js'); load(cC, 'beeps.js');
+const cues = [{ kind: 'buzz', table: plain(cC.BAIN_VOICEPREFS.BUZZ), iosGapMs: cC.BAIN_VOICEPREFS.IOS_GAP_MS }, { kind: 'shapes', shapes: plain(cC.BAIN_BEEPS.SHAPES) }];
+
+const files = { 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
+  'buyfacts.json': buyfacts, 'reviews.json': reviews, 'firstsentence.json': firstsentence, 'name.json': name, 'greet.json': greet, 'runninglow.json': runninglow };
+
+let stale = [];
+if (!CHECK) fs.mkdirSync(OUT, { recursive: true });
+for (const [f, data] of Object.entries(files)) {
+  const body = JSON.stringify({ source: 'config.json web_source_dir (the one web copy)', generated_by: 'ain-shop-shared/tools/make-parity-fixtures.mjs', cases: data }, null, 1) + '\n';
+  const p = path.join(OUT, f);
+  if (CHECK) { if (!fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== body) stale.push(f); }
+  else fs.writeFileSync(p, body);
+}
+const total = Object.values(files).reduce((a, d) => a + d.length, 0);
+if (CHECK) {
+  if (stale.length) { console.log('STALE parity fixtures (web rules changed; re-run without --check, then run the Android unit tests): ' + stale.join(', ')); process.exit(1); }
+  console.log('parity fixtures up to date: ' + Object.keys(files).length + ' files, ' + total + ' cases');
+} else console.log('wrote ' + Object.keys(files).length + ' parity fixture files, ' + total + ' cases → ' + path.relative(process.cwd(), OUT));

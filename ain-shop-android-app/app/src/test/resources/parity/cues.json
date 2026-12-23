@@ -1,0 +1,112 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "kind": "buzz",
+   "table": {
+    "start": {
+     "web": 60,
+     "ios": [
+      "medium"
+     ]
+    },
+    "stop": {
+     "web": [
+      250
+     ],
+     "ios": [
+      "light"
+     ]
+    },
+    "picked": {
+     "web": [
+      40,
+      70,
+      40
+     ],
+     "ios": [
+      "medium",
+      "medium"
+     ]
+    },
+    "error": {
+     "web": [
+      50,
+      50,
+      50,
+      50,
+      50
+     ],
+     "ios": [
+      "error"
+     ]
+    },
+    "results": {
+     "web": [
+      120,
+      80,
+      30
+     ],
+     "ios": [
+      "medium",
+      "light"
+     ]
+    },
+    "breath": {
+     "web": 15,
+     "ios": [
+      "light"
+     ]
+    }
+   },
+   "iosGapMs": 140
+  },
+  {
+   "kind": "shapes",
+   "shapes": {
+    "high": {
+     "notes": [
+      {
+       "f0": 880,
+       "f1": 1320,
+       "ms": 180
+      }
+     ],
+     "gain": 0.25,
+     "fadeIn": 240,
+     "fadeOut": 480
+    },
+    "low": {
+     "notes": [
+      {
+       "f0": 440,
+       "f1": 294,
+       "ms": 420
+      }
+     ],
+     "gain": 0.2,
+     "fadeIn": 960,
+     "fadeOut": 9600
+    },
+    "confirm": {
+     "notes": [
+      {
+       "f0": 523,
+       "f1": 523,
+       "ms": 90
+      },
+      {
+       "f0": 784,
+       "f1": 784,
+       "ms": 130
+      }
+     ],
+     "gain": 0.13,
+     "fadeIn": 240,
+     "fadeOut": 1200
+    }
+   }
+  }
+ ]
+}

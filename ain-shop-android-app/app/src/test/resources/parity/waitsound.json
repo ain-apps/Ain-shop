@@ -1,0 +1,1343 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "kind": "consts",
+   "LEVELS_DB": [
+    -28,
+    -25,
+    -22,
+    -19
+   ],
+   "FADE_IN_DB": [
+    -6,
+    -3,
+    0
+   ],
+   "TIMING": {
+    "startDelayMs": 1500,
+    "riseMs": 1000,
+    "fadeMs": 1000,
+    "gapMs": 1200,
+    "cycleMs": 3200,
+    "stillAtMs": 8000,
+    "askAtMs": 20000,
+    "hardStopMs": 30000,
+    "resultsFadeMs": 200,
+    "preSpeechGapMs": 200,
+    "userStopMs": 0
+   },
+   "LINES": {
+    "still": "Still checking more stores.",
+    "ask": "This is taking long. Keep waiting, or try again?",
+    "hard": "Sorry, this search is taking too long. Say try again, or ask for something else."
+   },
+   "MODES": [
+    "breath",
+    "words",
+    "vibrate",
+    "off"
+   ],
+   "peak": [
+    [
+     -34,
+     -25
+    ],
+    [
+     -31,
+     -22
+    ],
+    [
+     -28,
+     -19
+    ],
+    [
+     -28,
+     -19
+    ]
+   ],
+   "samples": [
+    0,
+    10,
+    19,
+    -93,
+    -60,
+    232,
+    109,
+    -376,
+    -219,
+    556,
+    374,
+    -799,
+    -423,
+    1007,
+    375,
+    -1015,
+    -364,
+    907,
+    439,
+    -865,
+    -464,
+    815,
+    331,
+    -653,
+    -184,
+    405,
+    116,
+    -202,
+    -70,
+    81,
+    21,
+    -10
+   ]
+  },
+  {
+   "kind": "timeline",
+   "name": "fast answer",
+   "settings": {
+    "mode": "breath",
+    "level": 0
+   },
+   "steps": [
+    {
+     "step": "start",
+     "ret": true,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+1400",
+     "ret": null,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "stop:results",
+     "ret": 0,
+     "active": false,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+20000",
+     "ret": null,
+     "active": false,
+     "playing": false,
+     "asked": false
+    }
+   ],
+   "events": [
+    "0:start:t",
+    "1400:stop:results"
+   ],
+   "calls": []
+  },
+  {
+   "kind": "timeline",
+   "name": "slow answer",
+   "settings": {
+    "mode": "breath",
+    "level": 0
+   },
+   "steps": [
+    {
+     "step": "start",
+     "ret": true,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+12000",
+     "ret": null,
+     "active": true,
+     "playing": true,
+     "asked": false
+    },
+    {
+     "step": "stop:results",
+     "ret": 400,
+     "active": false,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+10000",
+     "ret": null,
+     "active": false,
+     "playing": false,
+     "asked": false
+    }
+   ],
+   "events": [
+    "0:start:t",
+    "1500:breath:0:-34",
+    "4700:breath:1:-31",
+    "7900:breath:2:-28",
+    "8000:say:still",
+    "11100:breath:3:-28",
+    "12000:stop:results"
+   ],
+   "calls": [
+    "play:0:-34",
+    "play:1:-31",
+    "play:2:-28",
+    "stopNow",
+    "say:still",
+    "play:3:-28",
+    "fade:200"
+   ]
+  },
+  {
+   "kind": "timeline",
+   "name": "all the way",
+   "settings": {
+    "mode": "breath",
+    "level": 1
+   },
+   "steps": [
+    {
+     "step": "start",
+     "ret": true,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+21000",
+     "ret": null,
+     "active": true,
+     "playing": true,
+     "asked": true
+    },
+    {
+     "step": "answer:keep waiting",
+     "ret": "wait",
+     "active": true,
+     "playing": true,
+     "asked": false
+    },
+    {
+     "step": "+15000",
+     "ret": null,
+     "active": false,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+30000",
+     "ret": null,
+     "active": false,
+     "playing": false,
+     "asked": false
+    }
+   ],
+   "events": [
+    "0:start:t",
+    "1500:breath:0:-31",
+    "4700:breath:1:-28",
+    "7900:breath:2:-25",
+    "8000:say:still",
+    "11100:breath:3:-25",
+    "14300:breath:4:-25",
+    "17500:breath:5:-25",
+    "20000:say:ask",
+    "20700:breath:6:-25",
+    "23900:breath:7:-25",
+    "27100:breath:8:-25",
+    "30000:say:hard",
+    "30000:stop:timeout"
+   ],
+   "calls": [
+    "play:0:-31",
+    "play:1:-28",
+    "play:2:-25",
+    "stopNow",
+    "say:still",
+    "play:3:-25",
+    "play:4:-25",
+    "play:5:-25",
+    "stopNow",
+    "say:ask",
+    "play:6:-25",
+    "play:7:-25",
+    "play:8:-25",
+    "stopNow",
+    "say:hard"
+   ]
+  },
+  {
+   "kind": "timeline",
+   "name": "she speaks",
+   "settings": {
+    "mode": "breath",
+    "level": 0
+   },
+   "steps": [
+    {
+     "step": "start",
+     "ret": true,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+1600",
+     "ret": null,
+     "active": true,
+     "playing": true,
+     "asked": false
+    },
+    {
+     "step": "speak:on",
+     "ret": null,
+     "active": true,
+     "playing": true,
+     "asked": false
+    },
+    {
+     "step": "+6400",
+     "ret": null,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "speak:off",
+     "ret": null,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+3200",
+     "ret": null,
+     "active": true,
+     "playing": true,
+     "asked": false
+    },
+    {
+     "step": "stop:user",
+     "ret": 0,
+     "active": false,
+     "playing": false,
+     "asked": false
+    }
+   ],
+   "events": [
+    "0:start:t",
+    "1500:breath:0:-34",
+    "4700:paused",
+    "7900:paused",
+    "8000:say:still",
+    "11100:breath:1:-31",
+    "11200:stop:user"
+   ],
+   "calls": [
+    "play:0:-34",
+    "stopNow",
+    "say:still",
+    "play:1:-31",
+    "stopNow"
+   ]
+  },
+  {
+   "kind": "timeline",
+   "name": "tap",
+   "settings": {
+    "mode": "breath",
+    "level": 3
+   },
+   "steps": [
+    {
+     "step": "start",
+     "ret": true,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+5000",
+     "ret": null,
+     "active": true,
+     "playing": true,
+     "asked": false
+    },
+    {
+     "step": "stop:tap",
+     "ret": 0,
+     "active": false,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+5000",
+     "ret": null,
+     "active": false,
+     "playing": false,
+     "asked": false
+    }
+   ],
+   "events": [
+    "0:start:t",
+    "1500:breath:0:-25",
+    "4700:breath:1:-22",
+    "5000:stop:tap"
+   ],
+   "calls": [
+    "play:0:-25",
+    "play:1:-22",
+    "stopNow"
+   ]
+  },
+  {
+   "kind": "timeline",
+   "name": "background",
+   "settings": {
+    "mode": "breath",
+    "level": 0
+   },
+   "steps": [
+    {
+     "step": "start",
+     "ret": true,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+2000",
+     "ret": null,
+     "active": true,
+     "playing": true,
+     "asked": false
+    },
+    {
+     "step": "stop:background",
+     "ret": 0,
+     "active": false,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "start",
+     "ret": false,
+     "active": false,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+5000",
+     "ret": null,
+     "active": false,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "unblock",
+     "ret": null,
+     "active": false,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "start",
+     "ret": true,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+2000",
+     "ret": null,
+     "active": true,
+     "playing": true,
+     "asked": false
+    },
+    {
+     "step": "stop:results",
+     "ret": 400,
+     "active": false,
+     "playing": false,
+     "asked": false
+    }
+   ],
+   "events": [
+    "0:start:t",
+    "1500:breath:0:-34",
+    "2000:stop:results"
+   ],
+   "calls": [
+    "play:0:-34",
+    "stopNow",
+    "play:0:-34",
+    "fade:200"
+   ]
+  },
+  {
+   "kind": "timeline",
+   "name": "call",
+   "settings": {
+    "mode": "breath",
+    "level": 0
+   },
+   "steps": [
+    {
+     "step": "start",
+     "ret": true,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+2000",
+     "ret": null,
+     "active": true,
+     "playing": true,
+     "asked": false
+    },
+    {
+     "step": "stop:call",
+     "ret": 0,
+     "active": false,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "start",
+     "ret": false,
+     "active": false,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+9000",
+     "ret": null,
+     "active": false,
+     "playing": false,
+     "asked": false
+    }
+   ],
+   "events": [
+    "0:start:t",
+    "1500:breath:0:-34",
+    "2000:stop:call"
+   ],
+   "calls": [
+    "play:0:-34",
+    "stopNow"
+   ]
+  },
+  {
+   "kind": "timeline",
+   "name": "live call",
+   "settings": {
+    "mode": "breath",
+    "level": 0
+   },
+   "steps": [
+    {
+     "step": "risk:on",
+     "ret": null,
+     "active": false,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "start",
+     "ret": true,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+10000",
+     "ret": null,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "stop:results",
+     "ret": 0,
+     "active": false,
+     "playing": false,
+     "asked": false
+    }
+   ],
+   "events": [
+    "0:start:t",
+    "1500:paused",
+    "4700:paused",
+    "7900:paused",
+    "8000:say:still",
+    "10000:stop:results"
+   ],
+   "calls": [
+    "say:still"
+   ]
+  },
+  {
+   "kind": "timeline",
+   "name": "vibrate",
+   "settings": {
+    "mode": "vibrate",
+    "level": 0
+   },
+   "steps": [
+    {
+     "step": "start",
+     "ret": true,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+9000",
+     "ret": null,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "stop:results",
+     "ret": 0,
+     "active": false,
+     "playing": false,
+     "asked": false
+    }
+   ],
+   "events": [
+    "0:start:t",
+    "1500:vibrate:0",
+    "4700:vibrate:1",
+    "7900:vibrate:2",
+    "8000:say:still",
+    "9000:stop:results"
+   ],
+   "calls": [
+    "vibrate",
+    "vibrate",
+    "vibrate",
+    "say:still"
+   ]
+  },
+  {
+   "kind": "timeline",
+   "name": "off",
+   "settings": {
+    "mode": "off",
+    "level": 0
+   },
+   "steps": [
+    {
+     "step": "start",
+     "ret": true,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+9000",
+     "ret": null,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "stop:results",
+     "ret": 0,
+     "active": false,
+     "playing": false,
+     "asked": false
+    }
+   ],
+   "events": [
+    "0:start:t",
+    "8000:say:still",
+    "9000:stop:results"
+   ],
+   "calls": [
+    "say:still"
+   ]
+  },
+  {
+   "kind": "timeline",
+   "name": "words, narrate off",
+   "settings": {
+    "mode": "words",
+    "level": 0
+   },
+   "steps": [
+    {
+     "step": "narrate:off",
+     "ret": null,
+     "active": false,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "start",
+     "ret": true,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+9000",
+     "ret": null,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "stop:results",
+     "ret": 0,
+     "active": false,
+     "playing": false,
+     "asked": false
+    }
+   ],
+   "events": [
+    "0:start:t",
+    "8000:say:still",
+    "9000:stop:results"
+   ],
+   "calls": [
+    "say:still"
+   ]
+  },
+  {
+   "kind": "timeline",
+   "name": "off, narrate off",
+   "settings": {
+    "mode": "off",
+    "level": 0
+   },
+   "steps": [
+    {
+     "step": "narrate:off",
+     "ret": null,
+     "active": false,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "start",
+     "ret": true,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+9000",
+     "ret": null,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "stop:results",
+     "ret": 0,
+     "active": false,
+     "playing": false,
+     "asked": false
+    }
+   ],
+   "events": [
+    "0:start:t",
+    "9000:stop:results"
+   ],
+   "calls": []
+  },
+  {
+   "kind": "timeline",
+   "name": "retry",
+   "settings": {
+    "mode": "breath",
+    "level": 0
+   },
+   "steps": [
+    {
+     "step": "start",
+     "ret": true,
+     "active": true,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+20500",
+     "ret": null,
+     "active": true,
+     "playing": false,
+     "asked": true
+    },
+    {
+     "step": "answer:what",
+     "ret": null,
+     "active": true,
+     "playing": false,
+     "asked": true
+    },
+    {
+     "step": "answer:try again",
+     "ret": "retry",
+     "active": false,
+     "playing": false,
+     "asked": false
+    },
+    {
+     "step": "+20000",
+     "ret": null,
+     "active": false,
+     "playing": false,
+     "asked": false
+    }
+   ],
+   "events": [
+    "0:start:t",
+    "1500:breath:0:-34",
+    "4700:breath:1:-31",
+    "7900:breath:2:-28",
+    "8000:say:still",
+    "11100:breath:3:-28",
+    "14300:breath:4:-28",
+    "17500:breath:5:-28",
+    "20000:say:ask",
+    "20500:stop:retry"
+   ],
+   "calls": [
+    "play:0:-34",
+    "play:1:-31",
+    "play:2:-28",
+    "stopNow",
+    "say:still",
+    "play:3:-28",
+    "play:4:-28",
+    "play:5:-28",
+    "stopNow",
+    "say:ask"
+   ]
+  },
+  {
+   "kind": "cmd",
+   "text": "searching sound quieter",
+   "playing": true,
+   "before": {
+    "mode": "breath",
+    "level": 0
+   },
+   "out": {
+    "kind": "quieter",
+    "msg": "The searching sound is already at the quietest."
+   },
+   "after": {
+    "mode": "breath",
+    "level": 0
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "make the searching sound louder",
+   "playing": false,
+   "before": {
+    "mode": "breath",
+    "level": 0
+   },
+   "out": {
+    "kind": "louder",
+    "msg": "Searching sound louder."
+   },
+   "after": {
+    "mode": "breath",
+    "level": 1
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "searching sound louder",
+   "playing": false,
+   "before": {
+    "mode": "breath",
+    "level": 1
+   },
+   "out": {
+    "kind": "louder",
+    "msg": "Searching sound louder."
+   },
+   "after": {
+    "mode": "breath",
+    "level": 2
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "searching sound louder",
+   "playing": true,
+   "before": {
+    "mode": "breath",
+    "level": 2
+   },
+   "out": {
+    "kind": "louder",
+    "msg": "Searching sound louder."
+   },
+   "after": {
+    "mode": "breath",
+    "level": 3
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "searching sound louder",
+   "playing": false,
+   "before": {
+    "mode": "breath",
+    "level": 3
+   },
+   "out": {
+    "kind": "louder",
+    "msg": "That is the loudest the searching sound goes."
+   },
+   "after": {
+    "mode": "breath",
+    "level": 3
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "quieter",
+   "playing": false,
+   "before": {
+    "mode": "breath",
+    "level": 3
+   },
+   "out": null,
+   "after": {
+    "mode": "breath",
+    "level": 3
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "turn off the searching sound",
+   "playing": true,
+   "before": {
+    "mode": "breath",
+    "level": 3
+   },
+   "out": {
+    "kind": "off",
+    "msg": "Searching sound off."
+   },
+   "after": {
+    "mode": "off",
+    "level": 3
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "louder",
+   "playing": false,
+   "before": {
+    "mode": "off",
+    "level": 3
+   },
+   "out": null,
+   "after": {
+    "mode": "off",
+    "level": 3
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "words instead",
+   "playing": false,
+   "before": {
+    "mode": "off",
+    "level": 3
+   },
+   "out": {
+    "kind": "words",
+    "msg": "Searching sound off. I will tell you in words while I search."
+   },
+   "after": {
+    "mode": "words",
+    "level": 3
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "vibrate instead",
+   "playing": true,
+   "before": {
+    "mode": "words",
+    "level": 3
+   },
+   "out": {
+    "kind": "vibrate",
+    "msg": "I will vibrate gently while I search, instead of the sound."
+   },
+   "after": {
+    "mode": "vibrate",
+    "level": 3
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "use vibration instead",
+   "playing": false,
+   "before": {
+    "mode": "vibrate",
+    "level": 3
+   },
+   "out": {
+    "kind": "vibrate",
+    "msg": "I will vibrate gently while I search, instead of the sound."
+   },
+   "after": {
+    "mode": "vibrate",
+    "level": 3
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "turn on the searching sound",
+   "playing": false,
+   "before": {
+    "mode": "vibrate",
+    "level": 3
+   },
+   "out": {
+    "kind": "on",
+    "msg": "Searching sound on."
+   },
+   "after": {
+    "mode": "breath",
+    "level": 3
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "reset sounds",
+   "playing": true,
+   "before": {
+    "mode": "breath",
+    "level": 3
+   },
+   "out": {
+    "kind": "reset",
+    "msg": "Sounds reset. The searching sound is on, at the quietest."
+   },
+   "after": {
+    "mode": "breath",
+    "level": 0
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "searching sound off",
+   "playing": false,
+   "before": {
+    "mode": "breath",
+    "level": 0
+   },
+   "out": {
+    "kind": "off",
+    "msg": "Searching sound off."
+   },
+   "after": {
+    "mode": "off",
+    "level": 0
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "no waiting sound",
+   "playing": false,
+   "before": {
+    "mode": "off",
+    "level": 0
+   },
+   "out": {
+    "kind": "off",
+    "msg": "Searching sound off."
+   },
+   "after": {
+    "mode": "off",
+    "level": 0
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "mute the searching sound",
+   "playing": true,
+   "before": {
+    "mode": "off",
+    "level": 0
+   },
+   "out": {
+    "kind": "off",
+    "msg": "Searching sound off."
+   },
+   "after": {
+    "mode": "off",
+    "level": 0
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "silence while you search",
+   "playing": false,
+   "before": {
+    "mode": "off",
+    "level": 0
+   },
+   "out": {
+    "kind": "off",
+    "msg": "Searching sound off."
+   },
+   "after": {
+    "mode": "off",
+    "level": 0
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "tell me in words",
+   "playing": false,
+   "before": {
+    "mode": "off",
+    "level": 0
+   },
+   "out": {
+    "kind": "words",
+    "msg": "Searching sound off. I will tell you in words while I search."
+   },
+   "after": {
+    "mode": "words",
+    "level": 0
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "vibrate while searching",
+   "playing": true,
+   "before": {
+    "mode": "words",
+    "level": 0
+   },
+   "out": {
+    "kind": "vibrate",
+    "msg": "I will vibrate gently while I search, instead of the sound."
+   },
+   "after": {
+    "mode": "vibrate",
+    "level": 0
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "sounds back to default",
+   "playing": false,
+   "before": {
+    "mode": "vibrate",
+    "level": 0
+   },
+   "out": {
+    "kind": "reset",
+    "msg": "Sounds reset. The searching sound is on, at the quietest."
+   },
+   "after": {
+    "mode": "breath",
+    "level": 0
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "softer searching sound",
+   "playing": false,
+   "before": {
+    "mode": "breath",
+    "level": 0
+   },
+   "out": {
+    "kind": "quieter",
+    "msg": "The searching sound is already at the quietest."
+   },
+   "after": {
+    "mode": "breath",
+    "level": 0
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "Searching sound, louder!",
+   "playing": true,
+   "before": {
+    "mode": "breath",
+    "level": 0
+   },
+   "out": {
+    "kind": "louder",
+    "msg": "Searching sound louder."
+   },
+   "after": {
+    "mode": "breath",
+    "level": 1
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "breathing sound off",
+   "playing": false,
+   "before": {
+    "mode": "breath",
+    "level": 1
+   },
+   "out": {
+    "kind": "off",
+    "msg": "Searching sound off."
+   },
+   "after": {
+    "mode": "off",
+    "level": 1
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "sound machine",
+   "playing": false,
+   "before": {
+    "mode": "off",
+    "level": 1
+   },
+   "out": null,
+   "after": {
+    "mode": "off",
+    "level": 1
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "white noise machine",
+   "playing": true,
+   "before": {
+    "mode": "off",
+    "level": 1
+   },
+   "out": null,
+   "after": {
+    "mode": "off",
+    "level": 1
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "quieter blender",
+   "playing": false,
+   "before": {
+    "mode": "off",
+    "level": 1
+   },
+   "out": null,
+   "after": {
+    "mode": "off",
+    "level": 1
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "louder speaker",
+   "playing": false,
+   "before": {
+    "mode": "off",
+    "level": 1
+   },
+   "out": null,
+   "after": {
+    "mode": "off",
+    "level": 1
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "reset",
+   "playing": true,
+   "before": {
+    "mode": "off",
+    "level": 1
+   },
+   "out": null,
+   "after": {
+    "mode": "off",
+    "level": 1
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "turn off sound",
+   "playing": false,
+   "before": {
+    "mode": "off",
+    "level": 1
+   },
+   "out": null,
+   "after": {
+    "mode": "off",
+    "level": 1
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "searching sound",
+   "playing": false,
+   "before": {
+    "mode": "off",
+    "level": 1
+   },
+   "out": null,
+   "after": {
+    "mode": "off",
+    "level": 1
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "thinking noise on",
+   "playing": true,
+   "before": {
+    "mode": "off",
+    "level": 1
+   },
+   "out": {
+    "kind": "on",
+    "msg": "Searching sound on."
+   },
+   "after": {
+    "mode": "breath",
+    "level": 1
+   }
+  },
+  {
+   "kind": "cmd",
+   "text": "make the waiting sound softer",
+   "playing": false,
+   "before": {
+    "mode": "breath",
+    "level": 1
+   },
+   "out": {
+    "kind": "quieter",
+    "msg": "Searching sound quieter."
+   },
+   "after": {
+    "mode": "breath",
+    "level": 0
+   }
+  }
+ ]
+}

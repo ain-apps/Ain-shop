@@ -1,0 +1,142 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "data": {},
+   "out": {
+    "has": false,
+    "text": "There are no reviews for this one yet."
+   }
+  },
+  {
+   "data": {
+    "rating": 4.5,
+    "reviews": 120
+   },
+   "out": {
+    "has": false,
+    "text": "Buyers rate it 4.5 out of 5 from 120 reviews. I can't read what the buyers wrote, so that is all I can honestly tell you."
+   }
+  },
+  {
+   "data": {
+    "rating": 0,
+    "reviews": 3
+   },
+   "out": {
+    "has": false,
+    "text": "The store shows 3 reviews, with no average rating. I can't read what the buyers wrote, so that is all I can honestly tell you."
+   }
+  },
+  {
+   "data": {
+    "rating": 6,
+    "reviews": 3
+   },
+   "out": {
+    "has": false,
+    "text": "The store shows 3 reviews, with no average rating. I can't read what the buyers wrote, so that is all I can honestly tell you."
+   }
+  },
+  {
+   "data": {
+    "reviews": 1
+   },
+   "out": {
+    "has": false,
+    "text": "The store shows 1 review, with no average rating. I can't read what the buyers wrote, so that is all I can honestly tell you."
+   }
+  },
+  {
+   "data": {
+    "reviews": 12
+   },
+   "out": {
+    "has": false,
+    "text": "The store shows 12 reviews, with no average rating. I can't read what the buyers wrote, so that is all I can honestly tell you."
+   }
+  },
+  {
+   "data": {
+    "rating": 4,
+    "reviews": 2,
+    "reviews_text": [
+     {
+      "text": "Great tie. Fits well!",
+      "rating": 5
+     },
+     {
+      "text": "Fell apart after a week. Bad stitching.",
+      "rating": 1
+     }
+    ]
+   },
+   "out": {
+    "has": true,
+    "text": "Buyers rate it 4 out of 5 from 2 reviews. One buyer liked it: \"Great tie\", and one complained: \"Fell apart after a week\"."
+   }
+  },
+  {
+   "data": {
+    "reviews_text": [
+     {
+      "text": "It is okay I guess",
+      "rating": 3
+     }
+    ]
+   },
+   "out": {
+    "has": true,
+    "text": "I read 1 written review from the store. One buyer said: \"It is okay I guess\"."
+   }
+  },
+  {
+   "data": {
+    "rating": 3.8,
+    "reviews_text": [
+     {
+      "text": "Terrible quality, would not buy again.",
+      "rating": 2
+     }
+    ]
+   },
+   "out": {
+    "has": true,
+    "text": "Buyers rate it 3.8 out of 5. One buyer complained: \"Terrible quality, would not buy again\"."
+   }
+  },
+  {
+   "data": {
+    "rating": 5,
+    "reviews": 1,
+    "reviews_text": [
+     {
+      "text": "\"Love it\" — exactly as pictured. Will buy again!",
+      "rating": 5
+     }
+    ]
+   },
+   "out": {
+    "has": true,
+    "text": "Buyers rate it 5 out of 5 from 1 review. One buyer said: \"Love it — exactly as pictured\"."
+   }
+  },
+  {
+   "data": {
+    "rating": 4.2,
+    "reviews": 88,
+    "reviews_text": [
+     {
+      "text": "This is a very long review sentence that keeps going and going without stopping for punctuation at all and it is longer than ninety characters",
+      "rating": 4
+     }
+    ]
+   },
+   "out": {
+    "has": true,
+    "text": "Buyers rate it 4.2 out of 5 from 88 reviews. One buyer said: \"This is a very long review sentence that keeps going and going without stopping for…\"."
+   }
+  }
+ ]
+}

@@ -1,0 +1,104 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "text": "still checking",
+   "line": "Still checking more stores.",
+   "onHer": true,
+   "tight": true,
+   "out": true
+  },
+  {
+   "text": "still checking",
+   "line": "Still checking more stores.",
+   "onHer": false,
+   "tight": null,
+   "out": false
+  },
+  {
+   "text": "family list",
+   "line": "Your list or the family list?",
+   "onHer": true,
+   "tight": false,
+   "out": false
+  },
+  {
+   "text": "yes",
+   "line": "Say yes to open Walmart.",
+   "onHer": true,
+   "tight": true,
+   "out": false
+  },
+  {
+   "text": "track my order at walmart",
+   "line": "Say \"track my order at Walmart\" and I'll offer to open its order page.",
+   "onHer": true,
+   "tight": true,
+   "out": true
+  },
+  {
+   "text": "track my order at target",
+   "line": "Say \"track my order at Walmart\" and I'll offer to open its order page.",
+   "onHer": true,
+   "tight": true,
+   "out": false
+  },
+  {
+   "text": "still checkin more store",
+   "line": "Still checking more stores.",
+   "onHer": true,
+   "tight": true,
+   "out": true
+  },
+  {
+   "text": "chicken more stores",
+   "line": "Still checking more stores.",
+   "onHer": true,
+   "tight": true,
+   "out": true
+  },
+  {
+   "text": "red running shoes please",
+   "line": "Here are the top three running shoes.",
+   "onHer": true,
+   "tight": true,
+   "out": false
+  },
+  {
+   "text": "running low on",
+   "line": "You are running low on milk. Want me to add it?",
+   "onHer": true,
+   "tight": true,
+   "out": true
+  },
+  {
+   "text": "the top three",
+   "line": "We found 30 results. Here are the top three.",
+   "onHer": true,
+   "tight": false,
+   "out": true
+  },
+  {
+   "text": "here are the top three",
+   "line": "We found 30 results. Here are the top three.",
+   "onHer": false,
+   "tight": null,
+   "out": false
+  },
+  {
+   "text": "we found 30 results here are the top three",
+   "line": "We found 30 results. Here are the top three.",
+   "onHer": false,
+   "tight": null,
+   "out": true
+  },
+  {
+   "text": "is this right",
+   "line": "Returns not shown. Is this right?",
+   "onHer": true,
+   "tight": true,
+   "out": true
+  }
+ ]
+}

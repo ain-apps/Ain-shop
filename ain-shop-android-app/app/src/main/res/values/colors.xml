@@ -11,5 +11,8 @@
     <color name="ain_line">#D9D2C0</color>
     <color name="ain_green">#1E7D32</color>
     <color name="ain_red">#B3261E</color>
+    <color name="ain_black">#000000</color>
+    <color name="ain_white">#FFFFFF</color>
+    <color name="ain_accent">#FFD400</color>
     <color name="ic_launcher_background">#1A1A1A</color>
 </resources>

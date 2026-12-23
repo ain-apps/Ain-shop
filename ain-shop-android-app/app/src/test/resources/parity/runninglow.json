@@ -1,0 +1,178 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "start": 1800000000000,
+   "steps": [
+    {
+     "step": "I bought milk",
+     "out": null
+    },
+    {
+     "step": "what am i running low on",
+     "out": "Running low is off. Say \"turn on running low\" if you want it."
+    },
+    {
+     "step": "turn on running low",
+     "out": "Running low is on. What should it cover — food, clothes, daily things, or everything you buy? You can pick more than one."
+    },
+    {
+     "step": "food and daily things",
+     "out": "Running low is on for food and daily things. I only count things you tell me you bought, like \"I bought milk\", and only remind you if you tell me how often, like \"I buy milk every week\"."
+    },
+    {
+     "step": "I bought milk",
+     "out": "Got it — you bought milk today. If you tell me how often you buy it — like \"I buy milk every week\" — I'll remind you once when it's due."
+    },
+    {
+     "step": "I buy milk every week",
+     "out": "Got it — milk, every week."
+    },
+    {
+     "step": "+8",
+     "out": null
+    },
+    {
+     "step": "@open",
+     "out": "Just so you know, you said you buy milk every week, and you told me you bought it 8 days ago."
+    },
+    {
+     "step": "@open",
+     "out": ""
+    },
+    {
+     "step": "what am i running low on",
+     "out": "You you said you buy milk every week, and you told me you bought it 8 days ago."
+    },
+    {
+     "step": "turn off running low",
+     "out": "Running low is off. I won't mention it. Say \"turn on running low\" if you ever want it back."
+    },
+    {
+     "step": "@open",
+     "out": ""
+    }
+   ]
+  },
+  {
+   "start": 1800000000000,
+   "steps": [
+    {
+     "step": "turn on running low",
+     "out": "Running low is on. What should it cover — food, clothes, daily things, or everything you buy? You can pick more than one."
+    },
+    {
+     "step": "everything",
+     "out": "Running low is on for everything you buy. I only count things you tell me you bought, like \"I bought milk\", and only remind you if you tell me how often, like \"I buy milk every week\"."
+    },
+    {
+     "step": "I bought socks yesterday",
+     "out": "Got it — you bought socks yesterday. If you tell me how often you buy it — like \"I buy socks every week\" — I'll remind you once when it's due."
+    },
+    {
+     "step": "socks last me two weeks",
+     "out": "Got it — socks, every 2 weeks."
+    },
+    {
+     "step": "+15",
+     "out": null
+    },
+    {
+     "step": "@open",
+     "out": "Just so you know, you said you buy socks every 2 weeks, and you told me you bought it 16 days ago."
+    },
+    {
+     "step": "is running low on",
+     "out": "Running low is on for everything you buy."
+    },
+    {
+     "step": "stop tracking socks",
+     "out": "Okay, I won't track socks any more."
+    },
+    {
+     "step": "@open",
+     "out": ""
+    }
+   ]
+  },
+  {
+   "start": 1800000000000,
+   "steps": [
+    {
+     "step": "turn on running low for clothes",
+     "out": "Running low is on for clothes. I only count things you tell me you bought, like \"I bought milk\", and only remind you if you tell me how often, like \"I buy milk every week\"."
+    },
+    {
+     "step": "I buy paper towels every other week",
+     "out": "Got it — paper towels, every 2 weeks. Running low only covers clothes, so I won't mention it."
+    },
+    {
+     "step": "I bought paper towels",
+     "out": "Got it — you bought paper towels today. Running low only covers clothes, so I won't mention it."
+    },
+    {
+     "step": "+20",
+     "out": null
+    },
+    {
+     "step": "@open",
+     "out": ""
+    },
+    {
+     "step": "running low for food",
+     "out": "Running low is on for food. I only count things you tell me you bought, like \"I bought milk\", and only remind you if you tell me how often, like \"I buy milk every week\"."
+    },
+    {
+     "step": "I bought it",
+     "out": "Tell me what you bought — for example, \"I bought milk\"."
+    },
+    {
+     "step": "what did I buy last week",
+     "out": null
+    }
+   ]
+  },
+  {
+   "start": 1800000000000,
+   "steps": [
+    {
+     "step": "start running low on milk",
+     "out": null
+    },
+    {
+     "step": "turn on running low",
+     "out": "Running low is on. What should it cover — food, clothes, daily things, or everything you buy? You can pick more than one."
+    },
+    {
+     "step": "no",
+     "out": "Okay. Running low stays on, but it covers nothing yet — say \"running low for food\" or another kind whenever you like."
+    },
+    {
+     "step": "running low status",
+     "out": "Running low is on, but it covers nothing yet. Say food, clothes, daily things, or everything you buy."
+    },
+    {
+     "step": "running low for everything",
+     "out": "Running low is on for everything you buy. I only count things you tell me you bought, like \"I bought milk\", and only remind you if you tell me how often, like \"I buy milk every week\"."
+    },
+    {
+     "step": "I buy bread every 3 days",
+     "out": "Got it — bread, every 3 days. When you buy it, tell me — say \"I bought bread\"."
+    },
+    {
+     "step": "I bought bread",
+     "out": "Got it — you bought bread today."
+    },
+    {
+     "step": "+200",
+     "out": null
+    },
+    {
+     "step": "@open",
+     "out": ""
+    }
+   ]
+  }
+ ]
+}

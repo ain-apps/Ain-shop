@@ -1,0 +1,703 @@
+package com.ainshop.app.live
+
+import com.ainshop.app.rules.ClarifyResolver
+import com.ainshop.app.rules.EchoGuard
+import com.ainshop.app.rules.NameGreeting
+import com.ainshop.app.rules.StoreGate
+import com.ainshop.app.rules.WholeItem
+import com.google.gson.Gson
+import com.google.gson.JsonObject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+// AIN Shop — the Better live voice on Android: one live conversation with
+// the OpenAI Realtime voice (marin), opened by the AIN Shop server, the same
+// as the iPhone (web ai.js). This class is the conversation's brain; the
+// audio pipe is a LiveTransport (RealtimeClient = WebRTC on the phone, a fake
+// in tests); the app side is a LiveCallHost (AppViewModel).
+//
+//  • whole sentences: semantic turn detection, eagerness low (the web value)
+//  • interruptible: talking over her stops her at once (the server cuts her
+//    audio, interrupt_response true) and she listens; "stop" quiets her
+//  • the phone screens every sentence first (LiveTurns) — she answers only
+//    real requests (create_response false + response.create from here)
+//  • name greeting by the PHONE's voice (the name never goes to the server);
+//    talking over it stops it
+//  • 30 min/day/phone with a warning at 25 (VoiceMode), then Cheaper
+//  • any failure: a plain spoken line and the cheaper voice — never a crash,
+//    never a silent hang (connect cap 20 s, greeting watchdog 5 s, results
+//    watchdog 6 s, presence line after 8 s of silence)
+
+interface LiveCallHost : LiveToolHost {
+    val voiceMode: VoiceMode
+    val baseUrl: String
+    fun appLang(): String
+    fun langName(): String
+    fun userName(): String?
+    fun shouldAskName(): Boolean
+    fun noteNameAsk()
+    fun saveName(name: String)
+    fun skipName()
+    fun clearName()
+    /** Apply-five item 2: true when her voice goes to a headset (echo-cancelled line — his voice can cut her at once). */
+    fun headsetRoute(): Boolean = false
+    /** Apply-five item 4: the searching sound stops at once when he talks over her. */
+    fun interrupted() {}
+    /** The phone's own voice (name greeting, watchdog, results read by the phone). */
+    fun speakLocal(text: String)
+    /** Stop the phone's own voice if it is talking; true when it was. */
+    fun stopLocal(): Boolean
+    fun localSpeaking(): Boolean
+    fun cue(c: Cue)
+    /** connecting | listening | speaking | searching | off */
+    fun onCard(state: String)
+    fun onHeard(text: String)
+    fun onSaid(text: String)
+    /** The buy yes: open the store page (index 0-based) in Chrome. Called after the call has ended. */
+    fun openStore(index: Int)
+    /** The call ended. line = the spoken notice when it fell back to the cheaper voice (null = a normal end). */
+    fun onEnded(why: String, line: String?)
+    fun online(): Boolean
+    suspend fun postSession(req: LiveSession.Request): HttpReply
+    fun postJson(path: String, body: String)
+}
+
+data class HttpReply(val status: Int, val callId: String?, val maxSeconds: String?, val body: String)
+
+class LiveCall(
+    private val cfg: LiveConfig,
+    private val host: LiveCallHost,
+    private val transportFactory: () -> LiveTransport,
+    private val scope: CoroutineScope,
+    private val clock: () -> Long = { System.currentTimeMillis() },
+) {
+    enum class State { OFF, CONNECTING, ON }
+
+    var state = State.OFF; private set
+    private val tools = LiveTools(host, clock, whole = { q -> wholeQuery(q) }, guard = { q -> guard(q) })
+    private var transport: LiveTransport? = null
+    private var tok = 0
+    private val appId = UUID.randomUUID().toString()
+    private var callId: String? = null
+    private var maxS = 600
+    private var reconnects = 0
+    private val gson = Gson()
+
+    // conversation state (ai.js st.*)
+    private var speaking = false
+    private var responding = false
+    private var toolBusy = false
+    private var userSpeaking = false
+    private var spokeEnd = 0L
+    private var lastAct = 0L
+    private var curSaid = ""
+    private var lastSaid = ""
+    private val herLines = ArrayList<EchoGuard.SpokenLine>()
+    private var sp: Speech? = null
+    private data class Speech(val item: String, val at: Long, val herVoice: Boolean, val herTight: Boolean, val busy: Boolean, var end: Long? = null)
+    private var answered = HashSet<String>()
+    private var expectingName = false
+    private var localGreet: String? = null
+    private var localGreetAt = 0L
+    private var greetHeard = false
+    private var greetRetried = false
+    private var smallAt = 0L
+    private val userTurns = ArrayList<Pair<String, Long>>()
+    private var pendingAfterSpeech: (() -> Unit)? = null
+    private var answerCue = false
+    private var silentSince = 0L
+    private var presenceSaid = false
+    private var audioStartedAt = 0L
+    private var outItem: String? = null            // apply-five item 2: her current audio item (for truncate)
+    private val partials = HashMap<String, String>()
+
+    private var jobs = ArrayList<Job>()
+    private var greetJob: Job? = null
+    private var resultsJob: Job? = null
+    private var nudgeJob: Job? = null
+    private var flushJob: Job? = null
+    private val lateJobs = HashMap<String, Job>()
+
+    val active: Boolean get() = state != State.OFF
+    val sentLog = ArrayList<String>()   // what was sent on the data channel (tests + diagnostics; no audio, no keys)
+
+    private fun send(json: String): Boolean { sentLog.add(json); if (sentLog.size > 400) sentLog.removeAt(0); return transport?.send(json) ?: false }
+    private fun sysSay(text: String) { send(LiveMessages.systemText(text)); send(LiveMessages.responseCreate()) }
+    private fun sayLine(line: String) {
+        if (responding) send(LiveMessages.RESPONSE_CANCEL)
+        send(LiveMessages.AUDIO_CLEAR)
+        sysSay(LiveMessages.sayOnly(line))
+    }
+    /** The phone's own voice in the call: kept as localGreet so hearing it back is never a turn. */
+    private fun localSay(line: String) {
+        localGreet = line; localGreetAt = clock()
+        host.speakLocal(line)
+    }
+
+    private fun card() {
+        host.onCard(when {
+            state == State.CONNECTING -> "connecting"
+            state != State.ON -> "off"
+            speaking || host.localSpeaking() -> "speaking"
+            toolBusy -> "searching"
+            else -> "listening"
+        })
+    }
+
+    /** The app's own confirmation (Settings button pressed during the call), said by her. */
+    fun sayFromApp(line: String) { if (state == State.ON) sayLine(line) else host.speakLocal(line) }
+
+    // ---------------- start ----------------
+    fun start() {
+        if (active) return
+        if (!host.online()) { fail("offline", "offline"); return }
+        state = State.CONNECTING; card()
+        connect(++tok, reconnect = false)
+    }
+
+    private fun connect(t: Int, reconnect: Boolean) {
+        val tr = transportFactory()
+        transport = tr
+        tr.listener = object : TransportListener {
+            override fun onOpen() { scope.launch { if (t == tok) opened(reconnect) } }
+            override fun onMessage(json: String) { scope.launch { if (t == tok) RealtimeEvent.parse(json)?.let { onEvent(it) } } }
+            override fun onState(failed: Boolean, detail: String) { scope.launch { if (t == tok && failed) lost(detail) } }
+        }
+        jobs.add(scope.launch {
+            val offer = try { tr.offer() } catch (e: SecurityException) { if (t == tok) fail("mic", "mic:" + e.message); return@launch }
+                catch (e: Exception) { if (t == tok) fail(if (host.online()) "unavailable" else "offline", "offer:" + e.message); return@launch }
+            if (t != tok) return@launch
+            val req = LiveSession.request(host.baseUrl, cfg.sessionPath, host.appLang(), cfg.defaultVoice, appId, offer)
+            val reply = try { host.postSession(req) } catch (e: Exception) { if (t == tok) fail(if (host.online()) "unavailable" else "offline", "session:" + e.javaClass.simpleName); return@launch }
+            if (t != tok) { reply.callId?.let { host.postJson(cfg.endPath, LiveSession.endBody(it, true)) }; return@launch }
+            when (val r = LiveSession.parse(reply.status, reply.callId, reply.maxSeconds, reply.body)) {
+                is LiveSession.Result.Fail -> fail(r.key, r.detail)
+                is LiveSession.Result.Ok -> {
+                    callId = r.callId; maxS = r.maxSeconds
+                    try { tr.answer(r.sdp) } catch (e: Exception) { if (t == tok) fail("unavailable", "answer:" + e.message) }
+                }
+            }
+        })
+        // never a silent hang: 20 s to connect (ai.js), then the cheaper voice
+        jobs.add(scope.launch { delay(CONNECT_MS); if (t == tok && (state == State.CONNECTING || (reconnect && !dcOpen))) fail("unavailable", "timeout") })
+    }
+
+    private var dcOpen = false
+
+    private fun opened(reconnect: Boolean) {
+        dcOpen = true
+        val wasOn = state == State.ON
+        state = State.ON; lastAct = clock(); card()
+        send(LiveMessages.sessionFull(cfg.instructions(host.langName()), cfg.tools))
+        send(LiveMessages.sessionAudioInput("transcription", cfg.transcription(host.appLang())))
+        send(LiveMessages.sessionAudioInput("turn_detection", cfg.turnDetection()))
+        if (reconnect && wasOn) {
+            sysSay("[The connection dropped for a moment and came back. Say only, in the language of the voice: \"I'm back — go on.\" Nothing else.]")
+        } else {
+            host.cue(Cue.LISTEN_START)   // high beep + buzz: she is listening
+            greet()
+        }
+        startTimers()
+    }
+
+    private fun greet() {
+        greetHeard = false; greetRetried = false; expectingName = false; localGreet = null
+        val name = host.userName()
+        if (!name.isNullOrBlank()) {
+            // name known: the PHONE greets by name (the name never goes to the server); the model is not asked to greet
+            localSay(NameGreeting.greetLine(host.appLang(), name))
+            greetHeard = true
+        } else {
+            val ask = host.shouldAskName()
+            if (ask) { expectingName = true; host.noteNameAsk() }
+            send(LiveMessages.responseCreate(cfg.greeting(ask, host.langName())))
+        }
+        greetJob?.cancel()
+        greetJob = scope.launch { delay(GREET_WATCHDOG_MS); greetWatchdog() }
+    }
+
+    /** The greeting must actually sound: ask the model once more, then the phone greets. */
+    private fun greetWatchdog() {
+        if (state != State.ON || speaking || greetHeard) return
+        if (!greetRetried) {
+            greetRetried = true
+            send(LiveMessages.responseCreate(cfg.greeting(expectingName, host.langName())))
+            greetJob = scope.launch { delay(GREET_WATCHDOG_MS); greetWatchdog() }
+            return
+        }
+        greetHeard = true
+        localSay(NameGreeting.greetLine(host.appLang(), host.userName()))
+    }
+
+    private fun startTimers() {
+        // heartbeat: the server hears the call is alive (and can end it at its own cap)
+        jobs.add(scope.launch { while (isActive && state == State.ON) { callId?.let { host.postJson(cfg.heartbeatPath, LiveSession.heartbeatBody(it)) }; delay(30_000) } })
+        jobs.add(scope.launch { delay(maxS * 1000L); if (state == State.ON) stop("time") })
+        // the live-minutes guard (VoiceMode, the iPhone rules): 25 min warning, 30 min → cheaper
+        host.voiceMode.resetTick()
+        jobs.add(scope.launch {
+            while (isActive && state == State.ON) {
+                host.voiceMode.tick(clock(), live = true, lang = host.appLang())?.let { t ->
+                    sayLine(t.line)
+                    if (t.kind == "over") scope.launch { delay(9_000); if (state == State.ON) stop("limit-day") }
+                }
+                delay(VoiceMode.TICK_MS)
+            }
+        })
+        // idle: 150 s with nothing said → the call ends (no open mic forever)
+        jobs.add(scope.launch { while (isActive && state == State.ON) { delay(10_000); if (!speaking && !responding && clock() - lastAct > 150_000) stop("idle") } })
+        // presence: one "I'm here" per silent stretch over 8 s (never a mute call)
+        jobs.add(scope.launch { while (isActive && state == State.ON) { delay(2_000); presenceTick() } })
+    }
+
+    private fun presenceTick() {
+        if (state != State.ON) return
+        card()
+        if (speaking || responding || toolBusy || userSpeaking || host.localSpeaking()) { silentSince = 0; return }
+        if (silentSince == 0L) { silentSince = clock(); return }
+        if (clock() - silentSince >= PRESENCE_MS && !presenceSaid) {
+            presenceSaid = true
+            send(LiveMessages.nudge("I'm here — what are we looking for?"))
+        }
+    }
+
+    private fun noteActivity() { silentSince = 0; presenceSaid = false; lastAct = clock() }
+
+    // ---------------- events ----------------
+    fun onEvent(ev: RealtimeEvent) {
+        when (ev) {
+            is RealtimeEvent.SpeechStarted -> {
+                val now = clock()
+                lastAct = now; userSpeaking = true; noteActivity()
+                sp = Speech(ev.itemId, now, herVoice = speaking || now - spokeEnd < 600, herTight = speaking || now - spokeEnd < 250, busy = speaking || responding || now - spokeEnd < 2500)
+                // talking over the phone's name greeting stops it at once — except a "speech" that begins
+                // within 0.7 s of the greeting itself (that is the greeting's own sound through the speaker;
+                // its words are then dropped as GreetEcho)
+                if (localGreet != null && now - localGreetAt > LOCAL_ECHO_ONSET_MS) host.stopLocal()
+                // apply-five item 2: on a headset (echo-cancelled line) his voice cuts her at once;
+                // on the loudspeaker wait for his first words (her own sound could start this)
+                if (speaking) {
+                    val d = BargeIn.onSpeechStart(true, now - audioStartedAt, null, if (host.headsetRoute()) "full" else "guarded")
+                    if (d.action == "cut") cutHer("speech-start")
+                }
+                card()
+            }
+            is RealtimeEvent.SpeechStopped -> { userSpeaking = false; silentSince = 0; sp?.takeIf { it.item == ev.itemId }?.end = clock() }
+            is RealtimeEvent.Committed -> {
+                val id = ev.itemId
+                lateJobs[id]?.cancel()
+                lateJobs[id] = scope.launch { delay(LATE_TRANSCRIPT_MS); if (id !in answered) noWords(id) }
+            }
+            is RealtimeEvent.TranscriptDone -> { lateJobs.remove(ev.itemId)?.cancel(); transcript(ev.itemId, ev.text) }
+            is RealtimeEvent.TranscriptFailed -> noWords(ev.itemId)
+            is RealtimeEvent.TranscriptDelta -> {
+                // apply-five item 2: his first words over her cut her at once when they are clearly
+                // his (a stop word, or a new word not in her line); her own words heard back never do
+                val acc = (partials[ev.itemId] ?: "") + ev.delta
+                partials[ev.itemId] = acc; while (partials.size > 20) partials.remove(partials.keys.first())
+                if (speaking && ev.itemId !in answered) {
+                    val d = BargeIn.onWords(true, acc, "$curSaid $lastSaid", false, sp?.takeIf { it.item == ev.itemId }?.herTight == true)
+                    if (d.action == "cut") cutHer(if (d.hush) "hush" else "words")
+                }
+            }
+            is RealtimeEvent.OutputItemAdded -> outItem = ev.itemId
+            is RealtimeEvent.ResponseCreated -> { responding = true; curSaid = "" }
+            is RealtimeEvent.AudioStarted -> {
+                speaking = true; lastAct = clock(); audioStartedAt = clock(); greetHeard = true
+                greetJob?.cancel(); resultsJob?.cancel(); noteActivity()
+                if (answerCue) { answerCue = false; host.cue(Cue.ANSWER_READY) }
+                card()
+            }
+            is RealtimeEvent.AudioStopped -> {
+                speaking = false; lastAct = clock(); spokeEnd = clock(); silentSince = 0; outItem = null
+                card(); flushSoon()
+            }
+            is RealtimeEvent.SaidDelta -> curSaid += ev.delta
+            is RealtimeEvent.SaidDone -> if (ev.text.isNotBlank()) {
+                lastSaid = ev.text
+                herLines.add(EchoGuard.SpokenLine(ev.text, clock())); while (herLines.size > 8) herLines.removeAt(0)
+                host.onSaid(ev.text)
+            }
+            is RealtimeEvent.ResponseDone -> responseDone(ev)
+            is RealtimeEvent.Error -> {
+                if (Regex("insufficient_quota|invalid_api_key").containsMatchIn(ev.code)) fail("unavailable", ev.code)
+                else if (ev.code == "session_expired") fail("timeUp", ev.code)
+            }
+            is RealtimeEvent.Other -> {}
+        }
+    }
+
+    private fun herRecentLines(): List<EchoGuard.SpokenLine> {
+        val l = ArrayList(herLines)
+        if (curSaid.isNotBlank()) l.add(EchoGuard.SpokenLine(curSaid, clock()))
+        localGreet?.let { l.add(EchoGuard.SpokenLine(it, localGreetAt)) }
+        return l
+    }
+
+    /** One finished sentence from him: the phone decides first (LiveTurns), then maybe the model. */
+    fun transcript(itemId: String, said: String) {
+        if (state != State.ON || itemId in answered) return
+        answered.add(itemId)
+        lastAct = clock()
+        val now = clock()
+        // Phase 2 (Dec 22): an unfinished piece held a moment ago joins these words —
+        // unless these words are her own echo / noise (those are dropped as before).
+        var text = said
+        heldFrag?.let { h ->
+            val probe = LiveTurns.route(turnCtx(itemId, said, now), host.voiceMode)
+            if (probe !is TurnDecision.Drop && probe != TurnDecision.GreetEcho) {
+                heldFrag = null; fragJob?.cancel()
+                if (now - h.at <= (if (h.asked) 20_000L else WholeItem.HOLD_MS + 4_000L)) text = WholeItem.merge(h.text, said)
+            }
+        }
+        val d0 = LiveTurns.route(turnCtx(itemId, text, now), host.voiceMode)
+        if (d0 is TurnDecision.ToModel && WholeItem.isFragment(text)) { holdFragment(itemId, text); return }
+        routeAndAct(itemId, text, now, d0)
+    }
+
+    // ---- phase 2: the whole sentence (WholeItem = web wholeitem.js) ----
+    private data class Held(val text: String, var at: Long, var asked: Boolean = false)
+    private var heldFrag: Held? = null
+    private var fragJob: Job? = null
+    /** His whole recent sentence (pieces joined), for the which-kind answer. */
+    fun sentence(): String = WholeItem.sentenceOf(userTurns.map { WholeItem.Turn(it.first, it.second) }, clock())
+    /** A search query that is only part of his sentence -> the whole sentence. */
+    fun wholeQuery(q: String): String = WholeItem.wholeQuery(q, userTurns.map { WholeItem.Turn(it.first, it.second) }, clock())
+    private fun holdFragment(itemId: String, text: String) {
+        host.onHeard(text.trim().take(80))
+        if (responding) send(LiveMessages.RESPONSE_CANCEL)
+        val h = Held(text.trim(), clock())
+        heldFrag = h
+        fragJob?.cancel()
+        fragJob = scope.launch {
+            delay(WholeItem.HOLD_MS)
+            if (heldFrag !== h || state != State.ON) return@launch
+            h.asked = true; h.at = clock()
+            sysSay("[Only part of a sentence was heard. Say only this, in the language of the voice: \"" + WholeItem.fragmentAsk(h.text).replace("\"", "'") + "\" Then stop and wait. Do not search yet.]")
+        }
+    }
+
+    private fun turnCtx(itemId: String, text: String, now: Long): TurnContext {
+        val s = sp?.takeIf { it.item == itemId }
+        val onHer = s?.herVoice ?: (speaking || now - spokeEnd < 2500)
+        val tight = s?.herTight ?: (speaking || now - spokeEnd < 1500)
+        return TurnContext(
+            text = text, now = now, onHer = onHer, tight = tight, herLines = herRecentLines(),
+            localGreet = localGreet?.takeIf { now - localGreetAt < 15_000 },
+            expectingName = expectingName, pendingBuy = host.pendingBuy, pendingClarify = host.pendingClarify,
+            herBusy = (s?.busy ?: false) || speaking || responding,
+            herAskedYesNo = LiveTurns.isQuestion(lastSaid) && now - spokeEnd < 20_000,
+            resultCount = host.results().size, currentIndex = host.currentIndex(),
+            sttPrompt = cfg.sttPrompt, appLang = host.appLang(), liveOn = true,
+        )
+    }
+
+    private fun routeAndAct(itemId: String, text: String, now: Long, decided: TurnDecision) {
+        val d = decided
+        lastDecision = d
+        if (d.real) {
+            if (d !is TurnDecision.Buy) host.pendingBuy = null
+            if (d !is TurnDecision.Clarify && d !is TurnDecision.Name) { if (host.pendingClarify != null && d is TurnDecision.ToModel) host.pendingClarify = null }
+            if (expectingName && d !is TurnDecision.Name) expectingName = false
+            host.onHeard(text.trim().take(80))
+        }
+        act(itemId, text, d)
+    }
+
+    var lastDecision: TurnDecision? = null; private set
+
+    /** Apply-five item 2: cancel + flush + truncate her turn to what he heard; she listens at once. */
+    private fun cutHer(why: String) {
+        val played = if (audioStartedAt > 0) clock() - audioStartedAt else null
+        BargeIn.cutMessages(responding, outItem, played).forEach { send(it) }
+        speaking = false; responding = false; outItem = null
+        nudgeJob?.cancel()
+        host.interrupted()
+        card()
+    }
+
+    private fun hush() {
+        if (responding) send(LiveMessages.RESPONSE_CANCEL)
+        send(LiveMessages.AUDIO_CLEAR)
+        speaking = false; responding = false
+        nudgeJob?.cancel()
+    }
+
+    private fun act(itemId: String, text: String, d: TurnDecision) {
+        val lang = host.appLang()
+        when (d) {
+            is TurnDecision.Drop -> send(LiveMessages.itemDelete(itemId))   // noise / her own voice leaves the conversation
+            TurnDecision.GreetEcho -> { send(LiveMessages.itemDelete(itemId)); localGreet = null }
+            is TurnDecision.Name -> {
+                send(LiveMessages.itemDelete(itemId))   // the name words never stay with the model
+                hush(); host.stopLocal()
+                when (d.kind) {
+                    "set" -> { expectingName = false; host.saveName(d.name.orEmpty()); sysSay("[The person just told you their name. It is saved on this phone only — never repeat it, never send it anywhere, never write it down in any note. Say only this, in the language of the voice: \"Thanks — got it.\" Nothing else, no question.]") }
+                    "skip" -> { expectingName = false; host.skipName(); sysSay("[The person would rather not say their name. Say only this, in the language of the voice: \"No problem.\" Nothing else, no question.]") }
+                    "clear" -> { host.clearName(); sysSay("[The person asked you to forget their name. It is forgotten on this phone. Say only this, in the language of the voice: \"Done — I forgot your name.\" Nothing else, no question.]") }
+                    "change" -> { expectingName = true; sysSay("[The person wants to change the name you call them. Ask, in one short sentence in the language of the voice, what name to use now. Nothing else.]") }
+                    "ask" -> localSay(NameGreeting.whatIsLine(lang, host.userName()))   // answered by the phone: the model never gets the name
+                }
+            }
+            is TurnDecision.Buy -> {
+                val pb = host.pendingBuy
+                host.pendingBuy = null
+                hush()
+                if (d.answer == "opened" && pb != null) {
+                    val store = pb.item.store.ifBlank { "the store" }
+                    sayLine("Opening $store now. You pay the store on its own page — I never see your card. Please check the final price and size there.")
+                    // the store opens in Chrome once she has said it (the call ends: the mic can't stay open behind Chrome)
+                    afterSpeech { stop("store"); host.openStore(pb.n - 1) }
+                } else sayLine(StoreGate.DECLINED_LINE)
+            }
+            is TurnDecision.Clarify -> {
+                hush()
+                val r = d.result
+                when {
+                    r.cancel -> { host.pendingClarify = null; sayLine("Okay, forget that.") }
+                    r.meta == "repeat" -> {
+                        host.pendingClarify?.let { host.pendingClarify = it.copy(repeats = it.repeats + 1, at = clock()) }
+                        sayLine(r.say ?: ClarifyResolver.optionsLine(host.pendingClarify?.options.orEmpty()))
+                    }
+                    r.resolved != null -> { noteTurn(text); phoneTool("answer_pending", text) { tools.answerPending(text) } }
+                    r.reask -> sayLine(host.pendingClarify?.question?.ifBlank { null } ?: ClarifyResolver.questionLine(host.pendingClarify?.item.orEmpty(), host.pendingClarify?.options.orEmpty()))
+                }
+            }
+            is TurnDecision.VoiceCmd -> {
+                hush()
+                sayLine(d.said.line)
+                if (d.said.endLiveCall) afterSpeech(maxWaitMs = 9_000) { stop("cheaper") }
+            }
+            TurnDecision.Stop -> {
+                hush()
+                send(LiveMessages.systemText("[The person said \"" + text.trim().take(40).replace("\"", "'") + "\": the app stopped you at once. Say nothing now; wait for what they say next. Do not repeat what you were saying unless they ask.]"))
+            }
+            is TurnDecision.BuyAsk -> {
+                hush()
+                val line = tools.readBack(d.n)
+                if (line == null) sayLine("I have ${host.results().size} results. Say buy and a number from 1 to ${host.results().size}.")
+                else sysSay("[The person wants to buy item ${d.n}. The phone holds the read-back. Say exactly this, in the language of the voice, then stop and wait — the phone hears their yes or no: \"" + line.replace("\"", "'") + "\"]")
+            }
+            is TurnDecision.SmallTalk -> {
+                hush()
+                if (clock() - smallAt < 6_000) return   // never nag: heard, nothing said
+                smallAt = clock()
+                val name = host.userName()
+                val reply = EchoGuard.smallTalkReply(d.kind, host.results().isNotEmpty(), name, lang)
+                if (!name.isNullOrBlank()) localSay(reply)   // a named reply is the phone's voice: the name never goes to the server
+                else sysSay("[The person only said hello / yes, with no request. Say only this, in the language of the voice: \"" + EchoGuard.smallTalkReply(d.kind, host.results().isNotEmpty(), null, "en").replace("\"", "'") + "\" Nothing else, call no tool.]")
+            }
+            is TurnDecision.ToModel -> {
+                noteTurn(text)
+                send(LiveMessages.systemText(LiveMessages.latestWords(text, host.langName())))
+                if (responding) send(LiveMessages.RESPONSE_CANCEL)
+                send(LiveMessages.responseCreate())
+            }
+        }
+    }
+
+    private fun noteTurn(text: String) {
+        userTurns.add(text to clock())
+        while (userTurns.size > 4) userTurns.removeAt(0)
+    }
+
+    /** The search guard's view of what he really said (LiveGuards.searchAllowed). */
+    private fun guard(query: String): LiveGuards.Verdict {
+        val now = clock()
+        val recent = userTurns.filter { now - it.second < 180_000 }
+        val ctx = ArrayList<String>()
+        host.pendingClarify?.let { ctx.add(it.item); ctx.addAll(it.options) }
+        host.results().take(10).forEach { ctx.add(it.title) }
+        val last = recent.lastOrNull()?.first
+        if (last != null && (EchoGuard.bareAck(last) || Regex("\\b(that|it|those|them|this|one)\\b", RegexOption.IGNORE_CASE).containsMatchIn(last))) ctx.addAll(herLines.takeLast(2).map { it.text })
+        return LiveGuards.searchAllowed(query, recent.map { it.first }, recent.lastOrNull()?.second ?: 0L, now, ctx)
+    }
+
+    /** The words never came: act only on a real stretch of speech. */
+    private fun noWords(itemId: String) {
+        if (state != State.ON || itemId in answered) return
+        answered.add(itemId)
+        val s = sp?.takeIf { it.item == itemId }
+        val ms = s?.end?.let { it - s.at }
+        if (ms == null || ms < 900) { send(LiveMessages.itemDelete(itemId)); return }
+        send(LiveMessages.systemText("[The words could not be written down. Do NOT search or act. Only ask them, in one short sentence, to say it again.]"))
+        if (responding) send(LiveMessages.RESPONSE_CANCEL)
+        send(LiveMessages.responseCreate())
+    }
+
+    // ---------------- tools ----------------
+    private fun responseDone(ev: RealtimeEvent.ResponseDone) {
+        responding = false; lastAct = clock()
+        if (ev.status == "failed" && ev.errorCode != null && Regex("insufficient_quota|billing").containsMatchIn(ev.errorCode)) { fail("noCredit", ev.errorCode); return }
+        var calls = ev.calls
+        if (calls.any { it.name == "ignore_sound" }) {
+            calls.filter { it.name == "ignore_sound" }.forEach { send(LiveMessages.functionOutput(it.callId, JsonObject().apply { addProperty("ok", true); addProperty("ignored", true) })) }
+            calls = calls.filter { it.name != "ignore_sound" }
+            if (calls.isEmpty()) { if (speaking) send(LiveMessages.AUDIO_CLEAR); flushSoon(); return }
+        }
+        if (calls.isEmpty()) { flushSoon(); return }
+        handleCalls(calls)
+    }
+
+    private fun handleCalls(calls: List<FunctionCall>) {
+        toolBusy = true; card()
+        val spokeBefore = curSaid.isNotBlank() || speaking
+        if (calls.any { it.name == "search_products" }) {
+            nudgeJob?.cancel()
+            nudgeJob = scope.launch { delay(NUDGE_MS); if (state == State.ON && toolBusy && !speaking && !responding && !userSpeaking) send(LiveMessages.nudge("Still checking the stores — one moment.")) }
+            if (!spokeBefore) send(LiveMessages.nudge("Looking now."))
+        }
+        scope.launch {
+            var end = false
+            var silentLine: String? = null
+            var results = false
+            for (c in calls) {
+                val r = try { tools.run(c.name, c.args()) } catch (e: Exception) {
+                    ToolResult(JsonObject().apply { addProperty("error", "failed"); if (c.name == "search_products") addProperty("say_if_silent", "The search didn't work right now. Please try again.") })
+                }
+                if (state != State.ON) return@launch
+                send(LiveMessages.functionOutput(c.callId, r.output))
+                if (r.endCall) end = true
+                if (r.resultsReady) results = true
+                if (c.name == "search_products" || c.name == "answer_pending") r.output.str("say_if_silent")?.let { silentLine = it }
+            }
+            toolBusy = false; nudgeJob?.cancel(); card()
+            if (results) host.cue(Cue.RESULTS_READY)
+            answerCue = true
+            silentLine?.let { resultsWatchdog(it) }
+            if (end) afterSpeech { stop("user") }
+            send(LiveMessages.responseCreate())
+        }
+    }
+
+    /** A tool the phone runs itself (the which-kind answer it heard): the result goes to her to read. */
+    private fun phoneTool(name: String, text: String, run: suspend () -> ToolResult) {
+        toolBusy = true; card()
+        scope.launch {
+            val r = try { run() } catch (e: Exception) { ToolResult(JsonObject().apply { addProperty("error", "failed"); addProperty("say_if_silent", "The search didn't work right now. Please try again.") }) }
+            if (state != State.ON) return@launch
+            toolBusy = false; card()
+            if (r.resultsReady) host.cue(Cue.RESULTS_READY)
+            answerCue = true
+            r.output.str("say_if_silent")?.let { resultsWatchdog(it) }
+            sysSay("[The person answered the open question: \"" + text.trim().take(80).replace("\"", "'") + "\". The app already did it ($name) — the result: " + gson.toJson(r.output) +
+                ". Say it now as in READING RESULTS (or ask the question in it exactly), in the language of the voice, no sentence before. Do not call any tool for this.]")
+        }
+    }
+
+    /** 6-second fallback: if her voice does not start after a search answer, the phone says it itself (never invented — composed from the answer). */
+    private fun resultsWatchdog(line: String) {
+        resultsJob?.cancel()
+        val armed = audioStartedAt
+        resultsJob = scope.launch {
+            delay(RESULTS_WATCHDOG_MS)
+            if (state != State.ON || speaking || userSpeaking || audioStartedAt != armed) return@launch
+            if (responding) send(LiveMessages.RESPONSE_CANCEL)
+            localSay(line)
+            noteActivity()
+        }
+    }
+
+    private fun afterSpeech(maxWaitMs: Long = 12_000, fn: () -> Unit) {
+        pendingAfterSpeech = fn
+        val t0 = clock()
+        flushJob?.cancel()
+        flushJob = scope.launch {
+            delay(1_200)   // let her start
+            while (isActive && (speaking || responding) && clock() - t0 < maxWaitMs) delay(200)
+            runPending()
+        }
+    }
+
+    private fun flushSoon() {
+        if (pendingAfterSpeech == null) return
+        flushJob?.cancel()
+        flushJob = scope.launch { delay(400); if (!speaking && !responding) runPending() else flushSoon() }
+    }
+
+    private fun runPending() { val f = pendingAfterSpeech ?: return; pendingAfterSpeech = null; f() }
+
+    // ---------------- end ----------------
+    /** The connection dropped mid-call: try once more, quietly; then the cheaper voice. */
+    private fun lost(detail: String) {
+        if (state == State.CONNECTING) { fail(if (host.online()) "unavailable" else "offline", detail); return }
+        if (state != State.ON) return
+        if (reconnects >= 1 || !host.online()) { fail(if (host.online()) "unavailable" else "offline", detail); return }
+        reconnects++
+        closeTransport(gaveUp = false)
+        dcOpen = false
+        localSay("One moment — reconnecting.")
+        connect(++tok, reconnect = true)
+    }
+
+    private fun closeTransport(gaveUp: Boolean) {
+        callId?.let { host.postJson(cfg.endPath, LiveSession.endBody(it, gaveUp)) }
+        callId = null
+        runCatching { transport?.close() }
+        transport = null
+    }
+
+    private fun teardown(gaveUp: Boolean) {
+        tok++
+        jobs.forEach { it.cancel() }; jobs.clear()
+        greetJob?.cancel(); resultsJob?.cancel(); nudgeJob?.cancel(); flushJob?.cancel(); fragJob?.cancel(); heldFrag = null
+        lateJobs.values.forEach { it.cancel() }; lateJobs.clear()
+        closeTransport(gaveUp)
+        val wasOn = state != State.OFF
+        state = State.OFF
+        speaking = false; responding = false; toolBusy = false; userSpeaking = false; dcOpen = false
+        expectingName = false; localGreet = null; answered.clear(); reconnects = 0
+        if (wasOn) host.cue(Cue.LISTEN_STOP)   // low beep + buzz: not listening any more
+        card()
+    }
+
+    /** A normal end (tap, goodbye, idle, time, store, cheaper chosen). */
+    fun stop(why: String) {
+        if (!active) return
+        val gaveUp = state == State.CONNECTING
+        pendingAfterSpeech = null
+        teardown(gaveUp)
+        val line = when (why) {
+            "time" -> "The conversation reached its time limit. Tap to talk again."
+            "idle" -> "I stopped listening because it was quiet. Tap Talk when you need me."
+            "limit-day" -> null   // the fall-back line was already said by her
+            else -> null
+        }
+        host.onEnded(why, line)
+    }
+
+    /** Any failure: one plain spoken line, then the cheaper voice. Never a crash, never silence. */
+    fun fail(key: String, detail: String) {
+        lastFail = "$key:$detail"
+        teardown(gaveUp = state == State.CONNECTING)
+        val lang = host.appLang()
+        var msg = when (key) {
+            "offline" -> "No internet connection."
+            "mic" -> "I need the microphone. Please allow it in your phone settings and try again."
+            "busy" -> "Many people are talking to AIN Shop right now. Please try again in a minute."
+            "limit" -> "You have reached today's limit for this phone. Please come back tomorrow."
+            "noCredit" -> "The assistant is not available right now."
+            "timeUp" -> "The conversation reached its time limit. Tap to talk again."
+            else -> "The voice assistant is not available right now. Please try again in a minute."
+        }
+        if (key == "limit" || key == "noCredit") host.voiceMode.onLimit(lang)?.let { msg = it }
+        else if (key != "mic" && key != "timeUp") msg += " I'll use the cheaper voice for now."
+        host.onEnded("fail:$key", msg)
+    }
+
+    var lastFail: String? = null; private set
+
+    companion object {
+        const val CONNECT_MS = 20_000L
+        const val GREET_WATCHDOG_MS = 5_000L
+        const val RESULTS_WATCHDOG_MS = 6_000L
+        const val NUDGE_MS = 4_000L
+        const val PRESENCE_MS = 8_000L
+        const val LATE_TRANSCRIPT_MS = 2_500L
+        const val LOCAL_ECHO_ONSET_MS = 700L
+    }
+}

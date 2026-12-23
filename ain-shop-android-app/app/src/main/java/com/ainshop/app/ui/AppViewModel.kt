@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.ainshop.app.data.*
 import com.ainshop.app.util.Money
 import com.ainshop.app.voice.*
+import com.ainshop.app.rules.*
+import com.ainshop.app.live.*
 import com.google.gson.Gson
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -40,6 +42,8 @@ sealed class UiEvent {
     object ExitPip : UiEvent()
     /** Ask MainActivity for the location permission (from Settings). */
     object RequestLocationPermission : UiEvent()
+    /** Phase 2: the microphone was never allowed — ask for it on the start tap (never a silent start). */
+    object RequestMicPermission : UiEvent()
     data class ShareText(val text: String) : UiEvent()
 }
 
@@ -67,6 +71,11 @@ data class UiState(
     val openStores: List<OpenStore> = emptyList(),
     val activeStore: String? = null,
     val roundupEnabled: Boolean = false,
+    val beepsOn: Boolean = true,
+    /** Apply-five item 4: the searching sound (breath / words / vibrate / off) and its level. */
+    val waitSettings: com.ainshop.app.voice.WaitSettings = com.ainshop.app.voice.WaitSettings(),
+    /** Apply-five item 3: a search is running (the wave breathes). */
+    val searching: Boolean = false,
     val nearbyStores: List<NearbyStore> = emptyList(),
     val nearbyPlace: String? = null,
     val lastSpoken: String = "",
@@ -95,6 +104,23 @@ data class UiState(
     val ownerUsage: OwnerUsageResponse? = null,
     val ownerError: String? = null,
     val ownerTriesLeft: Int? = null,
+    // ---- build 130 parity with the iPhone (Dec 22, 2026) ----
+    /** The start screen stays until it is tapped — no timer, no auto-hide. */
+    val started: Boolean = false,
+    /** The shopper's first name, on this phone only — never sent anywhere. */
+    val userName: String? = null,
+    /** "better" (the live OpenAI voice — default in this test build, like the iPhone test) or "cheaper"
+     *  (the phone's own voice). This is what a tap starts right now (VoiceMode.effective). */
+    val voiceMode: String = "better",
+    /** The Settings line under the voice buttons ("You're using the better voice… about 30 minutes left today"). */
+    val voiceModeLine: String = "",
+    /** Better live voice card: off | connecting | listening | speaking | searching. */
+    val liveCard: String = "off",
+    /** Running low: OFF by default for everyone. */
+    val runningLowOn: Boolean = false,
+    val runningLowCats: List<String> = emptyList(),
+    /** The open "which kind?" options, shown on screen while the question is open. */
+    val clarifyOptions: List<String> = emptyList(),
 )
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
@@ -137,7 +163,36 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var wasHandsFreeBeforeCall = false
     private var listeningLoopActive = false
 
+    // ---- the open questions (one of each at most; see handleHeard) ----
+    /** The server's "which kind?" question, held until answered (5 min TTL). */
+    private var pendingClarify: PendingClarify? = null
+    /** The buy read-back, waiting for a clear yes (5 min TTL). */
+    private var pendingBuy: PendingBuy? = null
+    /** A store page she offered to open ("Do you want me to open … now?"). */
+    private var pendingOpenPage: Triple<String, String, Long>? = null   // url, store, at
+    /** True right after she asked "What's your name?". */
+    private var expectingName = false
+    /** Running low state (loaded from the phone; saved after every change). */
+    private var runLow = RunLowState()
+    /** She is reading results; short commands said over her cut her off. */
+    private var readingResults = false
+
+    // ---- Better live voice (Dec 22, 2026: same as the iPhone) ----
+    /** Better / Cheaper + the 30-minutes-a-day guard, saved on this phone (VoiceMode = the web voicemode.js rules). */
+    private val voiceRules = VoiceMode(PrefsKeyValue(application.getSharedPreferences("ain_voicemode", android.content.Context.MODE_PRIVATE)))
+    private val liveConfig: LiveConfig? = runCatching {
+        LiveConfig.parse(application.assets.open("live/realtime-config.json").bufferedReader().use { it.readText() })
+    }.getOrNull()
+    private val liveCall: LiveCall? = liveConfig?.let { cfg -> LiveCall(cfg, LiveHostImpl(), { RealtimeClient(application) }, viewModelScope) }
+    private var nameSkippedNow = false
+    private var nameAsksNow = 0
+    private var liveBeforeCall = false
+    /** After a Better failure this session, the cheaper voice carries on until the next tap. */
+    private var cheaperAfterFail = false
+
     init {
+        // Phase 2: no working voice engine on this phone -> the words go on screen (TalkBack reads them) + the error buzz, never silence
+        speech.onVoiceUnavailable = { line -> _state.update { it.copy(statusText = line, lastSpoken = line) }; playCue(Cue.ERROR) }
         speech.init { }
         callHandler.start()
         viewModelScope.launch {
@@ -160,6 +215,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { store.openStores.collect { _state.update { s -> s.copy(openStores = it) } } }
         viewModelScope.launch { store.activeStore.collect { _state.update { s -> s.copy(activeStore = it) } } }
         viewModelScope.launch { store.roundupEnabled.collect { _state.update { s -> s.copy(roundupEnabled = it) } } }
+        viewModelScope.launch { store.waitSettings.collect { w -> _state.update { s -> s.copy(waitSettings = w) } } }
+        // Apply-five item 5: the cheaper voice's listening change buzzes too (A start / B stop)
+        speech.onListeningCue = { on -> playCue(if (on) Cue.LISTEN_START else Cue.LISTEN_STOP, toneToo = false) }
+        viewModelScope.launch {
+            store.beepsOn.collect { beepsOn ->
+                _state.update { s -> s.copy(beepsOn = beepsOn) }
+                speech.beepsEnabled = beepsOn
+            }
+        }
         viewModelScope.launch { store.sizes.collect { _state.update { s -> s.copy(sizes = it) } } }
         viewModelScope.launch { store.stockWatches.collect { _state.update { s -> s.copy(stockWatches = it) } } }
         viewModelScope.launch { store.shareMemoryEnabled.collect { _state.update { s -> s.copy(shareMemoryEnabled = it) } } }
@@ -172,6 +236,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         viewModelScope.launch { store.whisperAsked.collect { _state.update { s -> s.copy(whisperAsked = it) } } }
+        viewModelScope.launch { store.userName.collect { _state.update { s -> s.copy(userName = it) } } }
+        refreshVoiceMode()
+        viewModelScope.launch { store.nameSkipped.collect { nameSkippedNow = it } }
+        viewModelScope.launch { store.nameAsks.collect { nameAsksNow = it } }
+        viewModelScope.launch {
+            store.runningLowItems.collect { json ->
+                val loaded = runCatching { gson.fromJson(json, RunLowState::class.java) }.getOrNull()
+                if (loaded != null) runLow = loaded.also { it.pendingCats = runLow.pendingCats }
+                _state.update { s -> s.copy(runningLowOn = runLow.on, runningLowCats = runLow.cats.toList()) }
+            }
+        }
         viewModelScope.launch {
             speech.isSpeaking.collect { _state.update { s -> s.copy(isSpeaking = it) } }
         }
@@ -181,7 +256,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             callHandler.inCall.collect { inCall ->
                 _state.update { it.copy(inCall = inCall) }
-                if (inCall) pauseForCall() else resumeAfterCall()
+                if (inCall) { waitBackground("call"); pauseForCall() } else resumeAfterCall()   // apply-five item 4: a call stops the breath, no auto-resume
             }
         }
         viewModelScope.launch {
@@ -212,22 +287,135 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Speak, then (when hands-free) listen again. */
     fun speak(text: String, thenListen: Boolean = false) {
         if (text.isBlank()) return
+        lastSpokeAt = System.currentTimeMillis()
         _state.update { it.copy(lastSpoken = text, statusText = text) }
         speech.speak(text) {
-            if (thenListen && listeningLoopActive && !_state.value.inCall) listenOnce()
+            readingResults = false
+            // The barge-in listener may already be listening (results reading);
+            // don't restart the recogniser under it.
+            if (thenListen && listeningLoopActive && !_state.value.inCall && !speech.isListening.value) listenOnce()
         }
+        // Phase 2 (Nati: "cannot interrupt"): like the iPhone, the mic stays live over
+        // every line that waits for him, not only the results reading.
+        if (thenListen) listenOverHer(text)
     }
 
     fun stopSpeaking() = speech.stopSpeaking()
 
-    /** Start the hands-free loop: listen → act → speak → listen again. */
-    fun startHandsFree() {
+    /**
+     * The start tap (the whole start screen is one button). Same as the
+     * iPhone build 130: buzz at once, beep, then the greeting — by name
+     * when the name is saved on this phone, otherwise she asks once — and
+     * she listens. A second tap is ignored. Nothing starts without a tap.
+     */
+    fun start() {
+        if (_state.value.started) return
+        _state.update { it.copy(started = true) }
+        Haptics.tap(getApplication())
+        // Phase 2 (Nati, Dec 22: "Android does nothing"): the tap is always heard — a beep at
+        // once in BOTH voices (the iPhone's soft tick when the live call starts connecting),
+        // the microphone is asked for if it was never allowed, and a 6 s watchdog makes sure
+        // something is said (turntalk.js armTapWatchdog). Never a silent start.
+        speech.beepNow()
+        val t0 = System.currentTimeMillis()
+        armTapWatchdog(t0)
+        if (!micAllowed()) { askForMic(); return }
+        // Better (default in this test build): the live voice greets — by name with the phone's voice, or she asks once.
+        if (startLive()) return
+        startCheaperGreeting()
+    }
+
+    /** The cheaper voice's opening: greeting by name (or she asks once), then listen. */
+    private fun startCheaperGreeting() {
         listeningLoopActive = true
         _state.update { it.copy(handsFree = true) }
-        speak("I'm listening. What are you looking for?", thenListen = true)
+        viewModelScope.launch {
+            val lang = _state.value.language
+            val name = store.userName.firstOrNull()
+            val skipped = store.nameSkipped.firstOrNull() ?: false
+            val asks = store.nameAsks.firstOrNull() ?: 0
+            val line = if (NameGreeting.shouldAsk(name, skipped, asks)) {
+                expectingName = true
+                store.noteNameAsk()
+                NameGreeting.askLine(lang)
+            } else {
+                NameGreeting.greetLine(lang, name)
+            }
+            val low = RunningLow.openingLine(runLow, System.currentTimeMillis())
+            if (low.isNotEmpty()) saveRunLow()
+            speak(if (low.isNotEmpty() && !expectingName) "$line $low" else line, thenListen = true)
+        }
+    }
+
+    // ---- phase 2: never a silent start (same lines as the iPhone, turntalk.js) ----
+    @Volatile private var lastSpokeAt = 0L
+    private var hearFails = 0
+    private var micAsked = false
+    private fun micAllowed(): Boolean = androidx.core.content.ContextCompat.checkSelfPermission(getApplication(), android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    private fun askForMic() {
+        micAsked = true
+        _state.update { it.copy(statusText = MIC_LINE) }
+        speak(MIC_ASK_LINE)
+        _events.tryEmit(UiEvent.RequestMicPermission)
+    }
+    /** MainActivity: the answer to the microphone question. */
+    fun onMicPermission(granted: Boolean) {
+        if (!micAsked) return
+        micAsked = false
+        if (granted) { lastSpokeAt = 0L; armTapWatchdog(System.currentTimeMillis()); if (!startLive()) startCheaperGreeting() }
+        else { _state.update { it.copy(statusText = MIC_LINE) }; speak(MIC_LINE) }
+    }
+    private fun armTapWatchdog(t0: Long) {
+        viewModelScope.launch {
+            delay(TAP_WATCHDOG_MS)
+            if (lastSpokeAt >= t0 || speech.isSpeaking.value || _state.value.liveCard == "speaking") return@launch
+            if (micAsked) return@launch   // the phone's own microphone question is on screen
+            if (liveCall?.active == true) { speakAside(TAP_WAIT_LINE); return@launch }
+            speak(TAP_FALLBACK_LINE, thenListen = true)
+            if (!listeningLoopActive) { listeningLoopActive = true; _state.update { it.copy(handsFree = true) } }
+        }
+    }
+    /** A line in the phone's voice that does not restart listening (the live call is still opening). */
+    private fun speakAside(line: String) { lastSpokeAt = System.currentTimeMillis(); _state.update { it.copy(statusText = line, lastSpoken = line) }; speech.speak(line) }
+
+    companion object {
+        const val TAP_WATCHDOG_MS = 6_000L
+        const val TAP_FALLBACK_LINE = "I'm here. What are you looking for today?"
+        const val TAP_WAIT_LINE = "One moment, I'm getting ready."
+        const val MIC_ASK_LINE = "AIN Shop needs the microphone to hear you. Please tap Allow."
+        const val MIC_LINE = "I need the microphone. Please allow it in your phone settings and try again."
+        const val HEAR_TROUBLE_LINE = "I'm having trouble hearing you. Check your internet, then tap Talk to try again."
+        const val NO_RECOGNIZER_LINE = "This phone's speech recognition isn't available. Please turn on Google voice typing in your phone settings, then tap Talk."
+    }
+
+    /** Start the hands-free loop: listen → act → speak → listen again. */
+    fun startHandsFree() {
+        if (!_state.value.started) { start(); return }
+        if (!micAllowed()) { askForMic(); return }   // phase 2: never a silent tap
+        // Better live voice: a tap during the live call ends it (iPhone v26); otherwise a tap starts it.
+        liveCall?.let { lc ->
+            if (lc.active) { lc.stop("user"); return }
+            if (!listeningLoopActive || cheaperAfterFail) {
+                cheaperAfterFail = false
+                Haptics.tap(getApplication())
+                if (startLive()) return
+            }
+        }
+        listeningLoopActive = true
+        _state.update { it.copy(handsFree = true) }
+        // Tapping Talk while she reads cuts her off at once and listens.
+        if (_state.value.isSpeaking) { stopSpeaking(); readingResults = false; listenOnce(); return }
+        speak(EchoGuard.smallTalkReply("greet", false, _state.value.userName, _state.value.language), thenListen = true)
+    }
+
+    private fun saveRunLow() {
+        val json = gson.toJson(runLow)
+        viewModelScope.launch { store.setRunningLowItems(json) }
+        _state.update { it.copy(runningLowOn = runLow.on, runningLowCats = runLow.cats.toList()) }
     }
 
     fun stopHandsFree() {
+        liveCall?.takeIf { it.active }?.stop("user")
         listeningLoopActive = false
         speech.stopListening()
         _state.update { it.copy(handsFree = false) }
@@ -238,8 +426,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         speech.listen(
             languageCode = _state.value.language,
             onPartial = {},
-            onFinal = { heard -> handleHeard(heard) },
+            onFinal = { heard -> hearFails = 0; handleHeard(heard) },
             onError = { error ->
+                // Phase 2: a listener that can never work says so in plain words and stops —
+                // it never loops silently (Nati: "Android does nothing").
+                if (error == "permission") { stopHandsFree(); if (!micAllowed()) askForMic() else speak(MIC_LINE); return@listen }
+                if (error == "unavailable") { stopHandsFree(); speak(NO_RECOGNIZER_LINE); return@listen }
+                if (error == "network" || error == "busy" || error == "error") {
+                    hearFails++
+                    if (hearFails >= 3) { hearFails = 0; stopHandsFree(); _state.update { it.copy(statusText = HEAR_TROUBLE_LINE) }; speak(HEAR_TROUBLE_LINE); return@listen }
+                }
                 if (error == "language") {
                     // The phone's own hearing doesn't cover this language:
                     // offer the on-phone Whisper backup once, then keep going.
@@ -271,24 +467,383 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---- what was heard ----
 
-    fun handleHeard(raw: String) {
-        if (VoiceCommands.isNoise(raw)) return
+    /**
+     * Everything he says lands here. The order is the iPhone's (turntalk.js
+     * + buywalk.js, build 130 + Dec 22):
+     *   1. her own voice heard back is never a request (echo guard);
+     *   2. the name answer right after "What's your name?";
+     *   3. the buy read-back question ("…Is this right?") — only a clear yes opens;
+     *   4. the open "which kind?" question — meta answers repeat the options
+     *      or search the broad item, never drop it, never the tour;
+     *   5. a store page she offered to open — only a clear yes opens;
+     *   6. other yes/no questions (delete, share, reorder…) — strict yes;
+     *   7. "buy number 2" → the read-back (never straight to the store);
+     *   8. running low, name, voice and version commands (on the phone);
+     *   9. a bare "yeah"/"okay" with nothing open is NEVER a search;
+     *  10. everything else → the command parser / search.
+     * Any open question that the words don't answer is dropped, and the
+     * words go on as a new request.
+     */
+    fun handleHeard(raw: String, fromHold: Boolean = false) {
+        val heard = raw.trim()
+        if (heard.isEmpty()) return
+        val now = System.currentTimeMillis()
+        // 1. echo guard
+        val (onHer, tight) = speech.lastUtteranceOnHer()
+        if (EchoGuard.isEchoFinal(heard, speech.recentLines(), now, onHer, tight)) {
+            if (listeningLoopActive && !_state.value.inCall) listenOnce()
+            return
+        }
         val s = _state.value
-        // A yes/no answer to a question the app just asked.
-        val pending = conversation.takeConfirm()
-        val t = VoiceCommands.fix(raw)
-        if (pending != null && (t == "yes" || t == "yeah" || t == "sure" || t == "ok" || t == "okay" || t == "כן")) {
-            answerConfirm(pending, yes = true)
+        val lang = s.language
+        val ack = EchoGuard.bareAck(heard)
+        val anyOpen = expectingName || pendingBuy != null || pendingClarify != null || pendingOpenPage != null || conversation.hasConfirm()
+        if (VoiceCommands.isNoise(heard) && !(ack && anyOpen)) {
+            if (listeningLoopActive && !s.inCall) listenOnce()
             return
         }
-        if (pending != null && (t == "no" || t == "nope" || t == "לא")) {
-            answerConfirm(pending, yes = false)
+        hearFails = 0
+        // Phase 2 (Dec 22, Nati: "Sam Edelman shoes size 10" searched as "sam", "edelman"…):
+        // an unfinished piece held a moment ago joins these words — one sentence.
+        heldHeard?.let { h ->
+            heldJob?.cancel(); heldHeard = null
+            val ttl = if (h.asked) 20_000L else WholeItem.HOLD_MS + 4_000L
+            if (!fromHold && now - h.at <= ttl) { handleHeard(WholeItem.merge(h.text, heard), fromHold = true); return }
+        }
+        // apply-five item 4: the ~20 s "Keep waiting, or try again?" answer, then the
+        // searching-sound settings ("searching sound off / quieter / louder / words
+        // instead / vibrate instead / reset sounds") — on the phone, said back.
+        if (waiter.asked && waiter.active) {
+            when (waiter.answer(heard)) {
+                "wait" -> { speak("Okay, still looking.", thenListen = false); return }
+                "retry" -> { val q = lastSearchQuery; if (q.isNotBlank()) { search(q, fresh = true); return } }
+            }
+        }
+        if (waitTimedOut && lastSearchQuery.isNotBlank() && Regex("^(?:please )?(?:try (?:it )?again|again|retry|search again)(?: please)?$").matches(WaitSound.norm(heard))) {
+            waitTimedOut = false; search(lastSearchQuery, fresh = true); return
+        }
+        WaitSound.cmd(heard, _state.value.waitSettings, waiter.playing)?.let { r ->
+            setWaitSettings(r.settings); speak(r.msg, thenListen = true); return
+        }
+        // 2. name
+        val nc = NameGreeting.classify(heard, expectingName)
+        when (nc.kind) {
+            "set" -> {
+                expectingName = false
+                viewModelScope.launch { store.saveName(nc.name!!) }
+                speak(NameGreeting.greetLine(lang, nc.name), thenListen = true); return
+            }
+            "skip" -> if (expectingName) {
+                expectingName = false
+                viewModelScope.launch { store.skipName() }
+                speak(NameGreeting.skipLine(lang), thenListen = true); return
+            }
+            "clear" -> { expectingName = false; viewModelScope.launch { store.clearName() }; speak(NameGreeting.clearedLine(lang), thenListen = true); return }
+            "change" -> { expectingName = true; speak(NameGreeting.askAgainLine(lang), thenListen = true); return }
+            "ask" -> { speak(NameGreeting.whatIsLine(lang, s.userName), thenListen = true); return }
+        }
+        if (expectingName) expectingName = false   // a search said instead of a name: the ask is done
+        // Phase 2: an unfinished sentence ("sam", "find me steve", "socks size") waits up to
+        // 2.5 s for the rest; still alone after that, she asks for the whole thing and keeps
+        // the piece 20 s — it is never searched (or read back) as a piece.
+        if (!fromHold && pendingBuy == null && pendingClarify == null && pendingOpenPage == null && !conversation.hasConfirm() && WholeItem.isFragment(heard)) {
+            holdHeard(heard); return
+        }
+        // 3. buy read-back
+        pendingBuy?.let { pb ->
+            when (StoreGate.answerBuy(heard, pb, now)) {
+                "opened" -> { pendingBuy = null; playCue(Cue.PICKED); openResultConfirmed(pb.n - 1); return }
+                "declined" -> { pendingBuy = null; _state.update { it.copy(pendingQuestion = null) }; speak(StoreGate.DECLINED_LINE, thenListen = true); return }
+                else -> { pendingBuy = null; _state.update { it.copy(pendingQuestion = null) } }   // new request: forget the question
+            }
+        }
+        // 4. the "which kind?" question
+        val pc = pendingClarify
+        if (pc != null && ClarifyResolver.isStale(pc, now)) clearClarify()
+        pendingClarify?.let { held ->
+            val cr = ClarifyResolver.resolve(heard, held)
+            when {
+                cr.cancel -> { clearClarify(); speak("Okay, forget that.", thenListen = true); return }
+                cr.meta == "repeat" -> {
+                    pendingClarify = held.copy(repeats = held.repeats + 1, at = now)
+                    speak(cr.say ?: ClarifyResolver.optionsLine(held.options, held.question), thenListen = true); return
+                }
+                cr.resolved != null -> {
+                    val bare = ClarifyResolver.norm(cr.resolved) == ClarifyResolver.norm(held.item)
+                    clearClarify()
+                    search(cr.resolved, broadOk = if (bare) true else null); return
+                }
+                cr.reask && clarifyAsked < 2 -> {
+                    clarifyAsked++
+                    speak(held.question.ifBlank { ClarifyResolver.questionLine(held.item, held.options) }, thenListen = true); return
+                }
+                else -> clearClarify()   // a fresh request — falls through
+            }
+        }
+        // 5. a store page she offered to open
+        pendingOpenPage?.let { (url, storeName, at) ->
+            pendingOpenPage = null
+            if (now - at <= StoreGate.TTL_MS) {
+                when (StoreGate.strictYes(heard, listOf(storeName))) {
+                    "yes" -> { _events.tryEmit(UiEvent.OpenBrowser(url)); speak("Opening $storeName.", thenListen = listeningLoopActive); return }
+                    "no" -> { speak("Okay, I won't open it.", thenListen = true); return }
+                }
+            }
+        }
+        // 6. other yes/no questions — a clear yes, a clear no, or a new request
+        conversation.takeConfirm()?.let { pending ->
+            when (StoreGate.strictYes(heard)) {
+                "yes" -> { answerConfirm(pending, yes = true); return }
+                "no" -> { answerConfirm(pending, yes = false); return }
+                else -> _state.update { it.copy(pendingQuestion = null) }   // dropped; the words go on
+            }
+        }
+        // 7. "buy number 2" → read back first
+        StoreGate.buyTarget(heard, s.results.size, s.currentIndex)?.let { n -> askBuyConfirm(n); return }
+        // 8. phone-side commands
+        RunningLow.handle(heard, runLow, now)?.let { line -> saveRunLow(); speak(line, thenListen = true); return }
+        if (Regex("\\b(what|which) version\\b|^version$", RegexOption.IGNORE_CASE).containsMatchIn(heard)) {
+            speak("This is AIN Shop test ${com.ainshop.app.BuildConfig.TEST_BUILD}.", thenListen = true); return
+        }
+        voiceModeCommand(heard)?.let { line -> speak(line, thenListen = true); return }
+        // 9. a bare yes with nothing open: never a search
+        if (ack || EchoGuard.smallTalkKind(heard) != null) {
+            val kind = EchoGuard.smallTalkKind(heard) ?: "ack"
+            speak(EchoGuard.smallTalkReply(kind, s.results.isNotEmpty(), s.userName, lang), thenListen = true)
             return
         }
-        if (pending != null) conversation.askConfirm(pending) // not an answer; keep it
+        // 10. everything else
+        val action = VoiceCommands.parse(heard, s.results, s.currentIndex, s.favorites)
+        dispatch(action, heard)
+    }
 
-        val action = VoiceCommands.parse(raw, s.results, s.currentIndex, s.favorites)
-        dispatch(action, raw)
+    private var clarifyAsked = 1
+
+    // ---- phase 2: whole sentence (WholeItem = web wholeitem.js) ----
+    private data class HeldHeard(val text: String, val at: Long, val asked: Boolean = false)
+    private var heldHeard: HeldHeard? = null
+    private var heldJob: Job? = null
+    private fun holdHeard(text: String) {
+        val h = HeldHeard(text, System.currentTimeMillis())
+        heldHeard = h
+        heldJob?.cancel()
+        heldJob = searchScope.launch {
+            delay(WholeItem.HOLD_MS)
+            if (heldHeard !== h) return@launch
+            heldHeard = h.copy(at = System.currentTimeMillis(), asked = true)
+            speak(WholeItem.fragmentAsk(text), thenListen = true)
+        }
+        _state.update { it.copy(statusText = "You said: $text …") }
+        if (listeningLoopActive && !_state.value.inCall) listenOnce()
+    }
+    private fun clearClarify() {
+        pendingClarify = null
+        clarifyAsked = 1
+        _state.update { it.copy(clarifyOptions = emptyList(), pendingQuestion = null) }
+    }
+
+    /** "use the better voice" / "use the cheaper voice" / "which voice am I using" — the iPhone's exact rules (VoiceMode). */
+    private fun voiceModeCommand(text: String): String? {
+        val said = voiceRules.command(text, _state.value.language, liveOn = liveCall?.active == true, turnOn = listeningLoopActive) ?: return null
+        refreshVoiceMode()
+        if (said.stopTurn) {
+            // Better chosen while the cheaper voice listens: say it, then stop listening; one tap starts the better voice.
+            searchScope.launch { delay(7_000); if (listeningLoopActive && liveCall?.active != true) stopHandsFree() }
+        }
+        return said.line
+    }
+
+    /**
+     * Two voice options, same names and rules as the iPhone (VoiceMode):
+     * "better" = the live human-sounding OpenAI voice (30 minutes a day),
+     * "cheaper" = the phone's own voice. Saved on this phone. Settings buttons land here.
+     */
+    fun setVoiceMode(mode: String, speakIt: Boolean = true): String {
+        val said = voiceRules.choose(mode, _state.value.language, liveOn = liveCall?.active == true, turnOn = listeningLoopActive)
+        viewModelScope.launch { store.setVoiceMode(voiceRules.chosen()) }
+        refreshVoiceMode()
+        if (said.endLiveCall) {
+            searchScope.launch { delay(7_000); liveCall?.takeIf { it.active }?.stop("cheaper") }
+        }
+        if (said.stopTurn) searchScope.launch { delay(7_000); if (listeningLoopActive && liveCall?.active != true) stopHandsFree() }
+        if (speakIt) {
+            if (liveCall?.active == true) liveSay(said.line) else speak(said.line, thenListen = listeningLoopActive && !said.stopTurn)
+        }
+        return said.line
+    }
+
+    private fun refreshVoiceMode() {
+        _state.update { it.copy(voiceMode = voiceRules.effective(), voiceModeLine = voiceRules.settingsLine(it.language)) }
+    }
+
+    // ---- Better live voice: the app side of LiveCall ----
+
+    /** Start the live call when Better is what a tap starts now. False = use the cheaper voice. */
+    private fun startLive(): Boolean {
+        val lc = liveCall ?: return false
+        if (voiceRules.effective() != "better" || _state.value.inCall) return false
+        if (lc.active) return true
+        speech.stopListening()
+        speech.stopSpeaking()
+        speech.setVoiceCallAudio(true)
+        listeningLoopActive = true
+        _state.update { it.copy(handsFree = true, liveCard = "connecting", statusText = "Connecting the better voice…") }
+        lc.start()
+        return true
+    }
+
+    /** A line said by her in the live call (the app's own confirmation). */
+    private fun liveSay(line: String) {
+        val lc = liveCall
+        if (lc != null && lc.active) lc.sayFromApp(line) else speak(line, thenListen = listeningLoopActive)
+    }
+
+    /** The activity is no longer visible (and not the mini window): the microphone can't stay open — the live call ends. */
+    fun onAppStopped() {
+        waitBackground("background")   // apply-five item 4: app left the screen — the breath stops, never resumes by itself
+        if (_state.value.inPip) return
+        liveCall?.takeIf { it.active }?.stop("hidden")
+    }
+
+    private inner class LiveHostImpl : LiveCallHost {
+        override val voiceMode: VoiceMode get() = voiceRules
+        override val baseUrl: String get() = AinShopApi.BASE_URL
+        override fun appLang() = _state.value.language
+        override fun langName() = Languages.byCode(_state.value.language).englishName
+        override fun userName() = _state.value.userName
+        override fun shouldAskName() = NameGreeting.shouldAsk(_state.value.userName, nameSkippedNow, nameAsksNow)
+        override fun noteNameAsk() { nameAsksNow++; viewModelScope.launch { store.noteNameAsk() } }
+        override fun saveName(name: String) { if (name.isNotBlank()) viewModelScope.launch { store.saveName(name) } }
+        override fun skipName() { viewModelScope.launch { store.skipName() } }
+        override fun clearName() { viewModelScope.launch { store.clearName() } }
+        override fun speakLocal(text: String) { lastSpokeAt = System.currentTimeMillis(); _state.update { it.copy(lastSpoken = text, statusText = text) }; speech.speak(text) }
+        override fun stopLocal(): Boolean { val was = speech.isSpeaking.value; if (was) speech.stopSpeaking(); return was }
+        override fun localSpeaking() = speech.isSpeaking.value
+        override fun cue(c: Cue) = playCue(c)
+        override fun headsetRoute(): Boolean = headsetOn()
+        override fun interrupted() { waiter.stop("interrupt") }
+        override fun onCard(state: String) {
+            val label = when (state) {
+                "connecting" -> "Connecting the better voice…"
+                "speaking" -> "Speaking… tap Talk to end"
+                "searching" -> "Searching… tap Talk to end"
+                "listening" -> "Listening… tap Talk to end"
+                else -> null
+            }
+            _state.update { it.copy(liveCard = state, statusText = label ?: it.statusText, isListening = state == "listening", isSpeaking = state == "speaking") }
+        }
+        override fun onHeard(text: String) { _state.update { it.copy(statusText = "You said: $text") } }
+        override fun onSaid(text: String) { lastSpokeAt = System.currentTimeMillis(); _state.update { it.copy(lastSpoken = text) } }
+        // only reached after the read-back's clear yes (LiveTurns -> StoreGate.answerBuy); the live call already said "Opening …"
+        override fun openStore(index: Int) {
+            openResultConfirmed(index, say = false)
+        }
+        override fun onEnded(why: String, line: String?) {
+            speech.setVoiceCallAudio(false)
+            refreshVoiceMode()
+            _state.update { it.copy(liveCard = "off", isListening = false, isSpeaking = false) }
+            val failed = why.startsWith("fail:")
+            if (failed && why != "fail:mic" && line != null) {
+                // a plain spoken notice, then the cheaper voice carries on — never a silent dead end
+                cheaperAfterFail = true
+                listeningLoopActive = true
+                _state.update { it.copy(handsFree = true, statusText = line) }
+                speak(line, thenListen = true)
+                return
+            }
+            listeningLoopActive = false
+            _state.update { it.copy(handsFree = false, statusText = line ?: "Conversation ended. Tap Talk to start again.") }
+            if (line != null) speak(line)
+        }
+        override fun online(): Boolean {
+            val cm = getApplication<Application>().getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager ?: return true
+            return runCatching { cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true }.getOrDefault(true)
+        }
+        override suspend fun postSession(req: LiveSession.Request): HttpReply = LiveHttp.postSession(req)
+        override fun postJson(path: String, body: String) = LiveHttp.postJson(AinShopApi.BASE_URL + path, body)
+
+        // ---- tools (LiveToolHost) ----
+        override suspend fun liveSearch(query: String, args: com.google.gson.JsonObject, broadOk: Boolean?): SearchOutcome = liveSearchImpl(query, args, broadOk)
+        override fun results() = _state.value.results
+        override fun saidSentence(): String = liveCall?.sentence().orEmpty()
+        override fun totalResults() = _state.value.totalResults
+        override fun shown() = _state.value.shownCount
+        override fun setShown(n: Int) { _state.update { it.copy(shownCount = n) }; conversation.rememberMore(n) }
+        override fun currentIndex() = _state.value.currentIndex
+        override suspend fun details(index: Int): DetailsResponse? {
+            val p = _state.value.results.getOrNull(index) ?: return null
+            return (AinShopApi.details(p.url, p.store, p.image) as? AinShopApi.Result.Ok)?.value
+        }
+        override var pendingClarify: PendingClarify?
+            get() = this@AppViewModel.pendingClarify
+            set(v) {
+                this@AppViewModel.pendingClarify = v
+                _state.update { it.copy(clarifyOptions = v?.options ?: emptyList(), pendingQuestion = v?.question ?: if (pendingBuy == null) null else it.pendingQuestion) }
+            }
+        override var pendingBuy: PendingBuy?
+            get() = this@AppViewModel.pendingBuy
+            set(v) {
+                this@AppViewModel.pendingBuy = v
+                if (v != null) _state.update { it.copy(pendingQuestion = StoreGate.buyFactsLine(v.item, v.n), currentIndex = v.n - 1) }
+                else if (this@AppViewModel.pendingClarify == null) _state.update { it.copy(pendingQuestion = null) }
+            }
+    }
+
+    /** The live call's search: the same server search as the cheaper voice (/api/shop/search), results put on screen; nothing spoken here (she reads them). */
+    private suspend fun liveSearchImpl(query: String, args: com.google.gson.JsonObject, broadOk: Boolean?): SearchOutcome {
+        val s = _state.value
+        fun strs(k: String) = (args.get(k)?.takeIf { it.isJsonArray }?.asJsonArray)?.mapNotNull { runCatching { it.asString }.getOrNull() } ?: emptyList()
+        fun num(k: String) = args.get(k)?.let { runCatching { it.asDouble }.getOrNull() }
+        fun str(k: String) = args.get(k)?.let { runCatching { it.asString }.getOrNull() }
+        val near = str("near").orEmpty()
+        val request = SearchRequest(
+            broadOk = broadOk, query = query, stores = strs("stores"),
+            minPrice = num("min_price"), maxPrice = num("max_price"),
+            near = near, nearMe = near.isEmpty() && (args.get("near_me")?.let { runCatching { it.asBoolean }.getOrNull() } == true || s.place != null),
+            country = str("country") ?: s.place?.country ?: "US", currency = str("currency") ?: "USD",
+            fast = str("fast")?.takeIf { it == "delivery" || it == "pickup" }, zip = s.place?.zip ?: "",
+        )
+        _state.update { it.copy(statusText = "Searching for $query…", screen = AppScreen.RESULTS) }
+        val r = withTimeoutOrNull(25_000L) { AinShopApi.search(request) } ?: return SearchOutcome(error = "timeout")
+        return when (r) {
+            is AinShopApi.Result.Err -> SearchOutcome(error = r.error)
+            is AinShopApi.Result.Ok -> {
+                val resp = r.value
+                val isClarify = (resp.command == "clarify" || resp.needsType == true) && resp.clarify != null
+                if (!isClarify) {
+                    applySearchResult(query, resp, quiet = true)
+                    if (resp.partial) pollForRest(query, request, listOf(query.lowercase(), "live").joinToString("|"))
+                }
+                SearchOutcome(response = resp)
+            }
+        }
+    }
+
+    fun setRunningLowOn(on: Boolean) {
+        runLow.on = on
+        saveRunLow()
+        speak(if (on) RunningLow.statusLine(runLow) else "Running low is off. I won't mention it.", thenListen = listeningLoopActive)
+    }
+
+    fun toggleRunningLowCat(cat: String) {
+        if (cat == "all") runLow.cats = if ("all" in runLow.cats) mutableListOf() else mutableListOf("all")
+        else {
+            val c = runLow.cats.filter { it != "all" }.toMutableList()
+            if (cat in c) c.remove(cat) else c.add(cat)
+            runLow.cats = c
+        }
+        saveRunLow()
+    }
+
+    /** "Share AIN Shop" — same words and address as the iPhone menu (menu.js shareApp). */
+    fun shareApp() {
+        _events.tryEmit(UiEvent.ShareText("AIN Shop — shop by voice, for blind and low-vision shoppers. ${ApiEndpoints.LIVE_BASE_URL}/"))
+    }
+
+    fun forgetName() {
+        expectingName = false
+        viewModelScope.launch { store.clearName() }
+        speak(NameGreeting.clearedLine(_state.value.language), thenListen = listeningLoopActive)
     }
 
     private fun answerConfirm(request: ConfirmRequest, yes: Boolean) {
@@ -323,7 +878,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
             ConfirmKind.REORDER -> {
                 viewModelScope.launch {
-                    val entry = store.history.firstOrNull().firstOrNull { it.url == request.payload }
+                    val entry = store.history.firstOrNull().orEmpty().firstOrNull { it.url == request.payload }
                     if (entry != null) {
                         store.addToList(ListItem(entry.title, entry.price, entry.currency, entry.store, entry.url, entry.image))
                         _events.tryEmit(UiEvent.OpenBrowser(entry.url))
@@ -470,9 +1025,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         storeScope: String? = null,
         fresh: Boolean = false,
         fast: String? = null,
+        broadOk: Boolean? = null,
     ) {
         val s = _state.value
         val request = SearchRequest(
+            broadOk = broadOk,
             query = query,
             stores = storeScope?.let { listOf(it) } ?: emptyList(),
             near = placeName ?: "",
@@ -483,7 +1040,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             fresh = fresh,
             zip = s.place?.zip ?: "",
         )
-        val cacheKey = listOf(query.lowercase(), storeScope ?: "", placeName ?: "", country, fast ?: "").joinToString("|")
+        val cacheKey = listOf(query.lowercase(), storeScope ?: "", placeName ?: "", country, fast ?: "", if (broadOk == true) "broad" else "").joinToString("|")
         if (!fresh) {
             val cached = searchCache[cacheKey]
             if (cached != null && System.currentTimeMillis() - cached.at < cacheTtlMs) {
@@ -492,6 +1049,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         _state.update { it.copy(statusText = "Searching the whole web for $query…", screen = AppScreen.RESULTS) }
+        waitStart(query)
         searchScope.launch {
             // Shared pure memory first: an item someone already remembered
             // answers instantly, with no live web search. A slow or
@@ -499,6 +1057,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             if (storeScope == null && fast == null && placeName == null && _state.value.shareMemoryEnabled) {
                 val mem = withTimeoutOrNull(5_000L) { SharedMemoryApi.lookupByQuery(query) }
                 if (mem is SharedMemoryApi.Result.Ok && mem.value != null) {
+                    waitGap("results")
                     applyMemoryEntry(query, mem.value)
                     return@launch
                 }
@@ -506,21 +1065,26 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // 15-second cap: the first spoken answer never hangs.
             val first = withTimeoutOrNull(15_000L) { AinShopApi.search(request) }
             if (first == null) {
-                speak("Still checking — I'll read the first results as soon as they come in.", thenListen = false)
+                // apply-five item 4: the waiter already said "Still checking more stores." at ~8 s
+                // (unless sound + words are off); without it, the old line stays.
+                if (waiter.spoke.isEmpty()) speak("Still checking — I'll read the first results as soon as they come in.", thenListen = false)
                 // Keep checking in the background; the answer lands when it lands.
-                when (val done = AinShopApi.search(request)) {
-                    is AinShopApi.Result.Ok -> applySearchResult(query, done.value)
-                    is AinShopApi.Result.Err -> searchFailed(done.error, query)
+                val done = AinShopApi.search(request)
+                if (waitTimedOut) return@launch   // the ~30 s stop was said: the late answer never lands
+                when (done) {
+                    is AinShopApi.Result.Ok -> { waitGap("results"); applySearchResult(query, done.value) }
+                    is AinShopApi.Result.Err -> { waitGap("error"); searchFailed(done.error, query) }
                 }
                 return@launch
             }
             when (first) {
                 is AinShopApi.Result.Ok -> {
                     if (!fresh) searchCache[cacheKey] = CachedSearch(first.value, System.currentTimeMillis())
+                    waitGap("results")
                     applySearchResult(query, first.value)
                     if (first.value.partial) pollForRest(query, request, cacheKey)
                 }
-                is AinShopApi.Result.Err -> searchFailed(first.error, query)
+                is AinShopApi.Result.Err -> { waitGap("error"); searchFailed(first.error, query) }
             }
         }
     }
@@ -544,6 +1108,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun applySearchResult(query: String, response: SearchResponse, fromCache: Boolean = false, quiet: Boolean = false) {
+        // The server asked "which kind?" first (a vague item, same contract
+        // as the iPhone: {command:'clarify', clarify:{item, options}, say}).
+        // Hold the question; never show an empty result list for it.
+        val cq = response.clarify
+        if (!quiet && (response.command == "clarify" || response.needsType == true) && cq != null) {
+            val held = ClarifyResolver.from(cq.item, cq.options, response.say, cq.queries, said = query)
+            if (held != null) {
+                val question = response.say?.takeIf { it.isNotBlank() } ?: ClarifyResolver.questionLine(held.item, held.options)
+                pendingClarify = held.copy(question = question)
+                clarifyAsked = 1
+                searchCache.entries.removeIf { it.value.response === response }
+                _state.update { it.copy(pendingQuestion = question, clarifyOptions = held.options, statusText = question) }
+                speak(question, thenListen = true)
+                return
+            }
+        }
         val favs = _state.value.favorites
         val ordered = response.products.sortedWith(
             compareByDescending<Product> { it.store in favs }.thenBy { it.price ?: Double.MAX_VALUE }
@@ -568,9 +1148,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         rememberProductsToMemory(ordered.take(3))
         if (quiet) return
         if (ordered.isEmpty()) {
+            playCue(Cue.ERROR)   // apply-five item 5 D: couldn't find
             speak("I couldn't find anything for $query. Try different words, or say it again.")
             return
         }
+        playCue(Cue.RESULTS_READY)   // apply-five item 5 E
         val top = ordered.take(3)
         val spoken = buildString {
             append("We found $total results for $query. Here are the top three. ")
@@ -579,7 +1161,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
             append("Say \"next\" for more, or say a number to hear one in detail.")
         }
-        speak(spoken, thenListen = listeningLoopActive)
+        speakResults(spoken)
     }
 
     // ---- shared pure memory: instant answers, then remembering ----
@@ -709,7 +1291,80 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             "off_topic" -> "I only help with shopping, so I can't search for that."
             else -> "The search didn't work just now. Try again."
         }
+        playCue(Cue.ERROR)   // apply-five item 5 D
         speak(message, thenListen = listeningLoopActive)
+    }
+
+    /**
+     * Results are read 3 at a time and can be interrupted (iPhone build 130):
+     * while she reads, the phone also listens, and a SHORT command said over
+     * her ("next", "more", "stop", "wait", "number 2", "buy number 2") cuts
+     * her off at once. "stop"/"wait" over her reading only quiets her and she
+     * keeps listening. Her own words heard back are ignored (echo guard).
+     * Tapping Talk also cuts her off. Numbers stay the same across pages.
+     * NEEDS A REAL PHONE: listening while speaking depends on the phone's
+     * echo cancelling; on phones where the recogniser refuses to start while
+     * the voice plays, the tap still interrupts.
+     */
+    private fun speakResults(text: String) {
+        readingResults = true
+        speak(text, thenListen = listeningLoopActive)   // speak() opens the listener over her (listenOverHer)
+    }
+
+    /** True while the listener opened over one of her lines is running. */
+    private var overHer = false
+
+    /**
+     * Phase 2 (Nati: "cannot interrupt"). While she speaks a line that waits for him,
+     * the phone also listens, same as the iPhone's cheaper voice (turntalk.js keeps
+     * the mic live for barge-in over every line). A stop word or a new request said
+     * over her (bargein.js rules: 2+ words with a word not in her line) cuts her at
+     * once; her own words heard back never do (echo guard). "stop"/"wait" only quiets
+     * her and she keeps listening. NEEDS A REAL PHONE: listening while the voice
+     * plays depends on the phone's echo cancelling; tapping Talk always cuts her.
+     */
+    private fun listenOverHer(line: String) {
+        if (!listeningLoopActive || _state.value.inCall) return
+        viewModelScope.launch {
+            delay(400)   // let her first words start, so the echo guard has her line (apply-five item 2: was 700)
+            if (!speech.isSpeaking.value || _state.value.inCall || speech.isListening.value) return@launch
+            overHer = true
+            speech.listen(
+                languageCode = _state.value.language,
+                onPartial = { partial ->
+                    if (overHer && speech.isSpeaking.value && !isOwnEcho(partial) &&
+                        (isBargeInCommand(partial) || BargeIn.onWords(true, partial, line, false, false).action == "cut")) { stopSpeaking() }
+                },
+                onFinal = { heard ->
+                    val wasOver = overHer
+                    overHer = false
+                    readingResults = false
+                    if (wasOver && isOwnEcho(heard)) { if (!speech.isSpeaking.value && listeningLoopActive) listenOnce(); return@listen }
+                    if (wasOver && Regex("^(stop|wait|hold on|pause|quiet)$").matches(VoiceCommands.fix(heard))) {
+                        stopSpeaking(); listenOnce(); return@listen
+                    }
+                    stopSpeaking()
+                    handleHeard(heard)
+                },
+                onError = {
+                    overHer = false
+                    readingResults = false
+                    // If her line already ended while this listener ran, nobody else will
+                    // listen — pick the normal listening back up (never go deaf).
+                    if (listeningLoopActive && !_state.value.inCall && !speech.isSpeaking.value && !speech.isListening.value) listenOnce()
+                },
+            )
+        }
+    }
+
+    private fun isBargeInCommand(text: String): Boolean {
+        val t = VoiceCommands.fix(text)
+        return Regex("^(next|more|stop|wait|hold on|pause|quiet|previous|back|(buy )?(number |the )?(\\d+|one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth)( one)?)$").matches(t)
+    }
+
+    private fun isOwnEcho(text: String): Boolean {
+        val (onHer, tight) = speech.lastUtteranceOnHer()
+        return EchoGuard.isEchoFinal(text, speech.recentLines(), System.currentTimeMillis(), onHer, tight)
     }
 
     private fun shortSpoken(p: Product): String {
@@ -727,7 +1382,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(shownCount = next) }
         conversation.rememberMore(next)
         val spoken = chunk.mapIndexed { i, p -> "${s.shownCount + i + 1}. ${shortSpoken(p)}." }.joinToString(" ")
-        speak(spoken, thenListen = listeningLoopActive)
+        speakResults(spoken)
     }
 
     private fun searchPrevious() {
@@ -752,25 +1407,44 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---- one result: describe, open, buy ----
 
-    private fun requestOpen(index: Int) {
-        val p = _state.value.results.getOrNull(index) ?: run {
-            speak("I don't have a result number ${index + 1}."); return
+    /** "Open number 2" / a Buy button pressed by voice — the read-back first. */
+    private fun requestOpen(index: Int) = askBuyConfirm(index + 1)
+
+    /**
+     * Build 130 read-back (same words as the iPhone, rules/StoreGate.kt):
+     * the item, its size/option, the total (honest: "about … not confirmed
+     * yet" unless the store checked it), the seller/store, returns ("Returns
+     * not shown" — never invented), then "Is this right?". Only a clear yes
+     * opens the store; no = back to the results; anything else = new request.
+     */
+    private fun askBuyConfirm(n: Int) {
+        val res = _state.value.results
+        if (res.isEmpty()) { speak("Search for something first, then say buy and its number.", thenListen = true); return }
+        if (n < 1 || n > res.size) {
+            speak("I have ${res.size}" + (if (res.size == 1) " result" else " results") + ". Say buy and a number from 1 to ${res.size}.", thenListen = true); return
         }
-        val question = "Shall I open ${p.title} at ${p.store}" +
-            (p.price?.let { " for ${Money.speak(it, p.currency)}" } ?: "") + "?"
-        conversation.askConfirm(ConfirmRequest(ConfirmKind.BUY, question, index = index))
-        _state.update { it.copy(pendingQuestion = question, currentIndex = index) }
-        speak(question, thenListen = true)
+        val p = res[n - 1]
+        val item = BuyItem(
+            title = p.title, store = p.store, price = p.price, currency = p.currency, seller = p.seller,
+            option = p.optionText().ifEmpty { null }, returns = p.returnsText().ifEmpty { null },
+            priceConfirmed = p.priceConfirmed == true, priceSource = p.priceSource, shortName = p.shortName,
+        )
+        pendingBuy = PendingBuy(n, item)
+        conversation.clearConfirm()   // one question at a time
+        val line = StoreGate.buyFactsLine(item, n)
+        _state.update { it.copy(pendingQuestion = line, currentIndex = n - 1) }
+        speak(line, thenListen = true)
     }
 
-    fun openResultConfirmed(index: Int) {
+    fun openResultConfirmed(index: Int, say: Boolean = true) {
         val p = _state.value.results.getOrNull(index) ?: return
         _state.update { it.copy(currentIndex = index) }
         viewModelScope.launch {
             store.recordHistory(HistoryEntry(p.title, p.price, p.currency, p.store, p.url, p.image))
         }
-        _events.tryEmit(UiEvent.OpenBrowser(p.url))
-        speak("Opening ${p.title} at ${p.store}. The store's own page will take your payment — I never see your card.", thenListen = listeningLoopActive)
+        _state.update { it.copy(pendingQuestion = null) }
+        _events.tryEmit(UiEvent.OpenBrowser(p.checkoutUrl?.takeIf { it.isNotBlank() } ?: p.url))
+        if (say) speak("Opening ${p.store.ifBlank { "the store" }}. The store's own page will take your payment — I never see your card.", thenListen = listeningLoopActive)
     }
 
     fun describeResult(index: Int) {
@@ -814,8 +1488,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         _state.update { it.copy(currentIndex = index) }
         viewModelScope.launch {
-            val summary = reviewsReader.read(p, _state.value.language)
-            speak(summary.spoken, thenListen = listeningLoopActive)
+            // Build 130: TWO sentences from real review data only — the
+            // rating, the count and a buyer's own words (rules/ReviewSummary.kt,
+            // same as the iPhone). Never invented; none = "no reviews yet".
+            val det = (withTimeoutOrNull(12_000L) { AinShopApi.details(p.url, p.store, p.image) } as? AinShopApi.Result.Ok)?.value
+            val texts = (det?.reviewsText?.takeIf { it.isNotEmpty() } ?: p.reviewsText.orEmpty())
+                .filter { it.text.isNotBlank() }.map { ReviewText(it.text, it.rating) }
+            val data = ReviewData(det?.rating ?: p.rating, det?.reviews ?: p.reviews, texts)
+            speak(ReviewSummary.twoSentences(data).text, thenListen = listeningLoopActive)
         }
     }
 
@@ -890,7 +1570,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             val sightings = store.priceHistoryFor(p.title, p.store, p.url)
-            val watch = store.watchlist.firstOrNull()
+            val watch = store.watchlist.firstOrNull().orEmpty()
                 .firstOrNull { it.url == p.url || (it.title == p.title && it.store == p.store) }
             val priorPrices = sightings.map { it.price } +
                 listOfNotNull(watch?.firstPrice, watch?.lastPrice)
@@ -1090,6 +1770,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (p == null) { speak("There's nothing to add to your list yet."); return }
         viewModelScope.launch {
             store.addToList(ListItem(p.title, p.price, p.currency, p.store, p.url, p.image))
+            playCue(Cue.PICKED)   // apply-five item 5 C: it really is on the list
             speak("Added ${p.title} to your list.", thenListen = listeningLoopActive)
         }
     }
@@ -1314,10 +1995,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             speak("I don't have a tracking page for ${name ?: "that store"}.", thenListen = listeningLoopActive)
             return
         }
-        _events.tryEmit(UiEvent.OpenBrowser(url))
+        // Nati's rule: never open a store until he says so. Offer, then a clear yes.
+        pendingOpenPage = Triple(url, contact.name, System.currentTimeMillis())
         speak(
-            "Opening ${contact.name}'s order tracking." + if (contact.trackNeedsSignIn) " You'll need to sign in there." else "",
-            thenListen = listeningLoopActive,
+            "I can open ${contact.name}'s order tracking page." + (if (contact.trackNeedsSignIn) " You'll need to sign in there." else "") + " Do you want me to open it now?",
+            thenListen = true,
         )
     }
 
@@ -1330,10 +2012,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             speak("I don't have a returns page for ${name ?: "that store"}.", thenListen = listeningLoopActive)
             return
         }
-        _events.tryEmit(UiEvent.OpenBrowser(url))
+        pendingOpenPage = Triple(url, contact.name, System.currentTimeMillis())
         speak(
-            "Opening ${contact.name}'s returns page." + if (contact.returnsNeedsSignIn) " You'll need to sign in there." else "",
-            thenListen = listeningLoopActive,
+            "I can open ${contact.name}'s returns page." + (if (contact.returnsNeedsSignIn) " You'll need to sign in there." else "") + " Do you want me to open it now?",
+            thenListen = true,
         )
     }
 
@@ -1353,7 +2035,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setLanguageByName(name: String) {
         val found = Languages.ALL.firstOrNull {
-            it.englishName.equals(name, ignoreCase = true) || it.nativeName.equals(name, ignoreCase = true)
+            it.englishName.equals(name, ignoreCase = true) || it.name.equals(name, ignoreCase = true)
         }
         if (found == null) {
             speak("I don't know the language $name. Try English, Hebrew, or Spanish.", thenListen = listeningLoopActive)
@@ -1372,6 +2054,76 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setRoundupEnabled(enabled: Boolean) {
         viewModelScope.launch { store.setRoundupEnabled(enabled) }
+    }
+
+    // ---- apply-five items 4 + 5: searching sound + distinct cues ----
+    private val breath = BreathPlayer()
+    @Volatile private var waitTimedOut = false
+    private var lastSearchQuery = ""
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    val waiter = Waiter(object : WaitHost {
+        override fun schedule(ms: Long, fn: () -> Unit): Any { val r = Runnable { fn() }; mainHandler.postDelayed(r, ms); return r }
+        override fun cancel(handle: Any) { (handle as? Runnable)?.let { mainHandler.removeCallbacks(it) } }
+        override fun now() = System.currentTimeMillis()
+        override fun playBreath(cycle: Int, peakDb: Int) = breath.play(peakDb)
+        override fun fadeOut(ms: Long) = breath.fadeOut(ms)
+        override fun stopNow() = breath.stopNow()
+        override fun say(text: String, kind: String) {
+            if (kind == "hard") {
+                waitTimedOut = true
+                _state.update { it.copy(searching = false) }
+            }
+            speak(text, thenListen = kind != "still")
+        }
+        override fun vibrate() = playCue(Cue.BREATH)
+        override fun isSpeaking() = speech.isSpeaking.value
+        override fun micRisk() = liveCall?.active == true   // the live call's mic could hear it
+        override fun settings() = _state.value.waitSettings
+    })
+    private fun waitStart(query: String) {
+        waitTimedOut = false
+        lastSearchQuery = query
+        waiter.unblock(); waiter.start("search")
+        _state.update { it.copy(searching = true) }
+    }
+    /** Stops the breath; waits the fade + short silence before she speaks (only if it was playing). */
+    private suspend fun waitGap(why: String) {
+        val gap = withContext(Dispatchers.Main) { waiter.stop(why) }
+        _state.update { it.copy(searching = false) }
+        if (gap > 0) delay(gap)
+    }
+    /** App to the background / a phone call: stop, never start again by itself. */
+    fun waitBackground(why: String = "background") { waiter.stop(why); _state.update { it.copy(searching = false) } }
+    fun setWaitSettings(w: WaitSettings) { viewModelScope.launch { store.setWaitSettings(w.clean()) } }
+    /** Settings screen buttons: same words as by voice, said back. */
+    fun waitSetting(kind: String) {
+        val phrase = mapOf("breath" to "searching sound on", "off" to "searching sound off", "words" to "words instead", "vibrate" to "vibrate instead",
+            "quieter" to "searching sound quieter", "louder" to "searching sound louder", "reset" to "reset sounds")[kind] ?: return
+        val r = WaitSound.cmd(phrase, _state.value.waitSettings, false) ?: return
+        setWaitSettings(r.settings)
+        if (r.settings.mode == "breath") breath.play(WaitSound.LEVELS_DB[r.settings.level])   // hear it
+        speak(r.msg, thenListen = false)
+    }
+    private fun headsetOn(): Boolean = try {
+        val am = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+        am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).any {
+            it.type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == android.media.AudioDeviceInfo.TYPE_USB_HEADSET
+        }
+    } catch (_: Exception) { false }
+    private var lastCueAt = HashMap<Cue, Long>()
+    /** One place for every cue (LiveCues table): tone (Listening beeps setting) + buzz. */
+    fun playCue(c: Cue, toneToo: Boolean = true) {
+        val now = System.currentTimeMillis()
+        if (c != Cue.BREATH && now - (lastCueAt[c] ?: 0L) < 700) return   // one event, one cue
+        lastCueAt[c] = now
+        val a = LiveCues.actionFor(c, _state.value.beepsOn && toneToo, true, liveCall?.active == true)
+        when (a.tone) { Tone.HIGH -> speech.beepHigh(); Tone.LOW -> speech.beepLow(); Tone.CONFIRM -> speech.beepConfirm(); null -> Unit }
+        if (a.vibrateMs.isNotEmpty()) Haptics.pattern(getApplication(), a.vibrateMs, a.amplitude)
+    }
+
+    fun setBeepsOn(enabled: Boolean) {
+        viewModelScope.launch { store.setBeepsOn(enabled) }
     }
 
     private fun help() {
@@ -1675,6 +2427,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ---- phone calls: pause the voice, resume where it left off ----
 
     private fun pauseForCall() {
+        liveBeforeCall = liveCall?.active == true
+        liveCall?.takeIf { it.active }?.stop("phone-call")
         wasHandsFreeBeforeCall = listeningLoopActive
         speech.stopSpeaking()
         speech.stopListening()
@@ -1683,6 +2437,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun resumeAfterCall() {
+        if (liveBeforeCall) {
+            // the live call ended for the phone call; it costs per minute, so it waits for a tap
+            liveBeforeCall = false; wasHandsFreeBeforeCall = false
+            speak("Welcome back. Tap Talk to go on.")
+            return
+        }
         if (!wasHandsFreeBeforeCall) return
         wasHandsFreeBeforeCall = false
         val q = _state.value.query
@@ -1896,6 +2656,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         super.onCleared()
+        liveCall?.takeIf { it.active }?.stop("hidden")
+        waiter.stop("done"); breath.release()
         speech.shutdown()
         callHandler.stop()
         searchScope.cancel()

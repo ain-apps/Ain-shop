@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Big text and big touch targets: nothing in this app is small.
+    <!-- Phase 2 (Dec 22): black like the iPhone app (no white flash before the start screen).
+         Big text and big touch targets: nothing in this app is small.
          Minimum touch target is 56dp (Android asks for 48dp); the main
          talk button is much bigger. -->
-    <style name="Theme.AinShop" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/ain_paper</item>
-        <item name="android:textColor">@color/ain_ink</item>
+    <style name="Theme.AinShop" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ain_black</item>
+        <item name="android:statusBarColor">@color/ain_black</item>
+        <item name="android:navigationBarColor">@color/ain_black</item>
+        <item name="android:textColor">@color/ain_white</item>
         <item name="android:textSize">20sp</item>
     </style>
 </resources>

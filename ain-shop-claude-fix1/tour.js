@@ -73,7 +73,13 @@
     if (/turn (the )?tour off/.test(t) || t === 'tour off') { setOff(); return 'tour'; }
     if (/turn (the )?tour on/.test(t) || t === 'tour on') { setOn(); return 'tour'; }
     // Build 120: help/about in typed and turn too (was live-call only).
-    if (/^(help|about|about the app|about ain ?shop|what can you do|what can i say|what are the options|common questions|questions)$/.test(t)) { replay(); return 'tour'; }
+    // Dec 22: while a "which kind?" question is open, "what are the
+    // options" (and the other help words) are about THAT question — the
+    // clarify resolver answers them; they never start the tour.
+    if (/^(help|about|about the app|about ain ?shop|what can you do|what can i say|what are the options|common questions|questions)$/.test(t)) {
+      try { var TC = root.BAIN_TURNTALK; if (TC && TC._pendingClarify && TC._pendingClarify()) return null; } catch (eC) {}
+      replay(); return 'tour';
+    }
     return null;
   }
   function tellText() {

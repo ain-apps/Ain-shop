@@ -21,9 +21,18 @@ export function workerApiPaths(workerSrc) {
   return found;
 }
 
+// The ONE web working copy (config.json web_source_dir, Dec 22, 2026:
+// ain-shop-claude-fix1 — see its docs/ONE-SOURCE.md). The old copy in
+// ./web is kept but is no longer the reference.
+export function webDir() {
+  const dir = sharedDir();
+  const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'config.json'), 'utf8'));
+  return path.resolve(dir, cfg.web_source_dir || 'web');
+}
+
 export function checkContract() {
   const dir = sharedDir();
-  const workerSrc = fs.readFileSync(path.join(dir, 'web', '_worker.js'), 'utf8');
+  const workerSrc = fs.readFileSync(path.join(webDir(), '_worker.js'), 'utf8');
   const contract = JSON.parse(fs.readFileSync(path.join(dir, 'api-contract.json'), 'utf8'));
   const workerPaths = workerApiPaths(workerSrc);
   const problems = [];
@@ -35,7 +44,7 @@ export function checkContract() {
     // Drift routes are called by a client but deliberately NOT in the
     // worker yet — that is the mismatch, documented in the contract.
     if (e.status === 'drift') continue;
-    if (!workerPaths.has(e.path)) problems.push(`contract route ${e.path} is NOT in web/_worker.js`);
+    if (!workerPaths.has(e.path)) problems.push(`contract route ${e.path} is NOT in the web copy's _worker.js`);
   }
   for (const p of workerPaths) {
     if (!contract.endpoints.some((e) => e.path === p)) {

@@ -1,0 +1,181 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "text": "yes",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "yes"
+  },
+  {
+   "text": "Yes.",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "yes"
+  },
+  {
+   "text": "okay go ahead",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "yes"
+  },
+  {
+   "text": "yeah do it",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "yes"
+  },
+  {
+   "text": "yes please",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "yes"
+  },
+  {
+   "text": "Okay, find me shoes",
+   "extra": [
+    "Walmart"
+   ],
+   "out": null
+  },
+  {
+   "text": "sure, show me red shoes",
+   "extra": [
+    "Walmart"
+   ],
+   "out": null
+  },
+  {
+   "text": "no thanks",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "no"
+  },
+  {
+   "text": "nope",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "no"
+  },
+  {
+   "text": "wait",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "no"
+  },
+  {
+   "text": "yes, number 2",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "yes"
+  },
+  {
+   "text": "Yes please, order it from Walmart",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "yes"
+  },
+  {
+   "text": "correct",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "yes"
+  },
+  {
+   "text": "that's right",
+   "extra": [
+    "Walmart"
+   ],
+   "out": null
+  },
+  {
+   "text": "right",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "yes"
+  },
+  {
+   "text": "yes open it",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "yes"
+  },
+  {
+   "text": "of course",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "yes"
+  },
+  {
+   "text": "alright then",
+   "extra": [
+    "Walmart"
+   ],
+   "out": null
+  },
+  {
+   "text": "go for it",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "yes"
+  },
+  {
+   "text": "ok 1",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "yes"
+  },
+  {
+   "text": "yeah but cheaper",
+   "extra": [
+    "Walmart"
+   ],
+   "out": null
+  },
+  {
+   "text": "stop",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "no"
+  },
+  {
+   "text": "definitely",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "yes"
+  },
+  {
+   "text": "please do",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "yes"
+  },
+  {
+   "text": "sounds good to me",
+   "extra": [
+    "Walmart"
+   ],
+   "out": "yes"
+  }
+ ]
+}

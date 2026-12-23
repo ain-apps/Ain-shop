@@ -67,6 +67,7 @@ fun StoresScreen(viewModel: AppViewModel) {
             state.favorites.forEach { name ->
                 ListRow(
                     title = name,
+                    subtitle = null,
                     actionLabel = "Remove $name from favorites",
                     onAction = { viewModel.removeFavorite(name) },
                 )

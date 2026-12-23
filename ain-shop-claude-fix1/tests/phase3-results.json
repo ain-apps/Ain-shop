@@ -215,7 +215,7 @@
       "pass": true
     },
     {
-      "name": "2u a beep also vibrates (start 60 ms, stop 30 ms)",
+      "name": "2u a beep also vibrates (start 60 ms, stop one long 250 ms buzz)",
       "feature": "haptics",
       "pass": true
     },

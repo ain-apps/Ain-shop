@@ -1,0 +1,966 @@
+{
+ "note": "GENERATED from the real voicemode.js by ain-shop-shared/tools/make-live-config.mjs — the Android VoiceMode.kt must give the same answers.",
+ "day_ms": 1797951600000,
+ "defaults": {
+  "DEFAULT_MODE": "better",
+  "LIMIT_MIN": 30,
+  "WARN_MIN": 25,
+  "KEY": "bain:voicemode",
+  "USE_KEY": "bain:bettermin",
+  "BUILD": "test 130",
+  "chosen": "better",
+  "effective": "better",
+  "today": "2026-12-22"
+ },
+ "commands": [
+  {
+   "start": "better",
+   "text": "use the better voice",
+   "result": "better",
+   "said": "You're already on the better voice.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "use the cheaper voice",
+   "result": "cheaper",
+   "said": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. It starts the next time you tap Talk.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better",
+   "text": "switch to the cheaper voice",
+   "result": "cheaper",
+   "said": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. It starts the next time you tap Talk.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better",
+   "text": "switch back to the better voice",
+   "result": "better",
+   "said": "You're already on the better voice.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "please use the human voice",
+   "result": "better",
+   "said": "You're already on the better voice.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "I want the cheap voice",
+   "result": "cheaper",
+   "said": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. It starts the next time you tap Talk.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better",
+   "text": "give me the premium voice",
+   "result": "better",
+   "said": "You're already on the better voice.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "use the phone voice",
+   "result": "cheaper",
+   "said": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. It starts the next time you tap Talk.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better",
+   "text": "cheaper voice",
+   "result": "cheaper",
+   "said": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. It starts the next time you tap Talk.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better",
+   "text": "better voice please",
+   "result": "better",
+   "said": "You're already on the better voice.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "use the free voice",
+   "result": "cheaper",
+   "said": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. It starts the next time you tap Talk.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better",
+   "text": "which voice am I using",
+   "result": "which",
+   "said": "You're using the better voice, the live human-sounding one. You have about 30 minutes of it left today. To change it, just ask me to switch.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "what voice are we on",
+   "result": "which",
+   "said": "You're using the better voice, the live human-sounding one. You have about 30 minutes of it left today. To change it, just ask me to switch.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "am I on the better voice",
+   "result": "which",
+   "said": "You're using the better voice, the live human-sounding one. You have about 30 minutes of it left today. To change it, just ask me to switch.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "is this the cheaper voice",
+   "result": "which",
+   "said": "You're using the better voice, the live human-sounding one. You have about 30 minutes of it left today. To change it, just ask me to switch.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "better or cheaper voice",
+   "result": "which",
+   "said": "You're using the better voice, the live human-sounding one. You have about 30 minutes of it left today. To change it, just ask me to switch.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "use the other voice",
+   "result": "cheaper",
+   "said": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. It starts the next time you tap Talk.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better",
+   "text": "switch voices",
+   "result": "cheaper",
+   "said": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. It starts the next time you tap Talk.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better",
+   "text": "the other voice",
+   "result": "cheaper",
+   "said": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. It starts the next time you tap Talk.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better",
+   "text": "what version is this",
+   "result": "version",
+   "said": "This is AIN Shop test 130.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "version",
+   "result": "version",
+   "said": "This is AIN Shop test 130.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "tell me the version",
+   "result": "version",
+   "said": "This is AIN Shop test 130.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "the other one",
+   "result": null,
+   "said": null,
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "better",
+   "result": null,
+   "said": null,
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "cheaper shoes",
+   "result": null,
+   "said": null,
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "find me a better phone",
+   "result": null,
+   "said": null,
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "use the better voice to find shoes",
+   "result": null,
+   "said": null,
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "yeah",
+   "result": null,
+   "said": null,
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "what are the options",
+   "result": null,
+   "said": null,
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "קול משופר",
+   "result": "better",
+   "said": "את כבר בקול המשופר.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "עברי לקול החסכוני",
+   "result": "cheaper",
+   "said": "בסדר, הקול החסכוני פועל: הקול של הטלפון, תור אחרי תור. הוא יתחיל בפעם הבאה שתלחצו על דברו.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better",
+   "text": "באיזה קול אני",
+   "result": "which",
+   "said": "עכשיו זה הקול המשופר, הקול החי. נשארו בערך 30 דקות שלו היום. כדי לשנות, פשוט בקשו ממני להחליף.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "better",
+   "text": "איזו גרסה",
+   "result": null,
+   "said": null,
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "cheaper",
+   "text": "use the better voice",
+   "result": "better",
+   "said": "Okay, the better voice is on: a live, human-sounding voice that understands you well. It costs more, so it has 30 minutes a day. It starts the next time you tap Talk.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "cheaper",
+   "text": "use the cheaper voice",
+   "result": "cheaper",
+   "said": "You're already on the cheaper voice.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "switch to the cheaper voice",
+   "result": "cheaper",
+   "said": "You're already on the cheaper voice.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "switch back to the better voice",
+   "result": "better",
+   "said": "Okay, the better voice is on: a live, human-sounding voice that understands you well. It costs more, so it has 30 minutes a day. It starts the next time you tap Talk.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "cheaper",
+   "text": "please use the human voice",
+   "result": "better",
+   "said": "Okay, the better voice is on: a live, human-sounding voice that understands you well. It costs more, so it has 30 minutes a day. It starts the next time you tap Talk.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "cheaper",
+   "text": "I want the cheap voice",
+   "result": "cheaper",
+   "said": "You're already on the cheaper voice.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "give me the premium voice",
+   "result": "better",
+   "said": "Okay, the better voice is on: a live, human-sounding voice that understands you well. It costs more, so it has 30 minutes a day. It starts the next time you tap Talk.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "cheaper",
+   "text": "use the phone voice",
+   "result": "cheaper",
+   "said": "You're already on the cheaper voice.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "cheaper voice",
+   "result": "cheaper",
+   "said": "You're already on the cheaper voice.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "better voice please",
+   "result": "better",
+   "said": "Okay, the better voice is on: a live, human-sounding voice that understands you well. It costs more, so it has 30 minutes a day. It starts the next time you tap Talk.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "cheaper",
+   "text": "use the free voice",
+   "result": "cheaper",
+   "said": "You're already on the cheaper voice.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "which voice am I using",
+   "result": "which",
+   "said": "You're using the cheaper voice: the phone's own voice. To change it, just ask me to switch.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "what voice are we on",
+   "result": "which",
+   "said": "You're using the cheaper voice: the phone's own voice. To change it, just ask me to switch.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "am I on the better voice",
+   "result": "which",
+   "said": "You're using the cheaper voice: the phone's own voice. To change it, just ask me to switch.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "is this the cheaper voice",
+   "result": "which",
+   "said": "You're using the cheaper voice: the phone's own voice. To change it, just ask me to switch.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "better or cheaper voice",
+   "result": "which",
+   "said": "You're using the cheaper voice: the phone's own voice. To change it, just ask me to switch.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "use the other voice",
+   "result": "better",
+   "said": "Okay, the better voice is on: a live, human-sounding voice that understands you well. It costs more, so it has 30 minutes a day. It starts the next time you tap Talk.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "cheaper",
+   "text": "switch voices",
+   "result": "better",
+   "said": "Okay, the better voice is on: a live, human-sounding voice that understands you well. It costs more, so it has 30 minutes a day. It starts the next time you tap Talk.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "cheaper",
+   "text": "the other voice",
+   "result": "better",
+   "said": "Okay, the better voice is on: a live, human-sounding voice that understands you well. It costs more, so it has 30 minutes a day. It starts the next time you tap Talk.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "cheaper",
+   "text": "what version is this",
+   "result": "version",
+   "said": "This is AIN Shop test 130.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "version",
+   "result": "version",
+   "said": "This is AIN Shop test 130.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "tell me the version",
+   "result": "version",
+   "said": "This is AIN Shop test 130.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "the other one",
+   "result": null,
+   "said": null,
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "better",
+   "result": null,
+   "said": null,
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "cheaper shoes",
+   "result": null,
+   "said": null,
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "find me a better phone",
+   "result": null,
+   "said": null,
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "use the better voice to find shoes",
+   "result": null,
+   "said": null,
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "yeah",
+   "result": null,
+   "said": null,
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "what are the options",
+   "result": null,
+   "said": null,
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "קול משופר",
+   "result": "better",
+   "said": "בסדר, הקול המשופר פועל: קול חי ואנושי שמבין אותך היטב. הוא עולה יותר, ולכן יש לו 30 דקות ביום. הוא יתחיל בפעם הבאה שתלחצו על דברו.",
+   "chosen_after": "better",
+   "effective_after": "better"
+  },
+  {
+   "start": "cheaper",
+   "text": "עברי לקול החסכוני",
+   "result": "cheaper",
+   "said": "את כבר בקול החסכוני.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "באיזה קול אני",
+   "result": "which",
+   "said": "עכשיו זה הקול החסכוני: הקול של הטלפון. כדי לשנות, פשוט בקשו ממני להחליף.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "cheaper",
+   "text": "איזו גרסה",
+   "result": null,
+   "said": null,
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "use the better voice",
+   "result": "better",
+   "said": "The better voice is used up for today. It has 30 minutes a day and comes back tomorrow. Until then you're on the cheaper voice.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "use the cheaper voice",
+   "result": "cheaper",
+   "said": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. It starts the next time you tap Talk.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "switch to the cheaper voice",
+   "result": "cheaper",
+   "said": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. It starts the next time you tap Talk.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "switch back to the better voice",
+   "result": "better",
+   "said": "The better voice is used up for today. It has 30 minutes a day and comes back tomorrow. Until then you're on the cheaper voice.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "please use the human voice",
+   "result": "better",
+   "said": "The better voice is used up for today. It has 30 minutes a day and comes back tomorrow. Until then you're on the cheaper voice.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "I want the cheap voice",
+   "result": "cheaper",
+   "said": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. It starts the next time you tap Talk.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "give me the premium voice",
+   "result": "better",
+   "said": "The better voice is used up for today. It has 30 minutes a day and comes back tomorrow. Until then you're on the cheaper voice.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "use the phone voice",
+   "result": "cheaper",
+   "said": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. It starts the next time you tap Talk.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "cheaper voice",
+   "result": "cheaper",
+   "said": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. It starts the next time you tap Talk.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "better voice please",
+   "result": "better",
+   "said": "The better voice is used up for today. It has 30 minutes a day and comes back tomorrow. Until then you're on the cheaper voice.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "use the free voice",
+   "result": "cheaper",
+   "said": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. It starts the next time you tap Talk.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "which voice am I using",
+   "result": "which",
+   "said": "You're on the cheaper voice for the rest of today, because today's 30 minutes of the better voice are used up. The better voice comes back tomorrow.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "what voice are we on",
+   "result": "which",
+   "said": "You're on the cheaper voice for the rest of today, because today's 30 minutes of the better voice are used up. The better voice comes back tomorrow.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "am I on the better voice",
+   "result": "which",
+   "said": "You're on the cheaper voice for the rest of today, because today's 30 minutes of the better voice are used up. The better voice comes back tomorrow.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "is this the cheaper voice",
+   "result": "which",
+   "said": "You're on the cheaper voice for the rest of today, because today's 30 minutes of the better voice are used up. The better voice comes back tomorrow.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "better or cheaper voice",
+   "result": "which",
+   "said": "You're on the cheaper voice for the rest of today, because today's 30 minutes of the better voice are used up. The better voice comes back tomorrow.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "use the other voice",
+   "result": "better",
+   "said": "The better voice is used up for today. It has 30 minutes a day and comes back tomorrow. Until then you're on the cheaper voice.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "switch voices",
+   "result": "better",
+   "said": "The better voice is used up for today. It has 30 minutes a day and comes back tomorrow. Until then you're on the cheaper voice.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "the other voice",
+   "result": "better",
+   "said": "The better voice is used up for today. It has 30 minutes a day and comes back tomorrow. Until then you're on the cheaper voice.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "what version is this",
+   "result": "version",
+   "said": "This is AIN Shop test 130.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "version",
+   "result": "version",
+   "said": "This is AIN Shop test 130.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "tell me the version",
+   "result": "version",
+   "said": "This is AIN Shop test 130.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "the other one",
+   "result": null,
+   "said": null,
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "better",
+   "result": null,
+   "said": null,
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "cheaper shoes",
+   "result": null,
+   "said": null,
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "find me a better phone",
+   "result": null,
+   "said": null,
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "use the better voice to find shoes",
+   "result": null,
+   "said": null,
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "yeah",
+   "result": null,
+   "said": null,
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "what are the options",
+   "result": null,
+   "said": null,
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "קול משופר",
+   "result": "better",
+   "said": "הקול המשופר נגמר להיום. יש לו 30 דקות ביום והוא יחזור מחר. עד אז נשתמש בקול החסכוני.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "עברי לקול החסכוני",
+   "result": "cheaper",
+   "said": "בסדר, הקול החסכוני פועל: הקול של הטלפון, תור אחרי תור. הוא יתחיל בפעם הבאה שתלחצו על דברו.",
+   "chosen_after": "cheaper",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "באיזה קול אני",
+   "result": "which",
+   "said": "להיום עברנו לקול החסכוני, כי 30 הדקות של הקול המשופר נגמרו. הקול המשופר יחזור מחר.",
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  },
+  {
+   "start": "better-over",
+   "text": "איזו גרסה",
+   "result": null,
+   "said": null,
+   "chosen_after": "better",
+   "effective_after": "cheaper"
+  }
+ ],
+ "chooses": [
+  {
+   "mode": "cheaper",
+   "live": true,
+   "turn": false,
+   "line": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. I'll end this live call now. Tap Talk to go on with the cheaper voice.",
+   "effective_after": "cheaper"
+  },
+  {
+   "mode": "better",
+   "live": false,
+   "turn": true,
+   "line": "Okay, the better voice is on: a live, human-sounding voice that understands you well. It costs more, so it has 30 minutes a day. I'll stop listening now. Tap Talk once to start the better voice.",
+   "effective_after": "better"
+  },
+  {
+   "mode": "cheaper",
+   "live": false,
+   "turn": false,
+   "line": "Okay, the cheaper voice is on: the phone's own voice, one turn at a time. It starts the next time you tap Talk.",
+   "effective_after": "cheaper"
+  },
+  {
+   "mode": "better",
+   "live": false,
+   "turn": false,
+   "line": "Okay, the better voice is on: a live, human-sounding voice that understands you well. It costs more, so it has 30 minutes a day. It starts the next time you tap Talk.",
+   "effective_after": "better"
+  }
+ ],
+ "ticks": [
+  {
+   "minutes": 1,
+   "start_ms": 0,
+   "events": [],
+   "ms_after": 60000,
+   "warned_after": false,
+   "over_after": false,
+   "effective_after": "better",
+   "minutes_left_after": 29
+  },
+  {
+   "minutes": 26,
+   "start_ms": 0,
+   "events": [
+    {
+     "step": 300,
+     "result": "warned",
+     "said": "Just so you know: about 5 minutes of the better voice are left today. After that I'll switch to the cheaper voice."
+    }
+   ],
+   "ms_after": 1560000,
+   "warned_after": true,
+   "over_after": false,
+   "effective_after": "better",
+   "minutes_left_after": 4
+  },
+  {
+   "minutes": 31,
+   "start_ms": 0,
+   "events": [
+    {
+     "step": 300,
+     "result": "warned",
+     "said": "Just so you know: about 5 minutes of the better voice are left today. After that I'll switch to the cheaper voice."
+    },
+    {
+     "step": 360,
+     "result": "over",
+     "said": "That's today's 30 minutes of the better voice. I'm switching to the cheaper voice until tomorrow. Tap Talk to keep going."
+    }
+   ],
+   "ms_after": 1860000,
+   "warned_after": true,
+   "over_after": true,
+   "effective_after": "cheaper",
+   "minutes_left_after": 0
+  },
+  {
+   "minutes": 3,
+   "start_ms": 1440000,
+   "events": [
+    {
+     "step": 12,
+     "result": "warned",
+     "said": "Just so you know: about 5 minutes of the better voice are left today. After that I'll switch to the cheaper voice."
+    }
+   ],
+   "ms_after": 1620000,
+   "warned_after": true,
+   "over_after": false,
+   "effective_after": "better",
+   "minutes_left_after": 3
+  },
+  {
+   "minutes": 2,
+   "start_ms": 1740000,
+   "events": [
+    {
+     "step": 1,
+     "result": "warned",
+     "said": "Just so you know: about 1 minutes of the better voice are left today. After that I'll switch to the cheaper voice."
+    },
+    {
+     "step": 12,
+     "result": "over",
+     "said": "That's today's 30 minutes of the better voice. I'm switching to the cheaper voice until tomorrow. Tap Talk to keep going."
+    }
+   ],
+   "ms_after": 1860000,
+   "warned_after": true,
+   "over_after": true,
+   "effective_after": "cheaper",
+   "minutes_left_after": 0
+  }
+ ],
+ "gap": {
+  "gap_ms": 600000,
+  "ms_after": 10000
+ },
+ "new_day": {
+  "stored_day": "2026-12-21",
+  "over_today": false,
+  "effective": "better",
+  "minutes_left": 30
+ },
+ "on_limit": {
+  "line": "The better voice isn't available right now, so I switched to the cheaper voice. Tap Talk to keep going.",
+  "effective_after": "cheaper",
+  "second": null
+ },
+ "which": [
+  {
+   "mode": "better",
+   "ms": 0,
+   "line": "You're using the better voice, the live human-sounding one. You have about 30 minutes of it left today. To change it, just ask me to switch.",
+   "left": 30
+  },
+  {
+   "mode": "better",
+   "ms": 420000,
+   "line": "You're using the better voice, the live human-sounding one. You have about 23 minutes of it left today. To change it, just ask me to switch.",
+   "left": 23
+  },
+  {
+   "mode": "cheaper",
+   "ms": 0,
+   "line": "You're using the cheaper voice: the phone's own voice. To change it, just ask me to switch.",
+   "left": 30
+  },
+  {
+   "mode": "better",
+   "ms": 1800000,
+   "line": "You're on the cheaper voice for the rest of today, because today's 30 minutes of the better voice are used up. The better voice comes back tomorrow.",
+   "left": 0
+  }
+ ]
+}

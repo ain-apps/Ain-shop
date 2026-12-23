@@ -810,3 +810,32 @@ body { padding-bottom: 0; }
   font-size: min(max(19px, 1.118rem), 22px); }
 .mainGrid > #camBtn::before, .mainGrid > #askBtn::before, .mainGrid > #shareBtn::before, .mainGrid > #listBtn::before { width: min(max(26px, 1.529rem), 28px); height: min(max(26px, 1.529rem), 28px); }
 .mainGrid > .searchBtn { overflow-wrap: normal; word-break: normal; }
+
+/* Apply-five item 3 (Dec 22, 2026): the gold/navy wave (wave.js). 9 rounded gold bars on
+   navy, in the space above the button's words; decorative only (aria-hidden). It is
+   absolutely placed and the mic keeps its box (visibility: hidden), so the button's size,
+   the 4 buttons and the whole-word labels do not move. Reduce Motion: bars stand still. */
+#talk { position: relative; }
+#talk .wave { position: absolute; left: 10%; right: 10%; top: 8%; height: 46%; display: none;
+  align-items: center; justify-content: center; gap: min(3%, 14px); pointer-events: none; z-index: 0; }
+#talk .wave i { display: block; flex: 0 1 14px; min-width: 6px; height: 30%; border-radius: 999px; background: #E8C478;
+  transform-origin: 50% 50%; will-change: transform; }
+#talk .wave i:nth-child(3n+2) { background: #B38C45; }
+#talk .wave i:nth-child(3n) { background: #FDEEC6; }
+body.wave-on #talk { background: #09122B; border-color: #E8C478; color: #FDEEC6; }
+body.wave-on #talk .wave { display: flex; }
+body.wave-on #talk .mic { visibility: hidden; animation: none; }
+body.wave-on #talk #talkLabel { position: relative; z-index: 1; }
+@keyframes waveListen { 0%, 100% { transform: scaleY(.55); } 50% { transform: scaleY(1.25); } }
+@keyframes waveSpeak { 0%, 100% { transform: scaleY(.6); } 25% { transform: scaleY(2.6); } 60% { transform: scaleY(1.2); } }
+/* one breath per 3.2 s: rise 1.0 s, fade 1.0 s, rest 1.2 s — the same as the searching sound */
+@keyframes waveBreath { 0% { transform: scaleY(.6); } 31% { transform: scaleY(2.1); } 62%, 100% { transform: scaleY(.6); } }
+body.wave-listening #talk .wave i { animation: waveListen 2.4s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.27s); }
+body.wave-speaking #talk .wave i { animation: waveSpeak 1.1s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.12s); }
+body.wave-searching #talk .wave i { animation: waveBreath 3.2s ease-in-out infinite; animation-delay: calc((4 - var(--i, 0)) * (4 - var(--i, 0)) * -0.012s); }
+#talk .wave i:nth-child(1), #talk .wave i:nth-child(9) { height: 22%; }
+#talk .wave i:nth-child(2), #talk .wave i:nth-child(8) { height: 30%; }
+#talk .wave i:nth-child(3), #talk .wave i:nth-child(7) { height: 38%; }
+#talk .wave i:nth-child(4), #talk .wave i:nth-child(6) { height: 46%; }
+#talk .wave i:nth-child(5) { height: 52%; }
+@media (prefers-reduced-motion: reduce) { #talk .wave i { animation: none !important; transform: none !important; } }

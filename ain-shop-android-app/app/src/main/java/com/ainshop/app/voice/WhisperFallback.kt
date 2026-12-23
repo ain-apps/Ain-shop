@@ -11,6 +11,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okio.buffer
 import okio.sink
+import okio.source
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -98,7 +99,7 @@ object WhisperFallback {
                     val body = response.body ?: return@withContext false
                     val tmp = File(dir, "$local.tmp")
                     body.byteStream().use { input ->
-                        tmp.sink().buffer().use { sink -> sink.writeAll(okio.source(input)) }
+                        tmp.sink().buffer().use { sink -> sink.writeAll(input.source()) }
                     }
                     tmp.renameTo(target)
                 }
@@ -136,11 +137,16 @@ object WhisperFallback {
             SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
         )
         if (minBuffer <= 0) return null
-        val recorder = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_RECOGNITION,
-            SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT, minBuffer * 4
-        )
+        // The microphone permission can be taken away in Settings at any time.
+        val recorder = try {
+            AudioRecord(
+                MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT, minBuffer * 4
+            )
+        } catch (e: SecurityException) {
+            return null
+        }
         if (recorder.state != AudioRecord.STATE_INITIALIZED) return null
         val chunks = ArrayList<Short>(SAMPLE_RATE * 8)
         val buffer = ShortArray(minBuffer)
@@ -188,25 +194,35 @@ object WhisperFallback {
         // Whisper wants a short language tag ("en", "he", "yi", …).
         val whisperLang = lang.speechLocale.substringBefore('-').lowercase()
 
+        // API checked against the vendored sherpa-onnx 1.13.3 classes (javap,
+        // Dec 22, 2026): named arguments, tokens file required for Whisper,
+        // and the recognizer takes (AssetManager?, config) — null = files on disk.
         val whisperConfig = com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig(
-            "$dir/tiny-encoder.int8.onnx",
-            "$dir/tiny-decoder.int8.onnx",
-            whisperLang,
-            "transcribe",
-            50
+            encoder = "$dir/tiny-encoder.int8.onnx",
+            decoder = "$dir/tiny-decoder.int8.onnx",
+            language = whisperLang,
+            task = "transcribe",
+            tailPaddings = 50,
         )
         val modelConfig = com.k2fsa.sherpa.onnx.OfflineModelConfig(
-            whisperConfig, numThreads = 2, debug = false, provider = "cpu"
+            whisper = whisperConfig,
+            tokens = "$dir/tiny-tokens.txt",
+            numThreads = 2,
+            debug = false,
+            provider = "cpu",
         )
         val recognizerConfig = com.k2fsa.sherpa.onnx.OfflineRecognizerConfig(
-            modelConfig, decodingMethod = "greedy_search", maxActivePaths = 4
+            modelConfig = modelConfig,
+            decodingMethod = "greedy_search",
+            maxActivePaths = 4,
         )
-        val recognizer = com.k2fsa.sherpa.onnx.OfflineRecognizer(recognizerConfig)
+        val recognizer = com.k2fsa.sherpa.onnx.OfflineRecognizer(null, recognizerConfig)
         try {
             val stream = recognizer.createStream()
             stream.acceptWaveform(samples, SAMPLE_RATE)
             recognizer.decode(stream)
-            val text = stream.result.text.trim()
+            val text = recognizer.getResult(stream).text.trim()
+            stream.release()
             return text.ifEmpty { null }
         } finally {
             recognizer.release()

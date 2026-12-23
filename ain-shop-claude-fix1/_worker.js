@@ -6,11 +6,12 @@
 // Year-long search memory lives in its own module (monthmemory.js, v41) so
 // this file only wires it: lookup before the live search, remember after it.
 import { monthMemoryKey, monthMemoryRemember, monthMemoryLookup, monthMemoryRecheck, monthMemoryPrune } from './monthmemory.js';
-import { turnInput, parseTurnAnswer, composeSearchSpeech, composeMultiSearchSpeech, clarifyQuestion, broadItemClarify, correctionText, popularKey, popularTtl, nanoCents, listQueriesFor, splitShoppingList, LIST_MAX } from './turnvoice.js';
+import { turnInput, parseTurnAnswer, composeSearchSpeech, composeMultiSearchSpeech, clarifyQuestion, broadItemClarify, honorBroadOk, correctionText, popularKey, popularTtl, nanoCents, listQueriesFor, splitShoppingList, LIST_MAX } from './turnvoice.js';
 import { searchIndex } from './feedindex.js'; // CJ feed index (Job 10): free product search from the pre-built feed, no AI cost
 import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandidates, verdictFor, searchFeedCandidates } from './searchcore.js'; // D.1 step 1: new search core
 import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize, normalizeSpokenQuery, relaxedSearchQueries } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
 import { planForCountry, PRESERVE_PARAMS, resolveQueryNode, nodeVocabTokens } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
+import { routeIntent, recipeIntro, departmentGuard, relevanceFloor, queryDepartment, nothingFoundSay, typoClose, DEPARTMENTS, wholeItemGate, nothingFoundBrandSay } from './searchrouter.js'; // apply-five item 1 (Dec 22): intent router, department guard, relevance floor
 export { relaxedSearchQueries, correctionText }; // build 123: tested directly
 import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
 const MODEL = 'gpt-realtime-2.1-mini';
@@ -836,12 +837,20 @@ export function domainFor(store) {
   return (/\.[a-z]{2,}$/.test(s) ? s.replace(/^www\./, '') : null);
 }
 const JSON_SHAPE = '{"products":[{"title":"","short_name":"what a person hears: brand + what it is + one key detail (size, strength, count), max 7 words, no marketing words, e.g. NXMY folding reading glasses, +3.5","store":"","price":"as shown on the page, with currency symbol","url":"","rating":"stars as shown on the page, e.g. 4.5, or null when the page shows no rating - never guess","reviews":"number of reviews as shown on the page, or null","color":"","brand":"","notes":"size, material, key features from the listing","local":"store location / pickup if the page says, else empty","delivery":"how fast it can arrive or be picked up, copied word for word from the store page (e.g. Pickup today, Arrives tomorrow, Same-day delivery, Ships in 2 days) — only if the page says it, else empty; never estimate"}]}';
+// Apply-five item 1: the whole-web leg is told the department when the
+// query has a clear one, so "banana cake" asks for food, never beauty.
+export function deptNote(q) {
+  try {
+    const qd = queryDepartment(q && q.query, { department: q && q.department });
+    return qd.clear && qd.dept ? ` This is a ${DEPARTMENTS[qd.dept]} item: return only ${DEPARTMENTS[qd.dept]} products, never products from other departments that merely share a word.` : '';
+  } catch (e) { return ''; }
+}
 export function searchPrompt(q, store, variant, exclude) {
   const price = (q.min_price != null ? ` Minimum price ${q.min_price} ${q.currency || 'USD'}.` : '') + (q.max_price != null ? ` Maximum price ${q.max_price} ${q.currency || 'USD'}.` : '');
   if (store) {
     const dom = domainFor(store) || store;
     const how = variant ? `queries like "${q.query} ${dom}/ip" and "${q.query} price ${store}"` : `queries like "site:${dom} ${q.query}"`;
-    return `Use web search with ${how} to find real product pages on ${store} (${dom}) for: "${q.query}".${price}${fastNote(q)} Country: ${q.country || 'US'}.
+    return `Use web search with ${how} to find real product pages on ${store} (${dom}) for: "${q.query}".${deptNote(q)}${price}${fastNote(q)} Country: ${q.country || 'US'}.
 A size or type in the request is a preference, not a strict requirement — include the closest real products even when the size is phrased differently (for example 1/2 in. panels for half inch).
 Return ONLY JSON, no prose: ${JSON_SHAPE}
 Each url must be ONE product's own page on ${dom} (${PATTERNS[dom] || 'a single product page'}), copied exactly from the search results — never a search, category, brand or deals page, and never a made-up link. Up to 10 products. Never invent prices; leave unknown fields empty. Shopping only: if the request is not for a product someone can buy, return {"products":[],"off_topic":true}.`;
@@ -856,7 +865,7 @@ Each url must be ONE product's own page on ${dom} (${PATTERNS[dom] || 'a single 
   const wide = (!q.stores || !q.stores.length) ? ` Include products from at least 3 stores outside Walmart, Target, Amazon, Best Buy, Wayfair, Home Depot, Lowe's and Menards when they carry the item — for example baby stores for baby items, clothing stores for clothes, drugstores for health items.` : '';
   const ex = (exclude || []).map(p => String(p.title || p.url || '')).filter(Boolean).slice(0, 12);
   const exNote = ex.length ? ` Do not repeat these products already found: ${ex.map(t => '"' + t.slice(0, 60) + '"').join('; ')}.` : '';
-  return `Find real products for sale that match: "${q.query}".${stores}${excl}${price}${near}${fastNote(q)} Country: ${q.country || 'US'}.${wide}${exNote}
+  return `Find real products for sale that match: "${q.query}".${deptNote(q)}${stores}${excl}${price}${near}${fastNote(q)} Country: ${q.country || 'US'}.${wide}${exNote}
 A size or type in the request is a preference, not a strict requirement — include the closest real products even when the size is phrased differently (for example 1/2 in. panels for half inch).
 Return ONLY JSON, no prose: ${JSON_SHAPE}
 Each url must be ONE product's own page (e.g. ${Object.values(PATTERNS).slice(0, 5).join(', ')}), copied exactly from the search results — never a search, category, brand or deals page, and never a made-up link. 12 to 15 products, from as many different stores as possible when none is named — never all from one store. Never invent prices; leave unknown fields empty. Shopping only: if the request is not for a product someone can buy (a question, news, facts, advice), return {"products":[],"off_topic":true} and nothing else.`;
@@ -2458,6 +2467,7 @@ function d1TypoFixQuery(query, stems, rows) {
     for (const [tok, n] of counts) {
       if (tok.length < 4 || !tok.startsWith(pre)) continue;
       if (normalizeWord(tok) === stem) continue;   // the stem itself is already a real token
+      if (!typoClose(stem, tok)) continue;   // apply-five item 1: a repair is a typo (1-2 letters), never a different word ("blorf" is not "blouse")
       if (n > bestN || (n === bestN && best && tok.length < best.length)) { best = tok; bestN = n; }
     }
     if (!best) continue;
@@ -2763,7 +2773,11 @@ async function indexFirstSearch(env, q, L) {
   if (!q || q.country !== 'US') return null;
   try {
     const rawCands = await feedCandidatesForD1(q.query, env, L.maxResults || 100, q.stores);
-    const cands = dropExcluded(rawCands, q);
+    let cands = dropExcluded(rawCands, q);
+    // Apply-five item 1: wrong-department / junk index rows are dropped
+    // HERE, so a junk-only index answer ("banana" body butter for a food
+    // query) falls through to the whole-web leg instead of being spoken.
+    if (cands && cands.length) { try { const g = guardAnswer({ products: cands, total: cands.length, partial: true }, q.query, q.department); cands = g.products; } catch (e) {} }
     if (rawCands) { cands.dbsQueried = rawCands.dbsQueried; cands.dbsMissing = rawCands.dbsMissing; cands.dbsFailed = rawCands.dbsFailed; }
     if (!cands || !cands.length) return null;
     // Build 124: below the index-first bar the rows are no longer
@@ -3101,6 +3115,43 @@ export async function multiItemSearch(allItems, runOne, qObj) {
   if (groups.every((g) => g.error)) return { status: 502, body: { error: groups[0].error || 'search_failed', results: groups, multi: true, say } };
   return { status: 200, body: { query: Object.assign({}, qObj || {}, { query: groups.map((g) => g.asked).join(' · ') }), products: flat, total, partial, results: groups, multi: true, items, items_not_searched: left, say, searched_at: Date.now(), cents } };
 }
+// Apply-five item 1 (Dec 22): the department guard + relevance floor on
+// every answer before it is spoken or shown (searchrouter.js). Wrong-
+// department rows never pass a query with a clear department; a row whose
+// department cannot be told is kept (fallback, so valid items never
+// vanish). Every drop writes one log line. When nothing survives, the
+// answer is an honest nothing-found (products [], nothing_found, say) —
+// never the junk. A partial answer (whole-web fill still running) keeps
+// polling; only a final empty answer says it found nothing. Never throws:
+// a guard failure leaves the answer as it was.
+export function guardAnswer(j, query, department) {
+  try {
+    if (!j || !Array.isArray(j.products) || !j.products.length) return j;
+    const qd = queryDepartment(query, { department: department && DEPARTMENTS[department] ? department : undefined });
+    const g = departmentGuard(j.products, query, { queryDept: qd });
+    const f0 = relevanceFloor(g.kept, query, { queryDept: qd });
+    // Phase 2 (Dec 22): brand + item kind must match, size ranked first (searchrouter.wholeItemGate)
+    const wg = wholeItemGate(f0.kept, query);
+    const f = { kept: wg.kept, dropped: f0.dropped.concat(wg.dropped) };
+    const removed = j.products.length - f.kept.length;
+    if (g.dropped.length || f.dropped.length) {
+      try { console.log(JSON.stringify({ dept_guard: { q: String(query).slice(0, 60), dept: qd.dept, allowed: qd.allowed, dropped_dept: g.dropped.length, dropped_floor: f0.dropped.length, dropped_brand_kind: wg.dropped.length, brand: wg.brand || null, kind: wg.kind || null, kept: f.kept.length, unknown_kept: g.unknown, sample: g.dropped.slice(0, 3).concat(f.dropped.slice(0, 2)) } })); } catch (e) {}
+    }
+    if (wg.size && removed === 0) j.products = f.kept;   // size-first order, nothing dropped
+    j.department = qd.dept || null;
+    if (removed > 0) {
+      j.products = f.kept;
+      if (typeof j.total === 'number') j.total = Math.max(f.kept.length, j.total - removed);
+      j.dept_dropped = (j.dept_dropped || 0) + g.dropped.length;
+      j.floor_dropped = (j.floor_dropped || 0) + f.dropped.length;
+      if (!f.kept.length) {
+        j.total = 0;
+        if (!j.partial) { j.nothing_found = true; j.say = wg.brand && wg.dropped.length ? nothingFoundBrandSay(query) : nothingFoundSay(query); }
+      }
+    }
+    return j;
+  } catch (e) { return j; }
+}
 async function shopSearch(req, env, ctx, url) {
   let b = {};
   try { b = JSON.parse(await req.text()); } catch (e) { b = {}; }
@@ -3120,9 +3171,43 @@ async function shopSearch(req, env, ctx, url) {
     const ranked = rankForRequest(j.products, rankQ, { widened });
     if (ranked.length !== j.products.length && typeof j.total === 'number') j.total = Math.max(ranked.length, j.total - (j.products.length - ranked.length));
     j.products = ranked;
+    guardAnswer(j, rankQ, b.department);
     return J(j);
   };
   if (b.speculative === true || b.fresh === true || b.relaxed_from) return finalize(await asR(await shopSearchOnce(mk(b), env, ctx, url)));
+  // Apply-five item 1 (Dec 22, "make a banana cake" read beauty): a
+  // recipe, project or occasion becomes its parts — one search per
+  // ingredient/part, each inside its own department, top result each,
+  // one missing part never blocks the others (multiItemSearch). Router
+  // is deterministic (searchrouter.js): no model call, no cost; anything
+  // it is unsure about stays a plain item search (buy_item).
+  if (b.split !== false && b.route !== false && !b.department && typeof b.query === 'string') {
+    let route = null;
+    try { route = routeIntent(b.query); } catch (e) { route = null; }
+    if (route && route.intent === 'make_recipe' && Array.isArray(route.items) && route.items.length) {
+      if (route.items.length === 1) {
+        // A dish with no known family: searched as a food item, food only.
+        b = Object.assign({}, b, { query: route.items[0].query, department: route.items[0].department });
+        try { original = cleanQuery(b).query || original; } catch (e) {}
+      } else {
+        let qObj = {};
+        try { qObj = cleanQuery(b); } catch (e) { qObj = {}; }
+        const deptOf = new Map(route.items.map((i) => [i.query, i.department]));
+        const runOne = async (q) => {
+          const r = await shopSearch(mk(Object.assign({}, b, { query: q, split: false, broad_ok: true, department: deptOf.get(q) || undefined })), env, ctx, url);
+          let j = null; try { j = await r.json(); } catch (e) {}
+          return j;
+        };
+        const m = await multiItemSearch(route.items.map((i) => i.query), runOne, qObj);
+        if (m.body && Array.isArray(m.body.results)) {
+          m.body.intent = 'make_recipe';
+          m.body.recipe = { dish: route.dish, ingredients: route.items.map((i) => i.query), kind: route.kind };
+          m.body.say = recipeIntro(route) + ' ' + composeMultiSearchSpeech(m.body.results, 1) + (m.body.products && m.body.products.length ? ' Want me to add them all to your list?' : '');
+        }
+        return J(m.body, m.status);
+      }
+    }
+  }
   // Phase 2 (feature 72): a list said or typed as one search — "milk and
   // eggs and bread" — searches EVERY item, in parallel, on every path
   // (typed box, live call, turn-by-turn, fill-in polls). One answer:
@@ -3166,6 +3251,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   if (!sameOrigin(req, url) && !isTestLinkOrigin(req)) return J({ error: 'forbidden' }, 403);   // v43: the test link on GitHub Pages may call this one endpoint cross-origin
   let b = {}; try { b = await req.json(); } catch (e) {}
   const q = cleanQuery(b); if (!q.query) return J({ error: 'bad_request' }, 400);
+  if (b.department && DEPARTMENTS[b.department]) q.department = b.department;   // apply-five item 1: recipe/project part searched inside its own department
   // v32 (price drop alerts): a watch check must be a genuinely fresh search — never a cached answer. "fresh" skips the cache read AND the
   // cache write, so a check can neither be served stale nor leave a stale answer for the next search. The answer carries fresh:true.
   var fresh = b.fresh === true;
@@ -3278,7 +3364,10 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   // zero from before the fix is never served again.
   // v31y: bumped for build 124 (thin answers trigger whole-web fill)
   // so no thin cached answer from before the fix is served again.
-  const ck = 'sc:v31y:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast]))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
+  // v31z: bumped for apply-five item 1 (department guard + relevance floor)
+  // so no junk answer cached under the old rules is served again; a
+  // department hint (recipe/project part) is part of the key only when set.
+  const ck = 'sc:v31z:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast].concat(q.department ? [q.department] : [])))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   if (meta && typeof meta === 'object') meta.ck = ck;   // Phase 2: the outer shopSearch may park a widened answer under this same key
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
@@ -5191,6 +5280,15 @@ export async function aiTurn(req, env, ctx, url) {
   ctx.waitUntil(settle(env, d, L.turnReserveCents, nanoCents(u)).catch(() => {}));
   const parsed = parseTurnAnswer(out, text);
   if (!parsed) return J({ error: 'ai_bad_answer' }, 502);
+  honorBroadOk(parsed, b.broad_ok === true);   // Dec 22: the type question was answered "any"/"I don't know" — never ask it again
+  if (parsed.command === 'search' && !parsed.args.query && !(Array.isArray(parsed.args.queries) && parsed.args.queries.length)) parsed.args.query = String(text || '').trim().slice(0, 200);
+  // Phase 2 (Dec 22, Nati's "Sam Edelman shoes size 10"): the parse step may drop
+  // the item or the brand ("sam edelman size 10"); a query that is only part of
+  // his sentence is searched as the whole sentence (wholeitem.js, same rule as
+  // the phones' live voice).
+  if (parsed.command === 'search' && parsed.args.query && !(Array.isArray(parsed.args.queries) && parsed.args.queries.length > 1)) {
+    try { const WIq = globalThis.BAIN_WHOLEITEM; const fixedQ = WIq ? WIq.wholeQuery(parsed.args.query, [{ text: String(text || ''), at: 0 }], null) : ''; if (fixedQ && fixedQ !== parsed.args.query) parsed.args.query = fixedQ.slice(0, 200); } catch (e) {}
+  }
   const idleS = Number(L.turnIdleS) || 18;
   // Ask-to-identify (Dec 8, Job 8): a vague item gets one short spoken
   // question naming the real common types — no search runs until the

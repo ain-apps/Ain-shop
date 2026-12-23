@@ -30,7 +30,40 @@
 
   // ---------- the tones: a pure sine with a short fade, as a WAV blob ----------
   // Pure function (no DOM): the Node test checks the header, length and pitch.
+  // Apply-five item 5 (Dec 22, 2026 — Nati: the high beep and the low beep
+  // sounded too alike). Same two notes he approved (880 / 440 Hz), but now
+  // different in pitch AND length AND shape:
+  //   HIGH  short (180 ms), bright, glides UP 880 -> 1320 Hz, crisp ends
+  //   LOW   long (420 ms), soft, glides DOWN 440 -> 294 Hz, slow fade out
+  //   CONFIRM ("got it")  two quick soft notes going up, 523 then 784 Hz —
+  //         unlike either beep (two notes, quieter)
+  var SHAPES = {
+    high:    { notes: [{ f0: HIGH, f1: HIGH * 1.5, ms: 180 }], gain: 0.25, fadeIn: 240, fadeOut: 480 },
+    low:     { notes: [{ f0: LOW, f1: 294, ms: 420 }], gain: 0.2, fadeIn: 960, fadeOut: 9600 },
+    confirm: { notes: [{ f0: 523, f1: 523, ms: 90 }, { f0: 784, f1: 784, ms: 130 }], gain: 0.13, fadeIn: 240, fadeOut: 1200 },
+  };
+  function buildShapeWav(shape) {
+    var total = shape.notes.reduce(function (a, x) { return a + x.ms; }, 0);
+    var n = Math.round(SR * total / 1000), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    function w(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    var i = 0, phase = 0;
+    shape.notes.forEach(function (note) {
+      var m = Math.round(SR * note.ms / 1000);
+      for (var k = 0; k < m && i < n; k++, i++) {
+        var f = note.f0 + (note.f1 - note.f0) * (k / m);   // the glide
+        phase += 2 * Math.PI * f / SR;
+        var env = Math.min(1, k / shape.fadeIn, (m - k) / Math.min(shape.fadeOut, m));
+        v.setInt16(44 + i * 2, Math.round(Math.sin(phase) * env * shape.gain * 32767), true);
+      }
+    });
+    return buf;
+  }
   function buildWav(freq, ms) {
+    if (freq === HIGH && ms === DUR) return buildShapeWav(SHAPES.high);   // the listening beeps use their shapes
+    if (freq === LOW && ms === DUR) return buildShapeWav(SHAPES.low);
     var n = Math.round(SR * ms / 1000), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
     function w(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
     w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true);
@@ -50,15 +83,18 @@
     if (els[freq]) return els[freq];
     var el = null;
     try {
-      el = new root.Audio(root.URL.createObjectURL(new root.Blob([buildWav(freq, DUR)], { type: 'audio/wav' })));
+      el = new root.Audio(root.URL.createObjectURL(new root.Blob([freq === 'confirm' ? buildShapeWav(SHAPES.confirm) : buildWav(freq, DUR)], { type: 'audio/wav' })));
       el.setAttribute('playsinline', '');
     } catch (e) { el = null; }
     if (el) els[freq] = el;
     return el;
   }
+  function shapeOf(freq) { return freq === HIGH ? SHAPES.high : freq === LOW ? SHAPES.low : freq === 'confirm' ? SHAPES.confirm : null; }
+  function shapeMs(sh) { return sh ? sh.notes.reduce(function (a, x) { return a + x.ms; }, 0) : DUR; }
   function play(freq) {
     if (!on()) return false;
-    if (!hasAudio()) { played.push({ freq: freq, ms: DUR }); return true; }   // Node / test
+    var sh = shapeOf(freq);
+    if (!hasAudio()) { played.push({ freq: freq, ms: shapeMs(sh), f1: sh ? sh.notes[sh.notes.length - 1].f1 : freq, notes: sh ? sh.notes.length : 1 }); return true; }   // Node / test
     var el = elFor(freq); if (!el) return false;
     try { el.muted = false; el.volume = 0.7; el.currentTime = 0; var p = el.play(); if (p && p.catch) p.catch(function () {}); return true; } catch (e) { return false; }
   }
@@ -69,11 +105,13 @@
   function buzz(kind) { try { var V = root.BAIN_VOICEPREFS; if (V && V.buzz) return V.buzz(kind); } catch (e) {} return false; }
   function playHigh() { buzz('start'); return play(HIGH); }
   function playLow() { buzz('stop'); return play(LOW); }
+  // Apply-five item 5 C: the soft two-note "got it" (no buzz here — cues.js sends the double tap)
+  function playConfirm() { return play('confirm'); }
   // Inside a tap (iPhone only plays sound made in a tap): make the elements and play them muted, so the
   // real beeps later — which happen when the call opens, outside the tap — are allowed to sound.
   function prime() {
     if (!hasAudio()) return;
-    [HIGH, LOW].forEach(function (f) {
+    [HIGH, LOW, 'confirm'].forEach(function (f) {
       var el = elFor(f); if (!el) return;
       try { el.muted = true; el.volume = 0; var p = el.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
     });
@@ -182,7 +220,7 @@
     }
   }
 
-  var api = { on: on, setOn: setOn, playHigh: playHigh, playLow: playLow, prime: prime, silenceNext: silenceNext, clearSilence: clearSilence,
+  var api = { on: on, setOn: setOn, playHigh: playHigh, playLow: playLow, playConfirm: playConfirm, prime: prime, SHAPES: SHAPES, _buildShapeWav: buildShapeWav, silenceNext: silenceNext, clearSilence: clearSilence,
     _stateChange: stateChange, _buildWav: buildWav, _texts: texts, _bind: bind,
     HIGH: HIGH, LOW: LOW, DUR: DUR, played: played };
   root.BAIN_BEEPS = api;

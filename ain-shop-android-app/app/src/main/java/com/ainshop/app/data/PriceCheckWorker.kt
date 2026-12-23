@@ -90,11 +90,14 @@ class PriceCheckWorker(appContext: Context, params: WorkerParameters) :
 
     private fun notify(text: String) {
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channel = NotificationChannel(
-            CHANNEL_ID, "Price drops and back in stock",
-            NotificationManager.IMPORTANCE_DEFAULT,
-        ).apply { description = "AIN Shop tells you when a watched price drops or an item comes back." }
-        manager.createNotificationChannel(channel)
+        // Channels exist from Android 8; older phones just show the notification.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID, "Price drops and back in stock",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply { description = "AIN Shop tells you when a watched price drops or an item comes back." }
+            manager.createNotificationChannel(channel)
+        }
         val intent = Intent(applicationContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }

@@ -38,6 +38,11 @@ class MainActivity : ComponentActivity() {
            Location is asked for separately, only when the shopper
            chooses "use my location" — see locationPermissionLauncher. */ }
 
+    // Phase 2: the start tap asks for the microphone if it was never allowed — then starts.
+    private val micPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> viewModel.onMicPermission(granted) }
+
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
@@ -64,6 +69,9 @@ class MainActivity : ComponentActivity() {
                 // In the small window, only the mini window shows.
                 if (state.inPip) {
                     MiniWindowScreen(viewModel)
+                } else if (!state.started) {
+                    // The start screen stays until it is tapped — no timer.
+                    StartScreen(viewModel)
                 } else {
                     when (state.screen) {
                         AppScreen.HOME -> HomeScreen(viewModel)
@@ -124,6 +132,7 @@ class MainActivity : ComponentActivity() {
                         startActivity(intent)
                     }
                     is UiEvent.RequestLocationPermission -> requestLocationPermission()
+                    is UiEvent.RequestMicPermission -> micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     is UiEvent.ShareText -> {
                         val share = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
@@ -149,6 +158,13 @@ class MainActivity : ComponentActivity() {
         if (viewModel.state.value.handsFree && pipController.isSupported) {
             pipController.enterPip()
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Better live voice: the app left the screen (not the mini window) — the
+        // live call ends, so the microphone is never kept open behind other apps.
+        viewModel.onAppStopped()
     }
 
     override fun onDestroy() {

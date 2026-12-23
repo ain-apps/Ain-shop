@@ -119,14 +119,40 @@
   // iPhone app needs the wrapper's haptic message (sent only when the
   // wrapper says it supports it: window.AIN_NATIVE_CAPS.haptic).
   // Android / other browsers: navigator.vibrate. No support: nothing.
+  // Apply-five item 5 (Dec 22, 2026 — Nati: "the high beep is not the same
+  // as the low, and I want to know I actually got it"): every event has its
+  // OWN feel, different in count AND length, so he can tell them apart:
+  //   start   A listening starts   one short strong pulse      60
+  //   stop    B listening stops    one long soft buzz          250 (Android: soft amplitude)
+  //   picked  C got it / added     quick double tap            40 · 70 · 40
+  //   error   D couldn't find      three short                 50 · 50 · 50 · 50 · 50
+  //   results E results ready      long then short             120 · 80 · 30
+  //   breath    searching (vibrate-instead mode)  one faint tick 15
+  // iPhone: the wrapper only knows three styles (light / medium / error),
+  // so the shapes are made by sending them in a timed row (IOS_GAP_MS).
+  // Same table on Android (Haptics.kt, parity-checked).
+  var BUZZ = {
+    start:   { web: 60,                   ios: ['medium'] },
+    stop:    { web: [250],                ios: ['light'] },
+    picked:  { web: [40, 70, 40],         ios: ['medium', 'medium'] },
+    error:   { web: [50, 50, 50, 50, 50], ios: ['error'] },
+    results: { web: [120, 80, 30],        ios: ['medium', 'light'] },
+    breath:  { web: 15,                   ios: ['light'] },
+  };
+  var IOS_GAP_MS = 140;
   function buzz(kind) {
     if (!haptics()) return false;
+    var b = BUZZ[kind] || BUZZ.start;
     try {
       var caps = root.AIN_NATIVE_CAPS || {};
       var m = root.webkit && root.webkit.messageHandlers && root.webkit.messageHandlers.ainNativeListen;
-      if (caps.haptic && m && m.postMessage) { m.postMessage({ action: 'haptic', style: kind === 'stop' ? 'light' : (kind === 'error' ? 'error' : 'medium') }); return true; }
+      if (caps.haptic && m && m.postMessage) {
+        m.postMessage({ action: 'haptic', style: b.ios[0] });
+        for (var i = 1; i < b.ios.length; i++) (function (st, d) { root.setTimeout(function () { try { if (haptics()) m.postMessage({ action: 'haptic', style: st }); } catch (e3) {} }, d); })(b.ios[i], IOS_GAP_MS * i);
+        return true;
+      }
     } catch (e) {}
-    try { var n = root.navigator; if (n && typeof n.vibrate === 'function') { n.vibrate(kind === 'stop' ? 30 : (kind === 'error' ? [60, 60, 60] : 60)); return true; } } catch (e2) {}
+    try { var n = root.navigator; if (n && typeof n.vibrate === 'function') { n.vibrate(b.web); return true; } } catch (e2) {}
     return false;
   }
 
@@ -158,7 +184,7 @@
   if (typeof root.document !== 'undefined') { if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', bind); else bind(); }
 
   var api = { level: level, setLevel: setLevel, rate: rate, priceOnly: priceOnly, setPriceOnly: setPriceOnly, haptics: haptics, setHaptics: setHaptics,
-    match: match, cmd: cmd, priceOnlyList: priceOnlyList, buzz: buzz, LEVELS: LEVELS, RATE: RATE, PHRASES: PHRASES };
+    match: match, cmd: cmd, priceOnlyList: priceOnlyList, buzz: buzz, BUZZ: BUZZ, IOS_GAP_MS: IOS_GAP_MS, LEVELS: LEVELS, RATE: RATE, PHRASES: PHRASES };
   root.BAIN_VOICEPREFS = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

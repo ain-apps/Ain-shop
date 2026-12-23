@@ -8,11 +8,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ainshop.app.data.Languages
 import com.ainshop.app.ui.AppViewModel
+import com.ainshop.app.voice.WaitSound
 import com.ainshop.app.ui.components.BigButton
 import com.ainshop.app.voice.VoiceAction
 
@@ -56,6 +60,8 @@ fun SettingsScreen(viewModel: AppViewModel) {
                     text = label,
                     onClick = { viewModel.dispatch(VoiceAction.SetSpeed(value.name.lowercase())) },
                     secondary = state.speed != value,
+                    modifier = Modifier.weight(1f),
+                    description = "Speech speed $label" + if (state.speed == value) ", selected" else "",
                 )
             }
         }
@@ -105,6 +111,98 @@ fun SettingsScreen(viewModel: AppViewModel) {
             style = MaterialTheme.typography.bodyMedium,
         )
 
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text("Listening beeps", style = MaterialTheme.typography.titleMedium)
+            Switch(
+                checked = state.beepsOn,
+                onCheckedChange = { viewModel.setBeepsOn(it) },
+                modifier = Modifier.semantics { contentDescription = "Listening beeps, ${if (state.beepsOn) "on" else "off"}" },
+            )
+        }
+        Text(
+            "On: a high beep when the app starts listening, a low beep when it stops — so you always know without looking.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        // ---- apply-five item 4: the searching sound (same choices + words as the web Settings) ----
+        Text("Searching sound", style = MaterialTheme.typography.titleMedium)
+        val ws = state.waitSettings
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BigButton("Soft sound", onClick = { viewModel.waitSetting("breath") }, modifier = Modifier.weight(1f), description = "Searching sound: soft sound, ${if (ws.mode == "breath") "selected" else "not selected"}", secondary = ws.mode != "breath")
+            BigButton("Off", onClick = { viewModel.waitSetting("off") }, modifier = Modifier.weight(1f), description = "Searching sound off, ${if (ws.mode == "off") "selected" else "not selected"}", secondary = ws.mode != "off")
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BigButton("Words", onClick = { viewModel.waitSetting("words") }, modifier = Modifier.weight(1f), description = "Words instead of the sound, ${if (ws.mode == "words") "selected" else "not selected"}", secondary = ws.mode != "words")
+            BigButton("Vibrate", onClick = { viewModel.waitSetting("vibrate") }, modifier = Modifier.weight(1f), description = "Vibrate instead of the sound, ${if (ws.mode == "vibrate") "selected" else "not selected"}", secondary = ws.mode != "vibrate")
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BigButton("Quieter", onClick = { viewModel.waitSetting("quieter") }, modifier = Modifier.weight(1f), description = "Searching sound quieter", secondary = true)
+            BigButton("Louder", onClick = { viewModel.waitSetting("louder") }, modifier = Modifier.weight(1f), description = "Searching sound louder", secondary = true)
+        }
+        BigButton("Reset sounds", onClick = { viewModel.waitSetting("reset") }, description = "Reset sounds", secondary = true)
+        Text(
+            "Level ${ws.level + 1} of ${WaitSound.LEVELS_DB.size}" + (if (ws.level == 0) " (quietest)" else if (ws.level == WaitSound.LEVELS_DB.size - 1) " (loudest)" else "") +
+                ". A very soft breath while AIN Shop searches — only when it takes more than a second and a half. Or say: searching sound off, quieter, louder.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        // ---- the name, on this phone only (same as the iPhone) ----
+        Text("Your name", style = MaterialTheme.typography.titleMedium)
+        Text(
+            if (state.userName.isNullOrBlank()) "Not saved. She asks once when you start; say \"my name is …\" any time."
+            else "She greets you as ${state.userName}. Saved on this phone only — never sent anywhere.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (!state.userName.isNullOrBlank()) {
+            BigButton("Forget my name", onClick = { viewModel.forgetName() }, secondary = true)
+        }
+
+        // ---- voice: better or cheaper (same names and rules as the iPhone) ----
+        Text("Voice: better or cheaper", style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BigButton(
+                "Better", onClick = { viewModel.setVoiceMode("better") }, secondary = state.voiceMode != "better",
+                modifier = Modifier.weight(1f), description = "Better voice — human, costs more" + if (state.voiceMode == "better") ", selected" else "",
+            )
+            BigButton(
+                "Cheaper", onClick = { viewModel.setVoiceMode("cheaper") }, secondary = state.voiceMode != "cheaper",
+                modifier = Modifier.weight(1f), description = "Cheaper voice — the phone's voice, costs less" + if (state.voiceMode == "cheaper") ", selected" else "",
+            )
+        }
+        if (state.voiceModeLine.isNotBlank()) Text(state.voiceModeLine, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            "Say \"use the better voice\", \"use the cheaper voice\" or \"which voice am I using\". The better voice has 30 minutes a day; after that the cheaper voice takes over until tomorrow.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        // ---- running low: OFF by default ----
+        SettingSwitch(
+            title = "Running low reminders",
+            checked = state.runningLowOn,
+            onChange = { viewModel.setRunningLowOn(it) },
+        )
+        Text(
+            "Off unless you turn it on. It only counts what you tell me you bought (\"I bought milk\") and how often (\"I buy milk every week\"). It never searches or opens a store.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (state.runningLowOn) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("food" to "Food", "clothes" to "Clothes").forEach { (k, label) ->
+                    BigButton(label, onClick = { viewModel.toggleRunningLowCat(k) }, secondary = k !in state.runningLowCats,
+                        modifier = Modifier.weight(1f), description = "Running low for $label, " + if (k in state.runningLowCats) "on" else "off")
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("daily" to "Daily things", "all" to "Everything").forEach { (k, label) ->
+                    BigButton(label, onClick = { viewModel.toggleRunningLowCat(k) }, secondary = k !in state.runningLowCats,
+                        modifier = Modifier.weight(1f), description = "Running low for $label, " + if (k in state.runningLowCats) "on" else "off")
+                }
+            }
+        }
+
         Text("Owner", style = MaterialTheme.typography.titleMedium)
         BigButton("Owner numbers", onClick = { viewModel.dispatch(VoiceAction.Owner) }, secondary = true)
 
@@ -112,8 +210,15 @@ fun SettingsScreen(viewModel: AppViewModel) {
         BigButton("Forget my place", onClick = { viewModel.forgetPlace() }, secondary = true)
         BigButton("Delete everything on this phone", onClick = { viewModel.clearAllData() }, secondary = true)
 
+        // The same build marker as the iPhone Menu ("AIN Shop test 130"),
+        // from the shared config. Also spoken: "what version is this".
         Text(
-            "AIN Shop 1.0.1. Voice-only shopping, for the blind. " +
+            "AIN Shop test ${com.ainshop.app.BuildConfig.TEST_BUILD}",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { contentDescription = "AIN Shop test ${com.ainshop.app.BuildConfig.TEST_BUILD}" },
+        )
+        Text(
+            "AIN Shop ${com.ainshop.app.BuildConfig.VERSION_NAME}. Voice-only shopping, for the blind. " +
                 "Buying opens the store's own page — AIN Shop never sees your card.",
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -216,4 +321,21 @@ private fun SizeEditor(viewModel: AppViewModel) {
         },
         secondary = true,
     )
+}
+
+/** A whole-row switch: the entire 64dp row is the touch target, and TalkBack
+ *  reads it as one switch with its state ("Running low reminders, off"). */
+@Composable
+fun SettingSwitch(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = null)
+    }
 }

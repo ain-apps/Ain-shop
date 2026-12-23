@@ -15,7 +15,19 @@ that file by hand; change the shared files and re-run
 `../ain-shop-shared/tools/generate-android-api.mjs`. The full contract
 is in `../ain-shop-shared/api-contract.md`.
 
-Version **1.0.1** (versionCode 102), minSdk 24, targetSdk 34.
+> **Dec 22 2026 — build 130 parity pass.** This app now compiles
+> (`assembleDebug` OK), points at the **test** server like the iPhone test
+> build, and runs the same rule tests as iPhone: the real web JS answers
+> (`../ain-shop-shared/tools/make-parity-fixtures.mjs`) are checked by
+> `app/src/test/…/rules/ParityTest.kt`. The web reference is now
+> `../ain-shop-claude-fix1` (see `../ain-shop-shared/UPDATE-FLOW.md`), not
+> `../ain-shop-shared/web/`. Search never worked before this pass: the app
+> expected `query` as an object, but the server sends a string, so every
+> search answer failed to parse. Fixed now, and a contract test guards it.
+
+Version **1.0.1 (test 130)**, versionCode **1130** (= 1000 + `test_build` in
+`../ain-shop-shared/config.json`, read at build time), minSdk 24, targetSdk 34.
+Server: test site by default; `-PainServer=live` for a live build.
 Package placeholder: **`com.ainshop.app` — must be confirmed against the
 Google Play listing before release** (see "Still needs the user" below).
 
@@ -25,8 +37,11 @@ Google Play listing before release** (see "Still needs the user" below).
 # 1. Fetch the vendored sherpa-onnx AAR (on-device Whisper; not on Maven).
 bash scripts/fetch-sherpa-onnx.sh
 
-# 2. Build.
-./gradlew assembleDebug
+# 2. Build + the same tests as iPhone + lint.
+./gradlew testDebugUnitTest lintDebug assembleDebug
+#    (this sandbox: `source ~/toolchains/env.sh; gr …` — JDK 17, SDK 34,
+#     Gradle 8.7 run in-process; see the workspace AGENTS.md)
+#    All three platforms at once: bash ../ain-shop-shared/tools/check-all-platforms.sh
 
 # 3. Install on a phone.
 ./gradlew installDebug

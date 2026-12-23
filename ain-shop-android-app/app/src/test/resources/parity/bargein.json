@@ -1,0 +1,1758 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "kind": "consts",
+   "VOICED_MS": 160,
+   "RUN_MS": 90,
+   "ONSET_ECHO_MS": 350,
+   "TARGET_CUT_MS": 300,
+   "POLL_MS": 40,
+   "worst": 200
+  },
+  {
+   "kind": "start",
+   "herSpeaking": false,
+   "msSinceHerStart": 0,
+   "gate": null,
+   "duplex": "guarded",
+   "out": {
+    "action": "none",
+    "why": "she-is-quiet"
+   }
+  },
+  {
+   "kind": "start",
+   "herSpeaking": true,
+   "msSinceHerStart": 2000,
+   "gate": {
+    "verdict": "voice",
+    "voicedMs": 180,
+    "runMs": 120
+   },
+   "duplex": "guarded",
+   "out": {
+    "action": "cut",
+    "why": "gate-voice"
+   }
+  },
+  {
+   "kind": "start",
+   "herSpeaking": true,
+   "msSinceHerStart": 2000,
+   "gate": {
+    "verdict": "voice",
+    "voicedMs": 120,
+    "runMs": 120
+   },
+   "duplex": "guarded",
+   "out": {
+    "action": "wait",
+    "why": "gate-short"
+   }
+  },
+  {
+   "kind": "start",
+   "herSpeaking": true,
+   "msSinceHerStart": 2000,
+   "gate": {
+    "verdict": "voice",
+    "voicedMs": 180,
+    "runMs": 40
+   },
+   "duplex": "guarded",
+   "out": {
+    "action": "wait",
+    "why": "gate-short"
+   }
+  },
+  {
+   "kind": "start",
+   "herSpeaking": true,
+   "msSinceHerStart": 2000,
+   "gate": {
+    "verdict": "noise",
+    "voicedMs": 300,
+    "runMs": 300
+   },
+   "duplex": "full",
+   "out": {
+    "action": "keep",
+    "why": "gate-noise"
+   }
+  },
+  {
+   "kind": "start",
+   "herSpeaking": true,
+   "msSinceHerStart": 2000,
+   "gate": {
+    "verdict": "far",
+    "voicedMs": 300,
+    "runMs": 300
+   },
+   "duplex": "guarded",
+   "out": {
+    "action": "keep",
+    "why": "gate-far"
+   }
+  },
+  {
+   "kind": "start",
+   "herSpeaking": true,
+   "msSinceHerStart": 2000,
+   "gate": {
+    "verdict": "unknown",
+    "voicedMs": 0,
+    "runMs": 0
+   },
+   "duplex": "full",
+   "out": {
+    "action": "cut",
+    "why": "echo-cancelled-line"
+   }
+  },
+  {
+   "kind": "start",
+   "herSpeaking": true,
+   "msSinceHerStart": 2000,
+   "gate": null,
+   "duplex": "full",
+   "out": {
+    "action": "cut",
+    "why": "echo-cancelled-line"
+   }
+  },
+  {
+   "kind": "start",
+   "herSpeaking": true,
+   "msSinceHerStart": 120,
+   "gate": null,
+   "duplex": "guarded",
+   "out": {
+    "action": "wait",
+    "why": "her-onset"
+   }
+  },
+  {
+   "kind": "start",
+   "herSpeaking": true,
+   "msSinceHerStart": 3000,
+   "gate": null,
+   "duplex": "guarded",
+   "out": {
+    "action": "wait",
+    "why": "loudspeaker-wait-for-words"
+   }
+  },
+  {
+   "kind": "start",
+   "herSpeaking": true,
+   "msSinceHerStart": 3000,
+   "gate": null,
+   "duplex": "half",
+   "out": {
+    "action": "wait",
+    "why": "loudspeaker-wait-for-words"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "stop",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "stop",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "stop",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "Stop!",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "Stop!",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "Stop!",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "wait",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "wait",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "wait",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "wait wait",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "wait wait",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "wait wait",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "hold on",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "hold on",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "hold on",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "be quiet",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "be quiet",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "be quiet",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "shhh",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "shhh",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "shhh",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "that's enough",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "that's enough",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "that's enough",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "okay stop",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "okay stop",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "okay stop",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "cancel",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "cancel",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "cancel",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "next",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "next",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "next",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "more",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "more",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "more",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "number two",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "number two",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "number two",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "buy number 3",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "buy number 3",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "buy number 3",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the second one",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the second one",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the second one",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "tell me about item 4",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "tell me about item 4",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "tell me about item 4",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "find me a lamp",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "find me a lamp",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "find me a lamp",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "blue sandals",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "blue sandals",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "blue sandals",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red running shoes",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red running shoes",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red running shoes",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red runnin shoe",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red runnin shoe",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red runnin shoe",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "number one Nike Pegasus",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "number one Nike Pegasus",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "number one Nike Pegasus",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "three red running",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "three red running",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "three red running",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "Nike Pegasus 129 dollars at Nike",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "Nike Pegasus 129 dollars at Nike",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "Nike Pegasus 129 dollars at Nike",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "yeah",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "yeah",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "yeah",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "okay",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "okay",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "okay",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "empty"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "empty"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "empty"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "I found three",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "I found three",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "I found three",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "running shoes for kids",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "running shoes for kids",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "running shoes for kids",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "how much is the second one",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "how much is the second one",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "how much is the second one",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "no the blue ones",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "no the blue ones",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "no the blue ones",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "Nike",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "Nike",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "Nike",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "cheaper ones please",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "cheaper ones please",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "cheaper ones please",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "what about Adidas",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "what about Adidas",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "what about Adidas",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "stop talking",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "stop talking",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "stop talking",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "skip",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "skip",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "skip",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "go on",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "go on",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "go on",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "previous",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "previous",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "previous",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "Pegasus",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "Pegasus",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "Pegasus",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "found three red",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "found three red",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "found three red",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "dollars at Nike please",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "dollars at Nike please",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "dollars at Nike please",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "שלום",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "שלום",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "שלום",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "כמה זה עולה",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "כמה זה עולה",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "כמה זה עולה",
+   "herText": "I found three red running shoes. Number one, Nike Pegasus, 129 dollars at Nike.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "stop",
+   "herText": "Say stop any time.",
+   "final": false,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "her-own-stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "stop",
+   "herText": "Say stop any time.",
+   "final": false,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "cut",
+   "responding": true,
+   "item": "item_9",
+   "playedMs": 1834.6,
+   "out": [
+    {
+     "type": "response.cancel"
+    },
+    {
+     "type": "output_audio_buffer.clear"
+    },
+    {
+     "type": "conversation.item.truncate",
+     "item_id": "item_9",
+     "content_index": 0,
+     "audio_end_ms": 1835
+    }
+   ]
+  },
+  {
+   "kind": "cut",
+   "responding": false,
+   "item": null,
+   "playedMs": null,
+   "out": [
+    {
+     "type": "output_audio_buffer.clear"
+    }
+   ]
+  },
+  {
+   "kind": "cut",
+   "responding": true,
+   "item": null,
+   "playedMs": 500,
+   "out": [
+    {
+     "type": "response.cancel"
+    },
+    {
+     "type": "output_audio_buffer.clear"
+    }
+   ]
+  },
+  {
+   "kind": "cut",
+   "responding": false,
+   "item": "a",
+   "playedMs": 0,
+   "out": [
+    {
+     "type": "output_audio_buffer.clear"
+    },
+    {
+     "type": "conversation.item.truncate",
+     "item_id": "a",
+     "content_index": 0,
+     "audio_end_ms": 0
+    }
+   ]
+  }
+ ]
+}
