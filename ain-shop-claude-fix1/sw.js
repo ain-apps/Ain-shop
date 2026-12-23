@@ -18,7 +18,7 @@ var SHELL = ['./', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', '
   'wakeword.js', 'pricespeech.js', 'shoppinglist.js', 'reorder.js', 'dealssummary.js', 'shelves.js', 'langfallback.js', 'feedback.js', 'roundup.js', 'teaching.js',
   'corrections.js', 'location.js', 'barcode.js', 'orders.js', 'noisegate.js', 'show.js', 'miniplayer.js', 'callpause.js', 'reviews.js', 'coupons.js', 'storecall.js',
   'pricehistory.js', 'storeinfo.js', 'returns.js', 'sizes.js', 'memory.js', 'usage.js', 'answers.js', 'emptysearch.js', 'returntop.js', 'koshersymbols.js', 'savings.js',
-  'ratings.js', 'push.js', 'runninglow.js', 'buywalk.js', 'sharelist.js', 'beeps.js', 'cues.js', 'wave.js', 'waitsound.js', 'bargein.js', 'wholeitem.js', 'pricelimit.js', 'tracking.js', 'checkoutsteps.js', 'tour.js', 'reminders.js',
+  'ratings.js', 'push.js', 'runninglow.js', 'buywalk.js', 'sharelist.js', 'beeps.js', 'cues.js', 'wave.js', 'waitsound.js', 'bargein.js', 'wholeitem.js', 'hearvocab.js', 'hearing.js', 'pricelimit.js', 'tracking.js', 'checkoutsteps.js', 'tour.js', 'reminders.js',
   'smalltalk.js', 'voicemode.js', 'commands.js', 'ai.js', 'turntalk.js', 'pay.js', 'legal-common.js', 'vcmd-i18n.js', 'vcmd.js', 'menu.js', 'siri.js'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== V; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });

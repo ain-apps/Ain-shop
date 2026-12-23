@@ -27,6 +27,7 @@
 //   waitsound.js (apply-five item 4)   → voice/WaitSound.kt
 //   voiceprefs.js BUZZ + beeps.js SHAPES (item 5) → live/LiveCues.kt + voice/Beeps.kt
 //   wholeitem.js (phase 2, whole sentence)      → rules/WholeItem.kt
+//   hearing.js (free order items 4-6: hints, sound-alike, alternates, ask) → rules/Hearing.kt
 //   styles.css :root + wave + live colours (phase 2) → ui/theme/Theme.kt AinColors
 //
 // No network, no keys, no deploy. Reads the web copy, writes JSON only.
@@ -289,7 +290,41 @@ const waitsound = [waitConsts].concat(waitTimeline.map((x) => Object.assign({ ki
 const cC = ctx({ navigator: { userAgent: 'node' } }); load(cC, 'voiceprefs.js'); load(cC, 'beeps.js');
 const cues = [{ kind: 'buzz', table: plain(cC.BAIN_VOICEPREFS.BUZZ), iosGapMs: cC.BAIN_VOICEPREFS.IOS_GAP_MS }, { kind: 'shapes', shapes: plain(cC.BAIN_BEEPS.SHAPES) }];
 
-const files = { 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
+// hearing (free order items 4-6, Dec 23): hints, sound-alike, best hearing, ask-when-unsure
+const cH = ctx(); for (const f of ['wholeitem.js', 'hearvocab.js', 'hearing.js']) load(cH, f);
+const HR = cH.BAIN_HEARING;
+const HEAR_WORDS = ['socks', 'sox', 'sock', 'adidas', 'addidas', 'skechers', 'sketchers', 'nike', 'nikey', 'edelman', 'edleman', 'knife', 'phone', 'fone', 'wrench', 'whisk', 'psalm', 'xylophone',
+  'shoes', 'shooz', 'cheese', 'chiz', 'quilt', 'kwilt', 'louboutin', 'reebok', 'reebock', 'calvinklein', 'calvincline', 'tie', 'thai', 'couch', 'coach', 'david', 'dvd', 'jacket', 'jaket', 'hoodie', 'hoody', 'a', ''];
+const HEAR_TEXTS = ['sam edleman shoes size 10', 'Sam Edelman shoes size 10', 'addidas running shoes', 'nikey socks', "men's sox size 12", 'mens soks size 12', 'calvin cline jeans', 'reebock sneakers',
+  'steve maddon boots', 'my son david', 'red shoes', 'coach purse', 'couch', 'leather couch', 'tie', 'men tie', 'make a banana cake', 'blorf zibble', 'skechers for women', 'new balanced shoes',
+  'buy number 2', 'yes', 'dell laptop', 'sonos speaker', 'the north face jacket', 'hey find me tommy hilfigger shirts', 'a pair of dolce vita sandals size 8', 'kitchen aid mixer', 'cheap sofa under 300 dollars', 'whisk', 'fone charger'];
+const HEAR_ALTS = [
+  [{ text: 'sam elliott shoes', confidence: 0.62 }, { text: 'sam edelman shoes', confidence: 0.6 }],
+  [{ text: 'red shoes', confidence: 0.9 }, { text: 'read shoes', confidence: 0.5 }],
+  [{ text: 'sam', confidence: 0.8 }, { text: 'sam edelman shoes size 10', confidence: 0.7 }],
+  [{ text: 'blorf zibble', confidence: 0.2 }],
+  [{ text: "men's socks size 12", confidence: 0.3 }],
+  [{ text: 'nike shoes', confidence: 0.55 }, { text: 'nike socks', confidence: 0.53 }],
+  [{ text: 'men tie', confidence: 0.9 }, { text: 'men thai', confidence: 0.4 }],
+  [{ text: 'couch', confidence: 0 }, { text: 'coach', confidence: 0 }],
+  [{ text: 'tie', confidence: 0 }, { text: 'thai', confidence: 0 }],
+  [{ text: 'zorbo shoes', confidence: 0.25 }],
+  [{ text: 'make a banana cake', confidence: 0.95 }, { text: 'make a bandana cake', confidence: 0.4 }],
+  [{ text: 'soks', confidence: 0.8 }],
+  [{ text: 'sneakers size 10', confidence: 0.35 }],
+  [{ text: 'baby bottles', confidence: 0.7 }, { text: 'baby bottle', confidence: 0.69 }],
+  [{ text: 'a lamp', confidence: 0.6 }, { text: 'a lamb', confidence: 0.59 }],
+  [{ text: '', confidence: 0.9 }, { text: 'socks', confidence: 0.4 }],
+];
+const HEAR_ANSWERS = ['yes', 'no', 'the second one', 'the first', 'edelman', 'elliott', 'shoes', 'socks', 'nike socks please', 'something else entirely', ''];
+const hearing = [{ kind: 'consts', CONF_LOW: HR.CONF_LOW, CLOSE: HR.CLOSE, PROMPT_MAX: HR.PROMPT_MAX, hints: plain(HR.hintWords()), prompt: HR.promptHint(), hints10: plain(HR.hintWords(10)) }]
+  .concat(HEAR_WORDS.map((w) => ({ kind: 'skeleton', word: w, out: HR.skeleton(w), known: HR.isKnown(w), item: HR.isItem(w) })))
+  .concat(HEAR_TEXTS.map((t) => ({ kind: 'fix', text: t, out: plain(HR.soundFix(t)) })))
+  .concat(HEAR_ALTS.map((alts) => { const p = HR.pick(alts); const u = HR.unsure(p); return { kind: 'pick', alts, pick: plain(p), unsure: plain(u), answers: u.ask ? HEAR_ANSWERS.map((a) => ({ answer: a, out: plain(HR.resolveAsk(a, u)) })) : [] }; }))
+  .concat([{ kind: 'resolve', ask: { ask: true, kind: 'choose', line: 'x', options: ['nike shoes', 'nike socks'] }, answers: HEAR_ANSWERS.map((a) => ({ answer: a, out: plain(HR.resolveAsk(a, { options: ['nike shoes', 'nike socks'] })) })) },
+    { kind: 'resolve', ask: { ask: true, kind: 'readback', line: 'x', options: ['zorbo shoes'] }, answers: HEAR_ANSWERS.map((a) => ({ answer: a, out: plain(HR.resolveAsk(a, { options: ['zorbo shoes'] })) })) }]);
+
+const files = { 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
   'buyfacts.json': buyfacts, 'reviews.json': reviews, 'firstsentence.json': firstsentence, 'name.json': name, 'greet.json': greet, 'runninglow.json': runninglow };
 
 let stale = [];

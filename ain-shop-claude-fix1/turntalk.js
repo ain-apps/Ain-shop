@@ -1056,7 +1056,7 @@
     if (!isSysLine(text) && !isEchoFinal(text) && !session.heardAny) { session.heardAny = true; clearWatchdog(); }
     session.micAlive = true;   // build 129: even her own echo proves the mic hears — no "can't hear you" handover
     noteUserSpeech(text, !!r.isFinal);   // build 122
-    if (r.isFinal) { heard(text.trim()); bargeInGreeting(text.trim()); bargeIn(text.trim()); if (text.trim() && (!isSysLine(text.trim()) || isNameAnswer(text.trim()))) handleFinal(text.trim()); }
+    if (r.isFinal) { heard(text.trim()); bargeInGreeting(text.trim()); bargeIn(text.trim()); if (text.trim() && (!isSysLine(text.trim()) || isNameAnswer(text.trim()))) finalWithHearing(text.trim(), Array.isArray(r.alternatives) ? [{ text: text.trim(), confidence: typeof r.confidence === 'number' ? r.confidence : 0 }].concat(r.alternatives.map(function (a) { return typeof a === 'string' ? { text: a, confidence: 0 } : { text: String((a && a.text) || ''), confidence: Number((a && a.confidence) || 0) }; })) : (typeof r.confidence === 'number' ? [{ text: text.trim(), confidence: r.confidence }] : null)); }
     else { heard(text); bargeInGreeting(text) || bargeIn(text.trim(), false); specNotePartial(text); }   // interim cuts only the greeting, never an ordinary line (Dec 6 fix 3); build 116: stable partials start the speculative search
   }
   function nativeError(e) {
@@ -1477,7 +1477,15 @@
     rec.lang = lang();
     rec.continuous = true;
     rec.interimResults = true;
-    rec.maxAlternatives = 1;
+    // Free order item 5 (Dec 23): keep the recognizer's other hearings (up to 3) —
+    // hearing.js picks the one most consistent with the catalog, never a fragment.
+    rec.maxAlternatives = 3;
+    // Free order item 4: brand + item words to expect, where the browser supports
+    // phrase hints (Chrome's SpeechRecognitionPhrase); ignored elsewhere, never fatal.
+    try {
+      var HP = root.BAIN_HEARING, PH = root.SpeechRecognitionPhrase;
+      if (HP && PH && 'phrases' in rec) rec.phrases = HP.hintWords(80).map(function (w) { return new PH(w, 3.0); });
+    } catch (eP) {}
     // Build 110: the mic-live moment — the beep, the label and the
     // timers wait for this, not for the tap.
     rec.onstart = function () {
@@ -1489,9 +1497,10 @@
       pokeUse();   // heard something: that is use — hold the screen
       var finalText = '';
       var anyText = '';
+      var finals = [];   // item 5: the final results of this event, for their alternate hearings
       for (var i = ev.resultIndex; i < ev.results.length; i++) {
         var r = ev.results[i];
-        if (r.isFinal) finalText += r[0].transcript;
+        if (r.isFinal) { finalText += r[0].transcript; finals.push(r); }
         else {
           noteUserSpeech(r[0].transcript, false);   // build 122
           heard(r[0].transcript); bargeInGreeting(r[0].transcript) || bargeIn(String(r[0].transcript).trim(), false); specNotePartial(r[0].transcript);   // Dec 10 name greeting: interim words stop the greeting at once — and only the greeting (Dec 6 fix 3); build 116 speculative
@@ -1501,7 +1510,7 @@
       // Dec 10 fast start: the app's own lines coming back through the
       // speaker never disarm the watchdog and never run a turn.
       if (anyText && !isSysLine(anyText) && !isEchoFinal(anyText) && !session.heardAny) { session.heardAny = true; clearWatchdog(); }   // the listener proved it can hear: the watchdog stands down (build 117: her own echo never proves it)
-      if (finalText.trim()) { noteUserSpeech(finalText.trim(), true); heard(finalText.trim()); bargeInGreeting(finalText.trim()); bargeIn(finalText.trim()); if (!isSysLine(finalText.trim()) || isNameAnswer(finalText.trim())) handleFinal(finalText.trim()); }
+      if (finalText.trim()) { noteUserSpeech(finalText.trim(), true); heard(finalText.trim()); bargeInGreeting(finalText.trim()); bargeIn(finalText.trim()); if (!isSysLine(finalText.trim()) || isNameAnswer(finalText.trim())) finalWithHearing(finalText.trim(), finals.length === 1 ? altsOf(finals[0]) : null); }
     };
     rec.onerror = function (ev) {
       if (!session || session.stopping || session.mode !== 'web') return;
@@ -1886,6 +1895,14 @@
   // Resolve the answer to the repeat-back question.
   // -> {search: text} | {again: true} | null (fresh request, fall through)
   function resolveRepeatAnswer(text, pending) {
+    // item 6: the answer to "Did you say X, or Y?" / "X — right?" (hearing.js resolveAsk)
+    if (pending && pending.ask && root.BAIN_HEARING) {
+      var ra = null;
+      try { ra = root.BAIN_HEARING.resolveAsk(text, pending.ask); } catch (eR) { ra = null; }
+      if (ra && ra.pick) return { search: ra.pick };
+      if (ra && ra.again) return { again: true };
+      if (pending.ask.kind === 'choose') return null;   // neither: his words are a fresh request
+    }
     var w = specWords(text);
     var joined = w.join(' ');
     if (/^(yes|yeah|yep|yup|right|correct|ok|okay|sure|that s right|thats right)$/.test(joined)) {
@@ -1993,6 +2010,30 @@
     if (heldFinal && heldFinal.timer) { try { root.clearTimeout(heldFinal.timer); } catch (e) {} }
     heldFinal = null;
   }
+  // ---- free order items 5-6 (Dec 23): alternate hearings + ask when unsure ----
+  // The recognizer's top hearing is what the echo / system-line / barge-in
+  // checks above already judged (never-search-on-echo stays on the words
+  // actually heard first). If it is his, hearing.js picks, from the alternate
+  // hearings, the one most consistent with the catalog (a known item/brand,
+  // a whole sentence over a fragment, the recognizer's confidence), and the
+  // turn runs on that. A pick that is really unsure is asked about once
+  // (handleFinal, before any search). No alternates -> exactly as before.
+  function altsOf(result) {
+    var out = [];
+    try { for (var k = 0; k < result.length && k < 5; k++) if (result[k] && result[k].transcript) out.push({ text: String(result[k].transcript).trim(), confidence: Number(result[k].confidence) || 0 }); } catch (e) {}
+    return out;
+  }
+  function finalWithHearing(text, alts) {
+    var H = root.BAIN_HEARING;
+    if (!H || !alts || !alts.length) { handleFinal(text); return; }
+    if (isSysLine(text) || isEchoFinal(text)) { handleFinal(text); return; }   // her own words heard back: dropped there, never swapped for an alternate
+    var p = null;
+    try { p = H.pick(alts); } catch (e) { p = null; }
+    if (!p || !p.text) { handleFinal(text); return; }
+    if (isSysLine(p.text) || isEchoFinal(p.text)) { handleFinal(text); return; }
+    handleFinal(p.text, { hearing: p });
+  }
+
   function handleFinal(text, opts) {
     if (!session) return;
     // Build 123: "I said X" cancels the wrong search and searches X
@@ -2214,6 +2255,20 @@
     // Build 117: a short/garbled final is read back once before any
     // search (see needsRepeatBack). The question is a system line:
     // its echo is dropped, and re-listening waits for it to finish.
+    // Free order item 6 (Dec 23): two alternate hearings that name different
+    // items/brands and score almost the same, or a low recognizer confidence on
+    // words we do not know -> ONE short question ("Did you say X, or Y?" /
+    // "X — right?") instead of searching the wrong thing. A clear request never
+    // gets here with ask:true (hearing.js unsure).
+    var hu = null;
+    try { hu = !(opts && (opts.fromCap || opts.held || opts.correction)) && !clarifyFresh && opts && opts.hearing && root.BAIN_HEARING ? root.BAIN_HEARING.unsure(opts.hearing) : null; } catch (eH) { hu = null; }
+    if (hu && hu.ask) {
+      pendingRepeat = { text: hu.options[0], query: specCleanQuery(hu.options[0]), ask: hu };
+      session.sysLine = hu.line;
+      var huMine = pendingRepeat;
+      speakWhenQuiet(function () { speak(hu.line); }, 5000, function () { return pendingRepeat === huMine; });
+      return;
+    }
     if (!(opts && opts.fromCap) && !clarifyFresh && needsRepeatBack(text)) {
       pendingRepeat = { text: text, query: specCleanQuery(text) };
       var rl = repeatLine(text);
@@ -3083,6 +3138,8 @@
     // Dec 20, 2026 echo guard test hooks
     _isFragmentOf: isFragmentOf, _wordSim: wordSim, _noteSpoken: noteSpoken, _noteUtterPartial: noteUtterPartial, _closeUtter: closeUtter,
     _startedOnHerVoice: startedOnHerVoice, _handleFinal: handleFinal,
+    // free order items 5-6 (Dec 23) test hooks
+    _finalWithHearing: finalWithHearing, _altsOf: altsOf, _resolveRepeat: resolveRepeatAnswer,
     // Build 128: bare-yes test hooks
     _ackOnly: ackOnly, _greetOnly: greetOnly, _openYesNo: openYesNo, _isYesNoQuestion: isYesNoQuestion, _askWhatLine: ASK_WHAT_LINE, _smallReply: smallReply, startChosen: startChosen,
     _resetAckAsk: function () { lastAckAskAt = 0; lastQAnsweredAt = 0; },

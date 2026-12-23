@@ -1,0 +1,236 @@
+package com.ainshop.app.rules
+
+// AIN Shop — hearing rules (free order items 4, 5, 6 — Dec 23, 2026). Kotlin port
+// of the web hearing.js (the iPhone app runs that file); parity/hearing.json, made
+// by running the web file, must give the same answers (HearingParityTest).
+//   hintWords / promptHint  brand + item words the listener is told to expect (item 4)
+//   skeleton / soundFix     sound-alike brands and item words put right (item 5)
+//   pick                    the alternate hearing most consistent with the catalog (item 5)
+//   unsure / resolveAsk     one short question only when really unsure (item 6)
+// The words come from HearingVocab.kt (GENERATED, same lists as the web hearvocab.js)
+// and the ONE brand list in WholeItem.kt.
+object Hearing {
+    const val CONF_LOW = 0.4
+    const val CLOSE = 0.12
+    const val PROMPT_MAX = 700
+    private const val HINT_MULTI = 24
+    private const val HINT_SINGLE = 24
+
+    data class Alt(val text: String, val confidence: Double = 0.0)
+    data class Change(val from: String, val to: String, val kind: String)
+    data class Fixed(val text: String, val changes: List<Change>)
+    data class Runner(val text: String, val score: Double, val hasItem: Boolean, val ratio: Double)
+    data class Pick(
+        val text: String, val raw: String, val index: Int, val score: Double, val ratio: Double, val hasItem: Boolean,
+        val brand: String, val fragment: Boolean, val confidence: Double?, val changes: List<Change>, val runnerUp: Runner?,
+    )
+    data class Ask(val ask: Boolean, val kind: String? = null, val line: String? = null, val options: List<String> = emptyList())
+    data class Answer(val pick: String? = null, val again: Boolean = false)
+
+    // ---------------------------------------------------------------- words
+    private fun norm(s: String?): String = WholeItem.norm(s)
+    private fun words(s: String?): List<String> { val n = norm(s); return if (n.isEmpty()) emptyList() else n.split(" ") }
+    fun stem(w: String): String {
+        if (w.length > 4 && Regex("(ches|shes|xes|ses)$").containsMatchIn(w)) return w.dropLast(2)
+        if (w.length > 4 && w.endsWith("ies")) return w.dropLast(3) + "y"
+        if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) return w.dropLast(1)
+        return w
+    }
+    private val items: Set<String> by lazy { val s = HashSet<String>(); HearingVocab.WORDS.forEach { s.add(it); s.add(stem(it)) }; s }
+    private val common: Set<String> by lazy {
+        val s = HashSet<String>(HearingVocab.COMMON)
+        ("a an the i me my you we some any for with of to in on and or that this it them please find get show search look looking want need would like buy can could just also um uh so okay ok hey pair one two three four five six seven eight nine ten eleven twelve size sized under over than more less dollars dollar bucks cheap cheaper near store stores mens womens men women kids boys girls")
+            .split(" ").forEach { s.add(it) }
+        s
+    }
+    private val brands: List<String> by lazy { WholeItem.MULTI_BRANDS + WholeItem.SINGLE_BRANDS }
+    private val brandWords: Set<String> by lazy { brands.flatMap { it.split(" ") }.toSet() }
+    fun isItem(w: String): Boolean = items.contains(w) || items.contains(stem(w))
+    fun isKnown(w: String): Boolean = Regex("^\\d").containsMatchIn(w) || common.contains(w) || brandWords.contains(w) || isItem(w)
+
+    // ---------------------------------------------------------------- item 4: hints
+    private val SKIP_MULTI = Regex("^(?:the |coach outlet|mark jacobs|black decker|ll bean|l l bean|doc martens|polo ralph)")
+    private fun cap(b: String): String = b.split(" ").joinToString(" ") { p ->
+        when {
+            Regex("^(?:dr|mr)$").matches(p) -> p.replaceFirstChar { it.uppercaseChar() }
+            p.length <= 3 && !Regex("[aeiouy]").containsMatchIn(p) -> p.uppercase()
+            else -> p.replaceFirstChar { it.uppercaseChar() }
+        }
+    }
+    fun hintWords(max: Int = 0): List<String> {
+        val out = ArrayList<String>(); val seen = HashSet<String>()
+        fun add(x: String) { val k = x.lowercase(); if (k.isNotEmpty() && seen.add(k)) out.add(x) }
+        WholeItem.MULTI_BRANDS.filter { !SKIP_MULTI.containsMatchIn(it) }.take(HINT_MULTI).forEach { add(cap(it)) }
+        WholeItem.SINGLE_BRANDS.take(HINT_SINGLE).forEach { add(cap(it)) }
+        HearingVocab.HINT_ITEMS.forEach { add(it) }
+        return if (max > 0) out.take(max) else out
+    }
+    fun promptHint(maxChars: Int = PROMPT_MAX): String {
+        val lead = "Brands and items they may name: "
+        val limit = maxChars - lead.length - 1
+        val out = ArrayList<String>(); var len = 0
+        for (w in hintWords()) { if (len + w.length + 2 > limit) break; out.add(w); len += w.length + 2 }
+        return if (out.isNotEmpty()) lead + out.joinToString(", ") + "." else ""
+    }
+
+    // ---------------------------------------------------------------- item 5: sound-alike
+    fun skeleton(w: String?): String {
+        var s = (w ?: "").lowercase().replace(Regex("[^a-z]"), "")
+        if (s.isEmpty()) return ""
+        s = s.replaceFirst(Regex("^kn"), "n").replaceFirst(Regex("^wr"), "r").replaceFirst(Regex("^wh"), "w").replaceFirst(Regex("^ps"), "s").replaceFirst(Regex("^x"), "s")
+        s = s.replace("tch", "X").replace("sch", "sk").replace("ch", "X").replace("sh", "X").replace("ph", "f")
+            .replace("ck", "k").replace("gh", "").replace("dg", "j").replace(Regex("c(?=[eiy])"), "s").replace("c", "k")
+            .replace("q", "k").replace("x", "ks").replace("z", "s")
+        val first = s[0]; var rest = s.substring(1)
+        val head = if ("aeiouy".indexOf(first) >= 0) "A" else first.toString()
+        rest = rest.replace(Regex("[aeiouywh]"), "")
+        val out = head + rest
+        val col = StringBuilder()
+        for (i in out.indices) if (i == 0 || out[i] != out[i - 1]) col.append(out[i])
+        var c = col.toString()
+        if (c.length > 2 && c.last() == 's') c = c.dropLast(1)
+        return c
+    }
+    fun editDistance(a: String, b: String): Int {
+        if (a == b) return 0
+        val d = Array(a.length + 1) { IntArray(b.length + 1) }
+        for (i in 0..a.length) d[i][0] = i
+        for (j in 0..b.length) d[0][j] = j
+        for (i in 1..a.length) for (j in 1..b.length) {
+            val c = if (a[i - 1] == b[j - 1]) 0 else 1
+            d[i][j] = minOf(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c)
+            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) d[i][j] = minOf(d[i][j], d[i - 2][j - 2] + 1)
+        }
+        return d[a.length][b.length]
+    }
+    private fun brandFor(span: List<String>): String {
+        val joined = span.joinToString(""); val sk = skeleton(joined)
+        if (joined.length < 4) return ""
+        var found = ""
+        for (b in brands) {
+            val bj = b.replace(" ", "")
+            if (b.split(" ").size != span.size && !(span.size == 1 && !b.contains(' '))) continue
+            if (bj[0] != joined[0]) continue
+            val bsk = skeleton(bj)
+            val ok = if (bsk.length >= 3) bsk == sk && editDistance(joined, bj) <= maxOf(2, Math.ceil(bj.length * 0.4).toInt()) else editDistance(joined, bj) <= 1
+            if (!ok) continue
+            if (found.isNotEmpty() && found != b) return ""
+            found = b
+        }
+        return found
+    }
+    private val itemBySk: Map<String, List<String>> by lazy {
+        val m = LinkedHashMap<String, MutableList<String>>()
+        for (x in HearingVocab.WORDS) { val k = skeleton(x); if (k.length >= 2) m.getOrPut(k) { ArrayList() }.add(x) }
+        m
+    }
+    private fun itemFor(w: String): String {
+        if (w.length < 3 || isKnown(w)) return ""
+        val cands = itemBySk[skeleton(w)] ?: emptyList()
+        var best = ""; var bestStem = ""; val lim = if (w.length <= 4) 1 else 2
+        for (c in cands) {
+            if (c[0] != w[0]) continue
+            if (c.take(2) != w.take(2) || editDistance(w, c) > lim + 1) continue
+            val st = stem(c)
+            if (best.isNotEmpty() && bestStem != st) return ""
+            if (best.isEmpty() || (w.endsWith("s") == c.endsWith("s") && w.endsWith("s") != best.endsWith("s"))) best = c
+            bestStem = st
+        }
+        return best
+    }
+    fun soundFix(text: String?): Fixed {
+        val w = words(text); val out = ArrayList<String>(); val changes = ArrayList<Change>()
+        var i = 0
+        while (i < w.size) {
+            var done = false
+            var n = minOf(3, w.size - i)
+            while (n >= 1 && !done) {
+                val span = w.subList(i, i + n); val spanStr = span.joinToString(" ")
+                if (brands.contains(spanStr)) { out.add(spanStr); i += n; done = true; break }
+                if (span.all { isKnown(it) }) { n--; continue }
+                if (span.any { Regex("^\\d").containsMatchIn(it) }) { n--; continue }
+                val b = brandFor(span)
+                if (b.isNotEmpty()) { out.add(b); changes.add(Change(spanStr, b, "brand")); i += n; done = true }
+                n--
+            }
+            if (done) continue
+            val it2 = itemFor(w[i])
+            if (it2.isNotEmpty()) { out.add(it2); changes.add(Change(w[i], it2, "item")) } else out.add(w[i])
+            i++
+        }
+        return Fixed(if (changes.isNotEmpty()) out.joinToString(" ") else (text ?: "").trim(), changes)
+    }
+
+    // ---------------------------------------------------------------- item 5: best hearing
+    private fun contentOf(text: String?): List<String> = words(text).filter { !common.contains(it) || isItem(it) }
+    private fun round3(x: Double): Double = Math.round(x * 1000).toDouble() / 1000
+    private fun score(alt: Alt, i: Int): Pick {
+        val raw = alt.text.trim()
+        val fx = soundFix(raw)
+        val content = contentOf(fx.text)
+        val known = content.count { isKnown(it) }
+        val ratio = if (content.isNotEmpty()) known.toDouble() / content.size else 0.0
+        val brand = WholeItem.brandIn(fx.text)
+        val hasItem = words(fx.text).any { isItem(it) } || brand.isNotEmpty()
+        val frag = WholeItem.isFragment(raw)
+        val conf: Double? = if (alt.confidence > 0) alt.confidence else null
+        val sc = ratio + (if (hasItem) 0.3 else 0.0) - (if (frag) 0.6 else 0.0) + (if (conf != null) 0.3 * conf else 0.15) + (if (i == 0) 0.05 else 0.0) - 0.02 * i
+        return Pick(fx.text, raw, i, round3(sc), round3(ratio), hasItem, brand, frag, conf, fx.changes, null)
+    }
+    private fun keyOf(text: String): String = contentOf(text).map { stem(it) }.sorted().joinToString(" ")
+    fun pick(alts: List<Alt>): Pick? {
+        val list = alts.filter { it.text.trim().isNotEmpty() }.take(5)
+        if (list.isEmpty()) return null
+        val scored = list.mapIndexed { i, a -> score(a, i) }
+        var best = scored[0]
+        for (k in 1 until scored.size) if (scored[k].score > best.score) best = scored[k]
+        val bk = keyOf(best.text)
+        var runner: Pick? = null
+        for (s in scored) {
+            if (s === best || keyOf(s.text) == bk) continue
+            if (runner == null || s.score > runner.score) runner = s
+        }
+        return best.copy(runnerUp = runner?.let { Runner(it.text, it.score, it.hasItem, it.ratio) })
+    }
+
+    // ---------------------------------------------------------------- item 6: ask when unsure
+    private fun say(text: String): String { val t = WholeItem.stripLead(text); return t.ifEmpty { norm(text) } }
+    private fun differs(a: String, b: String): Boolean {
+        val x = contentOf(a).map { stem(it) }; val y = contentOf(b).map { stem(it) }
+        return x.any { it !in y } && y.any { it !in x }
+    }
+    fun unsure(p: Pick?): Ask {
+        if (p == null || p.text.isEmpty()) return Ask(false)
+        if (WholeItem.isFragment(p.text)) return Ask(false)
+        val r = p.runnerUp
+        if (r != null && r.hasItem && p.hasItem && p.score - r.score < CLOSE && differs(p.text, r.text)) {
+            return Ask(true, "choose", "Did you say " + say(p.text) + ", or " + say(r.text) + "?", listOf(p.text, r.text))
+        }
+        if (p.confidence != null && p.confidence < CONF_LOW && p.ratio < 1) {
+            return Ask(true, "readback", say(p.text).replaceFirstChar { it.uppercaseChar() } + " \u2014 right?", listOf(p.text))
+        }
+        return Ask(false)
+    }
+    private val YES = Regex("^(?:yes|yeah|yep|yup|right|correct|ok|okay|sure|thats right|that is right|yes please)$")
+    private val NO = Regex("^(?:no|nope|nah|wrong|not right|neither|none)$")
+    private val SECOND = Regex("^(?:the )?(?:second|other|last|latter|2nd|second one|other one|last one|number two)(?: one)?$")
+    private val FIRST = Regex("^(?:the )?(?:first|former|1st|first one|number one)(?: one)?$")
+    fun resolveAsk(answer: String?, ask: Ask?): Answer? {
+        if (ask == null || ask.options.isEmpty()) return null
+        val t = norm(answer); val o = ask.options
+        if (t.isEmpty()) return null
+        if (YES.matches(t)) return Answer(pick = o[0])
+        if (NO.matches(t)) return Answer(again = true)
+        if (o.size > 1) {
+            if (SECOND.matches(t)) return Answer(pick = o[1])
+            if (FIRST.matches(t)) return Answer(pick = o[0])
+            val aw = contentOf(t).map { stem(it) }
+            fun only(x: String, y: String): List<String> { val ys = contentOf(y).map { stem(it) }; return contentOf(x).map { stem(it) }.filter { it !in ys } }
+            val o1 = only(o[1], o[0]); val o0 = only(o[0], o[1])
+            val hit1 = o1.any { it in aw }; val hit0 = o0.any { it in aw }
+            if (hit1 && !hit0) return Answer(pick = o[1])
+            if (hit0 && !hit1) return Answer(pick = o[0])
+        }
+        return null
+    }
+}

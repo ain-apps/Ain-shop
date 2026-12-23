@@ -241,7 +241,7 @@
  ],
  "transcription": {
   "model": "gpt-4o-mini-transcribe",
-  "prompt": "A person shopping by voice in AIN Shop. Words they use: cart, carts, my cart, all my carts, checkout, add to my list, Walmart, Target, Amazon, Best Buy, Costco, Kroger, Meijer, Walgreens, CVS, Home Depot, IKEA, eBay, go to Walmart, back to the other store, all stores, compare, cheaper, under 50 dollars. They may mix English, Hebrew and Yiddish.",
+  "prompt": "A person shopping by voice in AIN Shop. Words they use: cart, carts, my cart, all my carts, checkout, add to my list, Walmart, Target, Amazon, Best Buy, Costco, Kroger, Meijer, Walgreens, CVS, Home Depot, IKEA, eBay, go to Walmart, back to the other store, all stores, compare, cheaper, under 50 dollars. They may mix English, Hebrew and Yiddish. Brands and items they may name: Sam Edelman, Steve Madden, New Balance, Calvin Klein, Michael Kors, Ralph Lauren, Tommy Hilfiger, North Face, Under Armour, Kate Spade, Tory Burch, Vince Camuto, Cole Haan, Kenneth Cole, Dr Martens, Stuart Weitzman, Marc Fisher, Franco Sarto, Dolce Vita, Free People, True Religion, American Eagle, Old Navy, Banana Republic, Nike, Adidas, Puma, Reebok, Asics, Skechers, Vans, Converse, Crocs, Toms, Sorel, Ugg, Clarks, Merrell, Keen, Timberland, Birkenstock, Hoka, Brooks, Saucony, Mizuno, Fila, Columbia, Patagonia, shoes, socks, bags, hats, shirts, jeans, dresses, jackets, bra, ties, suits, vests, belts, scarves, gloves, swimsuits, pyjamas, sofas, tables.",
   "language": "en"
  },
  "turn_detection": {

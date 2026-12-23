@@ -1,0 +1,1528 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "kind": "consts",
+   "CONF_LOW": 0.4,
+   "CLOSE": 0.12,
+   "PROMPT_MAX": 700,
+   "hints": [
+    "Sam Edelman",
+    "Steve Madden",
+    "New Balance",
+    "Calvin Klein",
+    "Michael Kors",
+    "Ralph Lauren",
+    "Tommy Hilfiger",
+    "North Face",
+    "Under Armour",
+    "Kate Spade",
+    "Tory Burch",
+    "Vince Camuto",
+    "Cole Haan",
+    "Kenneth Cole",
+    "Dr Martens",
+    "Stuart Weitzman",
+    "Marc Fisher",
+    "Franco Sarto",
+    "Dolce Vita",
+    "Free People",
+    "True Religion",
+    "American Eagle",
+    "Old Navy",
+    "Banana Republic",
+    "Nike",
+    "Adidas",
+    "Puma",
+    "Reebok",
+    "Asics",
+    "Skechers",
+    "Vans",
+    "Converse",
+    "Crocs",
+    "Toms",
+    "Sorel",
+    "Ugg",
+    "Clarks",
+    "Merrell",
+    "Keen",
+    "Timberland",
+    "Birkenstock",
+    "Hoka",
+    "Brooks",
+    "Saucony",
+    "Mizuno",
+    "Fila",
+    "Columbia",
+    "Patagonia",
+    "shoes",
+    "socks",
+    "bags",
+    "hats",
+    "shirts",
+    "jeans",
+    "dresses",
+    "jackets",
+    "bra",
+    "ties",
+    "suits",
+    "vests",
+    "belts",
+    "scarves",
+    "gloves",
+    "swimsuits",
+    "pyjamas",
+    "sofas",
+    "tables",
+    "chairs",
+    "beds",
+    "lamps",
+    "desks",
+    "pans",
+    "pots",
+    "knives",
+    "plates",
+    "bowls",
+    "mugs",
+    "phones",
+    "tvs",
+    "headphones",
+    "chargers",
+    "cables",
+    "speakers",
+    "cameras",
+    "laptops",
+    "tablets",
+    "shampoos",
+    "conditioners",
+    "perfumes",
+    "lipsticks",
+    "mascaras",
+    "dolls",
+    "strollers",
+    "cribs",
+    "diapers"
+   ],
+   "prompt": "Brands and items they may name: Sam Edelman, Steve Madden, New Balance, Calvin Klein, Michael Kors, Ralph Lauren, Tommy Hilfiger, North Face, Under Armour, Kate Spade, Tory Burch, Vince Camuto, Cole Haan, Kenneth Cole, Dr Martens, Stuart Weitzman, Marc Fisher, Franco Sarto, Dolce Vita, Free People, True Religion, American Eagle, Old Navy, Banana Republic, Nike, Adidas, Puma, Reebok, Asics, Skechers, Vans, Converse, Crocs, Toms, Sorel, Ugg, Clarks, Merrell, Keen, Timberland, Birkenstock, Hoka, Brooks, Saucony, Mizuno, Fila, Columbia, Patagonia, shoes, socks, bags, hats, shirts, jeans, dresses, jackets, bra, ties, suits, vests, belts, scarves, gloves, swimsuits, pyjamas, sofas, tables.",
+   "hints10": [
+    "Sam Edelman",
+    "Steve Madden",
+    "New Balance",
+    "Calvin Klein",
+    "Michael Kors",
+    "Ralph Lauren",
+    "Tommy Hilfiger",
+    "North Face",
+    "Under Armour",
+    "Kate Spade"
+   ]
+  },
+  {
+   "kind": "skeleton",
+   "word": "socks",
+   "out": "sk",
+   "known": true,
+   "item": true
+  },
+  {
+   "kind": "skeleton",
+   "word": "sox",
+   "out": "sk",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "sock",
+   "out": "sk",
+   "known": true,
+   "item": true
+  },
+  {
+   "kind": "skeleton",
+   "word": "adidas",
+   "out": "Ad",
+   "known": true,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "addidas",
+   "out": "Ad",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "skechers",
+   "out": "skXr",
+   "known": true,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "sketchers",
+   "out": "skXr",
+   "known": true,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "nike",
+   "out": "nk",
+   "known": true,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "nikey",
+   "out": "nk",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "edelman",
+   "out": "Adlmn",
+   "known": true,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "edleman",
+   "out": "Adlmn",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "knife",
+   "out": "nf",
+   "known": true,
+   "item": true
+  },
+  {
+   "kind": "skeleton",
+   "word": "phone",
+   "out": "fn",
+   "known": true,
+   "item": true
+  },
+  {
+   "kind": "skeleton",
+   "word": "fone",
+   "out": "fn",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "wrench",
+   "out": "rnX",
+   "known": true,
+   "item": true
+  },
+  {
+   "kind": "skeleton",
+   "word": "whisk",
+   "out": "wsk",
+   "known": true,
+   "item": true
+  },
+  {
+   "kind": "skeleton",
+   "word": "psalm",
+   "out": "slm",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "xylophone",
+   "out": "slfn",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "shoes",
+   "out": "Xs",
+   "known": true,
+   "item": true
+  },
+  {
+   "kind": "skeleton",
+   "word": "shooz",
+   "out": "Xs",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "cheese",
+   "out": "Xs",
+   "known": true,
+   "item": true
+  },
+  {
+   "kind": "skeleton",
+   "word": "chiz",
+   "out": "Xs",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "quilt",
+   "out": "klt",
+   "known": true,
+   "item": true
+  },
+  {
+   "kind": "skeleton",
+   "word": "kwilt",
+   "out": "klt",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "louboutin",
+   "out": "lbtn",
+   "known": true,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "reebok",
+   "out": "rbk",
+   "known": true,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "reebock",
+   "out": "rbk",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "calvinklein",
+   "out": "klvnkln",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "calvincline",
+   "out": "klvnkln",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "tie",
+   "out": "t",
+   "known": true,
+   "item": true
+  },
+  {
+   "kind": "skeleton",
+   "word": "thai",
+   "out": "t",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "couch",
+   "out": "kX",
+   "known": true,
+   "item": true
+  },
+  {
+   "kind": "skeleton",
+   "word": "coach",
+   "out": "kX",
+   "known": true,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "david",
+   "out": "dvd",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "dvd",
+   "out": "dvd",
+   "known": true,
+   "item": true
+  },
+  {
+   "kind": "skeleton",
+   "word": "jacket",
+   "out": "jkt",
+   "known": true,
+   "item": true
+  },
+  {
+   "kind": "skeleton",
+   "word": "jaket",
+   "out": "jkt",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "hoodie",
+   "out": "hd",
+   "known": true,
+   "item": true
+  },
+  {
+   "kind": "skeleton",
+   "word": "hoody",
+   "out": "hd",
+   "known": true,
+   "item": true
+  },
+  {
+   "kind": "skeleton",
+   "word": "a",
+   "out": "A",
+   "known": true,
+   "item": false
+  },
+  {
+   "kind": "skeleton",
+   "word": "",
+   "out": "",
+   "known": false,
+   "item": false
+  },
+  {
+   "kind": "fix",
+   "text": "sam edleman shoes size 10",
+   "out": {
+    "text": "sam edelman shoes size 10",
+    "changes": [
+     {
+      "from": "sam edleman",
+      "to": "sam edelman",
+      "kind": "brand"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "Sam Edelman shoes size 10",
+   "out": {
+    "text": "Sam Edelman shoes size 10",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "addidas running shoes",
+   "out": {
+    "text": "adidas running shoes",
+    "changes": [
+     {
+      "from": "addidas",
+      "to": "adidas",
+      "kind": "brand"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "nikey socks",
+   "out": {
+    "text": "nike socks",
+    "changes": [
+     {
+      "from": "nikey",
+      "to": "nike",
+      "kind": "brand"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "men's sox size 12",
+   "out": {
+    "text": "mens sock size 12",
+    "changes": [
+     {
+      "from": "sox",
+      "to": "sock",
+      "kind": "item"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "mens soks size 12",
+   "out": {
+    "text": "mens socks size 12",
+    "changes": [
+     {
+      "from": "soks",
+      "to": "socks",
+      "kind": "item"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "calvin cline jeans",
+   "out": {
+    "text": "calvin klein jeans",
+    "changes": [
+     {
+      "from": "calvin cline",
+      "to": "calvin klein",
+      "kind": "brand"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "reebock sneakers",
+   "out": {
+    "text": "reebok sneakers",
+    "changes": [
+     {
+      "from": "reebock",
+      "to": "reebok",
+      "kind": "brand"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "steve maddon boots",
+   "out": {
+    "text": "steve madden boots",
+    "changes": [
+     {
+      "from": "steve maddon",
+      "to": "steve madden",
+      "kind": "brand"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "my son david",
+   "out": {
+    "text": "my son david",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "red shoes",
+   "out": {
+    "text": "red shoes",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "coach purse",
+   "out": {
+    "text": "coach purse",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "couch",
+   "out": {
+    "text": "couch",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "leather couch",
+   "out": {
+    "text": "leather couch",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "tie",
+   "out": {
+    "text": "tie",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "men tie",
+   "out": {
+    "text": "men tie",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "make a banana cake",
+   "out": {
+    "text": "make a banana cake",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "blorf zibble",
+   "out": {
+    "text": "blorf zibble",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "skechers for women",
+   "out": {
+    "text": "skechers for women",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "new balanced shoes",
+   "out": {
+    "text": "new balanced shoes",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "buy number 2",
+   "out": {
+    "text": "buy number 2",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "yes",
+   "out": {
+    "text": "yes",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "dell laptop",
+   "out": {
+    "text": "dell laptop",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "sonos speaker",
+   "out": {
+    "text": "sonos speaker",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "the north face jacket",
+   "out": {
+    "text": "the north face jacket",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "hey find me tommy hilfigger shirts",
+   "out": {
+    "text": "hey find me tommy hilfiger shirts",
+    "changes": [
+     {
+      "from": "tommy hilfigger",
+      "to": "tommy hilfiger",
+      "kind": "brand"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "a pair of dolce vita sandals size 8",
+   "out": {
+    "text": "a pair of dolce vita sandals size 8",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "kitchen aid mixer",
+   "out": {
+    "text": "kitchen aid mixer",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "cheap sofa under 300 dollars",
+   "out": {
+    "text": "cheap sofa under 300 dollars",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "whisk",
+   "out": {
+    "text": "whisk",
+    "changes": []
+   }
+  },
+  {
+   "kind": "fix",
+   "text": "fone charger",
+   "out": {
+    "text": "fone charger",
+    "changes": []
+   }
+  },
+  {
+   "kind": "pick",
+   "alts": [
+    {
+     "text": "sam elliott shoes",
+     "confidence": 0.62
+    },
+    {
+     "text": "sam edelman shoes",
+     "confidence": 0.6
+    }
+   ],
+   "pick": {
+    "text": "sam edelman shoes",
+    "raw": "sam edelman shoes",
+    "index": 1,
+    "score": 1.46,
+    "ratio": 1,
+    "hasItem": true,
+    "brand": "sam edelman",
+    "fragment": false,
+    "confidence": 0.6,
+    "changes": [],
+    "runnerUp": {
+     "text": "sam elliott shoes",
+     "score": 1.203,
+     "hasItem": true,
+     "ratio": 0.667
+    }
+   },
+   "unsure": {
+    "ask": false
+   },
+   "answers": []
+  },
+  {
+   "kind": "pick",
+   "alts": [
+    {
+     "text": "red shoes",
+     "confidence": 0.9
+    },
+    {
+     "text": "read shoes",
+     "confidence": 0.5
+    }
+   ],
+   "pick": {
+    "text": "red shoes",
+    "raw": "red shoes",
+    "index": 0,
+    "score": 1.62,
+    "ratio": 1,
+    "hasItem": true,
+    "brand": "",
+    "fragment": false,
+    "confidence": 0.9,
+    "changes": [],
+    "runnerUp": {
+     "text": "read shoes",
+     "score": 0.93,
+     "hasItem": true,
+     "ratio": 0.5
+    }
+   },
+   "unsure": {
+    "ask": false
+   },
+   "answers": []
+  },
+  {
+   "kind": "pick",
+   "alts": [
+    {
+     "text": "sam",
+     "confidence": 0.8
+    },
+    {
+     "text": "sam edelman shoes size 10",
+     "confidence": 0.7
+    }
+   ],
+   "pick": {
+    "text": "sam edelman shoes size 10",
+    "raw": "sam edelman shoes size 10",
+    "index": 1,
+    "score": 1.49,
+    "ratio": 1,
+    "hasItem": true,
+    "brand": "sam edelman",
+    "fragment": false,
+    "confidence": 0.7,
+    "changes": [],
+    "runnerUp": {
+     "text": "sam",
+     "score": 0.69,
+     "hasItem": false,
+     "ratio": 1
+    }
+   },
+   "unsure": {
+    "ask": false
+   },
+   "answers": []
+  },
+  {
+   "kind": "pick",
+   "alts": [
+    {
+     "text": "blorf zibble",
+     "confidence": 0.2
+    }
+   ],
+   "pick": {
+    "text": "blorf zibble",
+    "raw": "blorf zibble",
+    "index": 0,
+    "score": 0.11,
+    "ratio": 0,
+    "hasItem": false,
+    "brand": "",
+    "fragment": false,
+    "confidence": 0.2,
+    "changes": [],
+    "runnerUp": null
+   },
+   "unsure": {
+    "ask": true,
+    "kind": "readback",
+    "line": "Blorf zibble — right?",
+    "options": [
+     "blorf zibble"
+    ]
+   },
+   "answers": [
+    {
+     "answer": "yes",
+     "out": {
+      "pick": "blorf zibble"
+     }
+    },
+    {
+     "answer": "no",
+     "out": {
+      "again": true
+     }
+    },
+    {
+     "answer": "the second one",
+     "out": null
+    },
+    {
+     "answer": "the first",
+     "out": null
+    },
+    {
+     "answer": "edelman",
+     "out": null
+    },
+    {
+     "answer": "elliott",
+     "out": null
+    },
+    {
+     "answer": "shoes",
+     "out": null
+    },
+    {
+     "answer": "socks",
+     "out": null
+    },
+    {
+     "answer": "nike socks please",
+     "out": null
+    },
+    {
+     "answer": "something else entirely",
+     "out": null
+    },
+    {
+     "answer": "",
+     "out": null
+    }
+   ]
+  },
+  {
+   "kind": "pick",
+   "alts": [
+    {
+     "text": "men's socks size 12",
+     "confidence": 0.3
+    }
+   ],
+   "pick": {
+    "text": "men's socks size 12",
+    "raw": "men's socks size 12",
+    "index": 0,
+    "score": 1.44,
+    "ratio": 1,
+    "hasItem": true,
+    "brand": "",
+    "fragment": false,
+    "confidence": 0.3,
+    "changes": [],
+    "runnerUp": null
+   },
+   "unsure": {
+    "ask": false
+   },
+   "answers": []
+  },
+  {
+   "kind": "pick",
+   "alts": [
+    {
+     "text": "nike shoes",
+     "confidence": 0.55
+    },
+    {
+     "text": "nike socks",
+     "confidence": 0.53
+    }
+   ],
+   "pick": {
+    "text": "nike shoes",
+    "raw": "nike shoes",
+    "index": 0,
+    "score": 1.515,
+    "ratio": 1,
+    "hasItem": true,
+    "brand": "nike",
+    "fragment": false,
+    "confidence": 0.55,
+    "changes": [],
+    "runnerUp": {
+     "text": "nike socks",
+     "score": 1.439,
+     "hasItem": true,
+     "ratio": 1
+    }
+   },
+   "unsure": {
+    "ask": true,
+    "kind": "choose",
+    "line": "Did you say nike shoes, or nike socks?",
+    "options": [
+     "nike shoes",
+     "nike socks"
+    ]
+   },
+   "answers": [
+    {
+     "answer": "yes",
+     "out": {
+      "pick": "nike shoes"
+     }
+    },
+    {
+     "answer": "no",
+     "out": {
+      "again": true
+     }
+    },
+    {
+     "answer": "the second one",
+     "out": {
+      "pick": "nike socks"
+     }
+    },
+    {
+     "answer": "the first",
+     "out": {
+      "pick": "nike shoes"
+     }
+    },
+    {
+     "answer": "edelman",
+     "out": null
+    },
+    {
+     "answer": "elliott",
+     "out": null
+    },
+    {
+     "answer": "shoes",
+     "out": {
+      "pick": "nike shoes"
+     }
+    },
+    {
+     "answer": "socks",
+     "out": {
+      "pick": "nike socks"
+     }
+    },
+    {
+     "answer": "nike socks please",
+     "out": {
+      "pick": "nike socks"
+     }
+    },
+    {
+     "answer": "something else entirely",
+     "out": null
+    },
+    {
+     "answer": "",
+     "out": null
+    }
+   ]
+  },
+  {
+   "kind": "pick",
+   "alts": [
+    {
+     "text": "men tie",
+     "confidence": 0.9
+    },
+    {
+     "text": "men thai",
+     "confidence": 0.4
+    }
+   ],
+   "pick": {
+    "text": "men tie",
+    "raw": "men tie",
+    "index": 0,
+    "score": 1.62,
+    "ratio": 1,
+    "hasItem": true,
+    "brand": "",
+    "fragment": false,
+    "confidence": 0.9,
+    "changes": [],
+    "runnerUp": {
+     "text": "men thai",
+     "score": 0.1,
+     "hasItem": false,
+     "ratio": 0
+    }
+   },
+   "unsure": {
+    "ask": false
+   },
+   "answers": []
+  },
+  {
+   "kind": "pick",
+   "alts": [
+    {
+     "text": "couch",
+     "confidence": 0
+    },
+    {
+     "text": "coach",
+     "confidence": 0
+    }
+   ],
+   "pick": {
+    "text": "couch",
+    "raw": "couch",
+    "index": 0,
+    "score": 1.5,
+    "ratio": 1,
+    "hasItem": true,
+    "brand": "",
+    "fragment": false,
+    "confidence": null,
+    "changes": [],
+    "runnerUp": {
+     "text": "coach",
+     "score": 0.53,
+     "hasItem": false,
+     "ratio": 1
+    }
+   },
+   "unsure": {
+    "ask": false
+   },
+   "answers": []
+  },
+  {
+   "kind": "pick",
+   "alts": [
+    {
+     "text": "tie",
+     "confidence": 0
+    },
+    {
+     "text": "thai",
+     "confidence": 0
+    }
+   ],
+   "pick": {
+    "text": "tie",
+    "raw": "tie",
+    "index": 0,
+    "score": 1.5,
+    "ratio": 1,
+    "hasItem": true,
+    "brand": "",
+    "fragment": false,
+    "confidence": null,
+    "changes": [],
+    "runnerUp": {
+     "text": "thai",
+     "score": 0.13,
+     "hasItem": false,
+     "ratio": 0
+    }
+   },
+   "unsure": {
+    "ask": false
+   },
+   "answers": []
+  },
+  {
+   "kind": "pick",
+   "alts": [
+    {
+     "text": "zorbo shoes",
+     "confidence": 0.25
+    }
+   ],
+   "pick": {
+    "text": "zorbo shoes",
+    "raw": "zorbo shoes",
+    "index": 0,
+    "score": 0.925,
+    "ratio": 0.5,
+    "hasItem": true,
+    "brand": "",
+    "fragment": false,
+    "confidence": 0.25,
+    "changes": [],
+    "runnerUp": null
+   },
+   "unsure": {
+    "ask": true,
+    "kind": "readback",
+    "line": "Zorbo shoes — right?",
+    "options": [
+     "zorbo shoes"
+    ]
+   },
+   "answers": [
+    {
+     "answer": "yes",
+     "out": {
+      "pick": "zorbo shoes"
+     }
+    },
+    {
+     "answer": "no",
+     "out": {
+      "again": true
+     }
+    },
+    {
+     "answer": "the second one",
+     "out": null
+    },
+    {
+     "answer": "the first",
+     "out": null
+    },
+    {
+     "answer": "edelman",
+     "out": null
+    },
+    {
+     "answer": "elliott",
+     "out": null
+    },
+    {
+     "answer": "shoes",
+     "out": null
+    },
+    {
+     "answer": "socks",
+     "out": null
+    },
+    {
+     "answer": "nike socks please",
+     "out": null
+    },
+    {
+     "answer": "something else entirely",
+     "out": null
+    },
+    {
+     "answer": "",
+     "out": null
+    }
+   ]
+  },
+  {
+   "kind": "pick",
+   "alts": [
+    {
+     "text": "make a banana cake",
+     "confidence": 0.95
+    },
+    {
+     "text": "make a bandana cake",
+     "confidence": 0.4
+    }
+   ],
+   "pick": {
+    "text": "make a banana cake",
+    "raw": "make a banana cake",
+    "index": 0,
+    "score": 1.635,
+    "ratio": 1,
+    "hasItem": true,
+    "brand": "",
+    "fragment": false,
+    "confidence": 0.95,
+    "changes": [],
+    "runnerUp": {
+     "text": "make a bandana cake",
+     "score": 0.9,
+     "hasItem": true,
+     "ratio": 0.5
+    }
+   },
+   "unsure": {
+    "ask": false
+   },
+   "answers": []
+  },
+  {
+   "kind": "pick",
+   "alts": [
+    {
+     "text": "soks",
+     "confidence": 0.8
+    }
+   ],
+   "pick": {
+    "text": "socks",
+    "raw": "soks",
+    "index": 0,
+    "score": 1.59,
+    "ratio": 1,
+    "hasItem": true,
+    "brand": "",
+    "fragment": false,
+    "confidence": 0.8,
+    "changes": [
+     {
+      "from": "soks",
+      "to": "socks",
+      "kind": "item"
+     }
+    ],
+    "runnerUp": null
+   },
+   "unsure": {
+    "ask": false
+   },
+   "answers": []
+  },
+  {
+   "kind": "pick",
+   "alts": [
+    {
+     "text": "sneakers size 10",
+     "confidence": 0.35
+    }
+   ],
+   "pick": {
+    "text": "sneakers size 10",
+    "raw": "sneakers size 10",
+    "index": 0,
+    "score": 1.455,
+    "ratio": 1,
+    "hasItem": true,
+    "brand": "",
+    "fragment": false,
+    "confidence": 0.35,
+    "changes": [],
+    "runnerUp": null
+   },
+   "unsure": {
+    "ask": false
+   },
+   "answers": []
+  },
+  {
+   "kind": "pick",
+   "alts": [
+    {
+     "text": "baby bottles",
+     "confidence": 0.7
+    },
+    {
+     "text": "baby bottle",
+     "confidence": 0.69
+    }
+   ],
+   "pick": {
+    "text": "baby bottles",
+    "raw": "baby bottles",
+    "index": 0,
+    "score": 1.56,
+    "ratio": 1,
+    "hasItem": true,
+    "brand": "",
+    "fragment": false,
+    "confidence": 0.7,
+    "changes": [],
+    "runnerUp": null
+   },
+   "unsure": {
+    "ask": false
+   },
+   "answers": []
+  },
+  {
+   "kind": "pick",
+   "alts": [
+    {
+     "text": "a lamp",
+     "confidence": 0.6
+    },
+    {
+     "text": "a lamb",
+     "confidence": 0.59
+    }
+   ],
+   "pick": {
+    "text": "a lamp",
+    "raw": "a lamp",
+    "index": 0,
+    "score": 1.53,
+    "ratio": 1,
+    "hasItem": true,
+    "brand": "",
+    "fragment": false,
+    "confidence": 0.6,
+    "changes": [],
+    "runnerUp": {
+     "text": "a lamb",
+     "score": 0.157,
+     "hasItem": false,
+     "ratio": 0
+    }
+   },
+   "unsure": {
+    "ask": false
+   },
+   "answers": []
+  },
+  {
+   "kind": "pick",
+   "alts": [
+    {
+     "text": "",
+     "confidence": 0.9
+    },
+    {
+     "text": "socks",
+     "confidence": 0.4
+    }
+   ],
+   "pick": {
+    "text": "socks",
+    "raw": "socks",
+    "index": 0,
+    "score": 1.47,
+    "ratio": 1,
+    "hasItem": true,
+    "brand": "",
+    "fragment": false,
+    "confidence": 0.4,
+    "changes": [],
+    "runnerUp": null
+   },
+   "unsure": {
+    "ask": false
+   },
+   "answers": []
+  },
+  {
+   "kind": "resolve",
+   "ask": {
+    "ask": true,
+    "kind": "choose",
+    "line": "x",
+    "options": [
+     "nike shoes",
+     "nike socks"
+    ]
+   },
+   "answers": [
+    {
+     "answer": "yes",
+     "out": {
+      "pick": "nike shoes"
+     }
+    },
+    {
+     "answer": "no",
+     "out": {
+      "again": true
+     }
+    },
+    {
+     "answer": "the second one",
+     "out": {
+      "pick": "nike socks"
+     }
+    },
+    {
+     "answer": "the first",
+     "out": {
+      "pick": "nike shoes"
+     }
+    },
+    {
+     "answer": "edelman",
+     "out": null
+    },
+    {
+     "answer": "elliott",
+     "out": null
+    },
+    {
+     "answer": "shoes",
+     "out": {
+      "pick": "nike shoes"
+     }
+    },
+    {
+     "answer": "socks",
+     "out": {
+      "pick": "nike socks"
+     }
+    },
+    {
+     "answer": "nike socks please",
+     "out": {
+      "pick": "nike socks"
+     }
+    },
+    {
+     "answer": "something else entirely",
+     "out": null
+    },
+    {
+     "answer": "",
+     "out": null
+    }
+   ]
+  },
+  {
+   "kind": "resolve",
+   "ask": {
+    "ask": true,
+    "kind": "readback",
+    "line": "x",
+    "options": [
+     "zorbo shoes"
+    ]
+   },
+   "answers": [
+    {
+     "answer": "yes",
+     "out": {
+      "pick": "zorbo shoes"
+     }
+    },
+    {
+     "answer": "no",
+     "out": {
+      "again": true
+     }
+    },
+    {
+     "answer": "the second one",
+     "out": null
+    },
+    {
+     "answer": "the first",
+     "out": null
+    },
+    {
+     "answer": "edelman",
+     "out": null
+    },
+    {
+     "answer": "elliott",
+     "out": null
+    },
+    {
+     "answer": "shoes",
+     "out": null
+    },
+    {
+     "answer": "socks",
+     "out": null
+    },
+    {
+     "answer": "nike socks please",
+     "out": null
+    },
+    {
+     "answer": "something else entirely",
+     "out": null
+    },
+    {
+     "answer": "",
+     "out": null
+    }
+   ]
+  }
+ ]
+}

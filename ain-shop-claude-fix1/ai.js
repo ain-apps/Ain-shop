@@ -1762,16 +1762,23 @@
   var STT = { 'zh-CN': 'zh', 'zh-TW': 'zh', nb: 'no', tl: 'tl' };
   var STT_OK = 'af am ar az be bg bn bs ca cs cy da de el en es et fa fi fr gl gu he hi hr hu hy id is it ja ka kk kn ko lt lv mk ml mr ms ne nl no pa pl pt ro ru sk sl sr sv sw ta te th tl tr uk ur vi yi zh'.split(' ');
   function sttLang(code) { code = code || lang(); var c = STT[code] || String(code || '').split('-')[0].toLowerCase(); return STT_OK.indexOf(c) >= 0 ? c : null; }
-  var STT_PROMPT = 'A person shopping by voice in AIN Shop. Words they use: cart, carts, my cart, all my carts, checkout, add to my list, Walmart, Target, Amazon, Best Buy, Costco, Kroger, Meijer, Walgreens, CVS, Home Depot, IKEA, eBay, go to Walmart, back to the other store, all stores, compare, cheaper, under 50 dollars. They may mix English, Hebrew and Yiddish.';
+  var STT_BASE = 'A person shopping by voice in AIN Shop. Words they use: cart, carts, my cart, all my carts, checkout, add to my list, Walmart, Target, Amazon, Best Buy, Costco, Kroger, Meijer, Walgreens, CVS, Home Depot, IKEA, eBay, go to Walmart, back to the other store, all stores, compare, cheaper, under 50 dollars. They may mix English, Hebrew and Yiddish.';
+  // Free order item 4 (Dec 23): + the brand and item words they may name (hearing.js
+  // promptHint — the ONE list, generated, same on Android's live call). Short on purpose.
+  var STT_HINT = (function () { try { return window.BAIN_HEARING && BAIN_HEARING.promptHint ? BAIN_HEARING.promptHint() : ''; } catch (e) { return ''; } })();
+  var STT_PROMPT = STT_HINT ? STT_BASE + ' ' + STT_HINT : STT_BASE;
   // v20: on noise, speech-to-text sometimes writes back its own hint ("A person shopping by voice…", "Add to my list.", "Walmart,
   // Target, Amazon, Best Buy") — measured in the v19 live test with a cough, a sneeze and a crowd. That is never the person.
   var STT_NORM = null;
   function promptEcho(text, itemId) {
     var IN = window.BAIN_INTENT; if (!IN || !text) return false;
     var t = IN.normalize(text); if (!t) return false;
-    STT_NORM = STT_NORM || IN.normalize(STT_PROMPT);
+    STT_NORM = STT_NORM || IN.normalize(STT_BASE);
     var n = t.split(' ').length, g = gateOf(itemId), clear = g && g.verdict === 'voice';
-    if (/^a person shopping|words they use|they may mix english/.test(t)) return true;
+    if (/^a person shopping|words they use|they may mix english|brands and items they may name/.test(t)) return true;
+    // item 4: a bare run of the brand/item hint itself ("Sam Edelman, Steve Madden, New Balance") is the hint written back on noise;
+    // a real request names one brand with its item ("sam edelman shoes"), so a piece of the hint is only echo when it is 4+ words of it
+    if (STT_HINT) { var HN = IN.normalize(STT_HINT); if (n >= 4 && (' ' + HN + ' ').indexOf(' ' + t + ' ') >= 0) return true; }
     var stores = (t.match(/\b(walmart|target|amazon|best buy|costco|kroger|meijer|walgreens|cvs|home depot|ikea|ebay)\b/g) || []).length;
     if (stores >= 3 && t.replace(/\b(walmart|target|amazon|best buy|costco|kroger|meijer|walgreens|cvs|home depot|ikea|ebay|and|add to my list)\b/g, '').trim().split(' ').filter(Boolean).length <= 1) return true;   // a bare list of store names
     if (n >= 2 && (' ' + STT_NORM + ' ').indexOf(' ' + t + ' ') >= 0) return n >= 5 || !clear;   // a piece of the hint itself, unless a clear nearby voice said a short real command ("go to Walmart")
@@ -1794,6 +1801,8 @@
     var gg = !typed && itemId ? gateOf(itemId) : null, bg = gg && (gg.verdict === 'far' || gg.verdict === 'noise') ? ' ' + BG_NOTE : '';   // v20
     var rec = !typed && itemId && st.earlyMap ? st.earlyMap[itemId] : null, early = !!rec && !rec.dropped;   // v24: an early answer stopped by an interim "stop" is gone: answer afresh   // v19: the answer already started from the voice itself
     var IN = window.BAIN_INTENT, fx = text && IN ? IN.fix(text) : '', meant = fx && fx !== IN.normalize(text) ? ' (speech-to-text may have misheard: probably "' + fx.slice(0, 200).replace(/"/g, "'") + '")' : '';
+    // free order item 5 (Dec 23): a brand / item word that only SOUNDS like one we know ("sam edleman", "addidas") — the likely words, for the search
+    if (!meant && text && window.BAIN_HEARING) { try { var sfx = BAIN_HEARING.soundFix(text); if (sfx.changes.length) meant = ' (speech-to-text may have misheard a name: probably "' + sfx.text.slice(0, 200).replace(/"/g, "'") + '" - search with those words)'; } catch (eS) {} }
     if (text) send({ type: 'conversation.item.create', previous_item_id: early ? itemId : undefined, item: { type: 'message', role: 'system', content: [{ type: 'input_text',
       text: '[' + (early ? 'these words, written down' : 'latest words') + (typed ? ' (typed)' : '') + ': "' + String(text).slice(0, 240).replace(/"/g, "'") + '"' + (early ? ' - looks like ' + (L || 'unknown') + ', but written words can be wrong: always answer in the language of the VOICE itself.' : L ? ' - language: ' + L + '. Answer in ' + L + ' only.' + (!typed && st.sttLang && L === langName(lang()) ? ' (The words were written down with a ' + L + ' hint: if the voice itself was clearly another language, answer in that language instead.)' : '') : ' - answer in the language of these words (if unclear, ' + langName(lang()) + ').') + ' Shopping topics only: if this is not about shopping or this app, give only the one short refusal sentence. But if it sounds like a TV, radio or other people talking (not said to you), call ignore_sound and say nothing instead.' + meant + bg + ']' }] } });
     if (!typed && itemId) cueFor(itemId);   // v24: 'heard you' (once per turn; an early answer already gave it)

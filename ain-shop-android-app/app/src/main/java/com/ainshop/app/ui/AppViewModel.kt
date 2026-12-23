@@ -426,7 +426,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         speech.listen(
             languageCode = _state.value.language,
             onPartial = {},
-            onFinal = { heard -> hearFails = 0; handleHeard(heard) },
+            onFinal = { heard -> hearFails = 0; handleHeard(heard, alts = speech.takeAlternates()) },
             onError = { error ->
                 // Phase 2: a listener that can never work says so in plain words and stops —
                 // it never loops silently (Nati: "Android does nothing").
@@ -484,15 +484,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      * Any open question that the words don't answer is dropped, and the
      * words go on as a new request.
      */
-    fun handleHeard(raw: String, fromHold: Boolean = false) {
-        val heard = raw.trim()
+    fun handleHeard(raw: String, fromHold: Boolean = false, alts: List<Hearing.Alt> = emptyList()) {
+        var heard = raw.trim()
         if (heard.isEmpty()) return
         val now = System.currentTimeMillis()
-        // 1. echo guard
+        // 1. echo guard — on the words actually heard first (never-search-on-echo)
         val (onHer, tight) = speech.lastUtteranceOnHer()
         if (EchoGuard.isEchoFinal(heard, speech.recentLines(), now, onHer, tight)) {
             if (listeningLoopActive && !_state.value.inCall) listenOnce()
             return
+        }
+        // Free order item 5 (Dec 23, = web turntalk finalWithHearing): of the alternate
+        // hearings, the one most consistent with the catalog (Hearing.pick); never her echo.
+        var hearing: Hearing.Pick? = null
+        if (alts.isNotEmpty()) {
+            val p = Hearing.pick(alts)
+            if (p != null && p.text.isNotBlank() && !EchoGuard.isEchoFinal(p.text, speech.recentLines(), now, onHer, tight)) { hearing = p; heard = p.text }
         }
         val s = _state.value
         val lang = s.language
@@ -548,6 +555,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         // the piece 20 s — it is never searched (or read back) as a piece.
         if (!fromHold && pendingBuy == null && pendingClarify == null && pendingOpenPage == null && !conversation.hasConfirm() && WholeItem.isFragment(heard)) {
             holdHeard(heard); return
+        }
+        // Free order item 6: the answer to "Did you say X, or Y?" / "X — right?"
+        pendingHearing?.let { (ask, at) ->
+            pendingHearing = null
+            if (now - at <= 30_000L) {
+                val ra = Hearing.resolveAsk(heard, ask)
+                if (ra?.pick != null) { search(ra.pick); return }
+                if (ra?.again == true) { speak("Okay, say it again.", thenListen = true); return }
+            }
         }
         // 3. buy read-back
         pendingBuy?.let { pb ->
@@ -614,8 +630,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         // 10. everything else
         val action = VoiceCommands.parse(heard, s.results, s.currentIndex, s.favorites)
+        // Free order item 6 (= web turntalk): really unsure what was heard -> ONE short
+        // question before searching; a clear request never gets one (Hearing.unsure).
+        if (action is VoiceAction.Search && hearing != null && !fromHold) {
+            val u = Hearing.unsure(hearing)
+            if (u.ask && u.line != null) { pendingHearing = u to now; speak(u.line, thenListen = true); return }
+        }
         dispatch(action, heard)
     }
+    private var pendingHearing: Pair<Hearing.Ask, Long>? = null
 
     private var clarifyAsked = 1
 

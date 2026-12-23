@@ -113,7 +113,7 @@ object LiveTurns {
     fun promptEcho(text: String, sttPrompt: String): Boolean {
         val t = EchoGuard.intentNorm(text)
         if (t.isEmpty()) return false
-        if (Regex("^a person shopping|words they use|they may mix english").containsMatchIn(t)) return true
+        if (Regex("^a person shopping|words they use|they may mix english|brands and items they may name").containsMatchIn(t)) return true
         val storeRe = Regex("\\b(walmart|target|amazon|best buy|costco|kroger|meijer|walgreens|cvs|home depot|ikea|ebay)\\b")
         val stores = storeRe.findAll(t).count()
         if (stores >= 3 && t.replace(Regex("\\b(walmart|target|amazon|best buy|costco|kroger|meijer|walgreens|cvs|home depot|ikea|ebay|and|add to my list)\\b"), "").trim().split(" ").filter { it.isNotEmpty() }.size <= 1) return true

@@ -11,7 +11,7 @@ import { searchIndex } from './feedindex.js'; // CJ feed index (Job 10): free pr
 import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandidates, verdictFor, searchFeedCandidates } from './searchcore.js'; // D.1 step 1: new search core
 import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize, normalizeSpokenQuery, relaxedSearchQueries } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
 import { planForCountry, PRESERVE_PARAMS, resolveQueryNode, nodeVocabTokens } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
-import { routeIntent, recipeIntro, departmentGuard, relevanceFloor, queryDepartment, nothingFoundSay, typoClose, DEPARTMENTS, wholeItemGate, nothingFoundBrandSay } from './searchrouter.js'; // apply-five item 1 (Dec 22): intent router, department guard, relevance floor
+import { routeIntent, recipeIntro, departmentGuard, relevanceFloor, queryDepartment, nothingFoundSay, typoClose, DEPARTMENTS, wholeItemGate, nothingFoundBrandSay, synonymWords, synonymQueries, typoFixQuery, presentInProducts, soundFixQuery } from './searchrouter.js'; // apply-five item 1 (Dec 22): intent router, department guard, relevance floor
 export { relaxedSearchQueries, correctionText }; // build 123: tested directly
 import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
 const MODEL = 'gpt-realtime-2.1-mini';
@@ -2414,7 +2414,21 @@ export function d1IndexQueryPlan(query) {
   let stems = (qa.contentWords || []).filter(Boolean);
   if (!stems.length) stems = tokenize(query).map(normalizeWord).filter((w) => w.length > 1 && !D1_STOPWORDS.has(w));
   stems = Array.from(new Set(stems));
-  const and = stems.map((s) => d1IndexVariants(s));
+  // Free order items 1-2 (Dec 23): each content word's group also holds its
+  // synonyms ("couch" retrieves "sofa" rows) and, for a word we do not know,
+  // its one close vocabulary word ("soks" retrieves "socks" rows). Ranking
+  // still uses the literal words first; the repaired / synonym queries are
+  // ranked after them (feedCandidatesForD1), through the same strict verdict.
+  const rawOf = new Map();
+  for (const t of tokenize(query)) { const n = normalizeWord(t); if (n && !rawOf.has(n)) rawOf.set(n, t); }
+  const typo = typoFixQuery(query);
+  const fixOf = new Map(typo.fixes.map((f) => [normalizeWord(f.from), f.to]));
+  const and = stems.map((s) => {
+    const g = d1IndexVariants(s);
+    const extra = [...synonymWords(rawOf.get(s) || s), ...(fixOf.has(s) ? [fixOf.get(s)] : [])];
+    for (const x of extra) for (const v of d1IndexVariants(normalizeWord(x))) if (!g.includes(v)) g.push(v);
+    return g;
+  });
   const or = and.slice();
   try {
     const node = qa.node || resolveQueryNode(qa);
@@ -2439,7 +2453,7 @@ export function d1IndexQueryPlan(query) {
     if (s.length >= 3) fuzzy.push(`%${s.slice(0, 3)}%`);
     if (s.length >= 3) fuzzy.push(`% ${s}%`);
   }
-  return { stems, and, or, fuzzy: Array.from(new Set(fuzzy)) };
+  return { stems, and, or, fuzzy: Array.from(new Set(fuzzy)), typoFixes: typo.fixes, synonymQueries: synonymQueries(query) };
 }
 
 // Typo repair from the index's own vocabulary (v45): when the literal
@@ -2462,10 +2476,14 @@ function d1TypoFixQuery(query, stems, rows) {
   let changed = false;
   for (const stem of stems || []) {
     if (stem.length < 3) continue;
-    const pre = stem.slice(0, 3);
+    // Free order item 1 (Dec 23): no longer only tokens sharing the first 3
+    // letters ("soks" shares only "so" with "socks") — any retrieved token
+    // with the same first letter within typo distance; the stem itself
+    // being a real token of these rows still blocks the repair.
+    if (counts.has(stem) || [...counts.keys()].some((t) => normalizeWord(t) === stem)) continue;
     let best = null, bestN = 0;
     for (const [tok, n] of counts) {
-      if (tok.length < 4 || !tok.startsWith(pre)) continue;
+      if (tok.length < 4 || tok[0] !== stem[0]) continue;
       if (normalizeWord(tok) === stem) continue;   // the stem itself is already a real token
       if (!typoClose(stem, tok)) continue;   // apply-five item 1: a repair is a typo (1-2 letters), never a different word ("blorf" is not "blouse")
       if (n > bestN || (n === bestN && best && tok.length < best.length)) { best = tok; bestN = n; }
@@ -2584,22 +2602,44 @@ export async function feedCandidatesForD1(query, env, maxN, stores) {
     // No DB ever answered successfully — D1 cannot answer, fall back live.
     if (!seen.size && status.queried.length === 0) return null;
     if (!seen.size) return tag([]);
-    const ranked = searchFeedCandidates(query, [...seen.values()], { maxN: n });
+    const pool = [...seen.values()];
+    const ranked = searchFeedCandidates(query, pool, { maxN: n });
     let results = (ranked.results || []).map((c) => c.product);
-    // Typo repair: the literal query ranked nothing, but the fuzzy phase
-    // retrieved rows — repair the query from the index's own tokens and
-    // rank once more. A literal ranking that found anything at all is
-    // never "repaired".
-    if (!results.length) {
-      const fixedQuery = d1TypoFixQuery(query, plan.stems, [...kwById.values()].map((k) => ({ keywords: k })));
-      if (fixedQuery) {
-        const fixed = searchFeedCandidates(fixedQuery, [...seen.values()], { maxN: n });
-        results = (fixed.results || []).map((c) => c.product);
-      }
+    const have = new Set(results.map((p) => p.id));
+    const addRanked = (q2) => {
+      const r2 = searchFeedCandidates(q2, pool, { maxN: n });
+      let added = 0;
+      for (const c of r2.results || []) { if (results.length >= n) break; if (!have.has(c.product.id)) { have.add(c.product.id); results.push(c.product); added++; } }
+      return added;
+    };
+    // Free order item 2 (Dec 23): synonym queries ranked after the literal
+    // words ("couch" also passes rows titled "sofa"), same strict verdict.
+    const synUsed = [];
+    for (const sq of plan.synonymQueries || []) { if (results.length >= n) break; if (addRanked(sq)) synUsed.push(sq); }
+    // Free order item 1 (Dec 23): typo repair when the literal answer is
+    // THIN (not only empty). A word the retrieved rows actually use is real
+    // and never "repaired" (catalog check), then the vocabulary repair, then
+    // the index's own tokens as before.
+    let fixedQuery = null;
+    if (results.length < D1_TYPO_THIN) {
+      let tokSet = null;
+      const present = (raw, stem) => {
+        if (!tokSet) { tokSet = new Set(); for (const k of kwById.values()) for (const t of String(k || '').split(' ')) if (t) tokSet.add(normalizeWord(t)); }
+        return tokSet.has(stem);
+      };
+      const vf = typoFixQuery(query, { present });
+      fixedQuery = vf.query || d1TypoFixQuery(query, plan.stems, [...kwById.values()].map((k) => ({ keywords: k })));
+      if (fixedQuery && !addRanked(fixedQuery)) fixedQuery = null;
     }
-    return tag(results);
+    const out = tag(results);
+    out.fixedQuery = fixedQuery;
+    out.synonymQueries = synUsed;
+    return out;
   } catch (e) { return null; }
 }
+
+// Fewer literal results than this = thin: the typo repair may add to them.
+export const D1_TYPO_THIN = 3;
 
 // Enough verified index products to answer from the index at once.
 export function indexFirstReady(list, min) {
@@ -3127,6 +3167,13 @@ export async function multiItemSearch(allItems, runOne, qObj) {
 export function guardAnswer(j, query, department) {
   try {
     if (!j || !Array.isArray(j.products) || !j.products.length) return j;
+    // Free order item 1 (Dec 23): a typo word the answer's own titles never
+    // use ("soks") is judged as its one close shopping word ("socks"), so the
+    // floor does not drop the real socks. A word the titles DO use is real
+    // and is never changed (catalog check). The spoken nothing-found line
+    // still says his own words.
+    const said = query;
+    try { const tf = typoFixQuery(query, { present: presentInProducts(j.products) }); if (tf.query) { query = tf.query; j.typo_fixed = tf.fixes; } } catch (e) {}
     const qd = queryDepartment(query, { department: department && DEPARTMENTS[department] ? department : undefined });
     const g = departmentGuard(j.products, query, { queryDept: qd });
     const f0 = relevanceFloor(g.kept, query, { queryDept: qd });
@@ -3146,7 +3193,7 @@ export function guardAnswer(j, query, department) {
       j.floor_dropped = (j.floor_dropped || 0) + f.dropped.length;
       if (!f.kept.length) {
         j.total = 0;
-        if (!j.partial) { j.nothing_found = true; j.say = wg.brand && wg.dropped.length ? nothingFoundBrandSay(query) : nothingFoundSay(query); }
+        if (!j.partial) { j.nothing_found = true; j.say = wg.brand && wg.dropped.length ? nothingFoundBrandSay(said) : nothingFoundSay(said); }
       }
     }
     return j;
@@ -3156,6 +3203,10 @@ async function shopSearch(req, env, ctx, url) {
   let b = {};
   try { b = JSON.parse(await req.text()); } catch (e) { b = {}; }
   if (!b || typeof b !== 'object') b = {};
+  // Free order item 5 (Dec 23): sound-alike brand / item words put right
+  // before any leg searches ("sam edleman shoes" -> "sam edelman shoes").
+  let heardFix = null;
+  if (typeof b.query === 'string' && b.query.trim()) { const sf = soundFixQuery(b.query); if (sf.query) { heardFix = { from: b.query, to: sf.query, changes: sf.changes }; b.query = sf.query; } }
   const mk = (body) => new Request(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(body) });
   const asR = async (res) => { let j = null; try { j = await res.clone().json(); } catch (e) {} return { status: res.status, j, res }; };
   // the request as understood (same canonical words every leg searches)
@@ -3172,6 +3223,7 @@ async function shopSearch(req, env, ctx, url) {
     if (ranked.length !== j.products.length && typeof j.total === 'number') j.total = Math.max(ranked.length, j.total - (j.products.length - ranked.length));
     j.products = ranked;
     guardAnswer(j, rankQ, b.department);
+    if (heardFix) j.heard_fix = heardFix;
     return J(j);
   };
   if (b.speculative === true || b.fresh === true || b.relaxed_from) return finalize(await asR(await shopSearchOnce(mk(b), env, ctx, url)));

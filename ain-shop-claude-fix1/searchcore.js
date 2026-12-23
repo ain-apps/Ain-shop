@@ -11,6 +11,7 @@ import {
   categoryScoreFor, titleHasNodeKeyword, titleHasNodeName, titleHasAnyNodeName,
   nodeVocabTokens, isPartnerStore,
 } from './plans.js';
+import { pieceOfSet } from './searchrouter.js'; // free order item 3 (Dec 23): one piece-of-a-set rule for the verdict and the final whole-item gate
 
 export const SEARCHCORE_BUDGET = { maxCandidates: 400, maxMs: 1500 };
 
@@ -248,6 +249,10 @@ export function bundleComponent(title, queryAttrs, queryNode) {
   const q = queryAttrs || {};
   const head = q.head ? normalizeWord(q.head) : '';
   if (!head || !title) return false;
+  // (0) free order item 3 (Dec 23): a title that ends in the item after other
+  // same-department product nouns ("Suit Blazer Pants Vest Tie"), or names it
+  // as a later list part ("Men's Suit + Matching Tie") — every department.
+  if (pieceOfSet(title, head)) return true;
   // (1) attachment
   const L = titleLead(title);
   if (L) {

@@ -231,6 +231,13 @@ class SpeechEngine(private val context: Context) {
     }
 
     companion object {
+        // Free order item 4 (Dec 23): + the brand and item words of the ONE hearing list
+        // (rules/Hearing.hintWords — same words the web listener and both live calls get).
+        val BIASING_STRINGS: ArrayList<String> by lazy {
+            val seen = HashSet<String>(); val out = ArrayList<String>()
+            for (w in SHOPPING_BIASING_STRINGS + com.ainshop.app.rules.Hearing.hintWords()) if (seen.add(w.lowercase())) out.add(w)
+            out
+        }
         // Build 123: keep in step with contextualPhrases in the iOS wrapper.
         val SHOPPING_BIASING_STRINGS = arrayListOf(
             "AIN Shop", "Hey AIN Shop", "I said", "I meant",
@@ -257,6 +264,10 @@ class SpeechEngine(private val context: Context) {
             "Sony", "Dyson", "KitchenAid", "Cuisinart", "Lego",
         )
     }
+
+    /** Free order item 5: the alternate hearings of the last final (best first), taken once. */
+    @Volatile private var lastAlternates: List<com.ainshop.app.rules.Hearing.Alt> = emptyList()
+    fun takeAlternates(): List<com.ainshop.app.rules.Hearing.Alt> { val a = lastAlternates; lastAlternates = emptyList(); return a }
 
     fun isRecognitionAvailable(): Boolean =
         SpeechRecognizer.isRecognitionAvailable(context)
@@ -294,7 +305,7 @@ class SpeechEngine(private val context: Context) {
             // iPhone wrapper) so "cotton linens" is not heard as
             // "cartoons". Biasing strings exist on Android 13+ only.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                putExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, SHOPPING_BIASING_STRINGS)
+                putExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, BIASING_STRINGS)
             }
         }
         recognizer = SpeechRecognizer.createSpeechRecognizer(context).apply {
@@ -328,9 +339,12 @@ class SpeechEngine(private val context: Context) {
                 override fun onResults(results: Bundle?) {
                     _isListening.value = false
                     listeningChanged(false)
-                    val heard = results
-                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        ?.firstOrNull().orEmpty()
+                    val all = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                    val heard = all.firstOrNull().orEmpty()
+                    // Free order item 5 (Dec 23): keep the other hearings (EXTRA_MAX_RESULTS 5) and
+                    // their confidence (-1 / missing = unknown -> 0), for Hearing.pick — same as the web.
+                    val conf = results?.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES)
+                    lastAlternates = all.mapIndexed { i, t -> com.ainshop.app.rules.Hearing.Alt(t, conf?.getOrNull(i)?.toDouble()?.takeIf { it > 0 } ?: 0.0) }
                     if (heard.isBlank()) onError("no_speech") else onFinal(heard)
                 }
 

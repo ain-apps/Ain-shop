@@ -22,7 +22,10 @@
 // the row already has (feed category, title). A stored, indexed department
 // column would need a D1 migration + reload — flagged, not done.
 
-import { normalizeWord, tokenize } from './attributes.js';
+import { normalizeWord, tokenize, COLOR_BASE, MATERIALS, SIZE_NAMES, parseQueryAttrs } from './attributes.js';
+import { CATEGORY_VOCABULARY } from './plans.js';
+import './hearvocab.js'; // free order items 4-5 (Dec 23): the ONE hearing vocabulary (generated) — sets globalThis.BAIN_HEARVOCAB
+import './hearing.js';   // sound-alike brand / item matching, same file the phones run — sets globalThis.BAIN_HEARING
 import './wholeitem.js'; // phase 2 (Dec 22): one brand list + size rules for phones and server (sets globalThis.BAIN_WHOLEITEM)
 
 // ---------------------------------------------------------------- departments
@@ -481,6 +484,129 @@ export const SYNONYMS = {
 const SYN = new Map();
 for (const [k, vs] of Object.entries(SYNONYMS)) SYN.set(normalizeWord(k), vs.map((v) => FOLD(v)));
 
+// ------------------------------------------------------- synonyms for FINDING
+// Free order item 2 (Dec 23, 2026): the pairs above used to be used only by
+// the junk floor, so a "couch" search could never retrieve rows titled
+// "sofa". synonymWords gives the single-word raw forms a query word may be
+// written as (index retrieval adds them to that word's group); synonymQueries
+// gives the whole query re-said with each synonym (the index ranks those too,
+// after the literal words, through the same strict verdict — the relevance
+// floor, department guard and whole-item gate still judge every row).
+export function synonymWords(word) {
+  const out = [];
+  for (const v of SYNONYMS[String(word || '').toLowerCase()] || SYNONYMS[normalizeWord(word)] || []) if (!/\s/.test(v) && !out.includes(v)) out.push(v);
+  return out;
+}
+export function synonymQueries(query, max = 2) {
+  const toks = String(query || '').split(/\s+/).filter(Boolean);
+  const out = [];
+  for (let i = 0; i < toks.length && out.length < max; i++) {
+    const raw = toks[i].toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!raw) continue;
+    const alts = SYNONYMS[raw] || SYNONYMS[normalizeWord(raw)] || [];
+    for (const a of alts) {
+      if (out.length >= max) break;
+      // keep the spoken number: "couches" -> "sofas"
+      const plural = /s$/.test(raw) && !/s$/.test(a) && !/\s/.test(a) ? (/(s|x|ch|sh)$/.test(a) ? a + 'es' : a + 's') : a;
+      const q = toks.slice(0, i).concat([plural], toks.slice(i + 1)).join(' ');
+      if (!out.includes(q) && q !== query) out.push(q);
+    }
+  }
+  return out;
+}
+
+// ------------------------------------------------------- typo fix (general)
+// Free order item 1 (Dec 23, 2026): the D1 repair only ran when NOTHING was
+// found and only when the first 3 letters were right, so "soks" never became
+// "socks". This is a general repair from the shopping vocabulary itself (the
+// department lexicon, the synonym pairs, the item kinds and the category
+// vocabulary — words, never per-item fixes). Guards against a wrong word:
+//  - only a word we do NOT know (any lexicon/synonym/brand/colour/size/filler
+//    word is never touched), 4+ letters, letters only;
+//  - the caller says whether the literal word exists in the catalog rows it
+//    has (opts.present): a word the catalog uses is real and never "fixed";
+//  - 1 letter off (2 from 7 letters), same first letter;
+//  - exactly ONE closest vocabulary word — two equally close words
+//    ("bols": bolt / bowl) is ambiguous and nothing is changed.
+const TYPO_VOCAB = new Map();   // stem -> Set(raw forms)
+const addVocab = (raw) => {
+  for (const w of String(raw || '').toLowerCase().split(/[^a-z]+/)) {
+    if (w.length < 3) continue;
+    const s = normalizeWord(w);
+    if (!TYPO_VOCAB.has(s)) TYPO_VOCAB.set(s, new Set());
+    TYPO_VOCAB.get(s).add(w);
+  }
+};
+for (const k of Object.keys(L)) addVocab(k);
+for (const [k, vs] of Object.entries(SYNONYMS)) { addVocab(k); vs.forEach(addVocab); }
+for (const n of CATEGORY_VOCABULARY) { (n.names || []).forEach(addVocab); (n.keywords || []).forEach(addVocab); }
+// Words a shopper says that are not product words (never corrected, never targets).
+const COMMON_WORDS = new Set(('with from that this these those have want need like find show look give more less very much many some your their about after again also back best both each even ever every good great here just last long made make more most only over same should than then there they thing think time used well what when where which while will would year your ' +
+  'lamb veal duck crab lobster quinoa oyster clam squid kiwi plum figs dates fig date tart vape vapes bong mops ' +
+  'kosher organic vegan halal gluten free sugar diet light lite fresh frozen dried canned whole sliced diced ground mini mega ultra super plus pro max wide slim fit tall short petite plus regular').split(' '));
+let PROTECT = null;
+function protectedWord(raw, stem) {
+  if (!PROTECT) {
+    PROTECT = new Set([...COMMON_WORDS, ...QUERY_SKIP, ...FLOOR_SKIP, ...Object.keys(COLOR_BASE), ...Object.values(COLOR_BASE), ...MATERIALS, ...Object.keys(SIZE_NAMES), ...Object.values(SIZE_NAMES)].map((x) => String(x).toLowerCase()));
+    const w = WI();
+    if (w) for (const b of [...(w.MULTI_BRANDS || []), ...(w.SINGLE_BRANDS || [])]) for (const x of String(b).split(' ')) if (x) PROTECT.add(x);
+  }
+  if (PROTECT.has(raw) || PROTECT.has(stem)) return true;
+  if (TYPO_VOCAB.has(stem)) return true;
+  return isKnownWord(raw);
+}
+function maxEdits(n) { return n <= 3 ? 0 : n <= 6 ? 1 : 2; }
+// The one vocabulary word a typed/heard word is a typo of, or null.
+export function typoWord(raw) {
+  const r = String(raw || '').toLowerCase();
+  if (!/^[a-z]{4,}$/.test(r)) return null;
+  const stem = normalizeWord(r);
+  if (protectedWord(r, stem)) return null;
+  const lim = maxEdits(r.length);
+  let best = Infinity, bestStems = new Set(), bestForm = null;
+  for (const [s, forms] of TYPO_VOCAB) {
+    if (s[0] !== r[0] || Math.abs(s.length - stem.length) > 2) continue;
+    for (const f of forms) {
+      const d = editDistance(r, f);
+      if (d > lim) continue;
+      if (d < best) { best = d; bestStems = new Set([s]); bestForm = f; }
+      else if (d === best) {
+        bestStems.add(s);
+        // same stem, prefer the form that keeps the spoken number ("soks" -> "socks")
+        if (s === normalizeWord(bestForm) && /s$/.test(r) === /s$/.test(f) && /s$/.test(r) !== /s$/.test(bestForm)) bestForm = f;
+      }
+    }
+  }
+  if (!bestForm || bestStems.size !== 1) return null;
+  return bestForm;
+}
+// The query with its typo words repaired: { query, fixes:[{from,to}] }, query
+// null when nothing changed. opts.present(raw, stem) -> true when the catalog
+// rows in hand use that literal word (then it is real, never changed).
+export function typoFixQuery(query, opts = {}) {
+  const toks = String(query || '').split(/(\s+)/);
+  const fixes = [];
+  const out = toks.map((t) => {
+    if (/^\s*$/.test(t)) return t;
+    const raw = t.toLowerCase().replace(/[^a-z]/g, '');
+    if (raw !== t.toLowerCase()) return t;   // keep numbers, punctuation, sizes as they are
+    const to = typoWord(raw);
+    if (!to) return t;
+    if (opts.present && opts.present(raw, normalizeWord(raw))) return t;
+    fixes.push({ from: raw, to });
+    return to;
+  });
+  return { query: fixes.length ? out.join('') : null, fixes };
+}
+// opts.present for a list of products: the literal word is in any title.
+export function presentInProducts(products) {
+  let set = null;
+  return (raw, stem) => {
+    if (!set) { set = new Set(); for (const p of products || []) for (const w of wordsOf((p && (p.title || p.name)) || '')) set.add(w); }
+    return set.has(stem) || set.has(normalizeWord(raw));
+  };
+}
+
 // ------------------------------------------------------- relevance floor
 // Words of open requests: people, occasions, generic asks. Known, so a query
 // made of them is not treated as nonsense.
@@ -751,8 +877,48 @@ const KINDS = {
   top: 'shirt shirts tshirt tee tees blouse blouses sweater sweaters hoodie hoodies sweatshirt sweatshirts polo',
   bottom: 'pants jeans trousers shorts leggings skirt skirts',
   dress: 'dress dresses gown gowns',
-  outer: 'jacket jackets coat coats parka parkas',
+  outer: 'jacket jackets coat coats parka parkas blazer blazers',
   under: 'underwear bra bras boxers briefs panties',
+  // Free order item 3 (Dec 23): the item-kind vocabulary widened past shoes and
+  // tops, in every department (a kind is a product type; synonyms share one).
+  tie: 'tie ties necktie neckties bowtie bowties',
+  suit: 'suit suits tuxedo tuxedos',
+  vest: 'vest vests waistcoat waistcoats',
+  belt: 'belt belts',
+  scarf: 'scarf scarves shawl shawls',
+  glove: 'glove gloves mitten mittens',
+  swim: 'swimsuit swimsuits bikini bikinis',
+  sleep: 'pajamas pyjamas nightgown nightgowns',
+  sofa: 'sofa sofas couch couches loveseat loveseats',
+  table: 'table tables',
+  chair: 'chair chairs stool stools',
+  bed: 'bed beds',
+  lamp: 'lamp lamps',
+  desk: 'desk desks',
+  pan: 'pan pans skillet skillets frypan frypans',
+  pot: 'pot pots stockpot stockpots',
+  knife: 'knife knives',
+  plate: 'plate plates',
+  bowl: 'bowl bowls',
+  mug: 'mug mugs cup cups',
+  phone: 'phone phones smartphone smartphones',
+  tv: 'tv tvs television televisions',
+  audio: 'headphone headphones earbud earbuds earphone earphones headset headsets',
+  charger: 'charger chargers',
+  cable: 'cable cables cord cords',
+  speaker: 'speaker speakers soundbar soundbars',
+  camera: 'camera cameras webcam webcams',
+  laptop: 'laptop laptops',
+  tablet: 'tablet tablets',
+  shampoo: 'shampoo shampoos',
+  conditioner: 'conditioner conditioners',
+  perfume: 'perfume perfumes cologne colognes fragrance fragrances parfum',
+  lipstick: 'lipstick lipsticks',
+  mascara: 'mascara mascaras',
+  doll: 'doll dolls',
+  stroller: 'stroller strollers pram prams',
+  crib: 'crib cribs bassinet bassinets',
+  diaper: 'diaper diapers nappy nappies',
 };
 const KIND_OF = new Map();
 for (const [k, ws] of Object.entries(KINDS)) for (const w of ws.split(' ')) KIND_OF.set(w, k);
@@ -778,6 +944,8 @@ export function productKinds(p) {
   for (const w of rawWords((p && (p.title || p.name)) || '')) if (KIND_OF.has(w)) out.add(KIND_OF.get(w));
   return out;
 }
+// The item word of the query (its head noun), for the piece-of-set rule.
+export function queryHeadWord(query) { try { return parseQueryAttrs(String(query || '')).head || ''; } catch (e) { return ''; } }
 export function queryBrand(query) { const w = WI(); return w ? w.brandIn(query) : ''; }
 export function productHasBrand(p, brand) {
   if (!brand) return true;
@@ -796,12 +964,113 @@ function showsSize(p, n) {
   const sz = [p.size, Array.isArray(p.sizes) ? p.sizes.join(' ') : p.sizes].filter(Boolean).join(' ');
   return (sz && re.test(' ' + sz)) || new RegExp('\\b(?:size|sz)\\s*' + esc + '(?![0-9])', 'i').test(String(p.title || ''));
 }
+// ------------------------------------------------ free order item 3: a piece of a set
+// Dec 23, 2026. "Mens Slim Fit Suit Blazer Pants Vest Tie" ends in "tie" with
+// no "with" and no list word, so the old bundle rule took it as a tie — a $500
+// suit read for "tie". General rule, every department, never one item:
+// a product title is NOT the asked item when the item is only one piece of it:
+//  (A) noun stack: the title ends in the item, and before it stand other
+//      product nouns of the SAME department (or a neighbour) that are a
+//      DIFFERENT kind — 3 or more, or 2 or more with a set signal (set, kit,
+//      bundle, outfit, N piece). "Suit Blazer Pants Vest Tie" (4) is a suit;
+//      "Hoodie Sweatshirt Jacket" (2, no set word) stays a jacket; "Dress
+//      Shirt" / "Golf Polo Shirt" stay shirts.
+//  (B) list part: the title splits on , & + and with / includes / including
+//      into parts, the item heads a LATER part (not the first), that part is
+//      short (the item with at most one more word, "matching"/colours not
+//      counted), and an earlier part is headed by a different-kind product of
+//      the same department: "Men's Suit + Matching Tie", "Dress Shirt and
+//      Tie", "Suit, Vest, Pants and Tie", "Dining Table and Chair Set".
+// Never a piece: the item leads the title ("Necktie and Pocket Square Set" is
+// a tie), a closed compound of it ("Silk Necktie" is a tie), flavour or colour
+// words in front ("Cookies and Cream Ice Cream", "Black & Decker Drill"), a
+// department name ("Kitchen Table") or the same kind ("Running Sneaker Shoe").
+const DEPT_NAME_WORDS = new Set('food,grocery,groceries,kitchen,home,furniture,appliance,cleaning,beauty,makeup,health,baby,infant,newborn,toddler,clothing,clothes,apparel,jewelry,electronics,electronic,toy,toys,sports,sport,fitness,gym,workout,tool,tools,garden,gardening,lawn,patio,automotive,car,auto,pet,pets,dog,cat,office,school,party,craft,crafts,decor,storage,outdoor,camping,golf,travel,bath,bathroom,bedroom,dining,wedding,birthday,christmas,halloween,gift'.split(',').map(normalizeWord));
+const PIECE_SET_RE = /\b(?:sets?|kits?|bundles?|combos?|outfits?)\b|\b(?:[2-9]|1\d|20)(?!\d)\s*-?\s*(?:piece|pieces|pc|pcs)\b/i;
+const PART_FILLER = new Set([...QUERY_SKIP, ...['matching', 'coordinating', 'coordinated', 'included', 'free', 'bonus', 'extra', 'spare', 'set', 'kit', 'bundle', 'combo', 'outfit', 'pair', 'pc', 'pcs', 'piece', 'pieces', 'slim', 'fit', 'classic', 'formal', 'skinny', 'solid'].map(normalizeWord)]);
+function headWordMatch(raw, norm, head) {
+  if (!head) return false;
+  if (norm === head) return true;
+  const r = String(raw || '').toLowerCase().replace(/[^a-z]/g, '');
+  const h = String(head);
+  const hs = [h]; if (/y$/.test(h)) hs.push(h.slice(0, -1) + 'ie');
+  return hs.some((x) => x.length >= 3 && (r.endsWith(x) || r.endsWith(x + 's')) && r.length - x.length >= 3 && !/(ring|phone|case|board|light)s?$/.test(r));
+}
+function kindOfWord(raw, norm) { return KIND_OF.get(String(raw || '').toLowerCase()) || KIND_OF.get(norm) || null; }
+// The product nouns in a word list: firm lexicon hits that are a product (not
+// a flavour, a department name, a size or a colour).
+function productHits(words) {
+  return lexiconHits(words).filter((h) => h.dept && !(h.end - h.start === 1 && (DESCRIPTORS.has(h.phrase) || DEPT_NAME_WORDS.has(h.phrase))) && !QUERY_SKIP.has(h.phrase));
+}
+function deptsFor(head) {
+  const d = LEX.get(head) || (AMB.get(head) || [])[0] || null;
+  if (!d) return null;
+  return new Set([d, ...(NEIGHBORS[d] || [])]);
+}
+function isPeer(hit, words, raws, head, headKind, allow) {
+  if (!allow || !allow.has(hit.dept)) return false;
+  for (let i = hit.start; i < hit.end; i++) if (headWordMatch(raws[i], words[i], head)) return false;
+  const k = kindOfWord(raws[hit.end - 1], words[hit.end - 1]);
+  if (k && headKind && k === headKind) return false;
+  const syn = SYN.get(head) || [];
+  if (syn.includes(hit.phrase)) return false;
+  return true;
+}
+function partHeadIndex(words) {
+  for (let i = words.length - 1; i >= 0; i--) {
+    const w = words[i];
+    if (!w || /^\d/.test(w) || PART_FILLER.has(w)) continue;
+    return i;
+  }
+  return -1;
+}
+export function pieceOfSet(title, head) {
+  const h = head ? normalizeWord(head) : '';
+  if (!h || !title) return false;
+  const allow = deptsFor(h);
+  if (!allow) return false;   // an item word we cannot place: no rule (stays as before)
+  const headKind = KIND_OF.get(h) || KIND_OF.get(String(head).toLowerCase()) || null;
+  // the product part of the title: brackets and " - variant" / " | ..." tails dropped
+  const s = String(title).replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').split(/\s+[-–—|]\s+|\s*\|\s*/)[0];
+  // (B) list parts
+  const parts = s.split(/\s*(?:,|&|\s\+\s|\band\b|\bwith\b|\bw\/|\bincludes?\b|\bincluding\b|\bplus\b(?=\s+(?:matching|a|an|free)\b))\s*/i).map((x) => x.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    const info = parts.map((p) => { const raws = tokenize(p); const words = raws.map(normalizeWord); return { raws, words, hi: partHeadIndex(words) }; });
+    const at = info.findIndex((x) => x.hi >= 0 && headWordMatch(x.raws[x.hi], x.words[x.hi], h));
+    const firstMention = info.findIndex((x) => x.words.some((w, i) => headWordMatch(x.raws[i], w, h)));
+    if (at > 0 && firstMention === at) {
+      const it = info[at];
+      const extra = it.words.filter((w, i) => i !== it.hi && w && !/^\d/.test(w) && !PART_FILLER.has(w) && !DESCRIPTORS.has(w)).length;
+      if (extra <= 1) {
+        for (let k = 0; k < at; k++) {
+          const p = info[k];
+          if (p.hi < 0) continue;
+          const hits = productHits(p.words).filter((x) => x.start <= p.hi && x.end > p.hi);
+          if (hits.some((x) => isPeer(x, p.words, p.raws, h, headKind, allow))) return true;
+        }
+      }
+    }
+  }
+  // (A) noun stack in the segment that ends in the item
+  const raws = tokenize(s), words = raws.map(normalizeWord);
+  const hi = partHeadIndex(words);
+  if (hi < 0 || !headWordMatch(raws[hi], words[hi], h)) return false;
+  const before = words.slice(0, hi);
+  const hits = productHits(before).filter((x) => isPeer(x, before, raws.slice(0, hi), h, headKind, allow));
+  const kinds = new Set(hits.map((x) => kindOfWord(raws[x.end - 1], before[x.end - 1]) || x.phrase));
+  if (kinds.size >= 3) return true;
+  if (kinds.size >= 2 && PIECE_SET_RE.test(s)) return true;
+  return false;
+}
+
 export function wholeItemGate(products, query) {
   const list = Array.isArray(products) ? products : [];
   const brand = queryBrand(query), kind = queryKind(query), sub = querySub(query), n = sizeNum(query);
-  if (!brand && !kind && !n) return { kept: list.slice(), dropped: [], brand: '', kind: null, applied: false };
+  const qhead = queryHeadWord(query);
+  if (!brand && !kind && !n && !qhead) return { kept: list.slice(), dropped: [], brand: '', kind: null, applied: false };
   const kept = [], dropped = [];
   for (const p of list) {
+    if (qhead && pieceOfSet((p && (p.title || p.name)) || '', qhead)) { dropped.push({ title: String((p && p.title) || '').slice(0, 80), why: 'piece-of-set' }); continue; }
     if (brand && !productHasBrand(p || {}, brand)) { dropped.push({ title: String((p && p.title) || '').slice(0, 80), why: 'brand' }); continue; }
     if (kind) { const ks = productKinds(p || {}); if (ks.size && !ks.has(kind)) { dropped.push({ title: String((p && p.title) || '').slice(0, 80), why: 'kind' }); continue; } }
     if (sub) { const ss = productSubs(p || {}); if (ss.size && !ss.has(sub)) { dropped.push({ title: String((p && p.title) || '').slice(0, 80), why: 'sort' }); continue; } }
@@ -816,4 +1085,36 @@ export function nothingFoundBrandSay(query) {
   const b = queryBrand(query);
   const q = String(query || '').trim().slice(0, 60);
   return b ? 'I couldn\'t find ' + q + ' right now. I didn\'t find that brand in the stores I checked. Try another store, or say it another way.' : nothingFoundSay(query);
+}
+
+// ------------------------------------------------ free order items 4-5: hearing vocabulary
+// The single shopping words the listeners should expect and the sound-alike
+// matcher may land on (the same vocabulary the typo repair uses). The web
+// hearvocab.js and Android HearingVocab.kt are GENERATED from this
+// (ain-shop-shared/tools/make-hearing-vocab.mjs) so every platform hears with
+// the same words.
+export function hearingWords() {
+  const out = new Set();
+  for (const forms of TYPO_VOCAB.values()) for (const f of forms) if (/^[a-z]{3,}$/.test(f)) out.add(f);
+  for (const ws of Object.values(KINDS)) for (const w of ws.split(' ')) if (/^[a-z]{3,}$/.test(w)) out.add(w);
+  return [...out].sort();
+}
+// The item words worth a recognizer hint (one per kind, the plain plural/singular people say).
+export function hintItemWords() { return Object.values(KINDS).map((ws) => ws.split(' ')[1] || ws.split(' ')[0]); }
+// Words a shopper says that are not item words (never "corrected", never a sound-alike target).
+export function hearingCommonWords() {
+  const out = new Set();
+  for (const x of [...COMMON_WORDS, ...OPEN_WORDS, ...Object.keys(COLOR_BASE), ...Object.values(COLOR_BASE), ...MATERIALS, ...Object.keys(SIZE_NAMES), ...Object.values(SIZE_NAMES)]) {
+    const w = String(x).toLowerCase(); if (/^[a-z]{2,}$/.test(w)) out.add(w);
+  }
+  for (const x of QUERY_SKIP) if (/^[a-z]{2,}$/.test(x)) out.add(x);
+  return [...out].sort();
+}
+
+// Free order item 5 (Dec 23): a search query whose brand or item word only
+// SOUNDS like one we know ("sam edleman shoes", "addidas", "mens sox") is
+// searched with the known words. Same rule as the phones (hearing.js); only
+// words we do not know are changed, and only to ONE match.
+export function soundFixQuery(query) {
+  try { const H = globalThis.BAIN_HEARING; if (!H) return { query: null, changes: [] }; const r = H.soundFix(String(query || '')); return { query: r.changes.length ? r.text : null, changes: r.changes }; } catch (e) { return { query: null, changes: [] }; }
 }

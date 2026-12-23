@@ -597,6 +597,28 @@
    ],
    "ios": "Website — no wrapper change.",
    "parity": "Android ScreenLayoutTest (source checks); TalkBack read-out needs a real phone"
+  },
+  {
+   "id": "free-order-search-hearing",
+   "name": "Search + hearing fixes, free order 1-6 (Dec 23 2026, test copy only)",
+   "status": "built-test-only",
+   "summary": "1 typo fix (soks -> socks) when the catalog does not use the word; 2 synonyms used to FIND (couch finds sofa); 3 a set where the asked item is only one piece never passes as that item, every department (suit + tie is not a tie); 4 brand + item words for the listeners (one generated list); 5 alternate hearings + sound-alike brands/items (sam edleman -> sam edelman); 6 one short question only when the hearing is really unsure. Not deployed.",
+   "website": [
+    "web/searchrouter.js",
+    "web/searchcore.js",
+    "web/_worker.js",
+    "web/hearing.js",
+    "web/hearvocab.js",
+    "web/turntalk.js",
+    "web/ai.js"
+   ],
+   "android": [
+    "rules/Hearing.kt",
+    "rules/HearingVocab.kt",
+    "voice/SpeechEngine.kt",
+    "ui/AppViewModel.kt"
+   ],
+   "ios": "Website — no wrapper change (the wrapper's own native listener still uses its fixed contextualPhrases and sends one hearing; see the free-order report)."
   }
  ],
  "note": "One row per feature. 'website' paths are inside ain-shop-shared/web/. 'android' paths are inside ain-shop-android-app/app/src/main/java/com/ainshop/app/. 'ios' says how the iPhone gets it — almost always 'website, no wrapper change', because the wrapper opens the website. 'status' is built (in the code), built-android (only on Android so far), or built-with-drift (built, with a known mismatch to fix). Nothing here is live until it is deployed — see UPDATE-FLOW.md. Dec 22, 2026: website paths are resolved against config.web_source_dir (ain-shop-claude-fix1), the one web copy; parity = how Android is proven to match.",
