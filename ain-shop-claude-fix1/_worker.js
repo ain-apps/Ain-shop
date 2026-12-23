@@ -11,6 +11,7 @@ import { searchIndex } from './feedindex.js'; // CJ feed index (Job 10): free pr
 import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandidates, verdictFor, searchFeedCandidates } from './searchcore.js'; // D.1 step 1: new search core
 import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize, normalizeSpokenQuery, relaxedSearchQueries } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
 import { planForCountry, PRESERVE_PARAMS, resolveQueryNode, nodeVocabTokens } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
+import { labelsCandidates, labelSearchMode, typeGuardProducts } from './labelsearch.js'; // Dec 23 catalog labels: TEST label search (BAIN_DB_LABELS), undo = SEARCH_MODE 'old'
 import { routeIntent, recipeIntro, departmentGuard, relevanceFloor, queryDepartment, nothingFoundSay, typoClose, DEPARTMENTS, wholeItemGate, nothingFoundBrandSay, synonymWords, synonymQueries, typoFixQuery, presentInProducts, soundFixQuery } from './searchrouter.js'; // apply-five item 1 (Dec 22): intent router, department guard, relevance floor
 export { relaxedSearchQueries, correctionText }; // build 123: tested directly
 import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
@@ -2812,14 +2813,23 @@ export function mergeSearchLists(indexList, webList, q, max) {
 async function indexFirstSearch(env, q, L) {
   if (!q || q.country !== 'US') return null;
   try {
-    const rawCands = await feedCandidatesForD1(q.query, env, L.maxResults || 100, q.stores);
+    // Dec 23 (catalog labels, TEST): the label search answers first when the
+    // labels DB is bound and the switch is not 'old'; null (labels DB cannot
+    // answer) falls back to the old title search unchanged.
+    let rawCands = null;
+    const mode = labelSearchMode(env, { search_mode: q.search_mode });
+    if (mode === 'labels') rawCands = await labelsCandidates(q.query, env, L.maxResults || 100, q.stores);
+    const usedLabels = Array.isArray(rawCands);
+    if (!usedLabels) rawCands = await feedCandidatesForD1(q.query, env, L.maxResults || 100, q.stores);
     let cands = dropExcluded(rawCands, q);
+    if (usedLabels && cands) cands.search_mode = 'labels';
     // Apply-five item 1: wrong-department / junk index rows are dropped
     // HERE, so a junk-only index answer ("banana" body butter for a food
     // query) falls through to the whole-web leg instead of being spoken.
     if (cands && cands.length) { try { const g = guardAnswer({ products: cands, total: cands.length, partial: true }, q.query, q.department); cands = g.products; } catch (e) {} }
     if (rawCands) { cands.dbsQueried = rawCands.dbsQueried; cands.dbsMissing = rawCands.dbsMissing; cands.dbsFailed = rawCands.dbsFailed; }
     if (!cands || !cands.length) return null;
+    if (usedLabels) cands.search_mode = 'labels';
     // Build 124: below the index-first bar the rows are no longer
     // thrown away — they seed the whole-web fill (affiliate first).
     const belowMin = !indexFirstReady(cands, L.indexFirstMin || 10);
@@ -2828,6 +2838,7 @@ async function indexFirstSearch(env, q, L) {
     list.dbsQueried = cands.dbsQueried || [];
     list.dbsMissing = cands.dbsMissing || [];
     list.dbsFailed = cands.dbsFailed || [];
+    if (usedLabels) list.search_mode = 'labels';
     return list;
   } catch (e) { return null; }
 }
@@ -3167,6 +3178,13 @@ export async function multiItemSearch(allItems, runOne, qObj) {
 export function guardAnswer(j, query, department) {
   try {
     if (!j || !Array.isArray(j.products) || !j.products.length) return j;
+    // Dec 23 catalog labels (TEST): a label answer that is an exact product
+    // name in the catalogue ("Elden Ring" = the game) already passed the label
+    // gates; the word guard must not re-read it as jewelry.
+    // Label answers (TEST, BAIN_DB_LABELS) already passed the label gates (type,
+    // department, gender, brand, set vs piece); the older word guard must not
+    // re-judge them by title words (it cut "Pajama Pants" from "women's pajamas").
+    if (j.products[0] && j.products[0].label) { try { j.department = queryDepartment(query, { department: department && DEPARTMENTS[department] ? department : undefined }).dept || null; } catch (e) {} return j; }
     // Free order item 1 (Dec 23): a typo word the answer's own titles never
     // use ("soks") is judged as its one close shopping word ("socks"), so the
     // floor does not drop the real socks. A word the titles DO use is real
@@ -3219,7 +3237,10 @@ async function shopSearch(req, env, ctx, url) {
     const j = r.j;
     const widened = !!(j.relaxed_from || j.relaxed_query);
     const rankQ = j.relaxed_from || original || (j.query && j.query.query) || b.query || '';
-    const ranked = rankForRequest(j.products, rankQ, { widened });
+    // Dec 23 catalog labels (TEST): label answers are already ranked against the
+    // whole request (type gate + BM25 + rerank + sponsored rule); keep that order.
+    const labelRanked = !!(j.products && j.products[0] && j.products[0].label);
+    const ranked = labelRanked ? j.products : rankForRequest(j.products, rankQ, { widened });
     if (ranked.length !== j.products.length && typeof j.total === 'number') j.total = Math.max(ranked.length, j.total - (j.products.length - ranked.length));
     j.products = ranked;
     guardAnswer(j, rankQ, b.department);
@@ -3303,6 +3324,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   if (!sameOrigin(req, url) && !isTestLinkOrigin(req)) return J({ error: 'forbidden' }, 403);   // v43: the test link on GitHub Pages may call this one endpoint cross-origin
   let b = {}; try { b = await req.json(); } catch (e) {}
   const q = cleanQuery(b); if (!q.query) return J({ error: 'bad_request' }, 400);
+  if (b.search_mode === 'old' || b.search_mode === 'labels') q.search_mode = b.search_mode;   // Dec 23 catalog labels (TEST): per-request undo / A-B switch
   if (b.department && DEPARTMENTS[b.department]) q.department = b.department;   // apply-five item 1: recipe/project part searched inside its own department
   // v32 (price drop alerts): a watch check must be a genuinely fresh search — never a cached answer. "fresh" skips the cache read AND the
   // cache write, so a check can neither be served stale nor leave a stale answer for the next search. The answer carries fresh:true.
@@ -3419,7 +3441,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   // v31z: bumped for apply-five item 1 (department guard + relevance floor)
   // so no junk answer cached under the old rules is served again; a
   // department hint (recipe/project part) is part of the key only when set.
-  const ck = 'sc:v31z:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast].concat(q.department ? [q.department] : [])))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
+  const ck = 'sc:v31z:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast].concat(q.department ? [q.department] : []).concat(labelSearchMode(env, { search_mode: q.search_mode }) === 'labels' ? ['labels-v1'] : [])))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   if (meta && typeof meta === 'object') meta.ck = ck;   // Phase 2: the outer shopSearch may park a widened answer under this same key
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
