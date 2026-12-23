@@ -119,7 +119,15 @@ data class SearchResponse(
     val clarify: ClarifyPayload? = null,
     /** The spoken question that goes with clarify. */
     val say: String? = null,
+    /** Dec 23 parity: "make_recipe" when the server turned a dish into its ingredients. */
+    val intent: String? = null,
+    /** Recipe to cart (= web buywalk setPendingRecipe): the dish and one group per ingredient. */
+    val recipe: RecipeInfo? = null,
+    val results: List<SearchGroup>? = null,
 )
+
+data class RecipeInfo(val dish: String = "", val ingredients: List<String> = emptyList())
+data class SearchGroup(val query: String = "", val products: List<Product> = emptyList())
 
 /** A store's own site, read by the server ("open Walmart"). */
 data class StoreResponse(
@@ -264,6 +272,8 @@ data class IdentifyResponse(
     val tip: String = "",
     val error: String? = null,
     val note: String? = null,
+    /** Dec 23 parity ("read my receipt"): the server reads a receipt photo with the same prompt. */
+    val receipt: com.ainshop.app.features.Extras.Receipt? = null,
 )
 
 // ---- stores near you ----

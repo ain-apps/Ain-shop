@@ -138,6 +138,7 @@ class ScreenLayoutTest {
             "handleHeard",          // pendingOpenPage: only after strictYes == "yes"
             "answerConfirm",        // REORDER: only after strictYes == "yes"
             "openResultConfirmed",  // the read-back's clear yes, or a real tap on the store's own Buy button
+            "openRatingPageAfterYes", // Dec 23 parity: the Google Play rating page, only after a clear yes to the rating question (not a store)
         )
         assertTrue("store opened outside the yes gates: $opens", opens.all { it in allowed })
         val hh = vm.substringAfter("fun handleHeard(raw: String) {").substringBefore("private var clarifyAsked")

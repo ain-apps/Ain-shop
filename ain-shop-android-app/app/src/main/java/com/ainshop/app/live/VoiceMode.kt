@@ -197,7 +197,7 @@ class VoiceMode(private val kv: KeyValue, private val clock: () -> Long = { Syst
     }
 
     companion object {
-        const val BUILD = "test 130"
+        const val BUILD = "test 132"
         const val KEY = "bain:voicemode"
         const val USE_KEY = "bain:bettermin"
         const val DEFAULT_MODE = "better"

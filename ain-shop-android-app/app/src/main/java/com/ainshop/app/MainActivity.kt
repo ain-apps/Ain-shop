@@ -160,6 +160,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.onAppStarted()   // wake word (only if turned on by voice) may listen again while visible
+    }
+
     override fun onStop() {
         super.onStop()
         // Better live voice: the app left the screen (not the mini window) — the

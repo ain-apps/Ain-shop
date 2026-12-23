@@ -72,8 +72,17 @@ object HearingVocab {
     )
 }
 `;
+// Dec 23, 2026: the iPhone wrapper's native recognizer gets the SAME hint words (hearing.js hintWords),
+// written between the GENERATED markers in WebView.swift of every wrapper copy (config.json ios_wrapper_dirs).
+const ctxH = { console }; ctxH.window = ctxH; ctxH.globalThis = ctxH;
+const vmod = await import('node:vm'); vmod.createContext(ctxH);
+for (const f of ['wholeitem.js', 'hearvocab.js', 'hearing.js']) vmod.runInContext(fs.readFileSync(path.join(WEB, f), 'utf8'), ctxH, { filename: f });
+const hints = Array.from(ctxH.BAIN_HEARING.hintWords());
+const swiftList = '    static let hearingHintWords: [String] = [\n        ' + chunk(hints, '"').join('\n        ') + '\n    ]';
+const swiftTargets = (cfg.ios_wrapper_dirs || []).map((d) => path.resolve(SHARED, d, 'AINShop/WebView.swift')).filter((f) => fs.existsSync(f))
+  .map((f) => { const cur = fs.readFileSync(f, 'utf8'); const re = /(\/\/ BEGIN GENERATED hearing hints[^\n]*\n)[\s\S]*?(\n    \/\/ END GENERATED hearing hints)/; if (!re.test(cur)) throw new Error('no GENERATED markers in ' + f); return [f, cur.replace(re, (m, a, b) => a + swiftList + b)]; });
 let stale = 0;
-for (const [f, body] of [[OUT_WEB, web], [OUT_KT, kt]]) {
+for (const [f, body] of [[OUT_WEB, web], [OUT_KT, kt]].concat(swiftTargets)) {
   const cur = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
   if (cur === body) { console.log('up to date: ' + path.relative(SHARED, f)); continue; }
   if (CHECK) { console.log('STALE: ' + path.relative(SHARED, f) + ' (run node tools/make-hearing-vocab.mjs)'); stale++; continue; }

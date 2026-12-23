@@ -1,0 +1,1340 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "kind": "kosher",
+   "title": "Manischewitz Matzo Ball Mix OU",
+   "symbols": [
+    "OU"
+   ],
+   "answers": [
+    {
+     "q": "is this kosher",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "It has an OU symbol."
+    },
+    {
+     "q": "does it have an ou",
+     "command": {
+      "asked": "ou",
+      "words": null
+     },
+     "answer": "Yes — it shows an OU symbol."
+    },
+    {
+     "q": "is this star k",
+     "command": {
+      "asked": "star k",
+      "words": null
+     },
+     "answer": "No — I don't see a Star-K symbol listed for this one."
+    },
+    {
+     "q": "does this have a kof-k symbol",
+     "command": {
+      "asked": "kof k",
+      "words": null
+     },
+     "answer": "No — I don't see a Kof-K symbol listed for this one."
+    },
+    {
+     "q": "what kosher symbol does this have",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "It has an OU symbol."
+    },
+    {
+     "q": "what symbol does the bamba have",
+     "command": {
+      "asked": null,
+      "words": "bamba"
+     },
+     "answer": "It has an OU symbol."
+    },
+    {
+     "q": "is it crc",
+     "command": {
+      "asked": "crc",
+      "words": null
+     },
+     "answer": "No — I don't see a CRC symbol listed for this one."
+    },
+    {
+     "q": "is this ok",
+     "command": {
+      "asked": "ok",
+      "words": null
+     },
+     "answer": "No — I don't see an OK symbol listed for this one."
+    },
+    {
+     "q": "is this badatz",
+     "command": {
+      "asked": "badatz",
+      "words": null
+     },
+     "answer": "No — I don't see a Badatz symbol listed for this one."
+    },
+    {
+     "q": "what is kosher",
+     "command": null,
+     "answer": null
+    },
+    {
+     "q": "socks",
+     "command": null,
+     "answer": null
+    }
+   ]
+  },
+  {
+   "kind": "kosher",
+   "title": "Kedem Grape Juice OU-P 64 oz",
+   "symbols": [
+    "OU-P"
+   ],
+   "answers": [
+    {
+     "q": "is this kosher",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "It has an OU-P symbol."
+    },
+    {
+     "q": "does it have an ou",
+     "command": {
+      "asked": "ou",
+      "words": null
+     },
+     "answer": "No — I don't see an OU symbol listed for this one."
+    },
+    {
+     "q": "is this star k",
+     "command": {
+      "asked": "star k",
+      "words": null
+     },
+     "answer": "No — I don't see a Star-K symbol listed for this one."
+    },
+    {
+     "q": "does this have a kof-k symbol",
+     "command": {
+      "asked": "kof k",
+      "words": null
+     },
+     "answer": "No — I don't see a Kof-K symbol listed for this one."
+    },
+    {
+     "q": "what kosher symbol does this have",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "It has an OU-P symbol."
+    },
+    {
+     "q": "what symbol does the bamba have",
+     "command": {
+      "asked": null,
+      "words": "bamba"
+     },
+     "answer": "It has an OU-P symbol."
+    },
+    {
+     "q": "is it crc",
+     "command": {
+      "asked": "crc",
+      "words": null
+     },
+     "answer": "No — I don't see a CRC symbol listed for this one."
+    },
+    {
+     "q": "is this ok",
+     "command": {
+      "asked": "ok",
+      "words": null
+     },
+     "answer": "No — I don't see an OK symbol listed for this one."
+    },
+    {
+     "q": "is this badatz",
+     "command": {
+      "asked": "badatz",
+      "words": null
+     },
+     "answer": "No — I don't see a Badatz symbol listed for this one."
+    },
+    {
+     "q": "what is kosher",
+     "command": null,
+     "answer": null
+    },
+    {
+     "q": "socks",
+     "command": null,
+     "answer": null
+    }
+   ]
+  },
+  {
+   "kind": "kosher",
+   "title": "Osem Bamba Star-K Peanut Snack",
+   "symbols": [
+    "Star-K"
+   ],
+   "answers": [
+    {
+     "q": "is this kosher",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "It has a Star-K symbol."
+    },
+    {
+     "q": "does it have an ou",
+     "command": {
+      "asked": "ou",
+      "words": null
+     },
+     "answer": "No — I don't see an OU symbol listed for this one."
+    },
+    {
+     "q": "is this star k",
+     "command": {
+      "asked": "star k",
+      "words": null
+     },
+     "answer": "Yes — it shows a Star-K symbol."
+    },
+    {
+     "q": "does this have a kof-k symbol",
+     "command": {
+      "asked": "kof k",
+      "words": null
+     },
+     "answer": "No — I don't see a Kof-K symbol listed for this one."
+    },
+    {
+     "q": "what kosher symbol does this have",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "It has a Star-K symbol."
+    },
+    {
+     "q": "what symbol does the bamba have",
+     "command": {
+      "asked": null,
+      "words": "bamba"
+     },
+     "answer": "It has a Star-K symbol."
+    },
+    {
+     "q": "is it crc",
+     "command": {
+      "asked": "crc",
+      "words": null
+     },
+     "answer": "No — I don't see a CRC symbol listed for this one."
+    },
+    {
+     "q": "is this ok",
+     "command": {
+      "asked": "ok",
+      "words": null
+     },
+     "answer": "No — I don't see an OK symbol listed for this one."
+    },
+    {
+     "q": "is this badatz",
+     "command": {
+      "asked": "badatz",
+      "words": null
+     },
+     "answer": "No — I don't see a Badatz symbol listed for this one."
+    },
+    {
+     "q": "what is kosher",
+     "command": null,
+     "answer": null
+    },
+    {
+     "q": "socks",
+     "command": null,
+     "answer": null
+    }
+   ]
+  },
+  {
+   "kind": "kosher",
+   "title": "Glicks Mustard Kof-K",
+   "symbols": [
+    "Kof-K"
+   ],
+   "answers": [
+    {
+     "q": "is this kosher",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "It has a Kof-K symbol."
+    },
+    {
+     "q": "does it have an ou",
+     "command": {
+      "asked": "ou",
+      "words": null
+     },
+     "answer": "No — I don't see an OU symbol listed for this one."
+    },
+    {
+     "q": "is this star k",
+     "command": {
+      "asked": "star k",
+      "words": null
+     },
+     "answer": "No — I don't see a Star-K symbol listed for this one."
+    },
+    {
+     "q": "does this have a kof-k symbol",
+     "command": {
+      "asked": "kof k",
+      "words": null
+     },
+     "answer": "Yes — it shows a Kof-K symbol."
+    },
+    {
+     "q": "what kosher symbol does this have",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "It has a Kof-K symbol."
+    },
+    {
+     "q": "what symbol does the bamba have",
+     "command": {
+      "asked": null,
+      "words": "bamba"
+     },
+     "answer": "It has a Kof-K symbol."
+    },
+    {
+     "q": "is it crc",
+     "command": {
+      "asked": "crc",
+      "words": null
+     },
+     "answer": "No — I don't see a CRC symbol listed for this one."
+    },
+    {
+     "q": "is this ok",
+     "command": {
+      "asked": "ok",
+      "words": null
+     },
+     "answer": "No — I don't see an OK symbol listed for this one."
+    },
+    {
+     "q": "is this badatz",
+     "command": {
+      "asked": "badatz",
+      "words": null
+     },
+     "answer": "No — I don't see a Badatz symbol listed for this one."
+    },
+    {
+     "q": "what is kosher",
+     "command": null,
+     "answer": null
+    },
+    {
+     "q": "socks",
+     "command": null,
+     "answer": null
+    }
+   ]
+  },
+  {
+   "kind": "kosher",
+   "title": "Elite Chocolate Badatz",
+   "symbols": [
+    "Badatz"
+   ],
+   "answers": [
+    {
+     "q": "is this kosher",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "It has a Badatz symbol."
+    },
+    {
+     "q": "does it have an ou",
+     "command": {
+      "asked": "ou",
+      "words": null
+     },
+     "answer": "No — I don't see an OU symbol listed for this one."
+    },
+    {
+     "q": "is this star k",
+     "command": {
+      "asked": "star k",
+      "words": null
+     },
+     "answer": "No — I don't see a Star-K symbol listed for this one."
+    },
+    {
+     "q": "does this have a kof-k symbol",
+     "command": {
+      "asked": "kof k",
+      "words": null
+     },
+     "answer": "No — I don't see a Kof-K symbol listed for this one."
+    },
+    {
+     "q": "what kosher symbol does this have",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "It has a Badatz symbol."
+    },
+    {
+     "q": "what symbol does the bamba have",
+     "command": {
+      "asked": null,
+      "words": "bamba"
+     },
+     "answer": "It has a Badatz symbol."
+    },
+    {
+     "q": "is it crc",
+     "command": {
+      "asked": "crc",
+      "words": null
+     },
+     "answer": "No — I don't see a CRC symbol listed for this one."
+    },
+    {
+     "q": "is this ok",
+     "command": {
+      "asked": "ok",
+      "words": null
+     },
+     "answer": "No — I don't see an OK symbol listed for this one."
+    },
+    {
+     "q": "is this badatz",
+     "command": {
+      "asked": "badatz",
+      "words": null
+     },
+     "answer": "Yes — it shows a Badatz symbol."
+    },
+    {
+     "q": "what is kosher",
+     "command": null,
+     "answer": null
+    },
+    {
+     "q": "socks",
+     "command": null,
+     "answer": null
+    }
+   ]
+  },
+  {
+   "kind": "kosher",
+   "title": "Heinz Ketchup",
+   "symbols": [],
+   "answers": [
+    {
+     "q": "is this kosher",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "I don't see a kosher symbol listed for this one."
+    },
+    {
+     "q": "does it have an ou",
+     "command": {
+      "asked": "ou",
+      "words": null
+     },
+     "answer": "No — I don't see an OU symbol listed for this one."
+    },
+    {
+     "q": "is this star k",
+     "command": {
+      "asked": "star k",
+      "words": null
+     },
+     "answer": "No — I don't see a Star-K symbol listed for this one."
+    },
+    {
+     "q": "does this have a kof-k symbol",
+     "command": {
+      "asked": "kof k",
+      "words": null
+     },
+     "answer": "No — I don't see a Kof-K symbol listed for this one."
+    },
+    {
+     "q": "what kosher symbol does this have",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "I don't see a kosher symbol listed for this one."
+    },
+    {
+     "q": "what symbol does the bamba have",
+     "command": {
+      "asked": null,
+      "words": "bamba"
+     },
+     "answer": "I don't see a kosher symbol listed for this one."
+    },
+    {
+     "q": "is it crc",
+     "command": {
+      "asked": "crc",
+      "words": null
+     },
+     "answer": "No — I don't see a CRC symbol listed for this one."
+    },
+    {
+     "q": "is this ok",
+     "command": {
+      "asked": "ok",
+      "words": null
+     },
+     "answer": "No — I don't see an OK symbol listed for this one."
+    },
+    {
+     "q": "is this badatz",
+     "command": {
+      "asked": "badatz",
+      "words": null
+     },
+     "answer": "No — I don't see a Badatz symbol listed for this one."
+    },
+    {
+     "q": "what is kosher",
+     "command": null,
+     "answer": null
+    },
+    {
+     "q": "socks",
+     "command": null,
+     "answer": null
+    }
+   ]
+  },
+  {
+   "kind": "kosher",
+   "title": "Tuna in water CRC certified",
+   "symbols": [
+    "CRC"
+   ],
+   "answers": [
+    {
+     "q": "is this kosher",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "It has a CRC symbol."
+    },
+    {
+     "q": "does it have an ou",
+     "command": {
+      "asked": "ou",
+      "words": null
+     },
+     "answer": "No — I don't see an OU symbol listed for this one."
+    },
+    {
+     "q": "is this star k",
+     "command": {
+      "asked": "star k",
+      "words": null
+     },
+     "answer": "No — I don't see a Star-K symbol listed for this one."
+    },
+    {
+     "q": "does this have a kof-k symbol",
+     "command": {
+      "asked": "kof k",
+      "words": null
+     },
+     "answer": "No — I don't see a Kof-K symbol listed for this one."
+    },
+    {
+     "q": "what kosher symbol does this have",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "It has a CRC symbol."
+    },
+    {
+     "q": "what symbol does the bamba have",
+     "command": {
+      "asked": null,
+      "words": "bamba"
+     },
+     "answer": "It has a CRC symbol."
+    },
+    {
+     "q": "is it crc",
+     "command": {
+      "asked": "crc",
+      "words": null
+     },
+     "answer": "Yes — it shows a CRC symbol."
+    },
+    {
+     "q": "is this ok",
+     "command": {
+      "asked": "ok",
+      "words": null
+     },
+     "answer": "No — I don't see an OK symbol listed for this one."
+    },
+    {
+     "q": "is this badatz",
+     "command": {
+      "asked": "badatz",
+      "words": null
+     },
+     "answer": "No — I don't see a Badatz symbol listed for this one."
+    },
+    {
+     "q": "what is kosher",
+     "command": null,
+     "answer": null
+    },
+    {
+     "q": "socks",
+     "command": null,
+     "answer": null
+    }
+   ]
+  },
+  {
+   "kind": "kosher",
+   "title": "Bagels OK Kosher Certified",
+   "symbols": [
+    "OK"
+   ],
+   "answers": [
+    {
+     "q": "is this kosher",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "It has an OK symbol."
+    },
+    {
+     "q": "does it have an ou",
+     "command": {
+      "asked": "ou",
+      "words": null
+     },
+     "answer": "No — I don't see an OU symbol listed for this one."
+    },
+    {
+     "q": "is this star k",
+     "command": {
+      "asked": "star k",
+      "words": null
+     },
+     "answer": "No — I don't see a Star-K symbol listed for this one."
+    },
+    {
+     "q": "does this have a kof-k symbol",
+     "command": {
+      "asked": "kof k",
+      "words": null
+     },
+     "answer": "No — I don't see a Kof-K symbol listed for this one."
+    },
+    {
+     "q": "what kosher symbol does this have",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "It has an OK symbol."
+    },
+    {
+     "q": "what symbol does the bamba have",
+     "command": {
+      "asked": null,
+      "words": "bamba"
+     },
+     "answer": "It has an OK symbol."
+    },
+    {
+     "q": "is it crc",
+     "command": {
+      "asked": "crc",
+      "words": null
+     },
+     "answer": "No — I don't see a CRC symbol listed for this one."
+    },
+    {
+     "q": "is this ok",
+     "command": {
+      "asked": "ok",
+      "words": null
+     },
+     "answer": "Yes — it shows an OK symbol."
+    },
+    {
+     "q": "is this badatz",
+     "command": {
+      "asked": "badatz",
+      "words": null
+     },
+     "answer": "No — I don't see a Badatz symbol listed for this one."
+    },
+    {
+     "q": "what is kosher",
+     "command": null,
+     "answer": null
+    },
+    {
+     "q": "socks",
+     "command": null,
+     "answer": null
+    }
+   ]
+  },
+  {
+   "kind": "kosher",
+   "title": "Honey Triangle K",
+   "symbols": [
+    "Triangle K"
+   ],
+   "answers": [
+    {
+     "q": "is this kosher",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "It has a Triangle K symbol."
+    },
+    {
+     "q": "does it have an ou",
+     "command": {
+      "asked": "ou",
+      "words": null
+     },
+     "answer": "No — I don't see an OU symbol listed for this one."
+    },
+    {
+     "q": "is this star k",
+     "command": {
+      "asked": "star k",
+      "words": null
+     },
+     "answer": "No — I don't see a Star-K symbol listed for this one."
+    },
+    {
+     "q": "does this have a kof-k symbol",
+     "command": {
+      "asked": "kof k",
+      "words": null
+     },
+     "answer": "No — I don't see a Kof-K symbol listed for this one."
+    },
+    {
+     "q": "what kosher symbol does this have",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "It has a Triangle K symbol."
+    },
+    {
+     "q": "what symbol does the bamba have",
+     "command": {
+      "asked": null,
+      "words": "bamba"
+     },
+     "answer": "It has a Triangle K symbol."
+    },
+    {
+     "q": "is it crc",
+     "command": {
+      "asked": "crc",
+      "words": null
+     },
+     "answer": "No — I don't see a CRC symbol listed for this one."
+    },
+    {
+     "q": "is this ok",
+     "command": {
+      "asked": "ok",
+      "words": null
+     },
+     "answer": "No — I don't see an OK symbol listed for this one."
+    },
+    {
+     "q": "is this badatz",
+     "command": {
+      "asked": "badatz",
+      "words": null
+     },
+     "answer": "No — I don't see a Badatz symbol listed for this one."
+    },
+    {
+     "q": "what is kosher",
+     "command": null,
+     "answer": null
+    },
+    {
+     "q": "socks",
+     "command": null,
+     "answer": null
+    }
+   ]
+  },
+  {
+   "kind": "kosher",
+   "title": "Plain crackers",
+   "symbols": [],
+   "answers": [
+    {
+     "q": "is this kosher",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "I don't see a kosher symbol listed for this one."
+    },
+    {
+     "q": "does it have an ou",
+     "command": {
+      "asked": "ou",
+      "words": null
+     },
+     "answer": "No — I don't see an OU symbol listed for this one."
+    },
+    {
+     "q": "is this star k",
+     "command": {
+      "asked": "star k",
+      "words": null
+     },
+     "answer": "No — I don't see a Star-K symbol listed for this one."
+    },
+    {
+     "q": "does this have a kof-k symbol",
+     "command": {
+      "asked": "kof k",
+      "words": null
+     },
+     "answer": "No — I don't see a Kof-K symbol listed for this one."
+    },
+    {
+     "q": "what kosher symbol does this have",
+     "command": {
+      "asked": null,
+      "words": null
+     },
+     "answer": "I don't see a kosher symbol listed for this one."
+    },
+    {
+     "q": "what symbol does the bamba have",
+     "command": {
+      "asked": null,
+      "words": "bamba"
+     },
+     "answer": "I don't see a kosher symbol listed for this one."
+    },
+    {
+     "q": "is it crc",
+     "command": {
+      "asked": "crc",
+      "words": null
+     },
+     "answer": "No — I don't see a CRC symbol listed for this one."
+    },
+    {
+     "q": "is this ok",
+     "command": {
+      "asked": "ok",
+      "words": null
+     },
+     "answer": "No — I don't see an OK symbol listed for this one."
+    },
+    {
+     "q": "is this badatz",
+     "command": {
+      "asked": "badatz",
+      "words": null
+     },
+     "answer": "No — I don't see a Badatz symbol listed for this one."
+    },
+    {
+     "q": "what is kosher",
+     "command": null,
+     "answer": null
+    },
+    {
+     "q": "socks",
+     "command": null,
+     "answer": null
+    }
+   ]
+  },
+  {
+   "kind": "when",
+   "text": "in 5 minutes",
+   "label": "in 5 minutes",
+   "delta": 300000
+  },
+  {
+   "kind": "when",
+   "text": "in 1 minute",
+   "label": "in 1 minute",
+   "delta": 60000
+  },
+  {
+   "kind": "when",
+   "text": "in 2 hours",
+   "label": "in 2 hours",
+   "delta": 7200000
+  },
+  {
+   "kind": "when",
+   "text": "in an hour",
+   "label": "in an hour",
+   "delta": 3600000
+  },
+  {
+   "kind": "when",
+   "text": "in half an hour",
+   "label": "in half an hour",
+   "delta": 1800000
+  },
+  {
+   "kind": "when",
+   "text": "at 9 am",
+   "label": "at 9 AM",
+   "delta": 75600000
+  },
+  {
+   "kind": "when",
+   "text": "at 3:30 pm",
+   "label": "at 3:30 PM",
+   "delta": 12600000
+  },
+  {
+   "kind": "when",
+   "text": "tomorrow morning",
+   "label": "tomorrow morning",
+   "delta": 75600000
+  },
+  {
+   "kind": "when",
+   "text": "tomorrow afternoon",
+   "label": "tomorrow afternoon",
+   "delta": 97200000
+  },
+  {
+   "kind": "when",
+   "text": "tomorrow evening",
+   "label": "tomorrow evening",
+   "delta": 111600000
+  },
+  {
+   "kind": "when",
+   "text": "tomorrow night",
+   "label": "tomorrow evening",
+   "delta": 111600000
+  },
+  {
+   "kind": "when",
+   "text": "tomorrow",
+   "label": "tomorrow morning",
+   "delta": 75600000
+  },
+  {
+   "kind": "when",
+   "text": "tonight",
+   "label": "tonight",
+   "delta": 25200000
+  },
+  {
+   "kind": "when",
+   "text": "this evening",
+   "label": "tonight",
+   "delta": 25200000
+  },
+  {
+   "kind": "when",
+   "text": "this afternoon",
+   "label": "this afternoon",
+   "delta": 10800000
+  },
+  {
+   "kind": "when",
+   "text": "this morning",
+   "label": "tomorrow morning",
+   "delta": 75600000
+  },
+  {
+   "kind": "when",
+   "text": "this weekend",
+   "label": "on Saturday",
+   "delta": 248400000
+  },
+  {
+   "kind": "when",
+   "text": "on friday",
+   "label": "on Friday",
+   "delta": 162000000
+  },
+  {
+   "kind": "when",
+   "text": "next monday",
+   "label": "on Monday",
+   "delta": 421200000
+  },
+  {
+   "kind": "when",
+   "text": "sunday",
+   "label": "on Sunday",
+   "delta": 334800000
+  },
+  {
+   "kind": "when",
+   "text": "today",
+   "label": "tomorrow morning",
+   "delta": 75600000
+  },
+  {
+   "kind": "when",
+   "text": "whenever",
+   "label": null,
+   "delta": null
+  },
+  {
+   "kind": "when",
+   "text": "",
+   "label": null,
+   "delta": null
+  },
+  {
+   "kind": "remind",
+   "text": "remind me to buy milk tomorrow",
+   "handled": "reminders",
+   "said": [
+    "Reminder set: buy milk tomorrow morning."
+   ]
+  },
+  {
+   "kind": "remind",
+   "text": "remind me to get eggs in 2 hours",
+   "handled": "reminders",
+   "said": [
+    "Reminder set: buy eggs in 2 hours."
+   ]
+  },
+  {
+   "kind": "remind",
+   "text": "remind me to pick up bread on friday",
+   "handled": "reminders",
+   "said": [
+    "Reminder set: buy bread on Friday."
+   ]
+  },
+  {
+   "kind": "remind",
+   "text": "remind me buy apples next monday",
+   "handled": "reminders",
+   "said": [
+    "Reminder set: buy apples on Monday."
+   ]
+  },
+  {
+   "kind": "remind",
+   "text": "remind me to buy paper towels",
+   "handled": "reminders",
+   "said": [
+    "Reminder set: buy paper towels tomorrow morning."
+   ]
+  },
+  {
+   "kind": "remind",
+   "text": "what are my reminders",
+   "handled": "reminders",
+   "said": [
+    "Your reminders: buy eggs in 2 hours, buy milk tomorrow morning, buy paper towels tomorrow morning, buy bread on Friday, buy apples on Monday."
+   ]
+  },
+  {
+   "kind": "remind",
+   "text": "cancel milk reminder",
+   "handled": "reminders",
+   "said": [
+    "Reminder cancelled: buy milk."
+   ]
+  },
+  {
+   "kind": "remind",
+   "text": "cancel the bananas reminder",
+   "handled": "reminders",
+   "said": [
+    "I couldn't find a reminder for that."
+   ]
+  },
+  {
+   "kind": "remind",
+   "text": "my reminders",
+   "handled": "reminders",
+   "said": [
+    "Your reminders: buy eggs in 2 hours, buy paper towels tomorrow morning, buy bread on Friday, buy apples on Monday."
+   ]
+  },
+  {
+   "kind": "remind",
+   "text": "remind me",
+   "handled": "reminders",
+   "said": [
+    "Reminder set: buy remind me tomorrow morning."
+   ]
+  },
+  {
+   "kind": "remind",
+   "text": "remind me to",
+   "handled": "reminders",
+   "said": [
+    "Reminder set: buy to tomorrow morning."
+   ]
+  },
+  {
+   "kind": "wake",
+   "text": "hey ain shop",
+   "wake": true
+  },
+  {
+   "kind": "wake",
+   "text": "Hey AIN Shop, find socks",
+   "wake": true
+  },
+  {
+   "kind": "wake",
+   "text": "ok ain",
+   "wake": true
+  },
+  {
+   "kind": "wake",
+   "text": "hi a i n",
+   "wake": true
+  },
+  {
+   "kind": "wake",
+   "text": "okay ainshop",
+   "wake": true
+  },
+  {
+   "kind": "wake",
+   "text": "ain shop",
+   "wake": true
+  },
+  {
+   "kind": "wake",
+   "text": "hey shop",
+   "wake": false
+  },
+  {
+   "kind": "wake",
+   "text": "rain shop",
+   "wake": false
+  },
+  {
+   "kind": "wake",
+   "text": "hey ain",
+   "wake": true
+  },
+  {
+   "kind": "wake",
+   "text": "bargain shopping",
+   "wake": false
+  },
+  {
+   "kind": "tourText",
+   "text": "Welcome to AIN Shop! I'm here to help you shop by voice, made for blind and low-vision shoppers. Just tap the big Talk button and tell me what you'd like. For example: find me red shoes. I'll check the stores and read you the top three, with prices. Say \"more\" to hear the rest. Say a number to hear more about an item. Say \"buy it\" and I'll open the store's page, so you pay the store yourself. I never see your card. You can also say: show my list, take a picture, send feedback, or what can I say. That's it! Say \"skip\" any time to stop this tour, and \"show me how it works\" to hear it again."
+  },
+  {
+   "kind": "tour",
+   "text": "skip tour",
+   "handled": "tour",
+   "said": [],
+   "on": true
+  },
+  {
+   "kind": "tour",
+   "text": "stop the tour",
+   "handled": "tour",
+   "said": [],
+   "on": true
+  },
+  {
+   "kind": "tour",
+   "text": "replay the tour",
+   "handled": "tour",
+   "said": [
+    "Welcome to AIN Shop! I'm here to help you shop by voice, made for blind and low-vision shoppers. Just tap the big Talk button and tell me what you'd like. For example: find me red shoes. I'll check the stores and read you the top three, with prices. Say \"more\" to hear the rest. Say a number to hear more about an item. Say \"buy it\" and I'll open the store's page, so you pay the store yourself. I never see your card. You can also say: show my list, take a picture, send feedback, or what can I say. That's it! Say \"skip\" any time to stop this tour, and \"show me how it works\" to hear it again."
+   ],
+   "on": true
+  },
+  {
+   "kind": "tour",
+   "text": "tour",
+   "handled": "tour",
+   "said": [
+    "Welcome to AIN Shop! I'm here to help you shop by voice, made for blind and low-vision shoppers. Just tap the big Talk button and tell me what you'd like. For example: find me red shoes. I'll check the stores and read you the top three, with prices. Say \"more\" to hear the rest. Say a number to hear more about an item. Say \"buy it\" and I'll open the store's page, so you pay the store yourself. I never see your card. You can also say: show my list, take a picture, send feedback, or what can I say. That's it! Say \"skip\" any time to stop this tour, and \"show me how it works\" to hear it again."
+   ],
+   "on": true
+  },
+  {
+   "kind": "tour",
+   "text": "show me the tour",
+   "handled": "tour",
+   "said": [
+    "Welcome to AIN Shop! I'm here to help you shop by voice, made for blind and low-vision shoppers. Just tap the big Talk button and tell me what you'd like. For example: find me red shoes. I'll check the stores and read you the top three, with prices. Say \"more\" to hear the rest. Say a number to hear more about an item. Say \"buy it\" and I'll open the store's page, so you pay the store yourself. I never see your card. You can also say: show my list, take a picture, send feedback, or what can I say. That's it! Say \"skip\" any time to stop this tour, and \"show me how it works\" to hear it again."
+   ],
+   "on": true
+  },
+  {
+   "kind": "tour",
+   "text": "how does it work",
+   "handled": "tour",
+   "said": [
+    "Welcome to AIN Shop! I'm here to help you shop by voice, made for blind and low-vision shoppers. Just tap the big Talk button and tell me what you'd like. For example: find me red shoes. I'll check the stores and read you the top three, with prices. Say \"more\" to hear the rest. Say a number to hear more about an item. Say \"buy it\" and I'll open the store's page, so you pay the store yourself. I never see your card. You can also say: show my list, take a picture, send feedback, or what can I say. That's it! Say \"skip\" any time to stop this tour, and \"show me how it works\" to hear it again."
+   ],
+   "on": true
+  },
+  {
+   "kind": "tour",
+   "text": "how it works",
+   "handled": "tour",
+   "said": [
+    "Welcome to AIN Shop! I'm here to help you shop by voice, made for blind and low-vision shoppers. Just tap the big Talk button and tell me what you'd like. For example: find me red shoes. I'll check the stores and read you the top three, with prices. Say \"more\" to hear the rest. Say a number to hear more about an item. Say \"buy it\" and I'll open the store's page, so you pay the store yourself. I never see your card. You can also say: show my list, take a picture, send feedback, or what can I say. That's it! Say \"skip\" any time to stop this tour, and \"show me how it works\" to hear it again."
+   ],
+   "on": true
+  },
+  {
+   "kind": "tour",
+   "text": "tell me how ain shop works",
+   "handled": "tour",
+   "said": [
+    "Welcome to AIN Shop! I'm here to help you shop by voice, made for blind and low-vision shoppers. Just tap the big Talk button and tell me what you'd like. For example: find me red shoes. I'll check the stores and read you the top three, with prices. Say \"more\" to hear the rest. Say a number to hear more about an item. Say \"buy it\" and I'll open the store's page, so you pay the store yourself. I never see your card. You can also say: show my list, take a picture, send feedback, or what can I say. That's it! Say \"skip\" any time to stop this tour, and \"show me how it works\" to hear it again."
+   ],
+   "on": true
+  },
+  {
+   "kind": "tour",
+   "text": "turn the tour off",
+   "handled": "tour",
+   "said": [
+    "The tour is off."
+   ],
+   "on": false
+  },
+  {
+   "kind": "tour",
+   "text": "tour on",
+   "handled": "tour",
+   "said": [
+    "The tour plays the first time the app opens."
+   ],
+   "on": true
+  },
+  {
+   "kind": "tour",
+   "text": "help",
+   "handled": "tour",
+   "said": [
+    "Welcome to AIN Shop! I'm here to help you shop by voice, made for blind and low-vision shoppers. Just tap the big Talk button and tell me what you'd like. For example: find me red shoes. I'll check the stores and read you the top three, with prices. Say \"more\" to hear the rest. Say a number to hear more about an item. Say \"buy it\" and I'll open the store's page, so you pay the store yourself. I never see your card. You can also say: show my list, take a picture, send feedback, or what can I say. That's it! Say \"skip\" any time to stop this tour, and \"show me how it works\" to hear it again."
+   ],
+   "on": true
+  },
+  {
+   "kind": "tour",
+   "text": "socks",
+   "handled": null,
+   "said": [],
+   "on": true
+  },
+  {
+   "kind": "savings",
+   "before": null,
+   "after": "You've saved $19.50 this month.",
+   "command": true,
+   "said": [
+    "You've saved $19.50 this month."
+   ]
+  },
+  {
+   "kind": "ratings",
+   "run": [
+    {
+     "shop": 1,
+     "now": 1798027200000,
+     "asked": false,
+     "said": []
+    },
+    {
+     "shop": 2,
+     "now": 1798113600000,
+     "asked": false,
+     "said": []
+    },
+    {
+     "shop": 3,
+     "now": 1798200000000,
+     "asked": true,
+     "said": [
+      "Glad that worked. If AIN Shop helps you, would you rate it on the App Store? Say yes, or no and I will never ask again."
+     ]
+    },
+    {
+     "answer": "no",
+     "said": [
+      "Okay, I will not ask again."
+     ]
+    },
+    {
+     "shop": 4,
+     "now": 1798286400000,
+     "asked": false,
+     "said": []
+    }
+   ]
+  }
+ ]
+}

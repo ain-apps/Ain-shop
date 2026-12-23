@@ -39,6 +39,9 @@ interface LiveToolHost {
     suspend fun details(index: Int): DetailsResponse?
     var pendingClarify: PendingClarify?
     var pendingBuy: PendingBuy?
+    /** Dec 23 parity: a tool the web has that Android routes to features/Extras.kt (reminders,
+     *  savings, carts, tour, feedback) — what she should say, or null when not handled. */
+    fun extraTool(name: String, args: JsonObject): String? = null
 }
 
 data class ToolResult(
@@ -68,7 +71,8 @@ class LiveTools(
         "app_tour" -> ToolResult(tour())
         "ignore_sound" -> ToolResult(JsonObject().apply { addProperty("ok", true); addProperty("ignored", true) })
         "end_conversation" -> ToolResult(JsonObject().apply { addProperty("ok", true); addProperty("note", "say a very short goodbye in the person's language; the conversation ends when you finish") }, endCall = true)
-        else -> ToolResult(JsonObject().apply { addProperty("error", "unknown tool"); addProperty("note", "that is not available on Android yet; say so in one short sentence") })
+        else -> host.extraTool(name, args)?.let { line -> ToolResult(JsonObject().apply { addProperty("ok", true); addProperty("say", line); addProperty("note", "say this to the person in their language, briefly") }) }
+            ?: ToolResult(JsonObject().apply { addProperty("error", "unknown tool"); addProperty("note", "that is not available on Android yet; say so in one short sentence") })
     }
 
     // ---------------- search ----------------

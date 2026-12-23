@@ -103,6 +103,9 @@ object AinShopApi {
             gson.fromJson(it, BarcodeResponse::class.java)
         }
 
+    /** Dec 23 parity: a small JSON POST (family list share routes, feedback) — the body text back. */
+    suspend fun postJson(path: String, body: com.google.gson.JsonObject): Result<String> = post(path, body) { it }
+
     /** A photo → what it is. The photo is not stored anywhere.
      *  `image` is a data URL (data:image/jpeg;base64,…).
      *  `mode` is "barcode" for the barcode photo fallback, else omitted. */

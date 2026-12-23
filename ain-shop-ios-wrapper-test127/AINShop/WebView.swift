@@ -874,8 +874,15 @@ struct AINShopWebView: UIViewRepresentable {
             switch event {
             case .started(let engine):
                 postNativeListenJSON(function: "onStarted", payload: ["engine": engine])
-            case .result(let text, let isFinal, let engine):
-                postNativeListenJSON(function: "onResult", payload: ["text": text, "isFinal": isFinal, "engine": engine])
+            case .result(let text, let isFinal, let engine, let alternatives, let confidence):
+                var payload: [String: Any] = ["text": text, "isFinal": isFinal, "engine": engine]
+                // Dec 23 (free order items 5-6): the other hearings + confidence, final results only —
+                // the page already accepts them (turntalk.js nativeResult → finalWithHearing).
+                if isFinal {
+                    if !alternatives.isEmpty { payload["alternatives"] = alternatives }
+                    if confidence > 0 { payload["confidence"] = confidence }
+                }
+                postNativeListenJSON(function: "onResult", payload: payload)
             case .error(let code):
                 postNativeListenJSON(function: "onError", payload: ["code": code])
             case .diagnostic(let fields):
@@ -1146,7 +1153,9 @@ extension Notification.Name {
 final class AINNativeListener {
     enum Event {
         case started(engine: String)
-        case result(text: String, isFinal: Bool, engine: String)
+        /// Dec 23: alternatives/confidence are filled on final results by the
+        /// recognizer path; empty / 0 when the engine gives none.
+        case result(text: String, isFinal: Bool, engine: String, alternatives: [[String: Any]], confidence: Double)
         case error(code: String)
         /// Dec 12 listener fix: one diagnostics snapshot (stage + fields).
         /// Never carries transcript text — lengths and timings only — so
@@ -1447,6 +1456,62 @@ final class AINNativeListener {
         "Best Buy", "Macy's", "Kohl's", "Nike", "Adidas", "Apple", "Samsung",
         "Sony", "Dyson", "KitchenAid", "Cuisinart", "Lego",
     ]
+
+    // BEGIN GENERATED hearing hints — ain-shop-shared/tools/make-hearing-vocab.mjs (never edit by hand)
+    static let hearingHintWords: [String] = [
+        "Sam Edelman", "Steve Madden", "New Balance", "Calvin Klein", "Michael Kors", "Ralph Lauren",
+        "Tommy Hilfiger", "North Face", "Under Armour", "Kate Spade", "Tory Burch", "Vince Camuto", "Cole Haan",
+        "Kenneth Cole", "Dr Martens", "Stuart Weitzman", "Marc Fisher", "Franco Sarto", "Dolce Vita", "Free People",
+        "True Religion", "American Eagle", "Old Navy", "Banana Republic", "Nike", "Adidas", "Puma", "Reebok",
+        "Asics", "Skechers", "Vans", "Converse", "Crocs", "Toms", "Sorel", "Ugg", "Clarks", "Merrell", "Keen",
+        "Timberland", "Birkenstock", "Hoka", "Brooks", "Saucony", "Mizuno", "Fila", "Columbia", "Patagonia", "shoes",
+        "socks", "bags", "hats", "shirts", "jeans", "dresses", "jackets", "bra", "ties", "suits", "vests", "belts",
+        "scarves", "gloves", "swimsuits", "pyjamas", "sofas", "tables", "chairs", "beds", "lamps", "desks", "pans",
+        "pots", "knives", "plates", "bowls", "mugs", "phones", "tvs", "headphones", "chargers", "cables", "speakers",
+        "cameras", "laptops", "tablets", "shampoos", "conditioners", "perfumes", "lipsticks", "mascaras", "dolls",
+        "strollers", "cribs", "diapers",
+    ]
+    // END GENERATED hearing hints
+
+    /// Free order item 4 on iPhone (Dec 23, 2026): the shopping phrases above
+    /// plus the ONE brand/item hint list every platform uses (hearing.js
+    /// hintWords = Android Hearing.hintWords: Sam Edelman, Steve Madden, …),
+    /// no duplicates — exactly how Android builds its BIASING_STRINGS.
+    /// Used by BOTH engines.
+    static let listenerPhrases: [String] = {
+        var seen = Set<String>()
+        var out: [String] = []
+        for w in contextualPhrases + hearingHintWords where seen.insert(w.lowercased()).inserted { out.append(w) }
+        return out
+    }()
+
+    /// Free order items 5-6 on iPhone (Dec 23, 2026): the recognizer's other
+    /// hearings (best first, up to 4 more — Android keeps 5 in all) with
+    /// their average word confidence, plus the top hearing's confidence.
+    /// Final results only (partial results carry no confidence). The page
+    /// (turntalk.js finalWithHearing → hearing.js pick / unsure) chooses the
+    /// hearing that fits the catalog and asks ONE short question only when
+    /// really unsure — the same rules Android runs (rules/Hearing.kt).
+    static func hearings(_ result: SFSpeechRecognitionResult) -> ([[String: Any]], Double) {
+        guard result.isFinal else { return ([], 0) }
+        func avg(_ t: SFTranscription) -> Double {
+            let segs = t.segments
+            if segs.isEmpty { return 0 }
+            var sum = 0.0
+            for seg in segs { sum += Double(seg.confidence) }
+            return sum / Double(segs.count)
+        }
+        let best = result.bestTranscription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
+        var seen = Set<String>([best.lowercased()])
+        var alts: [[String: Any]] = []
+        for t in result.transcriptions {
+            if alts.count >= 4 { break }
+            let text = t.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty || !seen.insert(text.lowercased()).inserted { continue }
+            alts.append(["text": text, "confidence": avg(t)])
+        }
+        return (alts, avg(result.bestTranscription))
+    }
 
     /// True on iOS 27+, where the SpeechAnalyzer path exists.
     /// (The path needs iOS 27, not 26: AnalyzerInputConverter, which
@@ -2467,14 +2532,14 @@ final class AINNativeListener {
     /// its session ended (the out-of-order events behind the Dec 7
     /// button flicker and ghosted overlapping text). Wake mode feeds
     /// the matcher on the listener queue.
-    private func resultSink(generation gen: Int, mode: ListenMode, engineName: String) -> (String, Bool) -> Void {
-        { [weak self] text, isFinal in
+    private func resultSink(generation gen: Int, mode: ListenMode, engineName: String) -> (String, Bool, [[String: Any]], Double) -> Void {
+        { [weak self] text, isFinal, alternatives, confidence in
             guard let self = self else { return }
             switch mode {
             case .turn(let onEvent):
                 guard self.isCurrent(gen) else { return }
                 self.diag?.noteResult(text: text, isFinal: isFinal)
-                onEvent(.result(text: text, isFinal: isFinal, engine: engineName))
+                onEvent(.result(text: text, isFinal: isFinal, engine: engineName, alternatives: alternatives, confidence: confidence))
             case .wake:
                 self.queue.sync {
                     guard self.generation == gen, self._isWakeRunning else { return }
@@ -2676,7 +2741,7 @@ final class AINNativeListener {
         let analyzer = SpeechAnalyzer(modules: [transcriber], options: SpeechAnalyzer.Options(priority: .userInitiated, modelRetention: .lingering))
         let converter = AnalyzerInputConverter(analyzerFormat: audioFormat)
         let context = AnalysisContext()
-        context.contextualStrings = [.general: Self.contextualPhrases]
+        context.contextualStrings = [.general: Self.listenerPhrases]
         Task { try? await analyzer.setContext(context) }
         Task { try? await analyzer.prepareToAnalyze(in: audioFormat) }
 
@@ -2726,7 +2791,7 @@ final class AINNativeListener {
             do {
                 for try await result in transcriber.results {
                     let text = String(result.text.characters)
-                    sink(text, result.isFinal)
+                    sink(text, result.isFinal, [], 0)
                 }
                 // Build 115: the stream ended WITHOUT an error. Log it
                 // with the result count — zero results + clean end is
@@ -2853,7 +2918,7 @@ final class AINNativeListener {
         // for this locale; otherwise server recognition (never a
         // silent asset-less on-device request).
         request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
-        request.contextualStrings = Self.contextualPhrases
+        request.contextualStrings = Self.listenerPhrases
         diag?.note("requiresOnDevice", String(request.requiresOnDeviceRecognition))
         // Session FIRST, then engine/tap (see analyzer path).
         Self.setRecognitionSession()
@@ -2890,7 +2955,8 @@ final class AINNativeListener {
         self.recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
             guard let self = self else { return }
             if let result = result {
-                sink(result.bestTranscription.formattedString, result.isFinal)
+                let (alternatives, confidence) = Self.hearings(result)
+                sink(result.bestTranscription.formattedString, result.isFinal, alternatives, confidence)
             } else if let error = error {
                 let e = error as NSError
                 switch mode {

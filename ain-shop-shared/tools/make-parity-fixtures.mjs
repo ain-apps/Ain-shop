@@ -29,6 +29,7 @@
 //   wholeitem.js (phase 2, whole sentence)      → rules/WholeItem.kt
 //   hearing.js (free order items 4-6: hints, sound-alike, alternates, ask) → rules/Hearing.kt
 //   styles.css :root + wave + live colours (phase 2) → ui/theme/Theme.kt AinColors
+//   koshersymbols.js, reminders.js, tour.js, wakeword.js, savings.js, ratings.js (Dec 23 parity) → features/Extras.kt
 //
 // No network, no keys, no deploy. Reads the web copy, writes JSON only.
 import fs from 'node:fs';
@@ -324,7 +325,38 @@ const hearing = [{ kind: 'consts', CONF_LOW: HR.CONF_LOW, CLOSE: HR.CLOSE, PROMP
   .concat([{ kind: 'resolve', ask: { ask: true, kind: 'choose', line: 'x', options: ['nike shoes', 'nike socks'] }, answers: HEAR_ANSWERS.map((a) => ({ answer: a, out: plain(HR.resolveAsk(a, { options: ['nike shoes', 'nike socks'] })) })) },
     { kind: 'resolve', ask: { ask: true, kind: 'readback', line: 'x', options: ['zorbo shoes'] }, answers: HEAR_ANSWERS.map((a) => ({ answer: a, out: plain(HR.resolveAsk(a, { options: ['zorbo shoes'] })) })) }]);
 
-const files = { 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
+// extras (Dec 23 parity rows 57-73): the web modules Android was missing → features/Extras.kt
+const NOON = new Date(2026, 11, 23, 12, 0, 0, 0).getTime();   // Wed Dec 23 2026, 12:00 local — a fixed clock, so the fixture never depends on the day it is made
+class FixedDate extends Date { constructor(...a) { if (a.length === 0) super(NOON); else super(...a); } static now() { return NOON; } }
+const cX = ctx({ Date: FixedDate }); for (const f of ['koshersymbols.js', 'reminders.js', 'tour.js', 'wakeword.js', 'savings.js', 'ratings.js']) load(cX, f);
+const KX = cX.BAIN_KOSHER, RX = cX.BAIN_REMIND, TX = cX.BAIN_TOUR, WX = cX.BAIN_WAKEWORD, SX = cX.BAIN_SAVINGS, RTX = cX.BAIN_RATINGS;
+const said = []; cX.BAIN_APP = { sayNative: (t) => said.push(t), status() {}, announce() {} };
+cX.BAIN_TURNTALK = { speak: (t) => said.push(t) };
+const KOSHER_PRODUCTS = ['Manischewitz Matzo Ball Mix OU', 'Kedem Grape Juice OU-P 64 oz', 'Osem Bamba Star-K Peanut Snack', 'Glicks Mustard Kof-K', 'Elite Chocolate Badatz', 'Heinz Ketchup', 'Tuna in water CRC certified', 'Bagels OK Kosher Certified', 'Honey Triangle K', 'Plain crackers'];
+const KOSHER_QS = ['is this kosher', 'does it have an ou', 'is this star k', 'does this have a kof-k symbol', 'what kosher symbol does this have', 'what symbol does the bamba have', 'is it crc', 'is this ok', 'is this badatz', 'what is kosher', 'socks'];
+const WHEN_TEXTS = ['in 5 minutes', 'in 1 minute', 'in 2 hours', 'in an hour', 'in half an hour', 'at 9 am', 'at 3:30 pm', 'tomorrow morning', 'tomorrow afternoon', 'tomorrow evening', 'tomorrow night', 'tomorrow', 'tonight', 'this evening', 'this afternoon', 'this morning', 'this weekend', 'on friday', 'next monday', 'sunday', 'today', 'whenever', ''];
+const REMIND_CMDS = ['remind me to buy milk tomorrow', 'remind me to get eggs in 2 hours', 'remind me to pick up bread on friday', 'remind me buy apples next monday', 'remind me to buy paper towels', 'what are my reminders', 'cancel milk reminder', 'cancel the bananas reminder', 'my reminders', 'remind me', 'remind me to'];
+const remindLines = REMIND_CMDS.map((c) => { said.length = 0; const r = RX.command(c); return { text: c, handled: r, said: said.slice() }; });
+RX.clearAll(); said.length = 0;
+const WAKE_TEXTS = ['hey ain shop', 'Hey AIN Shop, find socks', 'ok ain', 'hi a i n', 'okay ainshop', 'ain shop', 'hey shop', 'rain shop', 'hey ain', 'bargain shopping'];
+const TOUR_CMDS = ['skip tour', 'stop the tour', 'replay the tour', 'tour', 'show me the tour', 'how does it work', 'how it works', 'tell me how ain shop works', 'turn the tour off', 'tour on', 'help', 'socks'];
+const tourCases = TOUR_CMDS.map((c) => { TX.setOn(); TX.clearSeen(); said.length = 0; const r = TX.command(c); return { text: c, handled: r, said: said.slice(), on: TX.enabled() }; });
+TX.setOn(); TX.clearSeen();
+const sv0 = SX.line(); SX.record(12.5, 'socks'); SX.record(0.004, 'tiny'); SX.record(-3, 'neg'); SX.record(7, 'shoes'); const sv1 = SX.line();
+said.length = 0; const svCmd = SX.command('how much have I saved?'); const svSaid = said.slice();
+const ratingRun = []; let rnow = NOON;
+for (let i = 0; i < 4; i++) { said.length = 0; const a = RTX.shopDone(rnow); ratingRun.push({ shop: i + 1, now: rnow, asked: a, said: said.slice() }); if (a) { said.length = 0; RTX.command('no'); ratingRun.push({ answer: 'no', said: said.slice() }); } rnow += 86400000; }
+const extras = []
+  .concat(KOSHER_PRODUCTS.map((title) => ({ kind: 'kosher', title, symbols: plain(KX.symbolsOf({ title })), answers: KOSHER_QS.map((q) => { const c = KX.command(q); return { q, command: c ? plain(c) : null, answer: c ? KX.answerFor({ title }, c.asked) : null }; }) })))
+  .concat(WHEN_TEXTS.map((w) => { const r = RX.parseWhen(w, NOON); return { kind: 'when', text: w, label: r ? r.label : null, delta: r ? r.when - NOON : null }; }))
+  .concat(remindLines.map((r) => Object.assign({ kind: 'remind' }, r)))
+  .concat(WAKE_TEXTS.map((t) => ({ kind: 'wake', text: t, wake: WX.isWake(t) })))
+  .concat([{ kind: 'tourText', text: TX.text() }])
+  .concat(tourCases.map((t) => Object.assign({ kind: 'tour' }, t)))
+  .concat([{ kind: 'savings', before: sv0, after: sv1, command: svCmd, said: svSaid }])
+  .concat([{ kind: 'ratings', run: ratingRun }]);
+
+const files = { 'extras.json': extras, 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
   'buyfacts.json': buyfacts, 'reviews.json': reviews, 'firstsentence.json': firstsentence, 'name.json': name, 'greet.json': greet, 'runninglow.json': runninglow };
 
 let stale = [];

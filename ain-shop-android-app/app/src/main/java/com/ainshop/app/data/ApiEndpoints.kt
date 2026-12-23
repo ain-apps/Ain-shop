@@ -15,7 +15,7 @@ object ApiEndpoints {
     /** Kept for older code: the live address. AinShopApi picks live or test by BuildConfig. */
     const val BASE_URL = LIVE_BASE_URL
     /** The test build number every platform shows ("AIN Shop test N"). */
-    const val TEST_BUILD = 130
+    const val TEST_BUILD = 132
     const val APP_VERSION = "1.0.1"
     const val AI_INTENT = "/api/ai/intent"
     const val SHOP_SEARCH = "/api/shop/search"

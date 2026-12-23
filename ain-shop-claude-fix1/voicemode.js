@@ -27,7 +27,7 @@
    window.BAIN_VOICEMODE */
 (function (root) {
   'use strict';
-  var BUILD = 'test 131';            // the spoken / Menu version marker (build 130, Dec 21)
+  var BUILD = 'test 132';            // the spoken / Menu version marker (build 130, Dec 21)
   var KEY = 'bain:voicemode';        // 'better' | 'cheaper'
   var USE_KEY = 'bain:bettermin';    // { day, ms, warned, over }
   var TURN_KEY = 'bain:turnvoice';   // turntalk.js: 'off' = live call, 'on' = turn-by-turn

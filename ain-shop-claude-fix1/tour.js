@@ -70,8 +70,9 @@
     var t = String(raw || '').toLowerCase().replace(/\s+/g, ' ').trim(); if (!t) return null;
     if (/^(skip|stop) (the )?tour$/.test(t)) { skip(); return 'tour'; }
     if (/^(replay|play|show|give) (the )?tour$/.test(t) || t === 'tour' || t === 'show me the tour' || /^(show me |tell me )?how (does )?(it|this|ain ?shop) works?$/.test(t) || t === 'how it works') { replay(); return 'tour'; }
-    if (/turn (the )?tour off/.test(t) || t === 'tour off') { setOff(); return 'tour'; }
-    if (/turn (the )?tour on/.test(t) || t === 'tour on') { setOn(); return 'tour'; }
+    // Dec 23 parity (voice-first): the switch is said back in the Settings words — never a silent toggle (same on Android)
+    if (/turn (the )?tour off/.test(t) || t === 'tour off') { setOff(); sayNative(TEXTS[lang()].curOff); return 'tour'; }
+    if (/turn (the )?tour on/.test(t) || t === 'tour on') { setOn(); sayNative(TEXTS[lang()].curOn); return 'tour'; }
     // Build 120: help/about in typed and turn too (was live-call only).
     // Dec 22: while a "which kind?" question is open, "what are the
     // options" (and the other help words) are about THAT question — the

@@ -27,10 +27,10 @@
 </head>
 <body>
 <!-- Build 130: the start screen IS the start button — it stays until tapped (no timer), the whole screen is one button. -->
-<div id="splash" role="button" tabindex="0" aria-label="AIN Shop. Start" style="position:fixed;inset:0;z-index:9999;background:#17243f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .15s ease;cursor:pointer">
-  <img src="icons/logo-512.png" alt="" style="width:min(62vw,62vh,360px);height:auto;border-radius:22%">
-  <div aria-hidden="true" style="color:#e8c46a;font:700 clamp(32px,9vw,56px)/1.1 Georgia,serif;letter-spacing:.02em">AIN Shop</div>
-  <div aria-hidden="true" style="color:#fff;font:600 clamp(20px,5.5vw,30px)/1.2 -apple-system,sans-serif;text-align:center;padding:0 16px">Tap anywhere to start</div>
+<div id="splash" role="button" tabindex="0" aria-label="AIN Shop. Start" aria-describedby="splashHint" style="position:fixed;inset:0;z-index:9999;background:#000 url(/icons/splash.png) center/cover no-repeat;transition:opacity .15s ease;cursor:pointer">
+  <!-- Dec 23 parity: the SAME start screen as the iPhone and Android apps — the gold eye-and-cart "AinShop" picture
+       (byte-identical to the iPhone Splash@3x / Android splash.png), full screen on black, the whole screen one button. -->
+  <span id="splashHint" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Double tap anywhere to start talking.</span>
 </div>
 <script src="/home.js"></script>
 <a class="skip" href="#resultsH" hidden></a>
@@ -86,7 +86,7 @@
     <button id="miniShrinkBtn" type="button" class="camBtn sideBtn icoBtn ico-bgtalk miniShrink" data-i18n="miniShrink" aria-label="Keep talking in background: a small window keeps talking while you use other apps">Keep talking in background</button>
     <p class="hint sideHint">Keep talking in background: a small window keeps the voice going while you use other apps. Voice, language, stores not to search, price limit, your name, listening beeps, response speed and the tour are all in Settings.</p>
     <p class="sideLinks"><a class="sideLink" href="/privacy">Privacy</a><a class="sideLink" href="/terms">Terms</a><a class="sideLink" href="/contact">Contact</a><a class="sideLink" href="mailto:ainshop.accessible@gmail.com">Email ainshop.accessible@gmail.com</a></p>
-    <p id="buildMark" class="hint sideHint">AIN Shop test 131</p>
+    <p id="buildMark" class="hint sideHint">AIN Shop test 132</p>
   </section>
 </dialog>
 <dialog id="langDlg" class="langDlg" aria-labelledby="langTitle" aria-describedby="langHint">

@@ -9,6 +9,7 @@ import com.ainshop.app.util.Money
 import com.ainshop.app.voice.*
 import com.ainshop.app.rules.*
 import com.ainshop.app.live.*
+import com.ainshop.app.features.*
 import com.google.gson.Gson
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -190,6 +191,96 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** After a Better failure this session, the cheaper voice carries on until the next tap. */
     private var cheaperAfterFail = false
 
+    // ---- Dec 23 parity: the iPhone/website features Android was missing (features/Extras.kt) ----
+    private val extrasPrefs = application.getSharedPreferences("ain_extras", android.content.Context.MODE_PRIVATE)
+    /** "Buy them one by one": the list items still to open, one store page at a time (each behind a clear yes). */
+    private var walkItems: List<ListItem> = emptyList()
+    private var walkIdx = -1
+    private val wake = WakeWord(application) { onWakeWord() }
+    val extras = Extras(object : ExtrasHost {
+        override fun say(line: String) { val lc = liveCall; if (lc != null && lc.active) lc.sayFromApp(line) else speak(line, thenListen = true) }
+        override fun results() = _state.value.results
+        override fun lastQuery() = _state.value.query
+        override fun search(query: String, maxPrice: Double?, done: (List<Product>?) -> Unit) {
+            viewModelScope.launch {
+                when (val r = AinShopApi.search(SearchRequest(query = query, maxPrice = maxPrice))) {
+                    is AinShopApi.Result.Ok -> done(r.value.products)
+                    is AinShopApi.Result.Err -> done(null)
+                }
+            }
+        }
+        override fun listItems() = _state.value.shoppingList
+        override fun addToList(p: Product) {
+            val item = ListItem(p.title, p.price, p.currency, p.store, p.url, p.image)
+            // the count she says next must include it at once (the saved list catches up a moment later)
+            _state.update { s -> val i = s.shoppingList.indexOfFirst { it.url.isNotEmpty() && it.url == item.url }
+                s.copy(shoppingList = if (i >= 0) s.shoppingList.mapIndexed { k, x -> if (k == i) x.copy(qty = x.qty + 1) else x } else listOf(item) + s.shoppingList) }
+            viewModelScope.launch { store.addToList(item) }
+            playCue(Cue.PICKED)
+        }
+        override fun history() = _state.value.history
+        override fun startWalk() = this@AppViewModel.startWalk()
+        override fun openReceiptCamera(): Boolean { openIdentify("receipt"); return true }
+        override fun shareLink(text: String, url: String) { _events.tryEmit(UiEvent.ShareText("$text $url")) }
+        override fun post(path: String, body: com.google.gson.JsonObject, done: (com.google.gson.JsonObject?) -> Unit) {
+            viewModelScope.launch {
+                when (val r = AinShopApi.postJson(path, body)) {
+                    is AinShopApi.Result.Ok -> done(runCatching { com.google.gson.JsonParser.parseString(r.value).asJsonObject }.getOrNull())
+                    is AinShopApi.Result.Err -> done(null)
+                }
+            }
+        }
+        override fun userName() = _state.value.userName.orEmpty()
+        override fun openUrl(url: String) { openRatingPageAfterYes(url) }
+        override fun now() = System.currentTimeMillis()
+        override fun get(key: String): String? = extrasPrefs.getString(key, null)
+        override fun put(key: String, value: String?) { extrasPrefs.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply() }
+        override fun setWake(on: Boolean): Boolean { if (!on) { wake.stop(); return true }; return wake.start() }
+        override fun wakeSupported() = WakeWord.supported(getApplication())
+        override fun siteOrigin() = AinShopApi.BASE_URL.trimEnd('/')
+        override fun stopSpeaking() { speech.stopSpeaking() }
+    })
+
+    // ---- "buy them one by one" (= web buywalk startWalk): each store page only after a clear yes ----
+    private fun startWalk() {
+        walkItems = _state.value.shoppingList.filter { it.url.isNotBlank() }
+        if (walkItems.isEmpty()) { walkIdx = -1; speak("Your list is empty.", thenListen = true); return }
+        walkIdx = 0; askNextWalk()
+    }
+    private fun askNextWalk() {
+        val it = walkItems.getOrNull(walkIdx)
+        if (it == null) { walkIdx = -1; walkItems = emptyList(); speak("That's everything on your list.", thenListen = true); return }
+        val storeName = it.store.ifBlank { "the store" }
+        pendingOpenPage = Triple(it.url, storeName, System.currentTimeMillis())
+        speak("Next is $storeName — ${Extras.shortName(it.title)}" + (if (it.price != null) ", ${Extras.money(it.price)}" else "") + ". Say yes to open $storeName, or next to skip.", thenListen = true)
+    }
+
+    /** The walk's store page just opened after his clear yes: count it as a buy and move on. */
+    private fun walkOpened(url: String, storeName: String): Boolean {
+        val walked = walkItems.getOrNull(walkIdx)?.takeIf { walkIdx >= 0 && it.url == url } ?: return false
+        extras.noteBuy(Product(title = walked.title, price = walked.price, store = walked.store, url = walked.url))
+        viewModelScope.launch { store.recordHistory(HistoryEntry(walked.title, walked.price, walked.currency, walked.store, walked.url, walked.image)) }
+        walkIdx++
+        speak("Opening $storeName. When you're back, say next for the next store." + (extras.ratingQuestion()?.let { " $it" } ?: ""), thenListen = true)
+        return true
+    }
+    /** Google Play rating page — only ever called by Extras after a clear yes to the rating question (ratings.js). */
+    private fun openRatingPageAfterYes(url: String) { _events.tryEmit(UiEvent.OpenBrowser(url)) }
+
+    // ---- wake word "Hey AIN Shop" (= web wakeword.js / iPhone native): foreground only, off by default ----
+    private fun onWakeWord() {
+        if (_state.value.inCall) return
+        if (!_state.value.started) start() else listenOnce()
+    }
+    /** Listen for the wake word only while the app is open and idle (never over her voice or a turn). */
+    /** The activity is visible again: the wake word (if she turned it on) may listen again. */
+    fun onAppStarted() { appOnScreen = true; wakeIdleCheck() }
+    private var appOnScreen = true
+
+    fun wakeIdleCheck() {
+        if (appOnScreen && !_state.value.inPip && extras.wakeOn() && !listeningLoopActive && !_state.value.inCall && !speech.isSpeaking.value && !speech.isListening.value) wake.start() else wake.stop()
+    }
+
     init {
         // Phase 2: no working voice engine on this phone -> the words go on screen (TalkBack reads them) + the error buzz, never silence
         speech.onVoiceUnavailable = { line -> _state.update { it.copy(statusText = line, lastSpoken = line) }; playCue(Cue.ERROR) }
@@ -248,15 +339,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         viewModelScope.launch {
-            speech.isSpeaking.collect { _state.update { s -> s.copy(isSpeaking = it) } }
+            speech.isSpeaking.collect { _state.update { s -> s.copy(isSpeaking = it) }; wakeIdleCheck() }
         }
         viewModelScope.launch {
-            speech.isListening.collect { _state.update { s -> s.copy(isListening = it) } }
+            speech.isListening.collect { _state.update { s -> s.copy(isListening = it) }; wakeIdleCheck() }
         }
         viewModelScope.launch {
             callHandler.inCall.collect { inCall ->
                 _state.update { it.copy(inCall = inCall) }
                 if (inCall) { waitBackground("call"); pauseForCall() } else resumeAfterCall()   // apply-five item 4: a call stops the breath, no auto-resume
+                wakeIdleCheck()
             }
         }
         viewModelScope.launch {
@@ -343,7 +435,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
             val low = RunningLow.openingLine(runLow, System.currentTimeMillis())
             if (low.isNotEmpty()) saveRunLow()
-            speak(if (low.isNotEmpty() && !expectingName) "$line $low" else line, thenListen = true)
+            // Dec 23 parity (= web tour.js maybePlay + reminders.js speakDue): the first-run tour once, and reminders that are due
+            val tour = extras.takeTourText()
+            val due = extras.takeDueLine()
+            val opening = listOf(if (low.isNotEmpty() && !expectingName) "$line $low" else line, tour.orEmpty(), due).filter { it.isNotBlank() }.joinToString(" ")
+            speak(opening, thenListen = true)
         }
     }
 
@@ -380,6 +476,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         const val TAP_WATCHDOG_MS = 6_000L
+        /** legal-common.js secondAsk / clearDoneAll — the same words as the iPhone and the website. */
+        const val DELETE_SURE = "Are you sure? This deletes your lists, your name, your saved place, your price watches and your settings from this phone, and your family list from our server. It cannot be undone."
+        const val DELETE_DONE = "Done. AIN Shop keeps no account, so there is no account to delete. Everything AIN Shop saved on this phone is now erased."
         const val TAP_FALLBACK_LINE = "I'm here. What are you looking for today?"
         const val TAP_WAIT_LINE = "One moment, I'm getting ready."
         const val MIC_ASK_LINE = "AIN Shop needs the microphone to hear you. Please tap Allow."
@@ -601,11 +700,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             pendingOpenPage = null
             if (now - at <= StoreGate.TTL_MS) {
                 when (StoreGate.strictYes(heard, listOf(storeName))) {
-                    "yes" -> { _events.tryEmit(UiEvent.OpenBrowser(url)); speak("Opening $storeName.", thenListen = listeningLoopActive); return }
+                    "yes" -> { _events.tryEmit(UiEvent.OpenBrowser(url)); if (walkOpened(url, storeName)) return; speak("Opening $storeName.", thenListen = listeningLoopActive); return }
                     "no" -> { speak("Okay, I won't open it.", thenListen = true); return }
                 }
             }
         }
+        // 5b. "buy them one by one": next / skip moves on to the next store
+        if (walkIdx >= 0 && Regex("^(next|skip( this one| it)?|skip this)$").matches(Extras.norm(heard))) { pendingOpenPage = null; walkIdx++; askNextWalk(); return }
+        // 5c. Dec 23 parity: the iPhone/website features (my cart, family list, weekly shop,
+        // reminders, recipe to cart, gift finder, cheaper one, kosher, savings, spending,
+        // follow brand, receipt, email feedback, tour, rating ask, wake word) — same words.
+        if (extras.handle(heard)) return
         // 6. other yes/no questions — a clear yes, a clear no, or a new request
         conversation.takeConfirm()?.let { pending ->
             when (StoreGate.strictYes(heard)) {
@@ -723,6 +828,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** The activity is no longer visible (and not the mini window): the microphone can't stay open — the live call ends. */
     fun onAppStopped() {
+        appOnScreen = false; wake.stop()   // the wake word never listens with the app off the screen
         waitBackground("background")   // apply-five item 4: app left the screen — the breath stops, never resumes by itself
         if (_state.value.inPip) return
         liveCall?.takeIf { it.active }?.stop("hidden")
@@ -786,6 +892,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         override fun postJson(path: String, body: String) = LiveHttp.postJson(AinShopApi.BASE_URL + path, body)
 
         // ---- tools (LiveToolHost) ----
+        override fun extraTool(name: String, args: com.google.gson.JsonObject): String? = extras.liveTool(name, args)
         override suspend fun liveSearch(query: String, args: com.google.gson.JsonObject, broadOk: Boolean?): SearchOutcome = liveSearchImpl(query, args, broadOk)
         override fun results() = _state.value.results
         override fun saidSentence(): String = liveCall?.sentence().orEmpty()
@@ -887,7 +994,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             ConfirmKind.DELETE -> {
                 viewModelScope.launch {
                     when (request.payload) {
-                        "delete-all" -> { store.clearAll(); speak("Everything on this phone is deleted.") }
+                        // Dec 23 2026 parity with the iPhone/web (legal-common.js): the first yes only asks again,
+                        // the second yes deletes the family list (if she owns one) on our server, then wipes the phone.
+                        "delete-all" -> askConfirmDelete("delete-all-2", DELETE_SURE)
+                        "delete-all-2" -> {
+                            extras.serverDeleteBody().let { body -> searchScope.launch { runCatching { AinShopApi.postJson("/api/delete-my-data", body) } } }
+                            liveCall?.takeIf { it.active }?.stop("user")
+                            wake.stop(); extrasPrefs.edit().clear().apply()
+                            store.clearAll(); speak(DELETE_DONE)
+                        }
                         "forget-location" -> { store.forgetPlace(); speak("I've forgotten your place.") }
                         else -> {
                             val parts = request.payload.split("|")
@@ -1176,6 +1291,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         playCue(Cue.RESULTS_READY)   // apply-five item 5 E
+        // Dec 23 parity, recipe to cart (= web turntalk land → buywalk setPendingRecipe): the server
+        // turned a dish into its ingredients and already asked "Want me to add them all to your list?"
+        val rc = response.recipe
+        val groups = response.results.orEmpty()
+        if (response.intent == "make_recipe" && rc != null && groups.isNotEmpty() && !response.say.isNullOrBlank()) {
+            extras.setPendingRecipe(rc.dish, groups.map { it.query to it.products.firstOrNull() })
+            speakResults(response.say)
+            return
+        }
         val top = ordered.take(3)
         val spoken = buildString {
             append("We found $total results for $query. Here are the top three. ")
@@ -1465,9 +1589,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             store.recordHistory(HistoryEntry(p.title, p.price, p.currency, p.store, p.url, p.image))
         }
+        extras.noteBuy(p)   // Dec 23 parity: the usual basket (weekly shop) + the rating ask count
         _state.update { it.copy(pendingQuestion = null) }
         _events.tryEmit(UiEvent.OpenBrowser(p.checkoutUrl?.takeIf { it.isNotBlank() } ?: p.url))
-        if (say) speak("Opening ${p.store.ifBlank { "the store" }}. The store's own page will take your payment — I never see your card.", thenListen = listeningLoopActive)
+        val rate = extras.ratingQuestion()
+        if (say) speak("Opening ${p.store.ifBlank { "the store" }}. The store's own page will take your payment — I never see your card." + (rate?.let { " $it" } ?: ""), thenListen = listeningLoopActive || rate != null)
     }
 
     fun describeResult(index: Int) {
@@ -2391,6 +2517,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** A photo → what it is. The photo is not stored anywhere. */
     fun identifyPhoto(imageDataUrl: String, mode: String? = null) {
+        if (mode == "receipt") {
+            // Dec 23 parity, "read my receipt": the same photo prompt reads receipts; the answer is read with a sum check.
+            viewModelScope.launch {
+                when (val result = AinShopApi.identify(imageDataUrl, _state.value.language, null)) {
+                    is AinShopApi.Result.Ok -> { val r = result.value; extras.receiptResult(r.receipt, barcode = r.barcodeOk && r.receipt == null) }
+                    is AinShopApi.Result.Err -> extras.receiptResult(null, error = true)
+                }
+                _state.update { it.copy(screen = AppScreen.HOME, identifyMode = null) }
+            }
+            return
+        }
         viewModelScope.launch {
             when (val result = AinShopApi.identify(imageDataUrl, _state.value.language, mode)) {
                 is AinShopApi.Result.Ok -> {
@@ -2679,6 +2816,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         super.onCleared()
+        wake.stop()
         liveCall?.takeIf { it.active }?.stop("hidden")
         waiter.stop("done"); breath.release()
         speech.shutdown()
