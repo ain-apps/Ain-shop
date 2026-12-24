@@ -620,3 +620,65 @@
   window.BAIN_APP = { S: S, t: t, shortName: shortName, typedSearch: typedSearch, status: status, announce: announce, search: search, searchRaw: searchRaw, noticeSeen: noticeSeen, markNotice: markNotice, storeOpen: storeOpen, partners: partners, details: details, open: open, where: where, render: render, setLang: setLang, langOrder: langOrder, openLang: openLang, closeLang: closeLang, langOpen: langOpen, sayNative: sayNative, setSpeed: setSpeed, speedOf: speedOf, speedCmd: speedCmd, money: money, srcLine: srcLine, ago: ago };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+/* Test 133 (Nati's Dec 23 test-132 video, iPhone Safari): the caption bar sat
+   over Camera / Ask. The screen is one column (header, page, captions, talk
+   button), but Safari's own toolbars take ~150-190 px of the phone's height and
+   the in-call label ("Speaking… tap to end") makes the talk button taller, so a
+   full caption bar left no room and the button rows ended up under it. CSS caps
+   the caption bar lower at Safari heights (styles.css, test 133 block); this
+   guard measures the REAL screen (it follows Safari's toolbar showing / hiding
+   via visualViewport) and, whenever captions would reach the last main button,
+   makes the caption bar shorter (it scrolls) — or folds it away when not even one
+   line fits. The buttons are never covered. Same code in the iPhone wrapper's web
+   view. window.BAIN_CAPFIT */
+(function () {
+  'use strict';
+  var MIN_LINE = 28;   // one caption line (+ padding); less than this: fold the bar away
+  // Pure: how tall may the caption bar be so the last main button stays above it?
+  // r = { gridBottom, talkTop, talkMarginTop, capMarginTop, capMarginBottom, cssMax }
+  // -> { maxHeight: px | null (no limit needed), hide: bool, room }
+  function plan(r) {
+    var room = Math.floor(r.talkTop - (r.talkMarginTop || 0) - (r.capMarginTop || 0) - (r.capMarginBottom || 0) - r.gridBottom - 2);
+    if (room < MIN_LINE) return { maxHeight: null, hide: true, room: room };
+    if (r.cssMax != null && isFinite(r.cssMax) && room >= r.cssMax) return { maxHeight: null, hide: false, room: room };
+    return { maxHeight: room, hide: false, room: room };
+  }
+  function px(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+  var busy = false;
+  function fit() {
+    if (busy) return null; busy = true;
+    try {
+      var d = document, cap = d.getElementById('captionBar'), talk = d.getElementById('talk'), main = d.querySelector('main');
+      var btns = d.querySelectorAll('.mainGrid > button');
+      if (!cap || !talk || !main || !btns || !btns.length || !window.getComputedStyle) return null;
+      cap.style.maxHeight = ''; cap.classList.remove('capFitHide');
+      var cs = getComputedStyle(cap), ts = getComputedStyle(talk);
+      var gridBottom = 0;
+      for (var i = 0; i < btns.length; i++) { var b = btns[i].getBoundingClientRect(); if (b.height > 0) gridBottom = Math.max(gridBottom, b.bottom); }
+      if (!gridBottom) return null;
+      gridBottom += main.scrollTop || 0;   // where the buttons sit when the page is at the top
+      var p = plan({ gridBottom: gridBottom, talkTop: talk.getBoundingClientRect().top, talkMarginTop: px(ts.marginTop),
+        capMarginTop: px(cs.marginTop), capMarginBottom: px(cs.marginBottom), cssMax: cs.maxHeight === 'none' ? Infinity : px(cs.maxHeight) });
+      if (p.hide) cap.classList.add('capFitHide');
+      else if (p.maxHeight != null) cap.style.maxHeight = p.maxHeight + 'px';
+      return p;
+    } catch (e) { return null; } finally { busy = false; }
+  }
+  var raf = 0;
+  function soon() { if (raf) return; var f = window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); }; raf = f(function () { raf = 0; fit(); }); }
+  function bind() {
+    try {
+      window.addEventListener('resize', soon); window.addEventListener('orientationchange', soon);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', soon);   // Safari's toolbar shows / hides
+      var cap = document.getElementById('captionBar');
+      if (cap && window.MutationObserver) new MutationObserver(soon).observe(cap, { childList: true, subtree: true, characterData: true });
+      var talk = document.getElementById('talk');
+      if (talk && window.MutationObserver) new MutationObserver(soon).observe(talk, { childList: true, subtree: true, characterData: true });   // the label grows in a call
+      if (document.body && window.MutationObserver) new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      soon();
+    } catch (e) {}
+  }
+  window.BAIN_CAPFIT = { plan: plan, fit: fit, MIN_LINE: MIN_LINE };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
+})();

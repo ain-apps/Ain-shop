@@ -839,3 +839,22 @@ body.wave-searching #talk .wave i { animation: waveBreath 3.2s ease-in-out infin
 #talk .wave i:nth-child(4), #talk .wave i:nth-child(6) { height: 46%; }
 #talk .wave i:nth-child(5) { height: 52%; }
 @media (prefers-reduced-motion: reduce) { #talk .wave i { animation: none !important; transform: none !important; } }
+
+/* Test 133 (Nati's Dec 23 test-132 video, iPhone Safari): the caption bar
+   covered Camera / Ask. In Safari (not the app) the address bar and toolbar
+   take ~150-190 px, so an iPhone 12-16 shows ~660 px of page, and in a call
+   the talk button is taller ("Speaking… tap to end" wraps). The caption bar
+   is capped lower at those heights (it scrolls), and app.js BAIN_CAPFIT
+   measures the real screen and shrinks / folds it whenever it would still
+   reach the last main button. Same buttons, same places. */
+@media (max-height: 700px) {
+  #captionBar { max-height: min(11dvh, 68px); }
+  #captionBar .line { font-size: min(max(17px, 1rem), 22px); line-height: 1.25; margin: 1px 0; }
+}
+@media (max-height: 620px) {
+  #captionBar { max-height: 56px; }
+}
+@media (max-height: 560px) {
+  #captionBar { max-height: 52px; padding: 3px 10px; }
+}
+#captionBar.capFitHide { display: none !important; }

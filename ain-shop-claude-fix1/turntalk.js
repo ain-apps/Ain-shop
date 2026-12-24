@@ -89,7 +89,10 @@
   // disarms the watchdog. Narrow on purpose — only the exact system
   // lines are checked, never any answer the app read back, so the
   // person repeating a product name they just heard still works.
-  function isSysLine(text, opts) { return !!(text && ((session && session.sysLine && isEchoOf(text, session.sysLine)) || isEchoFinal(text, opts))); }   // build 126: every recent line she spoke, not only the last — greeting echo after the nudge is still echo
+  // Test 133: the greeting now opens "Hello, Nati." — so his own "hello" said back after it (her voice already
+  // stopped) is a greeting, not her line heard back. A greeting-only phrase on her voice is still echo.
+  function greetBack(text) { return greetOnly(text) && !herVoiceAt(Date.now(), 600); }
+  function isSysLine(text, opts) { return !!(text && ((session && session.sysLine && !greetBack(text) && isEchoOf(text, session.sysLine)) || isEchoFinal(text, opts))); }   // build 126: every recent line she spoke, not only the last — greeting echo after the nudge is still echo
   // Build 123 (Dec 14 11 PM video): diagnostic text ("Native
   // endpoint buf=90 rms=0.2210 res=8/9") was ON the user's screen
   // because the TestFlight wrapper loaded the page with ?diag=1.

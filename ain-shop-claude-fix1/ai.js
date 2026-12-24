@@ -230,13 +230,6 @@
   function greeting() {
     var L = langName(lang()), first = !APP().noticeSeen();
     if (first) APP().markNotice();
-    // v40: the first-run voice tour — spoken as this greeting when the app has never shown it (markSeen here, so it
-    // never repeats; the on-open phone-voice tour in tour.js does the same check, so it plays only once either way).
-    var tourFirst = !!(window.BAIN_TOUR && BAIN_TOUR.shouldPlay());
-    if (tourFirst) BAIN_TOUR.markSeen();
-    // v40: reminders due now — spoken in this greeting (marked spoken here, so the app-open voice does not repeat them).
-    var dueR = window.BAIN_REMIND ? BAIN_REMIND.due() : [];
-    if (dueR.length) BAIN_REMIND.markSpoken(dueR);
     // Dec 10 name greeting: the name itself is NEVER in these
     // instructions (it would go to the server). First run, the AI only
     // ASKS for the name; the answer is intercepted on the phone
@@ -244,16 +237,35 @@
     // phone already greeted them by name locally (opened()), so this
     // greeting is not used at all.
     var NM = window.BAIN_NAME, askName = !!(NM && !NM.has() && (NM.shouldAsk ? NM.shouldAsk() : !NM.asked()));
-    return 'Greet the person in ' + L + ' in one or two short sentences: you are AIN Shop, you can find products at many stores, read prices, describe them, and open the store page to buy. ' +
+    // Test 133 (Nati's Dec 23 test-132 video: "Speaking" for ~15 s, "Hello" with
+    // no name, and the name question never came). The old greeting stacked a
+    // pitch, the first-run tour, the notice, the name question and more offers,
+    // and the model dropped the name question in the middle. Now, when the name
+    // is not known, the greeting is short and the name question is ALWAYS the
+    // last thing she says — nothing is stacked after it. The tour, reminders and
+    // offers wait for a later greeting (not marked as said here).
+    if (askName) {
+      return 'Greet the person in ' + L + ' with one short sentence, close to: "Hello, I\'m AIN Shop." ' +
+        (first ? 'Then say this short notice, in ' + L + ', close to these words: "' + APP().t('noticeSpoken') + '" ' : '') +
+        'Then ask, in one short sentence, what their name is, and say they can say "skip" if they would rather not say. ' +
+        'The name question is the LAST thing you say: nothing after it — no other offer, no other question. Keep the whole greeting short. Say all of it in ' + L + '.';
+    }
+    // v40: the first-run voice tour — spoken as this greeting when the app has never shown it (markSeen here, so it
+    // never repeats; the on-open phone-voice tour in tour.js does the same check, so it plays only once either way).
+    var tourFirst = !!(window.BAIN_TOUR && BAIN_TOUR.shouldPlay());
+    if (tourFirst) BAIN_TOUR.markSeen();
+    // v40: reminders due now — spoken in this greeting (marked spoken here, so the app-open voice does not repeat them).
+    var dueR = window.BAIN_REMIND ? BAIN_REMIND.due() : [];
+    if (dueR.length) BAIN_REMIND.markSpoken(dueR);
+    return 'Greet the person in ' + L + ' with one short sentence, close to: "Hello, I\'m AIN Shop." ' +
       (tourFirst ? 'Because this is their first time, give the short first-run tour first (see FIRST-RUN TOUR), in ' + L + '. ' : '') +
-      (askName ? 'Then ask, in one short sentence, what their name is, and say they can say "skip" if they would rather not say. ' : '') +
       (first ? 'Because this is their first time, then say this short notice, in ' + L + ', close to these words: "' + APP().t('noticeSpoken') + '" ' : '') +
       (window.BAIN_CO && BAIN_CO.lastCo() ? 'They recently went to checkout at ' + BAIN_CO.lastCo().store + ' (' + String(BAIN_CO.lastCo().title || '').slice(0, 60) + '); after the greeting offer, in one short sentence, help with that checkout (checkout_help) or something new. ' : '') +
       (window.BAIN_HIST && BAIN_HIST.all().length ? 'They have items they picked before on this phone: after the greeting, in a few words, say they can say "buy again" to hear what they picked last time. ' : '') +
       (window.BAIN_WATCH && BAIN_WATCH.all().length ? 'They are watching ' + BAIN_WATCH.all().length + ' item' + (BAIN_WATCH.all().length === 1 ? '' : 's') + ' for price drops on this phone: after the greeting, in a few words, say they can say "check my watched items" to hear if any dropped. ' : '') +
       (dueR.length ? 'They have ' + dueR.length + ' reminder' + (dueR.length === 1 ? '' : 's') + ' due now (' + dueR.map(function (r) { return 'buy ' + r.item; }).join(', ') + '): after the greeting, say each one briefly and offer to add it to the shopping list. ' : '') +
       runningLowGreet() +
-      'Then ask what they would like to buy, and add in a few words that they can say "what can you do" anytime. ' + (st.corrPending && window.BAIN_CORR ? 'At the very end add one short sentence: if something is wrong, please email ainshop dot accessible at gmail dot com (say the address slowly). ' : '') + 'Say all of it in ' + L + '.';
+      'Then ask, in one short sentence, what they would like to buy. Keep it short. ' + (st.corrPending && window.BAIN_CORR ? 'At the very end add one short sentence: if something is wrong, please email ainshop dot accessible at gmail dot com (say the address slowly). ' : '') + 'Say all of it in ' + L + '.';
   }
   // v20: a stretch the noise gate heard as background (voices hardly louder than the room, or mostly noise)
   var BG_NOTE = 'CAUTION: this sound was quiet compared with the background or mostly noise — it may be a TV, a radio or other people talking nearby, not the person. If these words were not clearly said TO you (a shopping request or a question for you), call ignore_sound and say nothing at all. If it is a request that would add, remove, buy or change something, do not do it yet: first ask one short yes/no question to confirm (for example "Add milk to your Walmart cart?").';
@@ -1467,7 +1479,7 @@
   function teardown(release) {
     st.tok++;
     st.early = null; st.earlyMap = null; st.sp = null;
-    clearInterval(st.hb); clearTimeout(st.endT); clearInterval(st.idleT); clearTimeout(st.turnT); clearTimeout(st.micT); clearTimeout(st.flushT); clearTimeout(st.nudgeT); clearTimeout(st.greetT); clearInterval(st.presenceT); clearTimeout(st.resultsT); st.toolBusy = false; st.nudging = false; st.userSpeaking = false;
+    clearInterval(st.hb); clearTimeout(st.endT); clearInterval(st.idleT); clearTimeout(st.turnT); clearTimeout(st.micT); clearTimeout(st.flushT); clearTimeout(st.nudgeT); clearTimeout(st.greetT); clearInterval(st.presenceT); clearTimeout(st.resultsT); st.toolBusy = false; st.nudging = false; st.userSpeaking = false; clearTimeout(st.heldT); st.heldTurn = null; st.trust = {};   // test 133
     if (st.call) { var body = usageBody(); try { if (navigator.sendBeacon) navigator.sendBeacon('/api/ai/end', new Blob([body], { type: 'application/json' })); else fetch('/api/ai/end', { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, keepalive: true }); } catch (e) {} }
     // Dec 10 fast start: a call whose greeting never sounded is uploaded
     // on teardown, so the next investigation sees exactly what happened
@@ -1549,8 +1561,16 @@
     send({ type: 'session.update', session: { type: 'realtime', audio: { input: { turn_detection: mode === 'normal'
       ? (sp === 'normal' ? { type: 'semantic_vad', eagerness: 'low', create_response: false, interrupt_response: ir }   // build 122: low = wait for the full sentence; high chopped him mid-sentence (Dec 14 night)
         : { type: 'server_vad', threshold: 0.6, prefix_padding_ms: 400, silence_duration_ms: ms, create_response: false, interrupt_response: ir })
-      : { type: 'server_vad', threshold: 0.8, prefix_padding_ms: 500, silence_duration_ms: ms, create_response: false, interrupt_response: ir } } } } });   // v24: 600 → 450 ms
+      : { type: 'server_vad', threshold: GUARD_VAD, prefix_padding_ms: 400, silence_duration_ms: ms, create_response: false, interrupt_response: false } } } } });   // v24: 600 → 450 ms
   }
+  // Test 133 (Nati's Dec 23 test-132 video: on the loudspeaker he could not cut her
+  // off and "flip flops" never reached the search). While she speaks on the
+  // loudspeaker the voice detector used threshold 0.8 — a normal speaking voice
+  // over her often never even started a turn. Now it hears him at the same level
+  // as when she is quiet (0.6) and NEVER cuts her by itself (interrupt_response
+  // false): the phone decides from his words (bargein.js onWords — her own words
+  // heard back never cut; a new request does) or from the noise gate.
+  var GUARD_VAD = 0.6;
   var SPEED_MS = { fast: 300, normal: 450, slow: 800 };
   function speedPref() { var v = ''; try { v = localStorage.getItem('bain:speed') || ''; } catch (e) {} return SPEED_MS[v] && v !== 'normal' ? v : 'normal'; }
   var IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -1562,6 +1582,19 @@
     return /airpods|bluetooth|headset|headphone|earpods|beats|buds|hands-?free|wired/i.test(label) ? 'full' : 'guarded';
   }
   function micOpen(open) { try { if (st.stream) st.stream.getAudioTracks().forEach(function (x) { x.enabled = open; }); } catch (e) {} st.micOpen = open; }
+  // Test 133 (Nati's video: the muted-mic icon showed while she talked, and he
+  // could not cut in). The only thing that may close the mic in a call is a
+  // phone call (pauseVoice). Whenever she starts speaking, any closed track is
+  // opened again — so the mic is live for barge-in every time she talks.
+  function callPaused() { try { return !!(window.BAIN_CALLPAUSE && BAIN_CALLPAUSE.paused()); } catch (e) { return false; } }
+  function micLiveGuard() {
+    if (!active() || callPaused()) return false;
+    var closed = st.micOpen === false;
+    try { if (st.stream) st.stream.getAudioTracks().forEach(function (x) { if (!x.enabled) closed = true; }); } catch (e) {}
+    if (!closed) return false;
+    micOpen(true); trace('mic:reopened');
+    return true;
+  }
   // Apply-five item 2 (Dec 22): cutting her off = cancel the answer, flush what
   // is queued to play, and truncate her turn to what he actually heard, then
   // listen at once. The rules live in bargein.js (shared with Android).
@@ -1798,7 +1831,7 @@
     noteLiveTurn(text);   // phase 2: his sentences, for the whole-sentence search check
     st.answeredItem = itemId || ('t' + Date.now()); if (!(st.barge && itemId && st.barge.item === itemId)) st.barge = null;   // kept for this turn: if the AI then ignores it as background, it carries on
     var L = text ? langOf(text) : null; if (L) st.userLang = L;
-    var gg = !typed && itemId ? gateOf(itemId) : null, bg = gg && (gg.verdict === 'far' || gg.verdict === 'noise') ? ' ' + BG_NOTE : '';   // v20
+    var gg = !typed && itemId ? gateOf(itemId) : null, bg = gg && (gg.verdict === 'far' || gg.verdict === 'noise') && !(st.trust && st.trust[itemId]) ? ' ' + BG_NOTE : '';   // v20 (test 133: not for his new words said over her — gateDrop trusted them)
     var rec = !typed && itemId && st.earlyMap ? st.earlyMap[itemId] : null, early = !!rec && !rec.dropped;   // v24: an early answer stopped by an interim "stop" is gone: answer afresh   // v19: the answer already started from the voice itself
     var IN = window.BAIN_INTENT, fx = text && IN ? IN.fix(text) : '', meant = fx && fx !== IN.normalize(text) ? ' (speech-to-text may have misheard: probably "' + fx.slice(0, 200).replace(/"/g, "'") + '")' : '';
     // free order item 5 (Dec 23): a brand / item word that only SOUNDS like one we know ("sam edleman", "addidas") — the likely words, for the search
@@ -1859,10 +1892,67 @@
     var p = st.sp && st.sp.item === itemId ? st.sp : null, overAI = !!(st.barge && st.barge.item === itemId) && !(st.earlyMap && st.earlyMap[itemId]);   // the AI was already talking when this stretch began (not its own early answer to it)
     if (g.verdict === 'voice') { if (overAI && st.speaking && !(p && p.stopped) && st.vad && st.vad.indexOf(':gated') > 0) { cutHer('gate-voice-words', true); } return false; }   // a clear voice over the AI: the AI stops and listens
     var n = String(text || '').trim().split(/\s+/).filter(Boolean).length, cjk = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(text || '');
-    if (g.verdict === 'noise' && !askedYesNo() && (cjk ? String(text).trim().length <= 3 : n <= 2)) { dropTurn(itemId, 'gate-noise:' + String(text || '').slice(0, 30)); return true; }
-    // the AI kept talking (no nearby voice stopped it): a far voice under it is the room, not the person
-    if (overAI && st.speaking && !(p && p.stopped)) { dropTurn(itemId, 'gate-' + g.verdict + '-under-ai'); return true; }
+    // Test 133: the gate judges SOUND, not words. On the loudspeaker her own loud
+    // voice raises the room level, so his normal voice reads "far" or "noise" —
+    // and "flip flops" said over the greeting was deleted here as background.
+    // Now a stretch whose WORDS are new (not her own line heard back) is never
+    // deleted: a clear request cuts her and is answered now; a single new word
+    // waits until she stops, then is answered (holdTurn). Echo is still dropped.
+    var fresh = realNewWords(text);
+    if (g.verdict === 'noise' && !askedYesNo() && (cjk ? String(text).trim().length <= 3 : n <= 2) && !fresh) { dropTurn(itemId, 'gate-noise:' + String(text || '').slice(0, 30)); return true; }
+    // the AI kept talking (no nearby voice stopped it): a far voice under it with no new words is the room / her echo, not the person
+    if (overAI && st.speaking && !(p && p.stopped)) {
+      if (!fresh) { dropTurn(itemId, 'gate-' + g.verdict + '-under-ai'); return true; }
+      var b = BI(), dw = b ? b.onWords({ herSpeaking: true, text: text, herText: herLines(), final: true, onsetTight: !!(p && p.herTight) }) : { action: 'keep' };
+      st.trust = st.trust || {}; st.trust[itemId] = 1;   // his words: no "maybe a TV" note, they are acted on
+      if (dw.action === 'cut') { cutHer('far-words', !!st.responding); st.speaking = false; st.responding = false; if (p) p.stopped = true; trace('turn:far-words-cut'); return false; }   // a clear new request: she stops, it is answered now
+      holdTurn(itemId, text); return true;
+    }
+    // a stretch that began while she was talking (or just after): the gate's "far" came from her own loud voice in the window — his new words are trusted.
+    // Begun in a quiet room, a far voice keeps the "maybe a TV" caution (BG_NOTE) as before.
+    if (fresh && p && p.busy) { st.trust = st.trust || {}; st.trust[itemId] = 1; }
     return false;
+  }
+  // Test 133: the phone's greeting now opens "Hello, Nati." — his own "hello" said back AFTER it (begun off her
+  // voice) is a greeting to answer, not the greeting heard back. Begun on her voice it is still echo.
+  function greetBack(id, text) {
+    var ST = window.BAIN_SMALLTALK; if (!(ST && ST.kind && ST.kind(text) === 'greet')) return false;
+    var p = st.sp && st.sp.item === id ? st.sp : null; return !!p && !p.herVoice;
+  }
+  // her recent lines (what she is saying now + the last full line + the phone's own greeting) — stays on the phone
+  function herLines() { return (st.curSaid || '') + ' ' + (st.lastSaid || '') + ' ' + (st.localGreetText || ''); }
+  // true when the words hold at least one real word (3+ letters) that is not one
+  // of her own words heard back, and the whole is not an echo of her line
+  function realNewWords(text) {
+    var b = BI(), her = herLines(); if (!text) return false;
+    if (!b) return !isEchoOf(text, her) && words(text).some(function (w) { return w.length >= 3 && words(her).indexOf(w) < 0; });
+    if (b.isEchoOf(text, her)) return false;
+    return b.newWords(text, her).length > 0;
+  }
+  // Test 133: never lose a request. A turn with new words heard while she keeps
+  // talking is HELD (not deleted) and answered the moment she stops; if she is
+  // still talking after HOLD_MAX_MS she is cut off and it is answered then.
+  var HOLD_MAX_MS = 8000;
+  function holdTurn(itemId, text) {
+    st.answeredItem = itemId; clearTimeout(st.turnT); st.turnT = null;
+    var e = st.earlyMap && st.earlyMap[itemId]; if (e) { e.dropped = true; e.held = null; if (e === st.early) st.early = null; }
+    st.heldTurn = { item: itemId, text: String(text), at: Date.now() };
+    heard(String(text).trim().slice(0, 60));
+    trace('turn:held');
+    clearTimeout(st.heldT); st.heldT = setTimeout(function () {
+      if (!st.heldTurn || st.heldTurn.item !== itemId || !active() || st.state !== 'on') return;
+      if (st.speaking || st.responding) { cutHer('held-timeout', !!st.responding); st.speaking = false; st.responding = false; }
+      releaseHeldTurn('timeout');
+    }, HOLD_MAX_MS);
+  }
+  function releaseHeldTurn(why) {
+    var h = st.heldTurn; if (!h || !active() || st.state !== 'on') return false;
+    if (st.speaking && why !== 'timeout') return false;
+    st.heldTurn = null; clearTimeout(st.heldT);
+    if (st.answeredItem === h.item) st.answeredItem = null;
+    trace('turn:held-release:' + (why || ''));
+    onTranscript(h.item, h.text, true);
+    return true;
   }
   function speechMs(itemId) { var p = st.sp; return p && p.item === itemId && p.end != null && p.start != null ? Math.max(0, p.end - p.start) : null; }
   function canEarly(itemId) {
@@ -2203,6 +2293,39 @@
     if (st.responding) send({ type: 'response.cancel' });
     send({ type: 'response.create' });
   }
+  // His finished words, in order: first the guards (her own echo, noise, the
+  // speech-to-text hint written back, background under her), then the phone's
+  // own handlers, then the AI. held = a turn gateDrop HELD while she talked
+  // (test 133): it already passed the guards, so it starts after them.
+  function onTranscript(id, text, held) {
+    if (!held) {
+      if (st.barge && Date.now() - st.barge.at < 20000 && echoBarge(id, text)) { clearTimeout(st.turnT); st.turnT = null; st.answeredItem = id;
+        var eb = st.earlyMap && st.earlyMap[id]; if (eb) { eb.dropped = true; eb.held = null; if (eb === st.early) { st.early = null; send({ type: 'output_audio_buffer.clear' }); } } return; }   // v19: an early answer to an echo is dropped too
+      if (st.answeredItem === id) return;   // already handled (dropped or answered without words)
+      if (st.localGreetText && text && isEchoOf(text, st.localGreetText) && !greetBack(id, text)) { st.answeredItem = id; cancelLocalGreet(); trace('greet:echo'); return; }   // Dec 10: the phone hearing its own name greeting back is not the person — no turn, and the greeting is done
+      if (selfEcho(id, text)) { if (st.lastUser) st.lastUser.echo = true; dropTurn(id, 'self-echo:' + String(text || '').slice(0, 30)); return; }   // Dec 20, 2026: her own words heard back after she stopped — never a turn
+      if (window.BAIN_INTENT && BAIN_INTENT.noise(text, speechMs(id)) && !(window.BAIN_SMALLTALK && BAIN_SMALLTALK.kind(text)) && !(window.AIN_LEGAL && AIN_LEGAL.pending && AIN_LEGAL.pending() && window.AIN_VCMD && AIN_VCMD.yesNo(text))) { dropTurn(id, 'noise:' + String(text || '').slice(0, 30)); return; }   // v19: silence / beep / invented words → nothing
+      if (promptEcho(text, id)) { dropTurn(id, 'prompt-echo:' + String(text || '').slice(0, 30)); return; }   // v20
+      if (gateDrop(id, text)) return;   // v20: dropped as background (test 133: or HELD until she stops — never deleted when it has new words)
+    }
+    // test 133: real new words over the phone's own greeting stop it (the gate may have called his voice "far" under the greeting)
+    if (st.localGreetText && text && realNewWords(text)) cancelLocalGreet();
+    if (st.heldFrag) { text = fragJoin(text); if (st.lastUser) st.lastUser.text = text; }   // phase 2: an unfinished piece joins these words — then the checks below run on the whole sentence
+    if (nameTurn(id, text)) return;   // Dec 10: name words are handled on the phone and never reach the AI
+    if (confirmTurn(id, text)) return;   // v28: yes / no answers the Yes/No box
+    if (gateTurn(id, text)) return;   // Dec 20, 2026: yes / no to "open <store>?" — the one store gate
+    if (smallTalkTurn(id, text)) return;   // test 128: "hello" / a bare "yeah" — conversation, never a search (smalltalk.js; exempt from the noise drop above)
+    if (speedTurn(id, text)) return;   // v27: the Response speed by voice, done on the phone
+    if (pricelimitTurn(id, text)) return;   // v40: the price limit by voice, done on the phone
+    if (tourTurn(id, text)) return;   // v40: "skip" / "stop" while the first-run tour is playing
+    if (quickTurn(id, text)) return;   // v24: a short command done on the phone
+    if (fragHold(id, text)) return;   // phase 2 (Dec 22, "sam" / "edelman" searched alone): an unfinished sentence waits for the rest, never searched or repeated back as a piece
+    if (repeatTurn(id, text)) return;   // build 120: garbled fragment in the live call — repeat back and wait, same as turn-by-turn
+    if (tableTurn(id, text)) return;   // build 119: one command table — same features as turn-by-turn and typed
+    if (cmdTurn(id, text)) return;   // v28: every button by voice, done on the phone
+    if (text) heard(text.trim()); if (window.AIN_LEGAL && AIN_LEGAL.isCmd && AIN_LEGAL.isCmd(text)) AIN_LEGAL.ask({ lang: lang(), reload: true });   // v23: "delete my data / my account" opens the yes/no box at once (the AI's delete_my_data opens the same one box)
+    userTurn(id, text);
+  }
   function addUsage(u) {
     if (!u || !st.use) return;
     var i = u.input_token_details || {}, o = u.output_token_details || {}, c = i.cached_tokens_details || {};
@@ -2216,28 +2339,7 @@
       case 'conversation.item.input_audio_transcription.completed':
         st.lastAct = Date.now();
         st.lastUser = { item: ev.item_id, text: String(ev.transcript || ''), at: Date.now(), echo: false };   // Dec 20, 2026: his last words, for the store gate (liveBuyOk)
-        if (st.barge && Date.now() - st.barge.at < 20000 && echoBarge(ev.item_id, ev.transcript)) { clearTimeout(st.turnT); st.turnT = null; st.answeredItem = ev.item_id;
-          var eb = st.earlyMap && st.earlyMap[ev.item_id]; if (eb) { eb.dropped = true; eb.held = null; if (eb === st.early) { st.early = null; send({ type: 'output_audio_buffer.clear' }); } } }   // v19: an early answer to an echo is dropped too
-        else if (st.answeredItem === ev.item_id) { /* already handled (dropped or answered without words) */ }
-        else if (st.localGreetText && ev.transcript && isEchoOf(ev.transcript, st.localGreetText)) { st.answeredItem = ev.item_id; cancelLocalGreet(); trace('greet:echo'); }   // Dec 10: the phone hearing its own name greeting back is not the person — no turn, and the greeting is done
-        else if (selfEcho(ev.item_id, ev.transcript)) { st.lastUser.echo = true; dropTurn(ev.item_id, 'self-echo:' + String(ev.transcript || '').slice(0, 30)); }   // Dec 20, 2026: her own words heard back after she stopped — never a turn
-        else if (window.BAIN_INTENT && BAIN_INTENT.noise(ev.transcript, speechMs(ev.item_id)) && !(window.BAIN_SMALLTALK && BAIN_SMALLTALK.kind(ev.transcript)) && !(window.AIN_LEGAL && AIN_LEGAL.pending && AIN_LEGAL.pending() && window.AIN_VCMD && AIN_VCMD.yesNo(ev.transcript))) dropTurn(ev.item_id, 'noise:' + String(ev.transcript || '').slice(0, 30));   // v19: silence / beep / invented words → nothing
-        else if (promptEcho(ev.transcript, ev.item_id)) dropTurn(ev.item_id, 'prompt-echo:' + String(ev.transcript || '').slice(0, 30));   // v20
-        else if (gateDrop(ev.item_id, ev.transcript)) { /* v20: dropped as background */ }
-        else if (st.heldFrag && (ev.transcript = fragJoin(ev.transcript), st.lastUser.text = ev.transcript, false)) { /* phase 2: an unfinished piece joins these words — then the checks below run on the whole sentence */ }
-        else if (nameTurn(ev.item_id, ev.transcript)) { /* Dec 10: name words are handled on the phone and never reach the AI */ }
-        else if (confirmTurn(ev.item_id, ev.transcript)) { /* v28: yes / no answers the Yes/No box */ }
-        else if (gateTurn(ev.item_id, ev.transcript)) { /* Dec 20, 2026: yes / no to "open <store>?" — the one store gate */ }
-        else if (smallTalkTurn(ev.item_id, ev.transcript)) { /* test 128: "hello" / a bare "yeah" — conversation, never a search (smalltalk.js; exempt from the noise drop above) */ }
-        else if (speedTurn(ev.item_id, ev.transcript)) { /* v27: the Response speed by voice, done on the phone */ }
-        else if (pricelimitTurn(ev.item_id, ev.transcript)) { /* v40: the price limit by voice, done on the phone */ }
-        else if (tourTurn(ev.item_id, ev.transcript)) { /* v40: "skip" / "stop" while the first-run tour is playing */ }
-        else if (quickTurn(ev.item_id, ev.transcript)) { /* v24: a short command done on the phone */ }
-        else if (fragHold(ev.item_id, ev.transcript)) { /* phase 2 (Dec 22, "sam" / "edelman" searched alone): an unfinished sentence waits for the rest, never searched or repeated back as a piece */ }
-        else if (repeatTurn(ev.item_id, ev.transcript)) { /* build 120: garbled fragment in the live call — repeat back and wait, same as turn-by-turn */ }
-        else if (tableTurn(ev.item_id, ev.transcript)) { /* build 119: one command table — same features as turn-by-turn and typed */ }
-        else if (cmdTurn(ev.item_id, ev.transcript)) { /* v28: every button by voice, done on the phone */ }
-        else { if (ev.transcript) heard(ev.transcript.trim()); if (window.AIN_LEGAL && AIN_LEGAL.isCmd && AIN_LEGAL.isCmd(ev.transcript)) AIN_LEGAL.ask({ lang: lang(), reload: true }); userTurn(ev.item_id, ev.transcript); }   // v23: "delete my data / my account" opens the yes/no box at once (the AI's delete_my_data opens the same one box)
+        onTranscript(ev.item_id, ev.transcript, false);
         break;
       case 'conversation.item.input_audio_transcription.delta': if (ev.item_id && st.answeredItem !== ev.item_id) quickDelta(ev.item_id, ev.delta); break;   // v24
       case 'conversation.item.input_audio_transcription.failed': noWords(ev.item_id, 'stt-failed'); break;
@@ -2254,17 +2356,19 @@
         // half-duplex muted it for up to 45 s, so he could not cut in). Half
         // and guarded both keep the mic open with the guarded voice detector.
         if (st.duplex === 'half' || st.duplex === 'guarded') setVAD();
+        micLiveGuard();   // test 133: the mic is open while she speaks (never the muted-mic icon), unless a phone call paused the call
         break;
       case 'output_audio_buffer.stopped': case 'output_audio_buffer.cleared': if (ev.type === 'output_audio_buffer.cleared' && st.barge && Date.now() - st.barge.at < 1500) st.barge.cut = true;   // v20: the voice detector cut the AI off
         st.speaking = false; st.lastAct = Date.now(); st.spokeEnd = Date.now(); st.silentSince = 0; ui();
         if (window.AIN_SHOW && AIN_SHOW.audioStop(ev.type === 'output_audio_buffer.cleared')) showNote();   // v30: cut off while reading: "this one" = the item lit up
         st.outAt = 0;
         if (st.duplex === 'half' || st.duplex === 'guarded') setVAD();
+        if (st.heldTurn) { releaseHeldTurn('she-stopped'); break; }   // test 133: what he said over her is answered now
         flushSoon(); break;
       case 'response.output_audio_transcript.delta': if (ev.delta) { st.curSaid = (st.curSaid || '') + ev.delta; if (window.AIN_SHOW) AIN_SHOW.text(st.curSaid, ev.response_id); } break;
       case 'response.output_audio_transcript.done': if (window.AIN_SHOW && ev.transcript) AIN_SHOW.textDone(ev.transcript, ev.response_id); if (ev.transcript) { st.lastSaid = ev.transcript; noteSaid(ev.transcript); if (!(st.nudgeIds && st.nudgeIds[ev.response_id])) said(ev.transcript); } break;   // the "still checking" line is spoken, never left on screen
       case 'input_audio_buffer.speech_started':
-        st.lastAct = Date.now(); st.userSpeaking = true; noteActivity(); st.sp = { item: ev.item_id, start: ev.audio_start_ms, end: null, at: Date.now(), busy: !!(st.speaking || st.responding || Date.now() - (st.spokeEnd || 0) < 2500), herVoice: !!(st.speaking || Date.now() - (st.spokeEnd || 0) < 600), herTight: !!(st.speaking || Date.now() - (st.spokeEnd || 0) < 250) };   // v24: was the AI talking (or just done) when this began? Dec 20, 2026 herVoice: her voice was sounding (or had just stopped) — an echo starts there, his reply starts later
+        st.lastAct = Date.now(); st.userSpeaking = true; noteActivity(); st.sp = { item: ev.item_id, start: ev.audio_start_ms, end: null, at: Date.now(), busy: !!(st.speaking || st.responding || (st.localGreetText && phoneSpeaking()) || Date.now() - (st.spokeEnd || 0) < 2500), herVoice: !!(st.speaking || (st.localGreetText && phoneSpeaking()) || Date.now() - (st.spokeEnd || 0) < 600), herTight: !!(st.speaking || Date.now() - (st.spokeEnd || 0) < 250) };   // v24: was the AI talking (or just done) when this began? Dec 20, 2026 herVoice: her voice was sounding (or had just stopped) — an echo starts there, his reply starts later
         if (st.localGreetText) {
           // Dec 10 barge-in on the local name greeting: the person spoke
           // while it played. Stop it at once — unless the noise gate is
@@ -2281,6 +2385,7 @@
         break;
       case 'response.done': {
         st.responding = false; st.lastAct = Date.now();
+        if (st.heldTurn) setTimeout(function () { if (!st.speaking && !st.responding) releaseHeldTurn('response-done'); }, 0);   // test 133: an answer with no audio ended — the held words go now
         if (window.AIN_SHOW) AIN_SHOW.respDone(!!(st.curSaid || '').trim());
         var r = ev.response || {}, calls = (r.output || []).filter(function (o) { return o.type === 'function_call'; });
         addUsage(r.usage);

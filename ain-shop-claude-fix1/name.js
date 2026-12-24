@@ -71,7 +71,10 @@
   // that was cut before it sounded) must not burn the one ask for good —
   // that left the name unknown and every later greeting nameless. Ask
   // again on a later open, at most twice in total, then stop asking.
-  function shouldAsk() { var o = read(); return !o.name && !o.skipped && (o.asks || 0) < 2; }
+  // Test 133 (Nati, Dec 24): with no saved name the name question is ALWAYS
+  // asked (the old cap of two asks left a new phone / the test site nameless
+  // for good). An explicit "skip" is still respected: never asked again.
+  function shouldAsk() { var o = read(); return !o.name && !o.skipped; }
   function noteAsk() { var o = read(); write({ name: o.name || null, asked: true, skipped: !!o.skipped, asks: (o.asks || 0) + 1, at: o.at || Date.now() }); return true; }
   function save(n) {
     var c = cleanName(n); if (!c) return null;
@@ -162,7 +165,8 @@
       return nm ? 'שלום ' + nm + ', מה אתם מחפשים היום?'
         : 'שלום, ברוכים הבאים ל־AIN Shop. מה תרצו לקנות היום?';
     }
-    return nm ? 'Hi ' + nm + ', what are you looking for today?'
+    // Test 133 (Nati, Dec 24): a saved name is greeted "Hello, <name>." first.
+    return nm ? 'Hello, ' + nm + '. What are you looking for today?'
       : 'Hi, welcome to AIN Shop. What would you like to buy today?';
   }
   function askLine(lang) {
