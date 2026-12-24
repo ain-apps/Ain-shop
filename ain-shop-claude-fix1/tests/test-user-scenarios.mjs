@@ -8,7 +8,15 @@
 // Standalone: node tests/test-user-scenarios.mjs
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { makeApp, read, ROOT } from './lib-fakeapp.mjs';
+import { makeApp as makeAppRaw, read, ROOT } from './lib-fakeapp.mjs';
+// Dec 24, 2026 ONE MODE: there is no Cheaper choice any more. A test that needs the phone-voice
+// (turn-by-turn) path still stores 'bain:voicemode':'cheaper'; this turns it into the REAL safety-net
+// trigger (BAIN_VOICEMODE.onLimit — what happens when the live voice can't start).
+function makeApp(opts = {}) {
+  const a = makeAppRaw(opts);
+  if (opts.store && opts.store['bain:voicemode'] === 'cheaper' && a.ctx.BAIN_VOICEMODE) a.ctx.BAIN_VOICEMODE.onLimit('limit');
+  return a;
+}
 
 const results = [];
 function scenario(n, name, ok, info) {
@@ -82,19 +90,19 @@ console.log('\nAIN Shop build 129 — user scenarios (whole app in Node; no brow
     r.posted.length === 1 && ['milk', 'eggs', 'bread'].every((w) => r.posted[0].includes(w)) && /Looking for milk eggs and bread/.test(r.said[0] || ''), r);
 }
 
-// 6. cheaper / better switch by voice
+// 6. ONE mode (Dec 24): voice-mode words are answered, never switched, never searched
 {
-  const p = phone({ 'bain:voicemode': 'cheaper' });
+  const p = phone({ 'bain:voicemode': 'cheaper' });   // the safety net (today's live minutes used up)
   p.tap();
   const w = p.say('which voice am I using');
   const s = p.say('use the better voice', 1000);
-  const ok1 = /cheaper voice/.test(w.said[0] || '') && /better voice is on/.test(s.said[0] || '') && p.a.store['bain:voicemode'] === 'better' && w.posted.length + s.posted.length === 0;
+  const ok1 = /phone's own voice/.test(w.said[0] || '') && /used up/.test(s.said[0] || '') && w.posted.length + s.posted.length === 0;
   p.a.advance(8000);
-  const q = makeApp({ inApp: true, webSpeech: true, store: p.a.store });
+  const q = makeAppRaw({ inApp: true, webSpeech: true, store: {} });
   const C = q.ctx.BAIN_COMMANDS, out = [];
   C.handle('switch to the cheaper voice', 'call', (t) => out.push(t));
-  const ok2 = q.ctx.BAIN_VOICEMODE.chosen() === 'cheaper' && /cheaper voice is on/.test(out[0] || '');
-  scenario(6, 'Voice switch by words: "which voice am I using" → says cheaper; "use the better voice" → switches + confirms; in a live call "switch to the cheaper voice" → switches + confirms; never searched',
+  const ok2 = q.ctx.BAIN_VOICEMODE.chosen() === 'better' && q.ctx.BAIN_VOICEMODE.effective() === 'better' && /just one voice/.test(out[0] || '');
+  scenario(6, 'ONE mode by words: "which voice am I using" → says the phone voice is answering until tomorrow (safety net); "use the better voice" → plain used-up line; in a live call "switch to the cheaper voice" → the one-voice line, nothing switched; never searched',
     ok1 && ok2, { w, s, out, mode: q.ctx.BAIN_VOICEMODE.chosen() });
 }
 

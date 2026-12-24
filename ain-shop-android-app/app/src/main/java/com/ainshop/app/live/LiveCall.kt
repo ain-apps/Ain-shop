@@ -52,6 +52,12 @@ interface LiveCallHost : LiveToolHost {
     /** Stop the phone's own voice if it is talking; true when it was. */
     fun stopLocal(): Boolean
     fun localSpeaking(): Boolean
+    /** Dec 24 memory: the MEMORY section for the instructions (ProfileMemory.aiRule): personal facts only with his yes. "" = keep the built-in "not said yes" section. */
+    fun memoryRule(): String = ""
+    /** Dec 24 ONE mode: the live voice he chose (a man's or a woman's); null = the config default. */
+    fun liveVoice(): String? = null
+    /** Dec 24 memory: his own words (corrections + liked brands) for the speech-to-text hint — memory on only. */
+    fun hintWords(): List<String> = emptyList()
     fun cue(c: Cue)
     /** connecting | listening | speaking | searching | off */
     fun onCard(state: String)
@@ -114,6 +120,10 @@ class LiveCall(
     private var audioStartedAt = 0L
     private var outItem: String? = null            // apply-five item 2: her current audio item (for truncate)
     private val partials = HashMap<String, String>()
+    // test 133 (web ai.js holdTurn): his words heard while she keeps talking are HELD, never lost
+    private data class HeldTurn(val item: String, val text: String, val at: Long)
+    private var heldTurn: HeldTurn? = null
+    private var heldJob: Job? = null
 
     private var jobs = ArrayList<Job>()
     private var greetJob: Job? = null
@@ -171,7 +181,7 @@ class LiveCall(
             val offer = try { tr.offer() } catch (e: SecurityException) { if (t == tok) fail("mic", "mic:" + e.message); return@launch }
                 catch (e: Exception) { if (t == tok) fail(if (host.online()) "unavailable" else "offline", "offer:" + e.message); return@launch }
             if (t != tok) return@launch
-            val req = LiveSession.request(host.baseUrl, cfg.sessionPath, host.appLang(), cfg.defaultVoice, appId, offer)
+            val req = LiveSession.request(host.baseUrl, cfg.sessionPath, host.appLang(), host.liveVoice() ?: cfg.defaultVoice, appId, offer)
             val reply = try { host.postSession(req) } catch (e: Exception) { if (t == tok) fail(if (host.online()) "unavailable" else "offline", "session:" + e.javaClass.simpleName); return@launch }
             if (t != tok) { reply.callId?.let { host.postJson(cfg.endPath, LiveSession.endBody(it, true)) }; return@launch }
             when (val r = LiveSession.parse(reply.status, reply.callId, reply.maxSeconds, reply.body)) {
@@ -192,8 +202,12 @@ class LiveCall(
         dcOpen = true
         val wasOn = state == State.ON
         state = State.ON; lastAct = clock(); card()
-        send(LiveMessages.sessionFull(cfg.instructions(host.langName()), cfg.tools))
-        send(LiveMessages.sessionAudioInput("transcription", cfg.transcription(host.appLang())))
+        send(LiveMessages.sessionFull(withMemory(cfg.instructions(host.langName()), host.memoryRule()), cfg.tools))
+        send(LiveMessages.sessionAudioInput("transcription", cfg.transcription(host.appLang()).also { tr ->
+            // Dec 24 (= web ai.js sttHint): + " Their own words: …" (240 chars max), memory on only
+            val hw = host.hintWords()
+            if (hw.isNotEmpty() && tr.has("prompt")) tr.addProperty("prompt", tr.get("prompt").asString + (" Their own words: " + hw.joinToString(", ") + ".").take(240))
+        }))
         send(LiveMessages.sessionAudioInput("turn_detection", cfg.turnDetection()))
         if (reconnect && wasOn) {
             sysSay("[The connection dropped for a moment and came back. Say only, in the language of the voice: \"I'm back — go on.\" Nothing else.]")
@@ -273,7 +287,8 @@ class LiveCall(
             is RealtimeEvent.SpeechStarted -> {
                 val now = clock()
                 lastAct = now; userSpeaking = true; noteActivity()
-                sp = Speech(ev.itemId, now, herVoice = speaking || now - spokeEnd < 600, herTight = speaking || now - spokeEnd < 250, busy = speaking || responding || now - spokeEnd < 2500)
+                val phoneVoice = localGreet != null && host.localSpeaking()   // test 133 (web ai.js): the phone's own greeting sounding counts as her voice
+                sp = Speech(ev.itemId, now, herVoice = speaking || phoneVoice || now - spokeEnd < 600, herTight = speaking || now - spokeEnd < 250, busy = speaking || responding || phoneVoice || now - spokeEnd < 2500)
                 // talking over the phone's name greeting stops it at once — except a "speech" that begins
                 // within 0.7 s of the greeting itself (that is the greeting's own sound through the speaker;
                 // its words are then dropped as GreetEcho)
@@ -314,7 +329,9 @@ class LiveCall(
             }
             is RealtimeEvent.AudioStopped -> {
                 speaking = false; lastAct = clock(); spokeEnd = clock(); silentSince = 0; outItem = null
-                card(); flushSoon()
+                card()
+                if (heldTurn != null) { releaseHeldTurn("she-stopped"); return }   // test 133: what he said over her is answered now
+                flushSoon()
             }
             is RealtimeEvent.SaidDelta -> curSaid += ev.delta
             is RealtimeEvent.SaidDone -> if (ev.text.isNotBlank()) {
@@ -404,6 +421,8 @@ class LiveCall(
             if (d !is TurnDecision.Clarify && d !is TurnDecision.Name) { if (host.pendingClarify != null && d is TurnDecision.ToModel) host.pendingClarify = null }
             if (expectingName && d !is TurnDecision.Name) expectingName = false
             host.onHeard(text.trim().take(80))
+            // test 133: his real words over the phone's own greeting stop it (web: realNewWords → cancelLocalGreet)
+            if (localGreet != null && host.localSpeaking() && BargeIn.newWords(text, localGreet).isNotEmpty()) host.stopLocal()
         }
         act(itemId, text, d)
     }
@@ -492,13 +511,51 @@ class LiveCall(
                 else sysSay("[The person only said hello / yes, with no request. Say only this, in the language of the voice: \"" + EchoGuard.smallTalkReply(d.kind, host.results().isNotEmpty(), null, "en").replace("\"", "'") + "\" Nothing else, call no tool.]")
             }
             is TurnDecision.ToModel -> {
-                noteTurn(text)
-                send(LiveMessages.systemText(LiveMessages.latestWords(text, host.langName())))
-                if (responding) send(LiveMessages.RESPONSE_CANCEL)
-                send(LiveMessages.responseCreate())
+                // test 133 (Nati's test-132 video: "flip flops" said over her greeting on the loudspeaker
+                // never reached the search). His words while her voice still plays: a clear new request
+                // cuts her and is answered now; anything else is HELD and answered the moment she stops
+                // (cut after HOLD_MAX_MS) — never dropped, never stacked on top of her.
+                if (speaking) {
+                    val dw = BargeIn.onWords(true, text, "$curSaid $lastSaid ${localGreet ?: ""}", true, sp?.takeIf { it.item == itemId }?.herTight == true)
+                    if (dw.action == "cut") cutHer("far-words")
+                    else { holdTurn(itemId, text); return }
+                }
+                toModel(text)
             }
         }
     }
+
+    private fun toModel(text: String) {
+        noteTurn(text)
+        send(LiveMessages.systemText(LiveMessages.latestWords(text, host.langName())))
+        if (responding) send(LiveMessages.RESPONSE_CANCEL)
+        send(LiveMessages.responseCreate())
+    }
+
+    // ---- test 133: never lose a request (web ai.js holdTurn / releaseHeldTurn) ----
+    private fun holdTurn(itemId: String, text: String) {
+        val h = HeldTurn(itemId, text, clock())
+        heldTurn = h
+        heldJob?.cancel()
+        heldJob = scope.launch {
+            delay(HOLD_MAX_MS)
+            if (heldTurn !== h || state != State.ON) return@launch
+            if (speaking || responding) cutHer("held-timeout")
+            releaseHeldTurn("timeout")
+        }
+    }
+
+    private fun releaseHeldTurn(why: String): Boolean {
+        val h = heldTurn ?: return false
+        if (state != State.ON) return false
+        if (speaking && why != "timeout") return false
+        heldTurn = null; heldJob?.cancel()
+        toModel(h.text)
+        return true
+    }
+
+    /** Tests / diagnostics: the words held while she talks (null = none). */
+    val heldText: String? get() = heldTurn?.text
 
     private fun noteTurn(text: String) {
         userTurns.add(text to clock())
@@ -532,6 +589,7 @@ class LiveCall(
     // ---------------- tools ----------------
     private fun responseDone(ev: RealtimeEvent.ResponseDone) {
         responding = false; lastAct = clock()
+        if (heldTurn != null && !speaking) scope.launch { if (!speaking && !responding) releaseHeldTurn("response-done") }   // test 133: an answer with no audio ended
         if (ev.status == "failed" && ev.errorCode != null && Regex("insufficient_quota|billing").containsMatchIn(ev.errorCode)) { fail("noCredit", ev.errorCode); return }
         var calls = ev.calls
         if (calls.any { it.name == "ignore_sound" }) {
@@ -645,6 +703,7 @@ class LiveCall(
         tok++
         jobs.forEach { it.cancel() }; jobs.clear()
         greetJob?.cancel(); resultsJob?.cancel(); nudgeJob?.cancel(); flushJob?.cancel(); fragJob?.cancel(); heldFrag = null
+        heldJob?.cancel(); heldTurn = null   // test 133
         lateJobs.values.forEach { it.cancel() }; lateJobs.clear()
         closeTransport(gaveUp)
         val wasOn = state != State.OFF
@@ -685,7 +744,7 @@ class LiveCall(
             else -> "The voice assistant is not available right now. Please try again in a minute."
         }
         if (key == "limit" || key == "noCredit") host.voiceMode.onLimit(lang)?.let { msg = it }
-        else if (key != "mic" && key != "timeUp") msg += " I'll use the cheaper voice for now."
+        else if (key != "mic" && key != "timeUp") msg += " I'll answer in the phone's own voice for now."   // Dec 24 ONE mode wording (the safety net)
         host.onEnded("fail:$key", msg)
     }
 
@@ -699,5 +758,15 @@ class LiveCall(
         const val PRESENCE_MS = 8_000L
         const val LATE_TRANSCRIPT_MS = 2_500L
         const val LOCAL_ECHO_ONSET_MS = 700L
+        /** test 133 (web ai.js HOLD_MAX_MS): words held while she talks wait at most this long, then she is cut. */
+        const val HOLD_MAX_MS = 8_000L
     }
 }
+
+/** Dec 24 memory: swap the built-in "not said yes" MEMORY section for his saved one (only when consent is on). */
+fun withMemory(instructions: String, rule: String): String {
+    if (rule.isBlank()) return instructions
+    val off = com.ainshop.app.rules.ProfileMemory.aiRule(null, null)
+    return if (instructions.contains(off)) instructions.replace(off, rule) else instructions + "\n\n" + rule
+}
+

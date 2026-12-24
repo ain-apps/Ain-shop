@@ -36,6 +36,7 @@ see `UPDATE-FLOW.md`.
 | Owner usage page | `usage.js`, `admin-page.js`, `pages/admin.html`, `_worker.js` | `ui/screens/OwnerScreen.kt`, `data/OwnerApi.kt`, `data/OwnerStats.kt` | Website — the owner page lives in the website's /admin |
 | Report-a-mistake / teaching loop | `teaching.js`, `corrections.js`, `teaching-cases.json` | `data/SharedMemory.kt`, `voice/VoiceCommands.kt` | Website, no wrapper change |
 | Delivery times read aloud | `app.js`, `checkout.js` | `voice/VoiceCommands.kt`, `data/StoreDirectory.kt` | Website, no wrapper change |
+| Memory on the phone (his yes) + ONE voice mode + spoken test set (Dec 24, test only) | `profilememory.js`, `voicemode.js`, `hearing.js`, `ai.js`, `turntalk.js`, `tools/score-hearing.mjs` | `rules/ProfileMemory.kt`, `rules/Hearing.kt`, `live/VoiceMode.kt`, `live/VoiceChoice.kt`, `ui/AppViewModel.kt` | Website; wrapper: one sound-session change + iOS 27 alternates behind a build flag (new iPhone build needed) |
 
 ## Deliberately NOT built
 

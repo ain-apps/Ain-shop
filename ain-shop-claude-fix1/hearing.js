@@ -48,7 +48,8 @@
     var items = {}, common = {}, brandWords = {};
     (v.words || []).forEach(function (x) { items[x] = 1; items[stem(x)] = 1; });
     (v.common || []).forEach(function (x) { common[x] = 1; });
-    'a an the i me my you we some any for with of to in on and or that this it them please find get show search look looking want need would like buy can could just also um uh so okay ok hey pair one two three four five six seven eight nine ten eleven twelve size sized under over than more less dollars dollar bucks cheap cheaper near store stores mens womens men women kids boys girls'.split(' ').forEach(function (x) { common[x] = 1; });
+    // Dec 24 (voice set N10): + pairs/pack(s)/set(s) — "two pairs of socks" was turned into "two paper of socks"
+    'a an the i me my you we some any for with of to in on and or that this it them please find get show search look looking want need would like buy can could just also um uh so okay ok hey pair pairs pack packs set sets one two three four five six seven eight nine ten eleven twelve size sized under over than more less dollars dollar bucks cheap cheaper near store stores mens womens men women kids boys girls'.split(' ').forEach(function (x) { common[x] = 1; });
     var brands = w ? w.MULTI_BRANDS.concat(w.SINGLE_BRANDS) : [];
     brands.forEach(function (b) { b.split(' ').forEach(function (x) { brandWords[x] = 1; }); });
     SETS = { items: items, common: common, brandWords: brandWords, brands: brands };
@@ -260,9 +261,102 @@
     return null;
   }
 
+  // ---------------------------------------------------------------- Dec 24: numbers + sizes, ONE rule
+  // "size ten" / "size 10" / "size tin" -> "size 10"; "ten and a half" / "10 and a half" -> "10.5";
+  // "five hundred dollars" / "500 dollars" / "$500" -> "$500". Only in a size or money context
+  // (after "size", before "dollars/bucks", or "N and a half"), so "five hundred thread count"
+  // and "size for kids" are never touched. Same rule in Android rules/Hearing.kt (parity fixture).
+  var NUM_ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+    'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  var NUM_TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  var NUMW = {};
+  NUM_ONES.forEach(function (w, i) { NUMW[w] = i; });
+  NUM_TENS.forEach(function (w, i) { if (w) NUMW[w] = i * 10; });
+  var SIZE_SOUND = { tin: 10, ate: 8 };   // only straight after "size": "size tin" is how "size ten" is often written
+  function isNumWord(w) { return NUMW[w] != null || w === 'hundred' || w === 'thousand'; }
+  // the longest run of number words starting at i -> { n, len } or null ("and" only inside a run, before a number word)
+  function numRun(ws, i) {
+    var total = 0, cur = 0, len = 0, any = false, j = i;
+    while (j < ws.length) {
+      var w = ws[j];
+      if (w === 'and' && any && j + 1 < ws.length && isNumWord(ws[j + 1]) && ws[j + 1] !== 'hundred' && ws[j + 1] !== 'thousand' && ws[j - 1] === 'hundred') { j++; continue; }
+      if (w === 'hundred') { if (!any) break; cur = (cur || 1) * 100; any = true; j++; len = j - i; continue; }
+      if (w === 'thousand') { if (!any) break; total += (cur || 1) * 1000; cur = 0; j++; len = j - i; continue; }
+      if (NUMW[w] == null) break;
+      var v = NUMW[w];
+      if (any && cur % 100 !== 0 && !(cur % 10 === 0 && cur % 100 >= 20 && v < 10)) break;   // "ten five" is two numbers, "twenty five" is one
+      cur += v; any = true; j++; len = j - i;
+    }
+    return any ? { n: total + cur, len: len } : null;
+  }
+  function numbers(text) {
+    var raw = String(text == null ? '' : text).trim();
+    if (!raw) return { text: raw, changes: [] };
+    var ws = raw.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9$.' ]+/g, ' ').replace(/\s+/g, ' ').trim().split(' ');
+    var out = [], changes = [], i = 0;
+    var half = function (k) { return ws[k] === 'and' && ws[k + 1] === 'a' && ws[k + 2] === 'half'; };
+    while (i < ws.length) {
+      var w = ws[i];
+      // money: "<number words> dollars|bucks" / "<digits> dollars|bucks" -> "$N"
+      var r = isNumWord(w) && NUMW[w] != null ? numRun(ws, i) : null;
+      if (r && (ws[i + r.len] === 'dollars' || ws[i + r.len] === 'dollar' || ws[i + r.len] === 'bucks')) {
+        var from = ws.slice(i, i + r.len + 1).join(' '); out.push('$' + r.n); changes.push({ from: from, to: '$' + r.n, kind: 'money' }); i += r.len + 1; continue;
+      }
+      var dm = /^\$?(\d{1,7}(?:\.\d{1,2})?)$/.exec(w);
+      if (dm && (ws[i + 1] === 'dollars' || ws[i + 1] === 'dollar' || ws[i + 1] === 'bucks')) {
+        out.push('$' + dm[1]); changes.push({ from: w + ' ' + ws[i + 1], to: '$' + dm[1], kind: 'money' }); i += 2; continue;
+      }
+      // size: "size <number words | tin | ate | digits> [and a half]"
+      if (w === 'size' && i + 1 < ws.length) {
+        var nx = ws[i + 1], val = null, used = 0;
+        if (SIZE_SOUND[nx] != null) { val = SIZE_SOUND[nx]; used = 1; }
+        else if (NUMW[nx] != null) { var rs = numRun(ws, i + 1); if (rs && rs.n <= 60) { val = rs.n; used = rs.len; } }
+        else if (/^\d{1,2}(?:\.5)?$/.test(nx)) { val = nx; used = 1; }
+        if (val != null) {
+          var v2 = String(val), f2 = ws.slice(i, i + 1 + used).join(' ');
+          if (half(i + 1 + used) && String(val).indexOf('.') < 0) { v2 = val + '.5'; f2 += ' and a half'; used += 3; }
+          if ('size ' + v2 !== f2) changes.push({ from: f2, to: 'size ' + v2, kind: 'size' });
+          out.push('size', v2); i += 1 + used; continue;
+        }
+      }
+      // "<number> and a half" anywhere: "ten and a half" -> "10.5"
+      if (r && r.n <= 60 && half(i + r.len)) { var t3 = r.n + '.5'; changes.push({ from: ws.slice(i, i + r.len + 3).join(' '), to: t3, kind: 'half' }); out.push(t3); i += r.len + 3; continue; }
+      if (/^\d{1,2}$/.test(w) && half(i + 1)) { changes.push({ from: w + ' and a half', to: w + '.5', kind: 'half' }); out.push(w + '.5'); i += 4; continue; }
+      out.push(w); i++;
+    }
+    return { text: changes.length ? out.join(' ') : raw, changes: changes };
+  }
+
+  // ---------------------------------------------------------------- Dec 24: his personal word list
+  // list: [{ heard, meant }] — words HE corrected ("no, I said Sam Edelman") or told the app
+  // ("when I say X I mean Y"), saved on his phone only, and only after his yes to memory
+  // (profilememory.js). A whole heard phrase becomes what he meant; longest phrase first.
+  function personalFix(text, list) {
+    var raw = String(text == null ? '' : text).trim();
+    var fixes = (list || []).map(function (x) { return { h: words(x && x.heard), m: String((x && x.meant) || '').trim() }; })
+      .filter(function (x) { return x.h.length && x.m; })
+      .sort(function (a, b) { return b.h.length - a.h.length; });
+    if (!raw || !fixes.length) return { text: raw, changes: [] };
+    var w = words(raw), out = [], changes = [], i = 0;
+    while (i < w.length) {
+      var hit = null;
+      for (var k = 0; k < fixes.length && !hit; k++) {
+        var f = fixes[k];
+        if (i + f.h.length > w.length) continue;
+        var ok = true;
+        for (var j = 0; j < f.h.length; j++) if (w[i + j] !== f.h[j]) { ok = false; break; }
+        if (ok && norm(f.m) !== f.h.join(' ')) hit = f;
+      }
+      if (hit) { out.push(norm(hit.m)); changes.push({ from: hit.h.join(' '), to: norm(hit.m), kind: 'personal' }); i += hit.h.length; }
+      else { out.push(w[i]); i++; }
+    }
+    return { text: changes.length ? out.join(' ') : raw, changes: changes };
+  }
+
   var api = {
     hintWords: hintWords, promptHint: promptHint, skeleton: skeleton, soundFix: soundFix, pick: pick,
     unsure: unsure, resolveAsk: resolveAsk, isKnown: isKnown, isItem: isItem,
+    numbers: numbers, personalFix: personalFix, editDistance: editDistance,
     CONF_LOW: CONF_LOW, CLOSE: CLOSE, PROMPT_MAX: PROMPT_MAX,
   };
   root.BAIN_HEARING = api;

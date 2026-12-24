@@ -301,6 +301,12 @@ class SpeechEngine(private val context: Context) {
             // On-device first: the voice stays on the phone when it can.
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
+            // Dec 24 whole sentence (= iPhone WebView.swift completeness(): a finished-sounding
+            // sentence closes after ~1 s of silence, one ending "size / for / and …" waits 2.5 s).
+            // Engines that ignore these extras keep their own timing; the WholeItem hold
+            // (handleHeard -> holdHeard, 2.5 s) still joins the rest, same as the web page.
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1000L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
             // Build 123: shopping-vocabulary biasing (same list as the
             // iPhone wrapper) so "cotton linens" is not heard as
             // "cartoons". Biasing strings exist on Android 13+ only.

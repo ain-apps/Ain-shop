@@ -55,7 +55,7 @@ class LiveCallTest {
         override fun appLang() = "en"
         override fun langName() = "English"
         override fun userName() = name
-        override fun shouldAskName() = name == null && asks < 2
+        override fun shouldAskName() = com.ainshop.app.rules.NameGreeting.shouldAsk(name, false, asks)
         override fun noteNameAsk() { asks++ }
         override fun saveName(name: String) { this.name = name }
         override fun skipName() {}
@@ -121,7 +121,7 @@ class LiveCallTest {
     @Test fun aKnownNameIsGreetedByThePhoneAndTalkingOverItStopsIt() {
         val h = Host(); h.name = "Dana"
         val c = open(h)
-        assertEquals("Hi Dana, what are you looking for today?", h.spoken.single())
+        assertEquals("Hello, Dana. What are you looking for today?", h.spoken.single())
         assertFalse("the model is not asked to greet (the name never goes to the server)", transports.last().sent.any { it.contains("Greet the person") })
         assertFalse(transports.last().sent.any { it.contains("Dana") })
         now += 2000
@@ -230,33 +230,34 @@ class LiveCallTest {
         assertEquals(true, h.searches.single().third)
     }
 
-    @Test fun switchingToCheaperByVoiceEndsTheLiveCallAfterSheSaysSo() = runBlocking {
+    // Dec 24 ONE mode: asking for the cheaper voice in a call never ends it — one plain line, the call goes on.
+    @Test fun askingForTheCheaperVoiceKeepsTheOneLiveVoice() = runBlocking {
         val h = Host()
         val c = open(h)
         said(c, "use the cheaper voice")
-        assertTrue(transports.last().sent.any { it.contains("I'll end this live call now") })
-        assertEquals("cheaper", h.voiceMode.chosen())
+        assertTrue(transports.last().sent.any { it.contains("There's just one voice now, the live one, and it stays on.") })
+        assertEquals("better", h.voiceMode.chosen())
         c.onEvent(ev("{\"type\":\"output_audio_buffer.started\"}"))
         c.onEvent(ev("{\"type\":\"output_audio_buffer.stopped\"}"))
         delay(1800)
-        assertEquals(LiveCall.State.OFF, c.state)
-        assertEquals("cheaper", h.ended.last().first)
+        assertTrue("the live call stays on", c.state != LiveCall.State.OFF)
+        assertTrue(h.ended.isEmpty())
     }
 
-    @Test fun aRefusedCallFallsBackToCheaperWithAPlainLine() {
+    @Test fun aRefusedCallFallsBackToThePhoneVoiceWithAPlainLine() {
         val h = Host(); h.reply = HttpReply(429, null, null, "{\"error\":\"rate_limited\",\"scope\":\"device\"}")
         val c = call(h); c.start()
         assertEquals(LiveCall.State.OFF, c.state)
         assertEquals("fail:limit", h.ended.single().first)
-        assertEquals("The better voice isn't available right now, so I switched to the cheaper voice. Tap Talk to keep going.", h.ended.single().second)
-        assertEquals("cheaper", h.voiceMode.effective())
+        assertEquals("The live voice can't start right now, so I'll answer in the phone's own voice. Tap Talk to keep going.", h.ended.single().second)
+        assertEquals("the silent safety net for today", "cheaper", h.voiceMode.effective())
     }
 
     @Test fun offlineMicAndServerErrorsNeverHang() {
         val off = Host(); off.isOnline = false
         call(off).start()
         assertEquals("fail:offline", off.ended.single().first)
-        assertTrue(off.ended.single().second!!.contains("cheaper voice"))
+        assertTrue(off.ended.single().second!!.contains("phone's own voice"))
         val mic = Host()
         val c = LiveCall(cfg, mic, { FakeTransport().apply { offerError = SecurityException("denied") } }, scope) { now }
         c.start()
@@ -265,7 +266,7 @@ class LiveCallTest {
         val bad = Host(); bad.reply = HttpReply(503, null, null, "{\"error\":\"not_configured\"}")
         call(bad).start()
         assertEquals("fail:unavailable", bad.ended.single().first)
-        assertTrue(bad.ended.single().second!!.contains("I'll use the cheaper voice for now"))
+        assertTrue(bad.ended.single().second!!.contains("I'll answer in the phone's own voice for now"))
         assertEquals("better stays chosen for next time", "better", bad.voiceMode.effective())
     }
 
@@ -376,5 +377,76 @@ class LiveCallTest {
         val c = open(h)
         said(c, "Sam")
         assertEquals("Sam", h.name)
+    }
+
+    // ---- test 133 (Nati's test-132 video): "flip flops" said over her on the loudspeaker is never lost ----
+    private fun herStops(c: LiveCall) {
+        c.onEvent(ev("{\"type\":\"response.done\",\"response\":{\"status\":\"completed\",\"output\":[]}}"))
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.stopped\"}"))
+    }
+
+    @Test fun aClearRequestSaidOverHerCutsHerAndIsAnsweredNow() {
+        val h = Host().apply { name = "Nati" }
+        val c = open(h); val t = transports.last()
+        herTalking(c); now += 1500
+        val n = t.sent.size
+        said(c, "flip flops", "ff1")
+        val after = types(t).drop(n)
+        assertTrue(after.toString(), after.contains("output_audio_buffer.clear"))
+        assertTrue("the request reaches her", t.sent.drop(n).any { it.contains("latest words") && it.contains("flip flops") })
+        assertEquals("response.create", after.last())
+        assertEquals(null, c.heldText)
+    }
+
+    @Test fun oneNewWordOverHerIsHeldThenAnsweredWhenSheStops() {
+        val h = Host().apply { name = "Nati" }
+        val c = open(h); val t = transports.last()
+        herTalking(c); now += 1500
+        val n = t.sent.size
+        said(c, "sandals", "ff2")
+        assertEquals("held while she talks — not dropped, not stacked on her", "sandals", c.heldText)
+        assertFalse(t.sent.drop(n).any { it.contains("latest words") })
+        herStops(c)
+        assertEquals(null, c.heldText)
+        assertTrue("answered the moment she stops", t.sent.drop(n).any { it.contains("latest words") && it.contains("sandals") })
+    }
+
+    @Test fun aHeldRequestCutsHerAfterTheLongestWait() = runBlocking {
+        val h = Host().apply { name = "Nati" }
+        val c = open(h); val t = transports.last()
+        herTalking(c); now += 1500
+        val n = t.sent.size
+        said(c, "sandals", "ff3")
+        delay(LiveCall.HOLD_MAX_MS + 300)
+        assertTrue(types(t).drop(n).contains("output_audio_buffer.clear"))
+        assertTrue(t.sent.drop(n).any { it.contains("latest words") && it.contains("sandals") })
+        assertEquals(null, c.heldText)
+    }
+
+    @Test fun herOwnWordsHeardBackOverHerAreStillDropped() {
+        val h = Host().apply { name = "Nati" }
+        val c = open(h); val t = transports.last()
+        herTalking(c); now += 300
+        val n = t.sent.size
+        said(c, "I found three red running shoes", "ff4")
+        assertEquals(null, c.heldText)
+        assertFalse(t.sent.drop(n).any { it.contains("latest words") })
+    }
+
+    @Test fun realWordsOverThePhoneGreetingStopIt() {
+        val h = Host(); h.name = "Dana"
+        val c = open(h)
+        assertTrue(h.localTalking)
+        now += 300   // inside the greeting's own-sound window: speech start alone does not stop it
+        said(c, "flip flops", "ff5")
+        assertFalse("his new words stop the greeting", h.localTalking)
+        assertTrue(transports.last().sent.any { it.contains("latest words") && it.contains("flip flops") })
+    }
+
+    @Test fun withNoSavedNameTheNameIsAskedOnEveryOpen() {
+        val h = Host(); h.asks = 5
+        open(h).stop("user")
+        assertTrue(transports.last().sent.any { it.contains("what their name is") })
+        assertTrue("the name question is the last thing she says", transports.last().sent.any { it.contains("The name question is the LAST thing you say") })
     }
 }

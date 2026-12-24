@@ -160,21 +160,18 @@ fun SettingsScreen(viewModel: AppViewModel) {
             BigButton("Forget my name", onClick = { viewModel.forgetName() }, secondary = true)
         }
 
-        // ---- voice: better or cheaper (same names and rules as the iPhone) ----
-        Text("Voice: better or cheaper", style = MaterialTheme.typography.titleMedium)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BigButton(
-                "Better", onClick = { viewModel.setVoiceMode("better") }, secondary = state.voiceMode != "better",
-                modifier = Modifier.weight(1f), description = "Better voice — human, costs more" + if (state.voiceMode == "better") ", selected" else "",
-            )
-            BigButton(
-                "Cheaper", onClick = { viewModel.setVoiceMode("cheaper") }, secondary = state.voiceMode != "cheaper",
-                modifier = Modifier.weight(1f), description = "Cheaper voice — the phone's voice, costs less" + if (state.voiceMode == "cheaper") ", selected" else "",
-            )
-        }
+        // ---- voice: ONE mode (Dec 24, 2026 — same words as the iPhone/web Settings) ----
+        Text("Voice", style = MaterialTheme.typography.titleMedium)
         if (state.voiceModeLine.isNotBlank()) Text(state.voiceModeLine, style = MaterialTheme.typography.bodyLarge)
         Text(
-            "Say \"use the better voice\", \"use the cheaper voice\" or \"which voice am I using\". The better voice has 30 minutes a day; after that the cheaper voice takes over until tomorrow.",
+            "One voice: the live voice greets you and listens at the same time, and you can talk over it any time. It has 30 minutes a day; after that, and when the phone is offline, the phone's own voice answers until tomorrow. To change how she sounds, ask for a man or a woman.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        // ---- memory: on this phone only, with your yes (Dec 24) ----
+        Text("Memory", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "She asks once before remembering anything. With your yes she keeps your sizes, brands, stores, words she got wrong and what you said you bought — on this phone only. Say \"what do you remember about me\", \"forget Nike\", \"turn off memory\" or \"delete my memory\".",
             style = MaterialTheme.typography.bodyMedium,
         )
 

@@ -1969,6 +1969,7 @@
     return isYesNoQuestion(l.text) ? l.text : null;
   }
   function openYesNo() {
+    try { var PMq = root.BAIN_PROFILE; if (PMq && PMq.askPending && PMq.askPending()) return 'profile'; } catch (e) {}   // Dec 24: "may I remember things about you?" — his bare yes/no answers it (commands.js profileask)
     if (pendingRepeat) return 'repeat';
     if (pendingClarify) return 'clarify';
     if (pendingFeedback) return 'feedback';
@@ -2026,15 +2027,28 @@
     try { for (var k = 0; k < result.length && k < 5; k++) if (result[k] && result[k].transcript) out.push({ text: String(result[k].transcript).trim(), confidence: Number(result[k].confidence) || 0 }); } catch (e) {}
     return out;
   }
+  // Dec 24: his own word list (memory on only, profilememory.js) and the ONE numbers/sizes rule
+  // (hearing.js numbers: "size ten" = "size tin" = "size 10", "five hundred dollars" = "$500") —
+  // the same on web, iPhone (this file) and Android (Hearing.kt). Her own words are never touched.
+  function ownWords(text) {
+    var t = text;
+    try { var PM = root.BAIN_PROFILE; if (PM && PM.fixHeard) { var pf = PM.fixHeard(t); if (pf.changes.length) t = pf.text; } } catch (e) {}
+    try { var H = root.BAIN_HEARING; if (H && H.numbers) { var nb = H.numbers(t); if (nb.changes.length) t = nb.text; } } catch (e) {}
+    return t;
+  }
+  function noteHeardText(text) {
+    try { var PM = root.BAIN_PROFILE; if (PM && PM.noteHeard && !(session && session.expectingName)) PM.noteHeard(text); } catch (e) {}
+  }
   function finalWithHearing(text, alts) {
     var H = root.BAIN_HEARING;
-    if (!H || !alts || !alts.length) { handleFinal(text); return; }
     if (isSysLine(text) || isEchoFinal(text)) { handleFinal(text); return; }   // her own words heard back: dropped there, never swapped for an alternate
+    noteHeardText(text);
+    if (!H || !alts || !alts.length) { handleFinal(ownWords(text)); return; }
     var p = null;
     try { p = H.pick(alts); } catch (e) { p = null; }
-    if (!p || !p.text) { handleFinal(text); return; }
+    if (!p || !p.text) { handleFinal(ownWords(text)); return; }
     if (isSysLine(p.text) || isEchoFinal(p.text)) { handleFinal(text); return; }
-    handleFinal(p.text, { hearing: p });
+    handleFinal(ownWords(p.text), { hearing: p });
   }
 
   function handleFinal(text, opts) {
@@ -2045,6 +2059,7 @@
     if (!(opts && opts.correction) && !pendingFeedback && !session.expectingName && !isSysLine(text) && !isEchoFinal(text)) {
       var corr = correctionText(text);
       if (corr) {
+        try { var PMc = root.BAIN_PROFILE; if (PMc && PMc.noteCorrection && lastTurnText) PMc.noteCorrection(lastTurnText, corr); } catch (ePM) {}   // Dec 24: his word list (memory on only)
         cancelInFlightTurn();
         heard(corr);
         session.idleDefers = 0; armIdle(session.idleS);
@@ -2816,6 +2831,7 @@
       var flat = [], totalAll = 0, anyPartial = false;
       groups.forEach(function (g) { g.products.forEach(function (p) { flat.push(p); }); totalAll += g.total; if (g.partial) anyPartial = true; });
       try { var F = root.BAIN_FAVORITES; if (F && F.isFavorite) flat.sort(function (a, b) { return (F.isFavorite(b.store) ? 1 : 0) - (F.isFavorite(a.store) ? 1 : 0); }); } catch (e) {}
+      try { var PMg = root.BAIN_PROFILE; if (PMg && PMg.rankResults) flat = PMg.rankResults(flat); } catch (e) {}   // Dec 24: soft memory order, nothing removed
       s.groups = groups;
       s.results = flat;
       s.total = totalAll;
@@ -2831,6 +2847,7 @@
     s.groups = null;   // a single search clears any grouped view
     var list = r.products.slice();
     try { var F = root.BAIN_FAVORITES; if (F && F.isFavorite) list.sort(function (a, b) { return (F.isFavorite(b.store) ? 1 : 0) - (F.isFavorite(a.store) ? 1 : 0); }); } catch (e) {}
+    try { var PM1 = root.BAIN_PROFILE; if (PM1 && PM1.rankResults) list = PM1.rankResults(list); } catch (e) {}   // Dec 24: soft memory order, nothing removed
     s.results = list;
     s.total = r.total;
     s.query = { query: r.query };

@@ -72,6 +72,19 @@
   function sizesRule() {
     try { return (window.BAIN_SIZES && BAIN_SIZES.sizesRule()) || 'SIZES: no clothing sizes are saved on this phone yet.'; } catch (e) { return 'SIZES: no clothing sizes are saved on this phone yet.'; }
   }
+  // Dec 24 memory (profilememory.js): his saved profile ONLY with his yes — otherwise a line saying nothing personal is shared
+  function memoryRule() {
+    try { return (window.BAIN_PROFILE && BAIN_PROFILE.rule()) || ''; } catch (e) { return ''; }
+  }
+  // Dec 24 ONE voice: with his yes to memory the live voice itself greets him by name (one voice the whole call);
+  // without it the name stays off the server and the phone greets by name as before (opened()).
+  function nameToVoice() {
+    try { var PM = window.BAIN_PROFILE, NM = window.BAIN_NAME; return !!(PM && PM.on && PM.on() && NM && NM.has && NM.has()); } catch (e) { return false; }
+  }
+  function greetNamed() {
+    var NM = window.BAIN_NAME, line = NM && NM.greetLine ? NM.greetLine(lang()) : greetLine();
+    return 'Greet the person with exactly this one short line, warmly, in the language of the app, and nothing else; then stop and listen: "' + String(line).replace(/"/g, "'") + '" ' + runningLowGreet();
+  }
   // v22 "track my delivery" / "return an item" (orders.js): AIN Shop holds no orders; it opens the store's own page
   function ordersRule() {
     var list = window.BAIN_ORDERS ? BAIN_ORDERS.forAI() : '';
@@ -162,6 +175,7 @@
       historyRule(),
       watchRule(),
       sizesRule(),
+      memoryRule(),
       ordersRule(),
       storesRule(),
       locationRule(),
@@ -871,6 +885,7 @@
     }
     if (name === 'get_sizes') {
       if (!window.BAIN_SIZES) return Promise.resolve({ output: { error: 'sizes not available' } });
+      if (window.BAIN_PROFILE && BAIN_PROFILE.on && !BAIN_PROFILE.on()) return Promise.resolve({ output: { error: 'memory is not on, so saved sizes stay on the phone and are not shared; ask the person their size for this search' } });   // Dec 24
       return Promise.resolve({ output: { sizes: BAIN_SIZES.all(), text: BAIN_SIZES.listText() } });
     }
     if (name === 'watch_stock') {
@@ -1356,10 +1371,14 @@
     // Build 122: speak through the same native voice as turn-by-turn
     // when the bridge exists — WebKit speechSynthesis in the app web
     // view is the path that gets silently swallowed (build 115).
+    // Dec 24 privacy fix: in a browser (no iPhone bridge) _speakSystem goes through
+    // BAIN_CONVO.speak, which in a call hands the line to the LIVE voice — that sent the
+    // name to the server. Without the bridge the phone's own voice says it directly.
     try {
-      var T = window.BAIN_TURNTALK;
-      if (T && T._speakSystem) T._speakSystem(line); else APP().sayNative(line);
-    } catch (e) { try { APP().sayNative(line); } catch (e2) {} }
+      var T = window.BAIN_TURNTALK, nb = null;
+      try { nb = window.webkit && webkit.messageHandlers && webkit.messageHandlers.ainNativeListen; } catch (eB) { nb = null; }
+      if (T && T._speakSystem && nb && typeof nb.postMessage === 'function') T._speakSystem(line); else phoneSay(line);
+    } catch (e) { phoneSay(line); }
     // Dec 12: greetHeard only when the phone voice ACTUALLY starts —
     // the old optimistic flag stood the watchdog down while the
     // greeting was silently swallowed, and she sat mute.
@@ -1381,6 +1400,15 @@
       } catch (e) {}
       if (tries >= 20 || !active()) clearInterval(poll);
     }, 200);
+  }
+  // the phone's own speech engine, never re-routed to the live voice (sayNative follows __AIN_ROUTE_SPEAK)
+  function phoneSay(line) {
+    try {
+      var ss = window.speechSynthesis; if (!ss || typeof SpeechSynthesisUtterance === 'undefined') return;
+      if (ss.speaking) ss.cancel();
+      var u = new SpeechSynthesisUtterance(line); try { u.lang = (window.BAIN_I18N && BAIN_I18N.speech) ? BAIN_I18N.speech() : 'en-US'; } catch (eL) {}
+      ss.speak(u);
+    } catch (e) {}
   }
   function cancelLocalGreet() {
     // barge-in on the local greeting: stop the phone voice at once.
@@ -1406,11 +1434,11 @@
     // once more; only if that also stays silent does the phone speak.
     if (!st.greetRetried) {
       st.greetRetried = true;
-      send({ type: 'response.create', response: { instructions: greeting() } });
+      send({ type: 'response.create', response: { instructions: st.greetVoiceNamed ? greetNamed() : greeting() } });
       clearTimeout(st.greetT); st.greetT = setTimeout(greetWatchdog, GREET_WATCHDOG_MS);
       return;
     }
-    try { APP().sayNative(greetLine()); } catch (e) {}   // last resort: the phone's own voice, once
+    phoneSay(greetLine());   // last resort: the phone's own voice, once (Dec 24: never re-routed to the live voice — the line has his name)
     st.greetHeard = true;
   }
   function opened() {
@@ -1427,7 +1455,7 @@
     if (st.thenText) { var tx = st.thenText; st.thenText = null; sendText(tx); }
     else {
       st.greetHeard = false; st.greetRetried = false; st.greetWatchdogFired = false; st.greetReported = false;
-      st.expectingName = false; st.localGreetText = null; st.localGreetAt = 0;
+      st.expectingName = false; st.localGreetText = null; st.localGreetAt = 0; st.greetVoiceNamed = false;
       var NM0 = window.BAIN_NAME;
       if (window.__bainGreetedAt && Date.now() - window.__bainGreetedAt < 90000) {
         // Dec 12 doubling fix: she already greeted in the native phase
@@ -1435,6 +1463,13 @@
         // she is listening. (Name ask, if pending, already happened.)
         st.greetHeard = true;
         trace('greet:already-said');
+      } else if (nameToVoice()) {
+        // Dec 24 ONE voice: memory is on (his yes), so the live voice greets him by name
+        // itself — the same voice for the whole call, no phone voice first. The mic is
+        // already live; talking over it cuts it like any of her lines.
+        st.greetVoiceNamed = true;
+        send({ type: 'response.create', response: { instructions: greetNamed() } });
+        trace('greet:voice-named');
       } else if (NM0 && NM0.has()) {
         // Name known: the phone greets by name at once (local voice,
         // 2–3 s of warm-up while the call settles) and the Realtime
@@ -1819,7 +1854,8 @@
   }
   function sttHint(code) {   // its own session.update: if the service ever refuses the hint, nothing else is lost
     var c = sttLang(code); st.sttLang = c;
-    var tr = { model: 'gpt-4o-mini-transcribe', prompt: STT_PROMPT }; if (c) tr.language = c;   // v19: shopping words + store names written right ("carts", not "cards")
+    var own = ''; try { var hw = window.BAIN_PROFILE ? BAIN_PROFILE.hintWords() : []; if (hw.length) own = (' Their own words: ' + hw.join(', ') + '.').slice(0, 240); } catch (eH) {}   // Dec 24: memory on only
+    var tr = { model: 'gpt-4o-mini-transcribe', prompt: STT_PROMPT + own }; if (c) tr.language = c;   // v19: shopping words + store names written right ("carts", not "cards")
     send({ type: 'session.update', session: { type: 'realtime', audio: { input: { transcription: tr } } } });
     trace('stt:' + (c || 'auto'));
   }
@@ -1834,6 +1870,8 @@
     var gg = !typed && itemId ? gateOf(itemId) : null, bg = gg && (gg.verdict === 'far' || gg.verdict === 'noise') && !(st.trust && st.trust[itemId]) ? ' ' + BG_NOTE : '';   // v20 (test 133: not for his new words said over her — gateDrop trusted them)
     var rec = !typed && itemId && st.earlyMap ? st.earlyMap[itemId] : null, early = !!rec && !rec.dropped;   // v24: an early answer stopped by an interim "stop" is gone: answer afresh   // v19: the answer already started from the voice itself
     var IN = window.BAIN_INTENT, fx = text && IN ? IN.fix(text) : '', meant = fx && fx !== IN.normalize(text) ? ' (speech-to-text may have misheard: probably "' + fx.slice(0, 200).replace(/"/g, "'") + '")' : '';
+    // Dec 24: his own word list (memory on only) wins — words he corrected before
+    if (text && window.BAIN_PROFILE) { try { var pf = BAIN_PROFILE.fixHeard(text); if (pf.changes.length) meant = ' (their own saved word list says they meant: "' + pf.text.slice(0, 200).replace(/"/g, "'") + '" - search with those words)'; } catch (eP) {} }
     // free order item 5 (Dec 23): a brand / item word that only SOUNDS like one we know ("sam edleman", "addidas") — the likely words, for the search
     if (!meant && text && window.BAIN_HEARING) { try { var sfx = BAIN_HEARING.soundFix(text); if (sfx.changes.length) meant = ' (speech-to-text may have misheard a name: probably "' + sfx.text.slice(0, 200).replace(/"/g, "'") + '" - search with those words)'; } catch (eS) {} }
     if (text) send({ type: 'conversation.item.create', previous_item_id: early ? itemId : undefined, item: { type: 'message', role: 'system', content: [{ type: 'input_text',
@@ -2180,9 +2218,20 @@
     var L = lang(), NM = window.BAIN_NAME, named = !!(NM && NM.has && NM.has()) && /^(en|he)/.test(L);
     // A named reply is spoken by the phone's own voice, like the named
     // greeting (localGreet): the name never goes to the server.
-    if (named) { cancelLocalGreet(); localGreet(ST.reply(k, L)); }
+    if (named && nameToVoice()) sysSay('[The person only said hello / yes, with no request. Say only this, in the language of the voice: "' + ST.reply(k, L).replace(/"/g, "'") + '" Nothing else, call no tool.]');   // Dec 24: memory on — one voice
+    else if (named) { cancelLocalGreet(); localGreet(ST.reply(k, L)); }
     else sysSay('[The person only said hello / yes, with no request. Say only this, in the language of the voice: "' + ST.reply(k, 'en', '').replace(/"/g, "'") + '" Nothing else, call no tool.]');
     return true;
+  }
+  // Dec 24 (profilememory.js): kept on this phone only, and only when he said yes to memory
+  function memoryNote(text) {
+    try {
+      var PM = window.BAIN_PROFILE; if (!PM || !PM.on || !PM.on() || !text) return;
+      PM.noteHeard(text);
+      var m = String(text).replace(/\s+/g, ' ').trim().match(/^(?:no|nope|wait|sorry|actually)?[,.!\s]*(?:i said|i meant|i mean|what i said was|what i meant was)[:,\s]+(.+)$/i);
+      if (m && st.prevHeard) PM.noteCorrection(st.prevHeard, m[1].replace(/[.!?]+$/, ''));
+      st.prevHeard = m ? m[1] : text;
+    } catch (e) {}
   }
   function tableTurn(itemId, text) {
     var C = window.BAIN_COMMANDS; if (!C || !active() || st.state !== 'on') return false;
@@ -2312,6 +2361,7 @@
     if (st.localGreetText && text && realNewWords(text)) cancelLocalGreet();
     if (st.heldFrag) { text = fragJoin(text); if (st.lastUser) st.lastUser.text = text; }   // phase 2: an unfinished piece joins these words — then the checks below run on the whole sentence
     if (nameTurn(id, text)) return;   // Dec 10: name words are handled on the phone and never reach the AI
+    memoryNote(text);   // Dec 24: the private "what she heard" record + his "no, I said X" word fixes — phone only, memory on only
     if (confirmTurn(id, text)) return;   // v28: yes / no answers the Yes/No box
     if (gateTurn(id, text)) return;   // Dec 20, 2026: yes / no to "open <store>?" — the one store gate
     if (smallTalkTurn(id, text)) return;   // test 128: "hello" / a bare "yeah" — conversation, never a search (smalltalk.js; exempt from the noise drop above)

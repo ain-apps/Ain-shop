@@ -264,6 +264,7 @@
   // v34: the same ranking for the first answer and for the rest when they fill in — favorite stores first (nothing removed), then the feedback nudge
   function rankResults(list) {
     try { if (window.BAIN_FAVORITES && BAIN_FAVORITES.isFavorite) { var _f = list.filter(function (p) { return BAIN_FAVORITES.isFavorite(p.store); }); var _o = list.filter(function (p) { return !BAIN_FAVORITES.isFavorite(p.store); }); if (_f.length && _o.length) list = _f.concat(_o); } } catch (e) {}
+    try { if (window.BAIN_PROFILE && BAIN_PROFILE.rankResults) list = BAIN_PROFILE.rankResults(list); } catch (e) {}   // Dec 24: liked brands first, disliked last — memory on only, nothing removed
     try { if (window.BAIN_FEED && BAIN_FEED.ranked) list = BAIN_FEED.ranked(list); } catch (e) {}
     return list;
   }

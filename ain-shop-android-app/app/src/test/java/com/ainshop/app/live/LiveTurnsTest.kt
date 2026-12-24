@@ -48,8 +48,11 @@ class LiveTurnsTest {
     }
 
     @Test fun theNameGreetingHeardBackIsNotATurn() {
-        val g = "Hi Dana, what are you looking for today?"
+        val g = "Hello, Dana. What are you looking for today?"
         assertEquals(TurnDecision.GreetEcho, route(ctx("what are you looking for today") { copy(localGreet = g) }))
+        // test 133: "hello" said back after "Hello, Dana." is his greeting — on her voice it is still echo
+        assertTrue(route(ctx("hello") { copy(localGreet = g, onHer = false) }) is TurnDecision.SmallTalk)
+        assertEquals(TurnDecision.GreetEcho, route(ctx("hello") { copy(localGreet = g, onHer = true) }))
     }
 
     // ---- bare yes: never a search ----
@@ -105,9 +108,11 @@ class LiveTurnsTest {
         val d = route(ctx("use the cheaper voice"), vm)
         assertTrue(d is TurnDecision.VoiceCmd)
         d as TurnDecision.VoiceCmd
-        assertTrue(d.said.endLiveCall)
-        assertTrue(d.said.line.contains("I'll end this live call now"))
-        assertEquals("cheaper", vm.chosen())
+        // Dec 24 ONE mode: no switch, the call is never ended — one plain line
+        assertFalse(d.said.endLiveCall)
+        assertEquals("one", d.said.kind)
+        assertTrue(d.said.line.contains("There's just one voice now"))
+        assertEquals("better", vm.chosen())
         assertEquals("which", (route(ctx("which voice am I using"), vm) as TurnDecision.VoiceCmd).said.kind)
     }
 

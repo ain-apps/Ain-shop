@@ -181,6 +181,50 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ---- Better live voice (Dec 22, 2026: same as the iPhone) ----
     /** Better / Cheaper + the 30-minutes-a-day guard, saved on this phone (VoiceMode = the web voicemode.js rules). */
     private val voiceRules = VoiceMode(PrefsKeyValue(application.getSharedPreferences("ain_voicemode", android.content.Context.MODE_PRIVATE)))
+    // ---- Dec 24, 2026: memory on this phone, with his yes (ProfileMemory = web profilememory.js) + his live voice (man / woman) ----
+    private val profilePrefs = application.getSharedPreferences("ain_profile", android.content.Context.MODE_PRIVATE)
+    private val voiceChoice = VoiceChoice(PrefsKeyValue(profilePrefs))
+    private val profile = ProfileMemory.Store(PrefsKeyValue(profilePrefs), object : ProfileMemory.Hooks {
+        override fun saveName(name: String): String? {
+            val c = NameGreeting.cleanName(name) ?: return null
+            viewModelScope.launch { store.saveName(c) }; return c
+        }
+        override fun setSize(kind: String, value: String): Pair<String, String>? {
+            val k = when (kind) { "shoe", "shoes", "sneakers", "boots" -> "shoe"; "shirt", "shirts" -> "shirt"; "pants" -> "pants"; else -> return null }
+            if (value.isBlank()) return null
+            viewModelScope.launch {
+                if (k == "pants") {
+                    val parts = value.split(Regex("\\s*(?:x|by)\\s*"))
+                    store.setSize("pantsWaist", parts[0].trim()); if (parts.size == 2) store.setSize("pantsLength", parts[1].trim())
+                } else store.setSize(k, value)
+            }
+            return k to value
+        }
+        override fun knownStore(name: String): String? {
+            val k = ProfileMemory.norm(name).removePrefix("the ").replace(" ", "")
+            return StoreDirectory.STORES.firstOrNull { ProfileMemory.norm(it.name).removePrefix("the ").replace(Regex("[ ']"), "") == k }?.name
+        }
+        override fun isBrand(name: String): Boolean = runCatching { WholeItem.brandIn(name) == WholeItem.norm(name) }.getOrDefault(false)
+        override fun addFavorite(store: String): String? {
+            viewModelScope.launch { this@AppViewModel.store.addFavorite(store) }
+            return "$store is now one of your favorite stores. I'll check it first."
+        }
+        override fun extras(): ProfileMemory.Extras {
+            val st = _state.value; val z = st.sizes
+            val sizes = LinkedHashMap<String, String>()
+            if (z.shirt.isNotBlank()) sizes["shirt"] = z.shirt
+            if (z.pantsWaist.isNotBlank()) sizes["pants"] = z.pantsWaist + (if (z.pantsLength.isNotBlank()) " by " + z.pantsLength else "")
+            if (z.shoe.isNotBlank()) sizes["shoe"] = z.shoe
+            val v = voiceChoice.current()
+            return ProfileMemory.Extras(name = st.userName, sizes = sizes, favorites = st.favorites, excluded = emptyList(),
+                voice = v.name + when (v.gender) { "man" -> ", a man's voice"; "woman" -> ", a woman's voice"; else -> "" }, listCount = st.shoppingList.size)
+        }
+        override fun clearOthers() {
+            viewModelScope.launch { store.clearSizes(); store.clearName(); st0favorites().forEach { runCatching { store.removeFavorite(it) } } }
+        }
+    })
+    private fun st0favorites(): List<String> = _state.value.favorites
+    init { voiceRules.voiceName = { voiceChoice.voiceName(it) } }
     private val liveConfig: LiveConfig? = runCatching {
         LiveConfig.parse(application.assets.open("live/realtime-config.json").bufferedReader().use { it.readText() })
     }.getOrNull()
@@ -477,7 +521,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     companion object {
         const val TAP_WATCHDOG_MS = 6_000L
         /** legal-common.js secondAsk / clearDoneAll — the same words as the iPhone and the website. */
-        const val DELETE_SURE = "Are you sure? This deletes your lists, your name, your saved place, your price watches and your settings from this phone, and your family list from our server. It cannot be undone."
+        const val DELETE_SURE = "Are you sure? This deletes your lists, your name, what I remember about you, your saved place, your price watches and your settings from this phone, and your family list from our server. It cannot be undone."
         const val DELETE_DONE = "Done. AIN Shop keeps no account, so there is no account to delete. Everything AIN Shop saved on this phone is now erased."
         const val TAP_FALLBACK_LINE = "I'm here. What are you looking for today?"
         const val TAP_WAIT_LINE = "One moment, I'm getting ready."
@@ -600,15 +644,26 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val p = Hearing.pick(alts)
             if (p != null && p.text.isNotBlank() && !EchoGuard.isEchoFinal(p.text, speech.recentLines(), now, onHer, tight)) { hearing = p; heard = p.text }
         }
+        // Dec 24 (= web turntalk ownWords): his own word list (memory on only), then the ONE numbers/sizes rule.
+        heard = Hearing.numbers(profile.fixHeard(heard).text).text.ifBlank { heard }
         val s = _state.value
         val lang = s.language
         val ack = EchoGuard.bareAck(heard)
-        val anyOpen = expectingName || pendingBuy != null || pendingClarify != null || pendingOpenPage != null || conversation.hasConfirm()
+        val anyOpen = profile.askPending() || profile.wipePending() || expectingName || pendingBuy != null || pendingClarify != null || pendingOpenPage != null || conversation.hasConfirm()
         if (VoiceCommands.isNoise(heard) && !(ack && anyOpen)) {
             if (listeningLoopActive && !s.inCall) listenOnce()
             return
         }
         hearFails = 0
+        // Dec 24: "no, I said X" (= web turntalk correctionText) — searches X only, and with memory on
+        // saves the sound-alike word to his own word list (never shared; teaching.js still asks per correction).
+        if (!fromHold && !expectingName) correctionText(heard)?.let { corr ->
+            lastTurnText?.let { profile.noteCorrection(it, corr) }
+            heldJob?.cancel(); heldHeard = null
+            handleHeard(corr, fromHold = true); return
+        }
+        lastTurnText = heard
+        profile.noteHeard(heard)   // the private "what she heard" record — memory on only, this phone only
         // Phase 2 (Dec 22, Nati: "Sam Edelman shoes size 10" searched as "sam", "edelman"…):
         // an unfinished piece held a moment ago joins these words — one sentence.
         heldHeard?.let { h ->
@@ -631,6 +686,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         WaitSound.cmd(heard, _state.value.waitSettings, waiter.playing)?.let { r ->
             setWaitSettings(r.settings); speak(r.msg, thenListen = true); return
         }
+        // Dec 24: his yes / no to the open memory question (or "delete my memory?") comes first
+        profile.answerOnly(heard)?.let { line -> speak(line, thenListen = true); return }
         // 2. name
         val nc = NameGreeting.classify(heard, expectingName)
         when (nc.kind) {
@@ -722,7 +779,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         // 7. "buy number 2" → read back first
         StoreGate.buyTarget(heard, s.results.size, s.currentIndex)?.let { n -> askBuyConfirm(n); return }
         // 8. phone-side commands
-        RunningLow.handle(heard, runLow, now)?.let { line -> saveRunLow(); speak(line, thenListen = true); return }
+        RunningLow.handle(heard, runLow, now)?.let { line ->
+            ProfileMemory.parse(heard)?.takeIf { it["kind"] == "bought" }?.let { profile.noteBought(it["item"]) }   // his own "I bought X" (memory on only)
+            saveRunLow(); speak(line, thenListen = true); return
+        }
+        // Dec 24: "use a man's voice" / "use a woman's voice" (the next live call uses it), then the memory commands
+        voiceChoice.command(heard, inCall = liveCall?.active == true)?.let { line -> speak(line, thenListen = true); return }
+        profile.command(heard)?.let { line -> if (line.isNotEmpty()) speak(line, thenListen = true) else if (listeningLoopActive && !s.inCall) listenOnce(); return }
         if (Regex("\\b(what|which) version\\b|^version$", RegexOption.IGNORE_CASE).containsMatchIn(heard)) {
             speak("This is AIN Shop test ${com.ainshop.app.BuildConfig.TEST_BUILD}.", thenListen = true); return
         }
@@ -744,6 +807,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         dispatch(action, heard)
     }
     private var pendingHearing: Pair<Hearing.Ask, Long>? = null
+    private var lastTurnText: String? = null
+    private fun correctionText(text: String): String? {
+        val t = text.replace(Regex("\\s+"), " ").trim()
+        val m = Regex("^(?:no|nope|wait|sorry|actually)?[,.!\\s]*(?:i said|i meant|i mean|what i said was|what i meant was)[:,\\s]+(.+)$", RegexOption.IGNORE_CASE).find(t)
+            ?: Regex("^correction[:,\\s]+(.+)$", RegexOption.IGNORE_CASE).find(t) ?: return null
+        val out = m.groupValues[1].replace(Regex("[.!?]+$"), "").trim()
+        return if (out.length >= 2) out else null
+    }
 
     private var clarifyAsked = 1
 
@@ -848,6 +919,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         override fun speakLocal(text: String) { lastSpokeAt = System.currentTimeMillis(); _state.update { it.copy(lastSpoken = text, statusText = text) }; speech.speak(text) }
         override fun stopLocal(): Boolean { val was = speech.isSpeaking.value; if (was) speech.stopSpeaking(); return was }
         override fun localSpeaking() = speech.isSpeaking.value
+        override fun memoryRule(): String = if (profile.on()) profile.rule() else ""
+        override fun liveVoice(): String? = voiceChoice.realtimeVoice()
+        override fun hintWords(): List<String> = profile.hintWords()
         override fun cue(c: Cue) = playCue(c)
         override fun headsetRoute(): Boolean = headsetOn()
         override fun interrupted() { waiter.stop("interrupt") }
@@ -1000,7 +1074,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         "delete-all-2" -> {
                             extras.serverDeleteBody().let { body -> searchScope.launch { runCatching { AinShopApi.postJson("/api/delete-my-data", body) } } }
                             liveCall?.takeIf { it.active }?.stop("user")
-                            wake.stop(); extrasPrefs.edit().clear().apply()
+                            wake.stop(); extrasPrefs.edit().clear().apply(); profilePrefs.edit().clear().apply()   // Dec 24: memory + voice choice too
                             store.clearAll(); speak(DELETE_DONE)
                         }
                         "forget-location" -> { store.forgetPlace(); speak("I've forgotten your place.") }
@@ -1263,9 +1337,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         val favs = _state.value.favorites
-        val ordered = response.products.sortedWith(
+        // Dec 24: memory is a SOFT order only (liked brands first, disliked last, nothing hidden) — memory on only
+        val ordered = profile.rankResults(response.products.sortedWith(
             compareByDescending<Product> { it.store in favs }.thenBy { it.price ?: Double.MAX_VALUE }
-        )
+        ), { it.title }, { it.store })
         val total = response.total.takeIf { it > 0 } ?: ordered.size
         conversation.rememberSearch(query, ordered, total)
         _state.update {
@@ -1774,16 +1849,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     if (parts.size == 2) {
                         store.setSize("pantsWaist", parts[0])
                         store.setSize("pantsLength", parts[1])
-                        speak("Your pants size is saved as ${parts[0]} by ${parts[1]}.", thenListen = listeningLoopActive)
+                        speak(askMemory("Your pants size is saved as ${parts[0]} by ${parts[1]}."), thenListen = listeningLoopActive)
                     }
                 }
-                "shirt" -> { store.setSize("shirt", value); speak("Your shirt size is saved as $value.", thenListen = listeningLoopActive) }
-                "shoe" -> { store.setSize("shoe", value); speak("Your shoe size is saved as $value.", thenListen = listeningLoopActive) }
-                "pantsWaist" -> { store.setSize("pantsWaist", value); speak("Your pants waist is saved as $value.", thenListen = listeningLoopActive) }
-                "pantsLength" -> { store.setSize("pantsLength", value); speak("Your pants length is saved as $value.", thenListen = listeningLoopActive) }
+                "shirt" -> { store.setSize("shirt", value); speak(askMemory("Your shirt size is saved as $value."), thenListen = listeningLoopActive) }
+                "shoe" -> { store.setSize("shoe", value); speak(askMemory("Your shoe size is saved as $value."), thenListen = listeningLoopActive) }
+                "pantsWaist" -> { store.setSize("pantsWaist", value); speak(askMemory("Your pants waist is saved as $value."), thenListen = listeningLoopActive) }
+                "pantsLength" -> { store.setSize("pantsLength", value); speak(askMemory("Your pants length is saved as $value."), thenListen = listeningLoopActive) }
             }
         }
     }
+
+    /** Dec 24 (= web sizes.js -> profilememory afterSizeSaved): the first saved size asks the memory question once. */
+    private fun askMemory(line: String): String { val q = profile.afterSizeSaved(); return if (q.isNotEmpty()) "$line $q" else line }
 
     /** "Show me shirts in my size" — the saved size goes into the search.
      *  If the size isn't saved, the app asks instead of guessing. */

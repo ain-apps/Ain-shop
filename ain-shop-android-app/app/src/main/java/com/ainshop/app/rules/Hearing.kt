@@ -39,7 +39,7 @@ object Hearing {
     private val items: Set<String> by lazy { val s = HashSet<String>(); HearingVocab.WORDS.forEach { s.add(it); s.add(stem(it)) }; s }
     private val common: Set<String> by lazy {
         val s = HashSet<String>(HearingVocab.COMMON)
-        ("a an the i me my you we some any for with of to in on and or that this it them please find get show search look looking want need would like buy can could just also um uh so okay ok hey pair one two three four five six seven eight nine ten eleven twelve size sized under over than more less dollars dollar bucks cheap cheaper near store stores mens womens men women kids boys girls")
+        ("a an the i me my you we some any for with of to in on and or that this it them please find get show search look looking want need would like buy can could just also um uh so okay ok hey pair pairs pack packs set sets one two three four five six seven eight nine ten eleven twelve size sized under over than more less dollars dollar bucks cheap cheaper near store stores mens womens men women kids boys girls")
             .split(" ").forEach { s.add(it) }
         s
     }
@@ -232,5 +232,103 @@ object Hearing {
             if (hit0 && !hit1) return Answer(pick = o[0])
         }
         return null
+    }
+
+    // ---------------------------------------------------------------- Dec 24: numbers + sizes, ONE rule
+    // Same as web hearing.js numbers(): "size ten"/"size tin" -> "size 10"; "ten and a half" -> "10.5";
+    // "five hundred dollars"/"500 dollars" -> "$500". Only after "size", before "dollars/bucks", or
+    // "N and a half", so "five hundred thread count" and "size for kids" are never touched.
+    private val NUM_ONES = listOf("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+        "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")
+    private val NUM_TENS = listOf("", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
+    private val NUMW: Map<String, Long> by lazy {
+        val m = HashMap<String, Long>()
+        NUM_ONES.forEachIndexed { i, w -> m[w] = i.toLong() }
+        NUM_TENS.forEachIndexed { i, w -> if (w.isNotEmpty()) m[w] = i * 10L }
+        m
+    }
+    private val SIZE_SOUND = mapOf("tin" to 10L, "ate" to 8L)
+    private fun isNumWord(w: String?): Boolean = w != null && (NUMW.containsKey(w) || w == "hundred" || w == "thousand")
+    private data class Run(val n: Long, val len: Int)
+    private fun numRun(ws: List<String>, i: Int): Run? {
+        var total = 0L; var cur = 0L; var len = 0; var any = false; var j = i
+        while (j < ws.size) {
+            val w = ws[j]
+            if (w == "and" && any && j + 1 < ws.size && isNumWord(ws[j + 1]) && ws[j + 1] != "hundred" && ws[j + 1] != "thousand" && ws[j - 1] == "hundred") { j++; continue }
+            if (w == "hundred") { if (!any) break; cur = (if (cur == 0L) 1L else cur) * 100; any = true; j++; len = j - i; continue }
+            if (w == "thousand") { if (!any) break; total += (if (cur == 0L) 1L else cur) * 1000; cur = 0; j++; len = j - i; continue }
+            val v = NUMW[w] ?: break
+            if (any && cur % 100 != 0L && !(cur % 10 == 0L && cur % 100 >= 20 && v < 10)) break
+            cur += v; any = true; j++; len = j - i
+        }
+        return if (any) Run(total + cur, len) else null
+    }
+    private val MONEY_WORDS = setOf("dollars", "dollar", "bucks")
+    private val DIGIT_MONEY = Regex("^\\$?(\\d{1,7}(?:\\.\\d{1,2})?)$")
+    private val SIZE_DIGITS = Regex("^\\d{1,2}(?:\\.5)?$")
+    private val TWO_DIGITS = Regex("^\\d{1,2}$")
+    fun numbers(text: String?): Fixed {
+        val raw = (text ?: "").trim()
+        if (raw.isEmpty()) return Fixed(raw, emptyList())
+        val ws = raw.lowercase().replace(Regex("[\u2019\u2018]"), "'").replace(Regex("[^a-z0-9$.' ]+"), " ").replace(Regex("\\s+"), " ").trim().split(" ")
+        fun at(k: Int): String? = ws.getOrNull(k)
+        fun half(k: Int): Boolean = at(k) == "and" && at(k + 1) == "a" && at(k + 2) == "half"
+        val out = ArrayList<String>(); val changes = ArrayList<Change>(); var i = 0
+        while (i < ws.size) {
+            val w = ws[i]
+            val r = if (NUMW.containsKey(w)) numRun(ws, i) else null
+            if (r != null && at(i + r.len) in MONEY_WORDS) {
+                val from = ws.subList(i, i + r.len + 1).joinToString(" ")
+                out.add("$" + r.n); changes.add(Change(from, "$" + r.n, "money")); i += r.len + 1; continue
+            }
+            val dm = DIGIT_MONEY.find(w)
+            if (dm != null && at(i + 1) in MONEY_WORDS) {
+                out.add("$" + dm.groupValues[1]); changes.add(Change(w + " " + ws[i + 1], "$" + dm.groupValues[1], "money")); i += 2; continue
+            }
+            if (w == "size" && i + 1 < ws.size) {
+                val nx = ws[i + 1]; var v: String? = null; var used = 0
+                if (SIZE_SOUND.containsKey(nx)) { v = SIZE_SOUND[nx].toString(); used = 1 }
+                else if (NUMW.containsKey(nx)) { val rs = numRun(ws, i + 1); if (rs != null && rs.n <= 60) { v = rs.n.toString(); used = rs.len } }
+                else if (SIZE_DIGITS.matches(nx)) { v = nx; used = 1 }
+                if (v != null) {
+                    var v2 = v; var f2 = ws.subList(i, i + 1 + used).joinToString(" ")
+                    if (half(i + 1 + used) && !v.contains('.')) { v2 = "$v.5"; f2 += " and a half"; used += 3 }
+                    if ("size $v2" != f2) changes.add(Change(f2, "size $v2", "size"))
+                    out.add("size"); out.add(v2); i += 1 + used; continue
+                }
+            }
+            if (r != null && r.n <= 60 && half(i + r.len)) {
+                val t3 = "${r.n}.5"; changes.add(Change(ws.subList(i, i + r.len + 3).joinToString(" "), t3, "half")); out.add(t3); i += r.len + 3; continue
+            }
+            if (TWO_DIGITS.matches(w) && half(i + 1)) { changes.add(Change("$w and a half", "$w.5", "half")); out.add("$w.5"); i += 4; continue }
+            out.add(w); i++
+        }
+        return Fixed(if (changes.isNotEmpty()) out.joinToString(" ") else raw, changes)
+    }
+
+    // ---------------------------------------------------------------- Dec 24: his personal word list
+    // Same as web hearing.js personalFix(): words he corrected or told the app, saved on his phone
+    // only after his yes to memory. A whole heard phrase becomes what he meant; longest phrase first.
+    data class Word(val heard: String, val meant: String)
+    fun personalFix(text: String?, list: List<Word>?): Fixed {
+        val raw = (text ?: "").trim()
+        val fixes = (list ?: emptyList()).map { words(it.heard) to it.meant.trim() }
+            .filter { it.first.isNotEmpty() && it.second.isNotEmpty() }
+            .sortedByDescending { it.first.size }
+        if (raw.isEmpty() || fixes.isEmpty()) return Fixed(raw, emptyList())
+        val w = words(raw); val out = ArrayList<String>(); val changes = ArrayList<Change>(); var i = 0
+        while (i < w.size) {
+            var hit: Pair<List<String>, String>? = null
+            for (f in fixes) {
+                if (hit != null) break
+                if (i + f.first.size > w.size) continue
+                var ok = true
+                for (j in f.first.indices) if (w[i + j] != f.first[j]) { ok = false; break }
+                if (ok && norm(f.second) != f.first.joinToString(" ")) hit = f
+            }
+            if (hit != null) { out.add(norm(hit.second)); changes.add(Change(hit.first.joinToString(" "), norm(hit.second), "personal")); i += hit.first.size }
+            else { out.add(w[i]); i++ }
+        }
+        return Fixed(if (changes.isNotEmpty()) out.joinToString(" ") else raw, changes)
     }
 }

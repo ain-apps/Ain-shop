@@ -18,6 +18,8 @@
   // (specific before general), with buywalk first in voice modes.
   var ALL = ['typed', 'turn', 'call'];
   var TABLE = [
+    // Dec 24: memory first ONLY for its own open yes/no question (answerOnly) — then at its place below
+    { id: 'profileask', g: 'BAIN_PROFILE', m: 'answerOnly', modes: ALL },
     { id: 'ratings', g: 'BAIN_RATINGS', m: 'command', modes: ALL },
     { id: 'tour', g: 'BAIN_TOUR', m: 'command', modes: ALL },
     { id: 'reminders', g: 'BAIN_REMIND', m: 'command', modes: ALL },
@@ -34,6 +36,7 @@
     { id: 'watch', g: 'BAIN_WATCH', m: 'command', modes: ALL },
     { id: 'sizes', g: 'BAIN_SIZES', m: 'command', modes: ALL },
     { id: 'memory', g: 'BAIN_MEMORY', m: 'command', modes: ALL },
+    { id: 'profile', g: 'BAIN_PROFILE', m: 'command', modes: ALL },   // Dec 24: "remember …", "what do you remember about me", "forget …", "delete my memory", "what did you hear" — phone only, with his yes
     { id: 'storeinfo', g: 'BAIN_STOREINFO', m: 'command', modes: ALL },
     { id: 'callstore', g: 'BAIN_CALL', m: 'command', modes: ALL },
     { id: 'menu', g: 'BAIN_MENU', m: 'command', modes: ALL },

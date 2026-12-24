@@ -1513,6 +1513,31 @@ final class AINNativeListener {
         return (alts, avg(result.bestTranscription))
     }
 
+#if AIN_ANALYZER_ALTERNATES
+    /// Dec 24: the same shape as hearings() above, for the iOS 27 SpeechAnalyzer
+    /// path: up to 4 other hearings with their average word confidence, plus the
+    /// top hearing's confidence. Final results only.
+    @available(iOS 27, *)
+    static func analyzerHearings(_ result: DictationTranscriber.Result) -> ([[String: Any]], Double) {
+        func conf(_ s: AttributedString) -> Double {
+            var sum = 0.0
+            var n = 0
+            for run in s.runs { if let c = run.transcriptionConfidence { sum += Double(c); n += 1 } }
+            return n > 0 ? sum / Double(n) : 0
+        }
+        let best = String(result.text.characters).trimmingCharacters(in: .whitespacesAndNewlines)
+        var seen = Set<String>([best.lowercased()])
+        var alts: [[String: Any]] = []
+        for a in result.alternatives {
+            if alts.count >= 4 { break }
+            let text = String(a.characters).trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty || !seen.insert(text.lowercased()).inserted { continue }
+            alts.append(["text": text, "confidence": conf(a)])
+        }
+        return (alts, conf(result.text))
+    }
+#endif
+
     /// True on iOS 27+, where the SpeechAnalyzer path exists.
     /// (The path needs iOS 27, not 26: AnalyzerInputConverter, which
     /// feeds the engine's audio into the analyzer, is iOS 27+.)
@@ -1906,6 +1931,20 @@ final class AINNativeListener {
     /// looks exactly like the zero-buffer failure (engine starts, no
     /// buffers ever arrive), so the error now rides in every snapshot.
     private static var lastSessionError = ""
+    /// Dec 24, 2026 — THE ONE sound-session change in this job: Apple's
+    /// echo-cancelled input for the built-in listener (iOS 18.2+), so her
+    /// own voice from the speaker is cancelled at the sound level while he
+    /// talks over her, not only by the word checks. It does NOT change the
+    /// category or mode (.playAndRecord/.default stays exactly as the Dec 12
+    /// fix set it — mode flips are what killed the mic in builds 113-115),
+    /// and it is NOT the noise gate. Only when the phone says it is
+    /// available; a refusal is noted and listening goes on as before.
+    /// Kill switch without a new build: UserDefaults "ainEchoCancelListen" = false.
+    /// Needs the test rig on Nati's iPhone before it counts as fixed.
+    private static var echoCancelNote = "not-tried"
+    private static var useEchoCancelledListen: Bool {
+        (UserDefaults.standard.object(forKey: "ainEchoCancelListen") as? Bool) ?? true
+    }
     static var sessionError: String { sessionQueue.sync { lastSessionError } }
     /// Build 114: true while the native listener owns the microphone.
     /// The speaker override (routeToSpeakerIfOnReceiver) must not fire
@@ -1941,7 +1980,7 @@ final class AINNativeListener {
             let route = s.currentRoute.inputs.map { $0.portType.rawValue }.joined(separator: ",")
             let cat = s.category.rawValue.replacingOccurrences(of: "AVAudioSessionCategory", with: "")
             let mode = s.mode.rawValue.replacingOccurrences(of: "AVAudioSessionMode", with: "")
-            return "owner=\(audioOwner) cat=\(cat) mode=\(mode) in=[\(route)] rate=\(Int(s.sampleRate))"
+            return "owner=\(audioOwner) cat=\(cat) mode=\(mode) in=[\(route)] rate=\(Int(s.sampleRate)) aec=\(echoCancelNote)"
         }
     }
 
@@ -1961,6 +2000,17 @@ final class AINNativeListener {
                 // the recognizer never endpoints or emits. .default
                 // keeps the phone's level processing on.
                 try session.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothHFP, .defaultToSpeaker])
+                // Dec 24: the ONE sound-session change (see echoCancelNote).
+                if useEchoCancelledListen {
+                    if #available(iOS 18.2, *) {
+                        if session.isEchoCancelledInputAvailable {
+                            if !session.prefersEchoCancelledInput {
+                                do { try session.setPrefersEchoCancelledInput(true); echoCancelNote = "on" }
+                                catch { let e = error as NSError; echoCancelNote = "refused:\(e.domain):\(e.code)" }
+                            } else { echoCancelNote = "on" }
+                        } else { echoCancelNote = "unavailable" }
+                    } else { echoCancelNote = "ios-too-old" }
+                } else { echoCancelNote = "off-by-switch" }
                 try session.setActive(true)
                 audioOwner = "listening"
                 lastSessionError = ""
@@ -2693,7 +2743,19 @@ final class AINNativeListener {
         // Dec 12: DictationTranscriber .progressiveShortDictation —
         // volatile results stream while he speaks AND finalization is
         // frequent, and it honours contextualStrings (product names).
+        // Dec 24 (iOS 27 alternate hearings): with the AIN_ANALYZER_ALTERNATES build flag the
+        // transcriber also reports alternative transcriptions + word confidence (Apple's
+        // DictationTranscriber reportingOptions .alternativeTranscriptions / attributeOptions
+        // .transcriptionConfidence). Off by default until one Xcode build compiles it — this
+        // job had no Swift compiler. Without the flag: exactly as before (the page's safe fallback:
+        // no alternates means one hearing and the sound-alike fix, which already runs).
+#if AIN_ANALYZER_ALTERNATES
+        let transcriber = DictationTranscriber(locale: supportedLocale, contentHints: [.shortForm], transcriptionOptions: [],
+                                               reportingOptions: [.volatileResults, .frequentFinalization, .alternativeTranscriptions],
+                                               attributeOptions: [.transcriptionConfidence])
+#else
         let transcriber = DictationTranscriber(locale: supportedLocale, preset: .progressiveShortDictation)
+#endif
         diag?.note("preset", "progressiveShortDictation")
         diag?.note("supportedLocale", supportedLocale.identifier)
         // A warmed entry already confirmed the model is on the phone
@@ -2791,7 +2853,12 @@ final class AINNativeListener {
             do {
                 for try await result in transcriber.results {
                     let text = String(result.text.characters)
+#if AIN_ANALYZER_ALTERNATES
+                    let (alternatives, confidence) = result.isFinal ? Self.analyzerHearings(result) : ([], 0)
+                    sink(text, result.isFinal, alternatives, confidence)
+#else
                     sink(text, result.isFinal, [], 0)
+#endif
                 }
                 // Build 115: the stream ended WITHOUT an error. Log it
                 // with the result count — zero results + clean end is

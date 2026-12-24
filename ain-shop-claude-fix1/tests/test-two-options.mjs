@@ -22,11 +22,23 @@
 //   I. native wrapper (Swift source): saved settings handler, playClip,
 //      logo hides at page-ready (2.5 s max), build 129
 //   N. the wrapper's injected restore/mirror JavaScript, run for real
+//   Dec 24, 2026 — ONE MODE (Nati: "one mode only, like Muse"): there is no
+//   Better / Cheaper choice any more. B, C, D, E, F, W now check that: one
+//   live voice, the phone voice only as the silent safety net (today's 30
+//   minutes used up / the server refuses / offline) with one plain line.
+//   A test that needs the phone-voice path stores 'bain:voicemode':'cheaper'
+//   as before; the wrapper below turns that into the REAL safety-net trigger
+//   (BAIN_VOICEMODE.onLimit — what happens when the live voice can't start).
 // Standalone: node tests/test-two-options.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { makeApp, read, html, scriptList, ROOT, WRAP } from './lib-fakeapp.mjs';
+import { makeApp as makeAppRaw, read, html, scriptList, ROOT, WRAP } from './lib-fakeapp.mjs';
+function makeApp(opts = {}) {
+  const a = makeAppRaw(opts);
+  if (opts.store && opts.store['bain:voicemode'] === 'cheaper' && a.ctx.BAIN_VOICEMODE) a.ctx.BAIN_VOICEMODE.onLimit('limit');   // the safety net, as when the live voice can't start
+  return a;
+}
 
 let pass = 0, fail = 0; const failures = [];
 function check(name, ok, info) {
@@ -74,16 +86,12 @@ function withRows(ctx) {
   const VM = a.ctx.BAIN_VOICEMODE, rows = a.els.vmodeSec._rows;
   check('B1 fresh phone: Better is chosen and in effect', VM.DEFAULT_MODE === 'better' && VM.chosen() === 'better' && VM.effective() === 'better');
   check('B2 … the turn switch follows (bain:turnvoice "off" = live call)', a.store['bain:turnvoice'] === 'off');
-  check('B3 Settings rows say plain words, Better pressed', rows[0].textContent === 'Better voice — human, costs more' && rows[1].textContent === "Cheaper voice — the phone's voice, costs less" &&
-    rows[0].getAttribute('aria-pressed') === 'true' && rows[1].getAttribute('aria-pressed') === 'false', rows.map((r) => [r.textContent, r.getAttribute('aria-pressed')]));
-  check('B4 the Settings heading + hint are plain (no prices)', a.els.vmodeH.textContent === 'Voice: better or cheaper' && /30 minutes a day/.test(a.els.vmodeHint.textContent));
-  const n0 = a.log.native.length;
-  rows[1].click(); a.advance(50);
-  const said = a.log.native.slice(n0).filter((m) => m.action === 'speak').map((m) => m.text).join(' ') || a.log.spoken.join(' ');
-  check('B5 tapping the Cheaper row saves it on this phone and switches the turn path on', a.store['bain:voicemode'] === 'cheaper' && a.store['bain:turnvoice'] === 'on' && rows[1].getAttribute('aria-pressed') === 'true');
-  check('B6 … and says so out loud', /cheaper voice is on/i.test(said), said);
-  const b = makeApp({ inApp: true, webSpeech: true, store: a.store });
-  check('B7 reopening the app: still Cheaper (saved on this phone)', b.ctx.BAIN_VOICEMODE.chosen() === 'cheaper' && b.store['bain:turnvoice'] === 'on');
+  check('B3 ONE mode: the Better / Cheaper buttons are hidden in Settings (no choice to make)', rows.every((r) => r.hidden === true && r.getAttribute('aria-hidden') === 'true'), rows.map((r) => r.hidden));
+  check('B4 the Settings heading + hint say ONE voice in plain words (30 minutes a day, then the phone voice)', a.els.vmodeH.textContent === 'Voice' && /One voice/.test(a.els.vmodeHint.textContent) && /30 minutes a day/.test(a.els.vmodeHint.textContent) && /man or a woman/.test(a.els.vmodeHint.textContent));
+  check('B5 the Settings line says the live voice + minutes left', /live voice/.test(a.els.vmodeCur.textContent) && /left today/.test(a.els.vmodeCur.textContent), a.els.vmodeCur.textContent);
+  const b = makeAppRaw({ inApp: true, webSpeech: true, store: Object.assign({}, a.store, { 'bain:voicemode': 'cheaper' }) });
+  check('B6 a "cheaper" saved by an older test build is ignored: the live voice, turn switch off', b.ctx.BAIN_VOICEMODE.chosen() === 'better' && b.ctx.BAIN_VOICEMODE.effective() === 'better' && b.store['bain:turnvoice'] === 'off');
+  check('B7 the old choose() switches nothing (one plain line)', /just one voice/.test(b.ctx.BAIN_VOICEMODE.choose('cheaper', () => {}, 'en')) && b.ctx.BAIN_VOICEMODE.effective() === 'better');
 }
 
 // =====================================================================
@@ -105,7 +113,7 @@ for (const how of ['talk', 'Search', 'Ask', 'logo', 'wake']) {
   const b = await startVia(how, 'better');
   check('C ' + how + ' with Better → the live call (voice marin), never the phone listener', b.live === 1 && b.marin && b.turn === 0 && !b.tt, b);
   const c = await startVia(how, 'cheaper');
-  check('C ' + how + ' with Cheaper → the phone\'s own listener (turn by turn), never the live call', c.live === 0 && c.turn === 1 && c.tt, c);
+  check('C ' + how + ' in the safety net (live voice can\'t start today) → the phone\'s own listener, never the live call', c.live === 0 && c.turn === 1 && c.tt, c);
 }
 check('C11 turntalk: logo + wake word go through startChosen (cannot force cheaper)',
   // build 130: the logo tap's startChosen() is wrapped in try (so the never-silent watchdog always arms)
@@ -123,8 +131,8 @@ console.log('\nD. Voice words (whole sentence only)');
   const version = ['what version is this', 'which version', 'what build is this', 'app version'];
   const none = ['cheap shoes', 'better headphones', 'find a voice recorder', 'I want the cheaper one', 'cheaper phone case', 'a better phone', 'use the voice', 'best price for milk', 'show me cheaper ones', 'free shipping'];
   VM.set('cheaper');
-  check('D1 Better words (' + better.length + ')', better.every((t) => { VM.set('cheaper'); return cmd(t) === 'better'; }), better.filter((t) => { VM.set('cheaper'); return cmd(t) !== 'better'; }));
-  check('D2 Cheaper words (' + cheaper.length + ')', cheaper.every((t) => { VM.set('better'); return cmd(t) === 'cheaper'; }), cheaper.filter((t) => { VM.set('better'); return cmd(t) !== 'cheaper'; }));
+  check('D1 ONE mode: "better voice" words (' + better.length + ') → the one-voice line, nothing switched', better.every((t) => cmd(t) === 'one' && VM.effective() === 'better'), better.filter((t) => cmd(t) !== 'one'));
+  check('D2 ONE mode: "cheaper voice" words (' + cheaper.length + ') → the one-voice line, nothing switched', cheaper.every((t) => cmd(t) === 'one' && VM.effective() === 'better'), cheaper.filter((t) => cmd(t) !== 'one'));
   check('D3 "which voice" words (' + which.length + ')', which.every((t) => cmd(t) === 'which'), which.filter((t) => cmd(t) !== 'which'));
   check('D4 version words (' + version.length + ')', version.every((t) => cmd(t) === 'version'), version.filter((t) => cmd(t) !== 'version'));
   check('D5 shopping words are never a switch (' + none.length + ')', none.every((t) => cmd(t) === null), none.filter((t) => cmd(t) !== null));
@@ -144,11 +152,11 @@ console.log('\nE. Spoken confirmations; no price or subscription words');
   const VM = a.ctx.BAIN_VOICEMODE;
   const out = [];
   VM.set('cheaper'); VM.choose('better', (t) => out.push(t));
-  check('E1 switching to Better is confirmed out loud', /better voice is on/.test(out[0] || ''), out);
+  check('E1 ONE mode: asking for a voice mode is answered out loud with the one plain line', /just one voice/.test(out[0] || ''), out);
   out.length = 0; VM.choose('better', (t) => out.push(t));
-  check('E2 asking for the voice already on says so', /already on the better voice/.test(out[0] || ''), out);
+  check('E2 … every time (nothing to switch, nothing switched)', /just one voice/.test(out[0] || '') && VM.effective() === 'better', out);
   out.length = 0; VM.choose('cheaper', (t) => out.push(t));
-  check('E3 switching to Cheaper is confirmed out loud', /cheaper voice is on/.test(out[0] || ''), out);
+  check('E3 … and the line says how to change how she sounds (a man or a woman), without quoting command words', /man or a woman/.test(out[0] || '') && !/"/.test(out[0] || ''), out);
   const all = [];
   for (const lg of ['en', 'he']) {
     const L = VM._lines[lg];
@@ -187,17 +195,17 @@ function guardBox(store) {
   minutes(24.9);
   check('F1 under 25 minutes: nothing said', g.said.length === 0 && VM.minutesLeft() >= 5, { said: g.said, left: VM.minutesLeft() });
   minutes(0.2);
-  check('F2 at 25 minutes: one plain warning ("about 5 minutes … left")', g.said.length === 1 && /about 5 minutes of the better voice are left today/.test(g.said[0]), g.said);
+  check('F2 at 25 minutes: one plain warning ("about 5 minutes … left")', g.said.length === 1 && /about 5 minutes of live talking are left today/.test(g.said[0]), g.said);
   minutes(4.5);
   check('F3 no second warning before 30', g.said.length === 1, g.said);
   minutes(0.6);
-  check('F4 at 30 minutes: plain spoken switch to the cheaper voice', g.said.length === 2 && /switching to the cheaper voice until tomorrow/.test(g.said[1]), g.said);
+  check('F4 at 30 minutes: one plain spoken line — the phone\'s own voice until tomorrow (the safety net)', g.said.length === 2 && /Until tomorrow I'll answer in the phone's own voice/.test(g.said[1]), g.said);
   check('F5 … the turn switch flips to the cheaper path, the call is ended a moment later', store['bain:turnvoice'] === 'on' && VM.effective() === 'cheaper' && g.ctx._t.some((t) => t.ms === 9000));
   g.ctx._t.find((t) => t.ms === 9000).fn();
   check('F6 … the live call is stopped', g.stops.length === 1);
-  check('F7 "which voice" now explains: cheaper for the rest of today, better back tomorrow', /rest of today/.test(VM.whichLine('en')) && /tomorrow/.test(VM.whichLine('en')));
+  check('F7 "which voice" now explains: the phone\'s voice until tomorrow, the live voice back tomorrow', /phone's own voice/.test(VM.whichLine('en')) && /comes back tomorrow/.test(VM.whichLine('en')));
   const o = []; VM.choose('better', (t) => o.push(t));
-  check('F8 asking for Better again today: used up, comes back tomorrow (no switch)', /used up for today/.test(o[0] || '') && VM.effective() === 'cheaper', o);
+  check('F8 asking for the live voice again today: used up, until tomorrow (no switch)', /used up/.test(o[0] || '') && /until tomorrow/.test(o[0] || '') && VM.effective() === 'cheaper', o);
   const g2 = guardBox(store);
   check('F9 the minutes are kept on the phone across app restarts (same day)', g2.VM.overToday() === true);
   const use = JSON.parse(store['bain:bettermin']); use.day = '2026-12-20'; store['bain:bettermin'] = JSON.stringify(use);
@@ -205,9 +213,8 @@ function guardBox(store) {
   check('F10 a new day: Better is back, 30 minutes again', g3.VM.effective() === 'better' && g3.VM.minutesLeft() === 30 && g3.VM.sync() === 'better' && store['bain:turnvoice'] === 'off');
   const g4 = guardBox({});
   const line = g4.VM.onLimit('limit');
-  check('F11 the server refuses a live call (429): plain line, this phone falls back to cheaper for today', /isn't available right now, so I switched to the cheaper voice/.test(line || '') && g4.VM.effective() === 'cheaper', line);
-  const g5 = guardBox({ 'bain:voicemode': 'cheaper' });
-  check('F12 … on the cheaper voice a refusal changes nothing', g5.VM.onLimit('limit') === null);
+  check('F11 the server refuses a live call (429): one plain line, the phone voice carries on for today', /live voice can't start right now/.test(line || '') && g4.VM.effective() === 'cheaper', line);
+  check('F12 … a second refusal the same day says nothing new', g4.VM.onLimit('limit') === null);
   const ai = read('ai.js');
   check('F13 ai.js fail(limit / noCredit) uses that line and speaks it with the phone voice', /if \(key === 'limit' \|\| key === 'noCredit'\) \{ try \{ var VM = window\.BAIN_VOICEMODE, fb = VM && VM\.onLimit \? VM\.onLimit\(key\) : null; if \(fb\) msg = fb;/.test(ai) && /APP\(\)\.sayNative\(msg\)/.test(ai));
   check('F14 the guard counts only while a live call is really on (a connecting / idle call costs no minutes)', (() => {
@@ -220,13 +227,13 @@ console.log('\nG. Cheaper = recorded lines when they exist, else the phone voice
 {
   const a = makeApp({ inApp: true, webSpeech: true, store: { 'bain:voicemode': 'cheaper' } });
   const VM = a.ctx.BAIN_VOICEMODE, VL = a.ctx.BAIN_VOICELINES, TT = a.ctx.BAIN_TURNTALK;
-  check('G1 today (no recordings on the site): "which voice" says the phone\'s own voice, not recordings', VL.ready('en') === false && /cheaper voice: the phone's own voice/.test(VM.whichLine('en')), VM.whichLine('en'));
+  check('G1 today (no recordings on the site): the safety-net line says the phone\'s own voice, not recordings', VL.ready('en') === false && /phone's own voice/.test(VM.whichLine('en')) && !/recorded/.test(VM.whichLine('en')), VM.whichLine('en'));
   let n0 = a.log.native.length;
   TT._speakSystem('Still checking more stores.');
   const m1 = a.log.native.slice(n0).find((m) => m.action === 'speak' || m.action === 'playClip');
   check('G2 … a fixed line is spoken by the phone voice ({action:"speak"})', m1 && m1.action === 'speak', m1);
   VL.setManifest({ en: { still_checking: 3 }, base: '/voice/' });
-  check('G3 with recordings listed (iPhone app says clips: true): "which voice" mentions recorded lines', VL.ready('en') === true && /recorded lines and the phone's own voice/.test(VM.whichLine('en')));
+  check('G3 with recordings listed (iPhone app says clips: true): the recordings are ready to play', VL.ready('en') === true);
   a.advance(1000); n0 = a.log.native.length;
   TT._speakSystem('Still checking more stores.');
   const m2 = a.log.native.slice(n0).find((m) => m.action === 'speak' || m.action === 'playClip');
@@ -293,12 +300,12 @@ console.log('\nW. Echo-safe voice switch + the watchdog never opens the paid cal
     const w = c.say('which voice am I using');
     const s = c.say(cmd, 1500);
     const VM = c.a.ctx.BAIN_VOICEMODE;
-    check('W1 after the "which voice" line, "' + cmd + '" still switches to Better (not dropped as echo), nothing searched',
-      /cheaper voice/i.test(w.said[0] || '') && VM.chosen() === 'better' && s.posted.length === 0 && /better voice is on/i.test(s.said.join(' ')), { w, s, chosen: VM.chosen() });
+    check('W1 after the "which voice" line, "' + cmd + '" is still answered (not dropped as echo), nothing searched',
+      /phone's own voice/i.test(w.said[0] || '') && VM.chosen() === 'better' && s.posted.length === 0 && /used up|just one voice/i.test(s.said.join(' ')), { w, s, chosen: VM.chosen() });
   }
   const VM0 = makeApp({}).ctx.BAIN_VOICEMODE;
   const whichLines = [];
-  for (const mode of ['cheaper', 'better']) { VM0.set(mode); for (const l of ['en', 'he']) VM0.command(l === 'en' ? 'which voice am I using' : 'באיזה קול אני משתמש', (s) => whichLines.push(s), l); }
+  for (const mode of ['cheaper', 'better']) { VM0.set(mode); if (mode === 'cheaper') VM0.onLimit('limit'); for (const l of ['en', 'he']) VM0.command(l === 'en' ? 'which voice am I using' : 'באיזה קול אני משתמש', (s) => whichLines.push(s), l); }
   check('W2 the 4 "which voice" lines (EN/HE × both voices) never speak a switch command phrase',
     whichLines.length === 4 && whichLines.every((s) => typeof s === 'string' && s.length > 10) && !whichLines.some((s) => /use the (better|cheaper)|switch to|תעבור|עבור ל/i.test(s)), whichLines);
 }

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ALL = ['test-never-rules', 'test-phase2-search', 'test-phase3-core', 'test-phase3-golden', 'test-running-low',
   'test-screen-layout', 'test-build128-layout', 'test-build128-video2', 'test-recorded-lines', 'test-two-options',
-  'test-render-phone', 'test-user-scenarios', 'test-build-number', 'test-build130', 'test-search-router', 'test-apply-five', 'test-whole-item', 'test-free-order', 'test-same-three', 'test-producttypes', 'test-labelsearch', 'harness-509'];
+  'test-render-phone', 'test-user-scenarios', 'test-build-number', 'test-build130', 'test-search-router', 'test-apply-five', 'test-whole-item', 'test-free-order', 'test-same-three', 'test-producttypes', 'test-labelsearch', 'test-memory-onemode', 'test-voice-set', 'harness-509'];
 const want = process.argv.slice(2);
 const list = want.length ? ALL.filter((t) => want.some((w) => t.includes(w))) : ALL;
 let bad = 0;

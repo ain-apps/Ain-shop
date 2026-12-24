@@ -1,0 +1,2328 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "kind": "numbers",
+   "text": "size ten",
+   "out": {
+    "text": "size 10",
+    "changes": [
+     {
+      "from": "size ten",
+      "to": "size 10",
+      "kind": "size"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "size tin",
+   "out": {
+    "text": "size 10",
+    "changes": [
+     {
+      "from": "size tin",
+      "to": "size 10",
+      "kind": "size"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "size 10",
+   "out": {
+    "text": "size 10",
+    "changes": []
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "size ten and a half",
+   "out": {
+    "text": "size 10.5",
+    "changes": [
+     {
+      "from": "size ten and a half",
+      "to": "size 10.5",
+      "kind": "size"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "size 10 and a half",
+   "out": {
+    "text": "size 10.5",
+    "changes": [
+     {
+      "from": "size 10 and a half",
+      "to": "size 10.5",
+      "kind": "size"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "ten and a half",
+   "out": {
+    "text": "10.5",
+    "changes": [
+     {
+      "from": "ten and a half",
+      "to": "10.5",
+      "kind": "half"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "Sam Edelman size ten black boots",
+   "out": {
+    "text": "sam edelman size 10 black boots",
+    "changes": [
+     {
+      "from": "size ten",
+      "to": "size 10",
+      "kind": "size"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "size tin black boots",
+   "out": {
+    "text": "size 10 black boots",
+    "changes": [
+     {
+      "from": "size tin",
+      "to": "size 10",
+      "kind": "size"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "running shoes under fifty dollars",
+   "out": {
+    "text": "running shoes under $50",
+    "changes": [
+     {
+      "from": "fifty dollars",
+      "to": "$50",
+      "kind": "money"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "five hundred dollars",
+   "out": {
+    "text": "$500",
+    "changes": [
+     {
+      "from": "five hundred dollars",
+      "to": "$500",
+      "kind": "money"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "500 dollars",
+   "out": {
+    "text": "$500",
+    "changes": [
+     {
+      "from": "500 dollars",
+      "to": "$500",
+      "kind": "money"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "$500 laptop",
+   "out": {
+    "text": "$500 laptop",
+    "changes": []
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "fifty bucks",
+   "out": {
+    "text": "$50",
+    "changes": [
+     {
+      "from": "fifty bucks",
+      "to": "$50",
+      "kind": "money"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "twenty five dollars",
+   "out": {
+    "text": "$25",
+    "changes": [
+     {
+      "from": "twenty five dollars",
+      "to": "$25",
+      "kind": "money"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "one hundred and fifty dollars",
+   "out": {
+    "text": "$150",
+    "changes": [
+     {
+      "from": "one hundred and fifty dollars",
+      "to": "$150",
+      "kind": "money"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "two thousand dollars",
+   "out": {
+    "text": "$2000",
+    "changes": [
+     {
+      "from": "two thousand dollars",
+      "to": "$2000",
+      "kind": "money"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "five hundred thread count sheets",
+   "out": {
+    "text": "five hundred thread count sheets",
+    "changes": []
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "socks size for kids",
+   "out": {
+    "text": "socks size for kids",
+    "changes": []
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "two pairs of socks",
+   "out": {
+    "text": "two pairs of socks",
+    "changes": []
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "size eleven wide",
+   "out": {
+    "text": "size 11 wide",
+    "changes": [
+     {
+      "from": "size eleven",
+      "to": "size 11",
+      "kind": "size"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "size 9.5",
+   "out": {
+    "text": "size 9.5",
+    "changes": []
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "I want size twelve and a half shoes",
+   "out": {
+    "text": "i want size 12.5 shoes",
+    "changes": [
+     {
+      "from": "size twelve and a half",
+      "to": "size 12.5",
+      "kind": "size"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "size ate sneakers",
+   "out": {
+    "text": "size 8 sneakers",
+    "changes": [
+     {
+      "from": "size ate",
+      "to": "size 8",
+      "kind": "size"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "ten five",
+   "out": {
+    "text": "ten five",
+    "changes": []
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "",
+   "out": {
+    "text": "",
+    "changes": []
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "size",
+   "out": {
+    "text": "size",
+    "changes": []
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "size sixty one",
+   "out": {
+    "text": "size sixty one",
+    "changes": []
+   }
+  },
+  {
+   "kind": "numbers",
+   "text": "a hundred dollars",
+   "out": {
+    "text": "a hundred dollars",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [],
+   "text": "sam edleman boots",
+   "out": {
+    "text": "sam edleman boots",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [],
+   "text": "Sam Edleman size 10",
+   "out": {
+    "text": "Sam Edleman size 10",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [],
+   "text": "edleman",
+   "out": {
+    "text": "edleman",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [],
+   "text": "cartoons for the bed",
+   "out": {
+    "text": "cartoons for the bed",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [],
+   "text": "red sox socks",
+   "out": {
+    "text": "red sox socks",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [],
+   "text": "nothing to fix here",
+   "out": {
+    "text": "nothing to fix here",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [],
+   "text": "",
+   "out": {
+    "text": "",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "edleman",
+     "meant": "Edelman"
+    }
+   ],
+   "text": "sam edleman boots",
+   "out": {
+    "text": "sam edelman boots",
+    "changes": [
+     {
+      "from": "edleman",
+      "to": "edelman",
+      "kind": "personal"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "edleman",
+     "meant": "Edelman"
+    }
+   ],
+   "text": "Sam Edleman size 10",
+   "out": {
+    "text": "sam edelman size 10",
+    "changes": [
+     {
+      "from": "edleman",
+      "to": "edelman",
+      "kind": "personal"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "edleman",
+     "meant": "Edelman"
+    }
+   ],
+   "text": "edleman",
+   "out": {
+    "text": "edelman",
+    "changes": [
+     {
+      "from": "edleman",
+      "to": "edelman",
+      "kind": "personal"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "edleman",
+     "meant": "Edelman"
+    }
+   ],
+   "text": "cartoons for the bed",
+   "out": {
+    "text": "cartoons for the bed",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "edleman",
+     "meant": "Edelman"
+    }
+   ],
+   "text": "red sox socks",
+   "out": {
+    "text": "red sox socks",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "edleman",
+     "meant": "Edelman"
+    }
+   ],
+   "text": "nothing to fix here",
+   "out": {
+    "text": "nothing to fix here",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "edleman",
+     "meant": "Edelman"
+    }
+   ],
+   "text": "",
+   "out": {
+    "text": "",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "sam edleman",
+     "meant": "Sam Edelman"
+    },
+    {
+     "heard": "edleman",
+     "meant": "edelman"
+    }
+   ],
+   "text": "sam edleman boots",
+   "out": {
+    "text": "sam edelman boots",
+    "changes": [
+     {
+      "from": "sam edleman",
+      "to": "sam edelman",
+      "kind": "personal"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "sam edleman",
+     "meant": "Sam Edelman"
+    },
+    {
+     "heard": "edleman",
+     "meant": "edelman"
+    }
+   ],
+   "text": "Sam Edleman size 10",
+   "out": {
+    "text": "sam edelman size 10",
+    "changes": [
+     {
+      "from": "sam edleman",
+      "to": "sam edelman",
+      "kind": "personal"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "sam edleman",
+     "meant": "Sam Edelman"
+    },
+    {
+     "heard": "edleman",
+     "meant": "edelman"
+    }
+   ],
+   "text": "edleman",
+   "out": {
+    "text": "edelman",
+    "changes": [
+     {
+      "from": "edleman",
+      "to": "edelman",
+      "kind": "personal"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "sam edleman",
+     "meant": "Sam Edelman"
+    },
+    {
+     "heard": "edleman",
+     "meant": "edelman"
+    }
+   ],
+   "text": "cartoons for the bed",
+   "out": {
+    "text": "cartoons for the bed",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "sam edleman",
+     "meant": "Sam Edelman"
+    },
+    {
+     "heard": "edleman",
+     "meant": "edelman"
+    }
+   ],
+   "text": "red sox socks",
+   "out": {
+    "text": "red sox socks",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "sam edleman",
+     "meant": "Sam Edelman"
+    },
+    {
+     "heard": "edleman",
+     "meant": "edelman"
+    }
+   ],
+   "text": "nothing to fix here",
+   "out": {
+    "text": "nothing to fix here",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "sam edleman",
+     "meant": "Sam Edelman"
+    },
+    {
+     "heard": "edleman",
+     "meant": "edelman"
+    }
+   ],
+   "text": "",
+   "out": {
+    "text": "",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "cartoons",
+     "meant": "cotton linens"
+    }
+   ],
+   "text": "sam edleman boots",
+   "out": {
+    "text": "sam edleman boots",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "cartoons",
+     "meant": "cotton linens"
+    }
+   ],
+   "text": "Sam Edleman size 10",
+   "out": {
+    "text": "Sam Edleman size 10",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "cartoons",
+     "meant": "cotton linens"
+    }
+   ],
+   "text": "edleman",
+   "out": {
+    "text": "edleman",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "cartoons",
+     "meant": "cotton linens"
+    }
+   ],
+   "text": "cartoons for the bed",
+   "out": {
+    "text": "cotton linens for the bed",
+    "changes": [
+     {
+      "from": "cartoons",
+      "to": "cotton linens",
+      "kind": "personal"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "cartoons",
+     "meant": "cotton linens"
+    }
+   ],
+   "text": "red sox socks",
+   "out": {
+    "text": "red sox socks",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "cartoons",
+     "meant": "cotton linens"
+    }
+   ],
+   "text": "nothing to fix here",
+   "out": {
+    "text": "nothing to fix here",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "cartoons",
+     "meant": "cotton linens"
+    }
+   ],
+   "text": "",
+   "out": {
+    "text": "",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "sox",
+     "meant": "socks"
+    },
+    {
+     "heard": "",
+     "meant": "x"
+    }
+   ],
+   "text": "sam edleman boots",
+   "out": {
+    "text": "sam edleman boots",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "sox",
+     "meant": "socks"
+    },
+    {
+     "heard": "",
+     "meant": "x"
+    }
+   ],
+   "text": "Sam Edleman size 10",
+   "out": {
+    "text": "Sam Edleman size 10",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "sox",
+     "meant": "socks"
+    },
+    {
+     "heard": "",
+     "meant": "x"
+    }
+   ],
+   "text": "edleman",
+   "out": {
+    "text": "edleman",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "sox",
+     "meant": "socks"
+    },
+    {
+     "heard": "",
+     "meant": "x"
+    }
+   ],
+   "text": "cartoons for the bed",
+   "out": {
+    "text": "cartoons for the bed",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "sox",
+     "meant": "socks"
+    },
+    {
+     "heard": "",
+     "meant": "x"
+    }
+   ],
+   "text": "red sox socks",
+   "out": {
+    "text": "red socks socks",
+    "changes": [
+     {
+      "from": "sox",
+      "to": "socks",
+      "kind": "personal"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "sox",
+     "meant": "socks"
+    },
+    {
+     "heard": "",
+     "meant": "x"
+    }
+   ],
+   "text": "nothing to fix here",
+   "out": {
+    "text": "nothing to fix here",
+    "changes": []
+   }
+  },
+  {
+   "kind": "personal",
+   "list": [
+    {
+     "heard": "sox",
+     "meant": "socks"
+    },
+    {
+     "heard": "",
+     "meant": "x"
+    }
+   ],
+   "text": "",
+   "out": {
+    "text": "",
+    "changes": []
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember I like Nike",
+   "out": {
+    "kind": "remember_like",
+    "name": "nike"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "Remember that I love Target",
+   "out": {
+    "kind": "remember_like",
+    "name": "target"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember I don't like Walmart",
+   "out": {
+    "kind": "remember_dislike",
+    "name": "walmart"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember I hate Shein",
+   "out": {
+    "kind": "remember_dislike",
+    "name": "shein"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember my shoe size is ten",
+   "out": {
+    "kind": "remember_size",
+    "size_kind": "shoe",
+    "value": "10"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember my shirt size is large",
+   "out": {
+    "kind": "remember_size",
+    "size_kind": "shirt",
+    "value": "large"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember I wear size 10 in shoes",
+   "out": {
+    "kind": "remember_size",
+    "size_kind": "shoes",
+    "value": "10"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember when I say sam edleman I mean Sam Edelman",
+   "out": {
+    "kind": "remember_word",
+    "heard": "sam edleman",
+    "meant": "sam edelman"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember edleman means Edelman",
+   "out": {
+    "kind": "remember_word",
+    "heard": "edleman",
+    "meant": "edelman"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember I bought milk",
+   "out": {
+    "kind": "remember_buy",
+    "item": "milk"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember my name is Nati",
+   "out": {
+    "kind": "remember_name",
+    "name": "nati"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember I prefer organic milk",
+   "out": {
+    "kind": "remember_like",
+    "name": "organic milk"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember my favorite brand is Nike",
+   "out": {
+    "kind": "remember_like",
+    "name": "nike"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember the blue door code is 1234",
+   "out": {
+    "kind": "remember_note",
+    "text": "the blue door code is 1234"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember this item",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "remember this",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "remember I'm looking for a lamp below $50",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "remember to buy milk",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "remember where I parked",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "remember",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "remember it",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "I bought milk",
+   "out": {
+    "kind": "bought",
+    "item": "milk"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "I just bought eggs today",
+   "out": {
+    "kind": "bought",
+    "item": "eggs"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "I bought it",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "I purchased a lamp",
+   "out": {
+    "kind": "bought",
+    "item": "lamp"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "forget Nike",
+   "out": {
+    "kind": "forget",
+    "what": "nike"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "forget that",
+   "out": {
+    "kind": "forget",
+    "what": "last"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "forget that I like Target",
+   "out": {
+    "kind": "forget",
+    "what": "target"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "forget my location",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "forget my history",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "forget number 2",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "forget my name",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "forget my shoe size",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "forget it",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "turn on memory",
+   "out": {
+    "kind": "on"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "memory on",
+   "out": {
+    "kind": "on"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember me",
+   "out": {
+    "kind": "on"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "you can remember me",
+   "out": {
+    "kind": "on"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "turn memory back on",
+   "out": {
+    "kind": "on"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "turn off memory",
+   "out": {
+    "kind": "off"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "stop remembering",
+   "out": {
+    "kind": "off"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "don't remember me",
+   "out": {
+    "kind": "off"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "memory off",
+   "out": {
+    "kind": "off"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "what do you remember about me",
+   "out": {
+    "kind": "readback"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "What do you know about me?",
+   "out": {
+    "kind": "readback"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "what have you saved",
+   "out": {
+    "kind": "readback"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "what's in my memory",
+   "out": {
+    "kind": "readback"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "is my memory on",
+   "out": {
+    "kind": "readback"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "delete my memory",
+   "out": {
+    "kind": "wipe"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "erase my memory",
+   "out": {
+    "kind": "wipe"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "forget everything about me",
+   "out": {
+    "kind": "wipe"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "clear the memory",
+   "out": {
+    "kind": "wipe"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "delete my data",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "what did you hear",
+   "out": {
+    "kind": "heard_read"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "read me what you heard",
+   "out": {
+    "kind": "heard_read"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "delete what you heard",
+   "out": {
+    "kind": "heard_wipe"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "clear the hearing log",
+   "out": {
+    "kind": "heard_wipe"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "did you use my memory",
+   "out": {
+    "kind": "why"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "why these results",
+   "out": {
+    "kind": "why"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "did memory change that",
+   "out": {
+    "kind": "why"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "find me red shoes",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "show me shirts in my size",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "yes",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "no",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "ok please",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "hey ain shop remember I like Adidas please",
+   "out": {
+    "kind": "remember_like",
+    "name": "adidas"
+   }
+  },
+  {
+   "kind": "yesno",
+   "text": "yes",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "Yeah",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "yep",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "sure",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ok",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "okay",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "yes please",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "go ahead",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "of course",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "please do",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "alright",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "no",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nope",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nah",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "no thanks",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "don't",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "not now",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "never",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "maybe",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "yes I want red shoes",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "no I said red shoes",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "ok please",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "",
+   "out": null
+  },
+  {
+   "kind": "correction",
+   "prev": "sam edleman boots size 10",
+   "corr": "sam edelman boots size 10",
+   "out": {
+    "heard": "edleman",
+    "meant": "edelman"
+   }
+  },
+  {
+   "kind": "correction",
+   "prev": "bed shoes",
+   "corr": "red shoes",
+   "out": null
+  },
+  {
+   "kind": "correction",
+   "prev": "addidas sneakers",
+   "corr": "adidas sneakers",
+   "out": {
+    "heard": "addidas",
+    "meant": "adidas"
+   }
+  },
+  {
+   "kind": "correction",
+   "prev": "sketchers",
+   "corr": "skechers",
+   "out": null
+  },
+  {
+   "kind": "correction",
+   "prev": "red shoes",
+   "corr": "blue shoes",
+   "out": null
+  },
+  {
+   "kind": "correction",
+   "prev": "",
+   "corr": "x",
+   "out": null
+  },
+  {
+   "kind": "correction",
+   "prev": "find me sox",
+   "corr": "find me socks",
+   "out": {
+    "heard": "sox",
+    "meant": "socks"
+   }
+  },
+  {
+   "kind": "correction",
+   "prev": "size 10 boots",
+   "corr": "size 11 boots",
+   "out": null
+  },
+  {
+   "kind": "correction",
+   "prev": "steve maddin boots",
+   "corr": "steve madden boots",
+   "out": {
+    "heard": "maddin",
+    "meant": "madden"
+   }
+  },
+  {
+   "kind": "correction",
+   "prev": "lamp",
+   "corr": "a completely different long request",
+   "out": null
+  },
+  {
+   "kind": "correction",
+   "prev": "same words",
+   "corr": "same words",
+   "out": null
+  },
+  {
+   "kind": "rank",
+   "state": {
+    "consent": "yes",
+    "brands": [
+     {
+      "name": "nike",
+      "like": true
+     },
+     {
+      "name": "shein",
+      "like": false
+     }
+    ],
+    "avoid": [
+     {
+      "name": "Walmart"
+     }
+    ],
+    "words": [
+     {
+      "heard": "edleman",
+      "meant": "edelman"
+     }
+    ],
+    "buys": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     }
+    ],
+    "notes": [
+     {
+      "text": "the door code is 1234"
+     }
+    ],
+    "heard": [
+     {
+      "text": "red ties"
+     }
+    ]
+   },
+   "items": [
+    {
+     "title": "Walmart socks",
+     "store": "Walmart"
+    },
+    {
+     "title": "Adidas socks",
+     "store": "Target"
+    },
+    {
+     "title": "Nike crew socks",
+     "store": "Amazon"
+    },
+    {
+     "title": "Shein dress",
+     "store": "Shein"
+    },
+    {
+     "title": "Plain tee",
+     "store": "Kohls"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "title": "Nike crew socks",
+      "store": "Amazon"
+     },
+     {
+      "title": "Adidas socks",
+      "store": "Target"
+     },
+     {
+      "title": "Plain tee",
+      "store": "Kohls"
+     },
+     {
+      "title": "Walmart socks",
+      "store": "Walmart"
+     },
+     {
+      "title": "Shein dress",
+      "store": "Shein"
+     }
+    ],
+    "used": [
+     {
+      "name": "Walmart",
+      "how": "last"
+     },
+     {
+      "name": "nike",
+      "how": "first"
+     },
+     {
+      "name": "shein",
+      "how": "last"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "rank",
+   "state": {
+    "consent": "yes",
+    "brands": [],
+    "avoid": [],
+    "words": [],
+    "buys": [],
+    "notes": [],
+    "heard": []
+   },
+   "items": [
+    {
+     "title": "Walmart socks",
+     "store": "Walmart"
+    },
+    {
+     "title": "Adidas socks",
+     "store": "Target"
+    },
+    {
+     "title": "Nike crew socks",
+     "store": "Amazon"
+    },
+    {
+     "title": "Shein dress",
+     "store": "Shein"
+    },
+    {
+     "title": "Plain tee",
+     "store": "Kohls"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "title": "Walmart socks",
+      "store": "Walmart"
+     },
+     {
+      "title": "Adidas socks",
+      "store": "Target"
+     },
+     {
+      "title": "Nike crew socks",
+      "store": "Amazon"
+     },
+     {
+      "title": "Shein dress",
+      "store": "Shein"
+     },
+     {
+      "title": "Plain tee",
+      "store": "Kohls"
+     }
+    ],
+    "used": []
+   }
+  },
+  {
+   "kind": "rank",
+   "state": {
+    "consent": "no",
+    "brands": [
+     {
+      "name": "nike",
+      "like": true
+     },
+     {
+      "name": "shein",
+      "like": false
+     }
+    ],
+    "avoid": [
+     {
+      "name": "Walmart"
+     }
+    ],
+    "words": [
+     {
+      "heard": "edleman",
+      "meant": "edelman"
+     }
+    ],
+    "buys": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     }
+    ],
+    "notes": [
+     {
+      "text": "the door code is 1234"
+     }
+    ],
+    "heard": [
+     {
+      "text": "red ties"
+     }
+    ]
+   },
+   "items": [
+    {
+     "title": "Walmart socks",
+     "store": "Walmart"
+    },
+    {
+     "title": "Adidas socks",
+     "store": "Target"
+    },
+    {
+     "title": "Nike crew socks",
+     "store": "Amazon"
+    },
+    {
+     "title": "Shein dress",
+     "store": "Shein"
+    },
+    {
+     "title": "Plain tee",
+     "store": "Kohls"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "title": "Nike crew socks",
+      "store": "Amazon"
+     },
+     {
+      "title": "Adidas socks",
+      "store": "Target"
+     },
+     {
+      "title": "Plain tee",
+      "store": "Kohls"
+     },
+     {
+      "title": "Walmart socks",
+      "store": "Walmart"
+     },
+     {
+      "title": "Shein dress",
+      "store": "Shein"
+     }
+    ],
+    "used": [
+     {
+      "name": "Walmart",
+      "how": "last"
+     },
+     {
+      "name": "nike",
+      "how": "first"
+     },
+     {
+      "name": "shein",
+      "how": "last"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "airule",
+   "state": {
+    "consent": "yes",
+    "brands": [
+     {
+      "name": "nike",
+      "like": true
+     },
+     {
+      "name": "shein",
+      "like": false
+     }
+    ],
+    "avoid": [
+     {
+      "name": "Walmart"
+     }
+    ],
+    "words": [
+     {
+      "heard": "edleman",
+      "meant": "edelman"
+     }
+    ],
+    "buys": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     }
+    ],
+    "notes": [
+     {
+      "text": "the door code is 1234"
+     }
+    ],
+    "heard": [
+     {
+      "text": "red ties"
+     }
+    ]
+   },
+   "extras": {
+    "name": "Nati",
+    "sizes": {
+     "shoes": "10",
+     "shirt": "large"
+    },
+    "favorites": [
+     "Target",
+     "Best Buy"
+    ],
+    "excluded": [
+     "Amazon"
+    ],
+    "voice": "Marin, a woman's voice",
+    "listCount": 3
+   },
+   "out": "MEMORY (the person said yes; saved on their phone, shared with you only to help them now): sizes: shoes 10, shirt large. brands they like: Nike. stores they like: Target, Best Buy. brands or stores they do not like: Shein, Walmart. their own words (when the written words say the first, they meant the second): \"edleman\" = \"edelman\". things they told you they bought: milk, eggs. notes they asked you to remember: the door code is 1234. Use memory as a SOFT preference only: put liked brands and stores first when they fit, mention a disliked one last, and NEVER hide, drop or refuse other results because of memory; never search only one brand unless they ask. Add a saved size to clothing and shoe searches as a preference. If they ask whether memory changed a search, say exactly which saved thing you used, or that it did not. \"Remember …\", \"what do you remember about me\", \"forget …\" and \"delete my memory\" are done by the phone itself; just acknowledge briefly."
+  },
+  {
+   "kind": "readback",
+   "state": {
+    "consent": "yes",
+    "brands": [
+     {
+      "name": "nike",
+      "like": true
+     },
+     {
+      "name": "shein",
+      "like": false
+     }
+    ],
+    "avoid": [
+     {
+      "name": "Walmart"
+     }
+    ],
+    "words": [
+     {
+      "heard": "edleman",
+      "meant": "edelman"
+     }
+    ],
+    "buys": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     }
+    ],
+    "notes": [
+     {
+      "text": "the door code is 1234"
+     }
+    ],
+    "heard": [
+     {
+      "text": "red ties"
+     }
+    ]
+   },
+   "extras": {
+    "name": "Nati",
+    "sizes": {
+     "shoes": "10",
+     "shirt": "large"
+    },
+    "favorites": [
+     "Target",
+     "Best Buy"
+    ],
+    "excluded": [
+     "Amazon"
+    ],
+    "voice": "Marin, a woman's voice",
+    "listCount": 3
+   },
+   "out": "Memory is on. Your name is Nati. Your sizes: shoes 10, shirt large. Stores you like: Target and Best Buy. Stores I never search: Amazon. Brands you like: Nike. You do not like: Shein and Walmart. Words I fix for you: edleman means edelman. You told me you bought: eggs and milk. You asked me to remember: the door code is 1234. My voice: Marin, a woman's voice. Your shopping list has 3 items. I keep the last 1 thing I heard, on this phone only. It all stays on this phone. To remove one thing, say forget and the thing."
+  },
+  {
+   "kind": "airule",
+   "state": {
+    "consent": "yes",
+    "brands": [
+     {
+      "name": "nike",
+      "like": true
+     },
+     {
+      "name": "shein",
+      "like": false
+     }
+    ],
+    "avoid": [
+     {
+      "name": "Walmart"
+     }
+    ],
+    "words": [
+     {
+      "heard": "edleman",
+      "meant": "edelman"
+     }
+    ],
+    "buys": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     }
+    ],
+    "notes": [
+     {
+      "text": "the door code is 1234"
+     }
+    ],
+    "heard": [
+     {
+      "text": "red ties"
+     }
+    ]
+   },
+   "extras": {
+    "name": null,
+    "sizes": {},
+    "favorites": [],
+    "excluded": [],
+    "voice": "",
+    "listCount": 0
+   },
+   "out": "MEMORY (the person said yes; saved on their phone, shared with you only to help them now): brands they like: Nike. brands or stores they do not like: Shein, Walmart. their own words (when the written words say the first, they meant the second): \"edleman\" = \"edelman\". things they told you they bought: milk, eggs. notes they asked you to remember: the door code is 1234. Use memory as a SOFT preference only: put liked brands and stores first when they fit, mention a disliked one last, and NEVER hide, drop or refuse other results because of memory; never search only one brand unless they ask. Add a saved size to clothing and shoe searches as a preference. If they ask whether memory changed a search, say exactly which saved thing you used, or that it did not. \"Remember …\", \"what do you remember about me\", \"forget …\" and \"delete my memory\" are done by the phone itself; just acknowledge briefly."
+  },
+  {
+   "kind": "readback",
+   "state": {
+    "consent": "yes",
+    "brands": [
+     {
+      "name": "nike",
+      "like": true
+     },
+     {
+      "name": "shein",
+      "like": false
+     }
+    ],
+    "avoid": [
+     {
+      "name": "Walmart"
+     }
+    ],
+    "words": [
+     {
+      "heard": "edleman",
+      "meant": "edelman"
+     }
+    ],
+    "buys": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     }
+    ],
+    "notes": [
+     {
+      "text": "the door code is 1234"
+     }
+    ],
+    "heard": [
+     {
+      "text": "red ties"
+     }
+    ]
+   },
+   "extras": {
+    "name": null,
+    "sizes": {},
+    "favorites": [],
+    "excluded": [],
+    "voice": "",
+    "listCount": 0
+   },
+   "out": "Memory is on. Brands you like: Nike. You do not like: Shein and Walmart. Words I fix for you: edleman means edelman. You told me you bought: eggs and milk. You asked me to remember: the door code is 1234. I keep the last 1 thing I heard, on this phone only. It all stays on this phone. To remove one thing, say forget and the thing."
+  },
+  {
+   "kind": "airule",
+   "state": {
+    "consent": "yes",
+    "brands": [],
+    "avoid": [],
+    "words": [],
+    "buys": [],
+    "notes": [],
+    "heard": []
+   },
+   "extras": {
+    "name": null,
+    "sizes": {},
+    "favorites": [],
+    "excluded": [],
+    "voice": "",
+    "listCount": 0
+   },
+   "out": "MEMORY (the person said yes; saved on their phone, shared with you only to help them now): nothing saved yet. Use memory as a SOFT preference only: put liked brands and stores first when they fit, mention a disliked one last, and NEVER hide, drop or refuse other results because of memory; never search only one brand unless they ask. Add a saved size to clothing and shoe searches as a preference. If they ask whether memory changed a search, say exactly which saved thing you used, or that it did not. \"Remember …\", \"what do you remember about me\", \"forget …\" and \"delete my memory\" are done by the phone itself; just acknowledge briefly."
+  },
+  {
+   "kind": "readback",
+   "state": {
+    "consent": "yes",
+    "brands": [],
+    "avoid": [],
+    "words": [],
+    "buys": [],
+    "notes": [],
+    "heard": []
+   },
+   "extras": {
+    "name": null,
+    "sizes": {},
+    "favorites": [],
+    "excluded": [],
+    "voice": "",
+    "listCount": 0
+   },
+   "out": "Memory is on. I do not remember anything about you yet. It all stays on this phone. To remove one thing, say forget and the thing."
+  },
+  {
+   "kind": "airule",
+   "state": {
+    "consent": "no",
+    "brands": [
+     {
+      "name": "nike",
+      "like": true
+     },
+     {
+      "name": "shein",
+      "like": false
+     }
+    ],
+    "avoid": [
+     {
+      "name": "Walmart"
+     }
+    ],
+    "words": [
+     {
+      "heard": "edleman",
+      "meant": "edelman"
+     }
+    ],
+    "buys": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     }
+    ],
+    "notes": [
+     {
+      "text": "the door code is 1234"
+     }
+    ],
+    "heard": [
+     {
+      "text": "red ties"
+     }
+    ]
+   },
+   "extras": {
+    "name": "Nati",
+    "sizes": {
+     "shoes": "10",
+     "shirt": "large"
+    },
+    "favorites": [
+     "Target",
+     "Best Buy"
+    ],
+    "excluded": [
+     "Amazon"
+    ],
+    "voice": "Marin, a woman's voice",
+    "listCount": 3
+   },
+   "out": "MEMORY: the person has not said yes to memory (or turned it off), so nothing personal from this phone is shared with you. Never claim to remember things about them. \"Remember …\", \"what do you remember about me\", \"forget …\" and \"delete my memory\" are handled by the phone itself; if they ask, the phone answers."
+  },
+  {
+   "kind": "readback",
+   "state": {
+    "consent": "no",
+    "brands": [
+     {
+      "name": "nike",
+      "like": true
+     },
+     {
+      "name": "shein",
+      "like": false
+     }
+    ],
+    "avoid": [
+     {
+      "name": "Walmart"
+     }
+    ],
+    "words": [
+     {
+      "heard": "edleman",
+      "meant": "edelman"
+     }
+    ],
+    "buys": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     }
+    ],
+    "notes": [
+     {
+      "text": "the door code is 1234"
+     }
+    ],
+    "heard": [
+     {
+      "text": "red ties"
+     }
+    ]
+   },
+   "extras": {
+    "name": "Nati",
+    "sizes": {
+     "shoes": "10",
+     "shirt": "large"
+    },
+    "favorites": [
+     "Target",
+     "Best Buy"
+    ],
+    "excluded": [
+     "Amazon"
+    ],
+    "voice": "Marin, a woman's voice",
+    "listCount": 3
+   },
+   "out": "Memory is off, so I am not saving anything new. Your name is Nati. Your sizes: shoes 10, shirt large. Stores you like: Target and Best Buy. Stores I never search: Amazon. Brands you like: Nike. You do not like: Shein and Walmart. Words I fix for you: edleman means edelman. You told me you bought: eggs and milk. You asked me to remember: the door code is 1234. My voice: Marin, a woman's voice. Your shopping list has 3 items. I keep the last 1 thing I heard, on this phone only. It all stays on this phone. To remove one thing, say forget and the thing."
+  },
+  {
+   "kind": "airule",
+   "state": {
+    "consent": null,
+    "brands": [
+     {
+      "name": "nike",
+      "like": true
+     },
+     {
+      "name": "shein",
+      "like": false
+     }
+    ],
+    "avoid": [
+     {
+      "name": "Walmart"
+     }
+    ],
+    "words": [
+     {
+      "heard": "edleman",
+      "meant": "edelman"
+     }
+    ],
+    "buys": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     }
+    ],
+    "notes": [
+     {
+      "text": "the door code is 1234"
+     }
+    ],
+    "heard": [
+     {
+      "text": "red ties"
+     }
+    ]
+   },
+   "extras": {
+    "name": "Nati",
+    "sizes": {
+     "shoes": "10",
+     "shirt": "large"
+    },
+    "favorites": [
+     "Target",
+     "Best Buy"
+    ],
+    "excluded": [
+     "Amazon"
+    ],
+    "voice": "Marin, a woman's voice",
+    "listCount": 3
+   },
+   "out": "MEMORY: the person has not said yes to memory (or turned it off), so nothing personal from this phone is shared with you. Never claim to remember things about them. \"Remember …\", \"what do you remember about me\", \"forget …\" and \"delete my memory\" are handled by the phone itself; if they ask, the phone answers."
+  },
+  {
+   "kind": "readback",
+   "state": {
+    "consent": null,
+    "brands": [
+     {
+      "name": "nike",
+      "like": true
+     },
+     {
+      "name": "shein",
+      "like": false
+     }
+    ],
+    "avoid": [
+     {
+      "name": "Walmart"
+     }
+    ],
+    "words": [
+     {
+      "heard": "edleman",
+      "meant": "edelman"
+     }
+    ],
+    "buys": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     }
+    ],
+    "notes": [
+     {
+      "text": "the door code is 1234"
+     }
+    ],
+    "heard": [
+     {
+      "text": "red ties"
+     }
+    ]
+   },
+   "extras": {
+    "name": "Nati",
+    "sizes": {
+     "shoes": "10",
+     "shirt": "large"
+    },
+    "favorites": [
+     "Target",
+     "Best Buy"
+    ],
+    "excluded": [
+     "Amazon"
+    ],
+    "voice": "Marin, a woman's voice",
+    "listCount": 3
+   },
+   "out": "You have not said yes to memory yet, so I am not saving anything new. Your name is Nati. Your sizes: shoes 10, shirt large. Stores you like: Target and Best Buy. Stores I never search: Amazon. Brands you like: Nike. You do not like: Shein and Walmart. Words I fix for you: edleman means edelman. You told me you bought: eggs and milk. You asked me to remember: the door code is 1234. My voice: Marin, a woman's voice. Your shopping list has 3 items. I keep the last 1 thing I heard, on this phone only. It all stays on this phone. To remove one thing, say forget and the thing."
+  },
+  {
+   "kind": "consts",
+   "ASK_LINE": "May I remember things about you, like your sizes, brands and stores, and words I get wrong? It stays on this phone, and I'd use it to help your searches. Yes or no?",
+   "KEY": "bain:profile"
+  }
+ ]
+}

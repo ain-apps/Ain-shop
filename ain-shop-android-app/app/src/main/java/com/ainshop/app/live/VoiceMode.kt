@@ -58,7 +58,8 @@ class VoiceMode(private val kv: KeyValue, private val clock: () -> Long = { Syst
         return String.format(java.util.Locale.US, "%04d-%02d-%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
     }
 
-    fun chosen(): String { val v = kv.get(KEY); return if (v == "better" || v == "cheaper") v else DEFAULT_MODE }
+    /** Dec 24 ONE mode: always the live voice; the phone's own voice is only the silent safety net (effective()). */
+    fun chosen(): String { if (ONE_MODE) return "better"; val v = kv.get(KEY); return if (v == "better" || v == "cheaper") v else DEFAULT_MODE }
 
     fun use(): Use {
         val o = runCatching { gson.fromJson(kv.get(USE_KEY) ?: "null", Use::class.java) }.getOrNull()
@@ -83,8 +84,9 @@ class VoiceMode(private val kv: KeyValue, private val clock: () -> Long = { Syst
 
     fun set(mode: String): String? {
         if (mode != "better" && mode != "cheaper") return null
-        kv.put(KEY, mode)
-        return mode
+        val m = if (ONE_MODE) "better" else mode   // one mode: nothing to switch
+        kv.put(KEY, m)
+        return m
     }
 
     // ---------------- the spoken lines (English + Hebrew, same words as the web) ----------------
@@ -105,29 +107,39 @@ class VoiceMode(private val kv: KeyValue, private val clock: () -> Long = { Syst
         else "You're using the better voice, the live human-sounding one. You have about $left minute${if (left == 1) "" else "s"} of it left today. To change it, just ask me to switch."
     private fun whichCheaper(lang: String?) = if (he(lang)) "עכשיו זה הקול החסכוני: הקול של הטלפון. כדי לשנות, פשוט בקשו ממני להחליף."
         else "You're using the cheaper voice: the phone's own voice. To change it, just ask me to switch."
-    private fun whichOver(lang: String?) = if (he(lang)) "להיום עברנו לקול החסכוני, כי $LIMIT_MIN הדקות של הקול המשופר נגמרו. הקול המשופר יחזור מחר."
-        else "You're on the cheaper voice for the rest of today, because today's $LIMIT_MIN minutes of the better voice are used up. The better voice comes back tomorrow."
-    private fun betterUsedUp(lang: String?) = if (he(lang)) "הקול המשופר נגמר להיום. יש לו $LIMIT_MIN דקות ביום והוא יחזור מחר. עד אז נשתמש בקול החסכוני."
-        else "The better voice is used up for today. It has $LIMIT_MIN minutes a day and comes back tomorrow. Until then you're on the cheaper voice."
-    fun warnLine(left: Int, lang: String? = "en") = if (he(lang)) "לידיעתך: נשארו בערך $left דקות של הקול המשופר היום. אחר כך אעבור לקול החסכוני."
-        else "Just so you know: about $left minutes of the better voice are left today. After that I'll switch to the cheaper voice."
-    fun fellBackLine(lang: String? = "en") = if (he(lang)) "אלה $LIMIT_MIN הדקות של הקול המשופר להיום. אני עוברת לקול החסכוני עד מחר. לחצו על דברו כדי להמשיך."
-        else "That's today's $LIMIT_MIN minutes of the better voice. I'm switching to the cheaper voice until tomorrow. Tap Talk to keep going."
-    fun serverLimitLine(lang: String? = "en") = if (he(lang)) "הקול המשופר לא זמין כרגע, אז עברתי לקול החסכוני. לחצו על דברו כדי להמשיך."
-        else "The better voice isn't available right now, so I switched to the cheaper voice. Tap Talk to keep going."
+    // Dec 24 ONE mode: the same words as web voicemode.js (live talking / the phone's own voice).
+    private fun whichOver(lang: String?) = if (he(lang)) "$LIMIT_MIN הדקות של הקול החי נגמרו להיום, אז עד מחר אני עונה בקול של הטלפון. הקול החי יחזור מחר."
+        else "Today's $LIMIT_MIN minutes of live talking are used up, so until tomorrow I'm answering in the phone's own voice. The live voice comes back tomorrow."
+    private fun betterUsedUp(lang: String?) = if (he(lang)) "$LIMIT_MIN הדקות של הקול החי נגמרו להיום, אז עד מחר אני עונה בקול של הטלפון."
+        else "Today's $LIMIT_MIN minutes of live talking are used up, so until tomorrow I'm answering in the phone's own voice."
+    fun warnLine(left: Int, lang: String? = "en") = if (he(lang)) "לידיעתך: נשארו בערך $left דקות של הקול החי היום. אחר כך אענה בקול של הטלפון עד מחר."
+        else "Just so you know: about $left minutes of live talking are left today. After that I'll answer in the phone's own voice until tomorrow."
+    fun fellBackLine(lang: String? = "en") = if (he(lang)) "אלה $LIMIT_MIN הדקות של הקול החי להיום. עד מחר אענה בקול של הטלפון. לחצו על דברו כדי להמשיך."
+        else "That's today's $LIMIT_MIN minutes of live talking. Until tomorrow I'll answer in the phone's own voice. Tap Talk to keep going."
+    fun serverLimitLine(lang: String? = "en") = if (he(lang)) "הקול החי לא זמין כרגע, אז אענה בקול של הטלפון. לחצו על דברו כדי להמשיך."
+        else "The live voice can't start right now, so I'll answer in the phone's own voice. Tap Talk to keep going."
+    fun oneLine(lang: String?) = if (he(lang)) "יש עכשיו קול אחד בלבד, הקול החי, והוא נשאר. כדי לשנות איך אני נשמעת, בקשו קול של גבר או של אישה."
+        else "There's just one voice now, the live one, and it stays on. To change how I sound, ask me for a man or a woman."
+    private fun whichOne(left: Int, lang: String?) = if (he(lang)) "זה הקול החי. נשארו בערך $left דקות שלו היום."
+        else "You're on the live voice. You have about $left minute${if (left == 1) "" else "s"} of it left today."
+    /** Which live voice (a man's or a woman's), set by the app; "" when none. Same words as web voiceName(). */
+    var voiceName: (lang: String?) -> String = { "" }
     fun versionLine(lang: String?) = if (he(lang)) "זו גרסת $BUILD של AIN Shop." else "This is AIN Shop $BUILD."
 
     fun whichLine(lang: String?): String {
         if (chosen() == "better" && overToday()) return whichOver(lang)
+        if (ONE_MODE) return whichOne(minutesLeft(), lang) + voiceName(lang)
         return if (effective() == "better") whichBetter(minutesLeft(), lang) else whichCheaper(lang)
     }
 
     /** The Settings line under the two buttons (whichLine without "To change it…"). */
-    fun settingsLine(lang: String?): String = whichLine(lang).replace(Regex(" To change it.*$| כדי לשנות.*$"), "")
+    fun settingsLine(lang: String?): String =
+        if (ONE_MODE) { if (overToday()) whichOver(lang) else whichOne(minutesLeft(), lang) } else whichLine(lang).replace(Regex(" To change it.*$| כדי לשנות.*$"), "")
 
     /** The one place a choice is made (voice + Settings). */
     fun choose(mode: String, lang: String?, liveOn: Boolean, turnOn: Boolean): Said {
         val before = effective()
+        if (ONE_MODE) { set("better"); return Said("one", if (overToday()) betterUsedUp(lang) else oneLine(lang)) }
         if (mode == "better" && overToday()) { set("better"); return Said("better", betterUsedUp(lang)) }
         if (chosen() == mode && before == mode) return Said(mode, already(mode, lang))
         set(mode)
@@ -201,6 +213,11 @@ class VoiceMode(private val kv: KeyValue, private val clock: () -> Long = { Syst
         const val KEY = "bain:voicemode"
         const val USE_KEY = "bain:bettermin"
         const val DEFAULT_MODE = "better"
+        /** Dec 24, 2026 (Nati): ONE conversation mode only — the live voice greets and listens at once, can be
+         *  interrupted any time; no Better / Cheaper choice. The phone voice stays only as the silent safety net
+         *  (live call can't start, today's 30 minutes used up, offline). About 2.5 cents a live minute; cap unchanged. */
+        const val ONE_MODE = true
+        const val CENTS_PER_MIN = 2.5
         const val LIMIT_MIN = 30
         const val WARN_MIN = 25
         const val TICK_MS = 5000L

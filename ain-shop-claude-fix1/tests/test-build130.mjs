@@ -23,7 +23,15 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
-import { makeApp, read, html, ROOT } from './lib-fakeapp.mjs';
+import { makeApp as makeAppRaw, read, html, ROOT } from './lib-fakeapp.mjs';
+// Dec 24, 2026 ONE MODE: there is no Cheaper choice any more. A test that needs the phone-voice
+// (turn-by-turn) path still stores 'bain:voicemode':'cheaper'; this turns it into the REAL safety-net
+// trigger (BAIN_VOICEMODE.onLimit — what happens when the live voice can't start).
+function makeApp(opts = {}) {
+  const a = makeAppRaw(opts);
+  if (opts.store && opts.store['bain:voicemode'] === 'cheaper' && a.ctx.BAIN_VOICEMODE) a.ctx.BAIN_VOICEMODE.onLimit('limit');
+  return a;
+}
 
 let pass = 0, fail = 0; const failures = [];
 function check(name, ok, info) {

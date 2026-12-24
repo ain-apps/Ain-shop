@@ -247,6 +247,7 @@
       var bi = getItem(st2, bn);
       bi.bought = (bi.bought || []).concat([when]).slice(-12);
       save(st2);
+      try { var PM = root.BAIN_PROFILE; if (PM && PM.noteBought) PM.noteBought(bi.name); } catch (ePM) {}   // Dec 24: his own words also go into his memory (only with his yes)
       var bl = 'Got it — you bought ' + bi.name + ' ' + (b[2] === 'yesterday' ? 'yesterday' : 'today') + '.';
       if (!covers(st2, bi.cat)) bl += ' Running low only covers ' + (st2.cats.length ? catList(st2.cats) : 'nothing yet') + ', so I won\'t mention it.';
       else if (!bi.everyDays) bl += ' If you tell me how often you buy it — like "I buy ' + bi.name + ' every week" — I\'ll remind you once when it\'s due.';

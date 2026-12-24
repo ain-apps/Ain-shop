@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// Better / Cheaper, 30 min a day, the 25-minute warning, the fall-back —
+// ONE mode (Dec 24: the live voice only, phone voice = safety net), 30 min a day, the 25-minute warning, the fall-back —
 // every case was answered by the REAL web voicemode.js (the iPhone app) via
 // ain-shop-shared/tools/make-live-config.mjs. VoiceMode.kt must agree.
 class VoiceModeParityTest {
@@ -64,8 +64,10 @@ class VoiceModeParityTest {
             val said = vm.choose(c.s("mode")!!, "en", liveOn = c.b("live"), turnOn = c.b("turn"))
             assertEquals(c.toString(), c.s("line"), said.line)
             assertEquals(c.toString(), c.s("effective_after"), vm.effective())
-            if (c.b("live") && c.s("mode") == "cheaper") assertTrue("Cheaper during a live call ends the call", said.endLiveCall)
-            if (c.b("turn") && c.s("mode") == "better") assertTrue("Better while the cheaper voice listens stops listening", said.stopTurn)
+            // Dec 24 ONE mode: asking for Better / Cheaper never ends a live call or stops listening — one plain line only.
+            assertTrue("ONE mode never ends the live call", !said.endLiveCall)
+            assertTrue("ONE mode never stops listening", !said.stopTurn)
+            assertEquals("better", vm.chosen())
         }
     }
 

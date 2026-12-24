@@ -30,6 +30,7 @@
 //   hearing.js (free order items 4-6: hints, sound-alike, alternates, ask) → rules/Hearing.kt
 //   styles.css :root + wave + live colours (phase 2) → ui/theme/Theme.kt AinColors
 //   koshersymbols.js, reminders.js, tour.js, wakeword.js, savings.js, ratings.js (Dec 23 parity) → features/Extras.kt
+//   hearing.js numbers + personalFix, profilememory.js (Dec 24 memory: parse, yes/no, corrections, soft rank, AI rule, read-back) → rules/Hearing.kt + rules/ProfileMemory.kt
 //
 // No network, no keys, no deploy. Reads the web copy, writes JSON only.
 import fs from 'node:fs';
@@ -356,8 +357,49 @@ const extras = []
   .concat([{ kind: 'savings', before: sv0, after: sv1, command: svCmd, said: svSaid }])
   .concat([{ kind: 'ratings', run: ratingRun }]);
 
+// ---------------- Dec 24: numbers/sizes rule, personal word list, memory (profilememory.js) ----------------
+const cM = ctx(); for (const f of ['wholeitem.js', 'hearvocab.js', 'hearing.js', 'profilememory.js']) load(cM, f);
+const HM = cM.BAIN_HEARING, PM = cM.BAIN_PROFILE;
+const NUM_TEXTS = ['size ten', 'size tin', 'size 10', 'size ten and a half', 'size 10 and a half', 'ten and a half', 'Sam Edelman size ten black boots', 'size tin black boots',
+  'running shoes under fifty dollars', 'five hundred dollars', '500 dollars', '$500 laptop', 'fifty bucks', 'twenty five dollars', 'one hundred and fifty dollars', 'two thousand dollars',
+  'five hundred thread count sheets', 'socks size for kids', 'two pairs of socks', 'size eleven wide', 'size 9.5', 'I want size twelve and a half shoes', 'size ate sneakers', 'ten five', '', 'size', 'size sixty one', 'a hundred dollars'];
+const WORDLISTS = [[], [{ heard: 'edleman', meant: 'Edelman' }], [{ heard: 'sam edleman', meant: 'Sam Edelman' }, { heard: 'edleman', meant: 'edelman' }], [{ heard: 'cartoons', meant: 'cotton linens' }], [{ heard: 'sox', meant: 'socks' }, { heard: '', meant: 'x' }]];
+const PF_TEXTS = ['sam edleman boots', 'Sam Edleman size 10', 'edleman', 'cartoons for the bed', 'red sox socks', 'nothing to fix here', ''];
+const PARSE_TEXTS = ['remember I like Nike', 'Remember that I love Target', "remember I don't like Walmart", 'remember I hate Shein', 'remember my shoe size is ten', 'remember my shirt size is large', 'remember I wear size 10 in shoes',
+  'remember when I say sam edleman I mean Sam Edelman', 'remember edleman means Edelman', 'remember I bought milk', 'remember my name is Nati', 'remember I prefer organic milk', 'remember my favorite brand is Nike', 'remember the blue door code is 1234',
+  'remember this item', 'remember this', "remember I'm looking for a lamp below $50", 'remember to buy milk', 'remember where I parked', 'remember', 'remember it',
+  'I bought milk', 'I just bought eggs today', 'I bought it', 'I purchased a lamp',
+  'forget Nike', 'forget that', 'forget that I like Target', 'forget my location', 'forget my history', 'forget number 2', 'forget my name', 'forget my shoe size', 'forget it',
+  'turn on memory', 'memory on', 'remember me', 'you can remember me', 'turn memory back on', 'turn off memory', 'stop remembering', "don't remember me", 'memory off',
+  'what do you remember about me', 'What do you know about me?', 'what have you saved', "what's in my memory", 'is my memory on',
+  'delete my memory', 'erase my memory', 'forget everything about me', 'clear the memory', 'delete my data',
+  'what did you hear', 'read me what you heard', 'delete what you heard', 'clear the hearing log',
+  'did you use my memory', 'why these results', 'did memory change that',
+  'find me red shoes', 'show me shirts in my size', 'yes', 'no', 'ok please', 'hey ain shop remember I like Adidas please'];
+const YN_TEXTS = ['yes', 'Yeah', 'yep', 'sure', 'ok', 'okay', 'yes please', 'go ahead', 'of course', 'please do', 'alright', 'no', 'nope', 'nah', 'no thanks', "don't", 'not now', 'never', 'maybe', 'yes I want red shoes', 'no I said red shoes', 'ok please', ''];
+const CORR = [['sam edleman boots size 10', 'sam edelman boots size 10'], ['bed shoes', 'red shoes'], ['addidas sneakers', 'adidas sneakers'], ['sketchers', 'skechers'], ['red shoes', 'blue shoes'], ['', 'x'],
+  ['find me sox', 'find me socks'], ['size 10 boots', 'size 11 boots'], ['steve maddin boots', 'steve madden boots'], ['lamp', 'a completely different long request'], ['same words', 'same words']];
+const ST_A = { consent: 'yes', brands: [{ name: 'nike', like: true }, { name: 'shein', like: false }], avoid: [{ name: 'Walmart' }], words: [{ heard: 'edleman', meant: 'edelman' }], buys: [{ item: 'milk' }, { item: 'eggs' }], notes: [{ text: 'the door code is 1234' }], heard: [{ text: 'red ties' }] };
+const ST_EMPTY_YES = { consent: 'yes', brands: [], avoid: [], words: [], buys: [], notes: [], heard: [] };
+const ST_NO = Object.assign({}, ST_A, { consent: 'no' });
+const ST_NULL = Object.assign({}, ST_A, { consent: null });
+const EX_A = { name: 'Nati', sizes: { shoes: '10', shirt: 'large' }, favorites: ['Target', 'Best Buy'], excluded: ['Amazon'], voice: "Marin, a woman's voice", listCount: 3 };
+const EX_0 = { name: null, sizes: {}, favorites: [], excluded: [], voice: '', listCount: 0 };
+const RANK_ITEMS = [{ title: 'Walmart socks', store: 'Walmart' }, { title: 'Adidas socks', store: 'Target' }, { title: 'Nike crew socks', store: 'Amazon' }, { title: 'Shein dress', store: 'Shein' }, { title: 'Plain tee', store: 'Kohls' }];
+const memory = []
+  .concat(NUM_TEXTS.map((t) => ({ kind: 'numbers', text: t, out: plain(HM.numbers(t)) })))
+  .concat(WORDLISTS.flatMap((wl) => PF_TEXTS.map((t) => ({ kind: 'personal', list: wl, text: t, out: plain(HM.personalFix(t, wl)) }))))
+  .concat(PARSE_TEXTS.map((t) => ({ kind: 'parse', text: t, out: plain(PM.parse(t)) })))
+  .concat(YN_TEXTS.map((t) => ({ kind: 'yesno', text: t, out: PM.yesNo(t) })))
+  .concat(CORR.map(([a, b]) => ({ kind: 'correction', prev: a, corr: b, out: plain(PM.correctionPair(a, b)) })))
+  .concat([ST_A, ST_EMPTY_YES, ST_NO].map((st) => ({ kind: 'rank', state: st, items: RANK_ITEMS, out: plain(PM.rank(RANK_ITEMS, st)) })))
+  .concat([[ST_A, EX_A], [ST_A, EX_0], [ST_EMPTY_YES, EX_0], [ST_NO, EX_A], [ST_NULL, EX_A]].flatMap(([st, ex]) => [
+    { kind: 'airule', state: st, extras: ex, out: PM.aiRule(st, ex) },
+    { kind: 'readback', state: st, extras: ex, out: PM.readBackLine(st, ex) }]))
+  .concat([{ kind: 'consts', ASK_LINE: PM.ASK_LINE, KEY: PM.KEY }]);
+
 const files = { 'extras.json': extras, 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
-  'buyfacts.json': buyfacts, 'reviews.json': reviews, 'firstsentence.json': firstsentence, 'name.json': name, 'greet.json': greet, 'runninglow.json': runninglow };
+  'buyfacts.json': buyfacts, 'reviews.json': reviews, 'firstsentence.json': firstsentence, 'name.json': name, 'greet.json': greet, 'runninglow.json': runninglow, 'memory.json': memory };
 
 let stale = [];
 if (!CHECK) fs.mkdirSync(OUT, { recursive: true });
