@@ -10,6 +10,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -35,6 +36,8 @@ class LiveCallTest {
         override suspend fun answer(sdp: String) { answered = sdp }
         override fun send(json: String): Boolean { raw.add(json); return true }
         override fun close() { closed = true }
+        var gateResult: com.ainshop.app.rules.NoiseGate.Result? = null   // Dec 24: the noise gate's verdict (null = no gate)
+        override fun gate(t0: Long, t1: Long) = gateResult
     }
 
     inner class Host : FakeToolHost(), LiveCallHost {
@@ -90,6 +93,93 @@ class LiveCallTest {
         c.onEvent(RealtimeEvent.TranscriptDone(item, text))
     }
     private var seq = 0
+    /** Dec 24: like said(), with the voice detector's commit (that is when the noise gate judges the stretch). */
+    private fun saidGated(c: LiveCall, text: String, item: String = "g" + (++seq)) {
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_started\",\"item_id\":\"$item\"}"))
+        now += 1500
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_stopped\",\"item_id\":\"$item\"}"))
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.committed\",\"item_id\":\"$item\"}"))
+        c.onEvent(RealtimeEvent.TranscriptDone(item, text))
+    }
+    private fun gate(v: String) = com.ainshop.app.rules.NoiseGate.Result(v, if (v == "voice") 600 else 60, if (v == "voice") 400 else 40, if (v == "far") 10.0 else 30.0, 50)
+
+    // ---- Dec 24 noise clean: the noise gate on Android (= web gateDrop / noWords / BG_NOTE) ----
+    @Test fun aCoughWithAWordOrTwoIsDroppedNothingHappens() {
+        val h = Host(); h.name = "Dana"
+        val c = open(h); now += 8000
+        val t = transports.last(); t.gateResult = gate("noise")
+        val n = t.sent.size
+        saidGated(c, "uh", "c1")
+        assertTrue(t.sent.drop(n).any { it.contains("conversation.item.delete") && it.contains("c1") })
+        assertFalse(t.sent.drop(n).any { it.contains("latest words") || it.contains("response.create") })
+        assertNull("the dropped stretch is forgotten", c.gateOf("c1"))
+    }
+    @Test fun aTvLikeStretchReachesHerWithTheMaybeATvCaution() {
+        val h = Host(); h.name = "Dana"
+        val c = open(h); now += 8000; h.localTalking = false   // her greeting is over: a quiet room
+        val t = transports.last(); t.gateResult = gate("far")
+        val n = t.sent.size
+        saidGated(c, "breaking news tonight in the city", "tv1")
+        val lw = t.sent.drop(n).single { it.contains("latest words") }
+        assertTrue(lw.contains("CAUTION: this sound was quiet compared with the background"))
+        assertTrue(lw.contains("ignore_sound"))
+    }
+    @Test fun aClearNearVoiceGetsNoCautionAndFlipFlopsIsSearched() {
+        val h = Host(); h.name = "Dana"
+        val c = open(h); now += 8000
+        val t = transports.last(); t.gateResult = gate("voice")
+        val n = t.sent.size
+        saidGated(c, "flip flops", "v1")
+        val lw = t.sent.drop(n).single { it.contains("latest words") }
+        assertTrue(lw.contains("flip flops")); assertFalse(lw.contains("CAUTION"))
+    }
+    @Test fun hisNewWordsOnNoiseAreNeverDroppedOnlyCautioned() {
+        val h = Host(); h.name = "Dana"
+        val c = open(h); now += 8000
+        val t = transports.last(); t.gateResult = gate("noise")
+        val n = t.sent.size
+        saidGated(c, "flip flops", "f2")
+        assertTrue("2 new words are never dropped by the gate", t.sent.drop(n).any { it.contains("latest words") && it.contains("flip flops") })
+    }
+    @Test fun hisNewWordsBegunOverHerVoiceAreTrustedNoCaution() {
+        val h = Host(); h.name = "Dana"
+        val c = open(h); now += 8000   // the phone greeting is still sounding: his "far" reading came from her own voice (test 133)
+        val t = transports.last(); t.gateResult = gate("far")
+        val n = t.sent.size
+        saidGated(c, "flip flops size ten", "b1")
+        val lw = t.sent.drop(n).single { it.contains("latest words") }
+        assertFalse(lw.contains("CAUTION"))
+    }
+    @Test fun aHeadsetAsksForNearFieldNoiseReductionTheLoudspeakerLeavesFarField() {
+        val h = Host(); h.headset = true
+        open(h)
+        assertTrue(transports.last().sent.any { it.contains("\"noise_reduction\":{\"type\":\"near_field\"}") })
+        val h2 = Host()
+        open(h2)
+        assertFalse("loudspeaker: nothing sent, the server's far_field stays", transports.last().sent.any { it.contains("noise_reduction") })
+    }
+    @Test fun noGateBehavesExactlyAsBefore() {
+        val h = Host(); h.name = "Dana"
+        val c = open(h); now += 8000
+        val t = transports.last()
+        val n = t.sent.size
+        saidGated(c, "uh", "u1")
+        assertNull(c.gateOf("u1"))
+        assertFalse(t.sent.drop(n).any { it.contains("CAUTION") })
+    }
+    @Test fun noWordsAndNoClearVoiceIsDroppedNotAskedAgain() {
+        val h = Host(); h.name = "Dana"
+        val c = open(h); now += 8000
+        val t = transports.last(); t.gateResult = gate("far")
+        val n = t.sent.size
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_started\",\"item_id\":\"w1\"}"))
+        now += 1500
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_stopped\",\"item_id\":\"w1\"}"))
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.committed\",\"item_id\":\"w1\"}"))
+        c.onEvent(RealtimeEvent.TranscriptFailed("w1"))
+        assertTrue(t.sent.drop(n).any { it.contains("conversation.item.delete") && it.contains("w1") })
+        assertFalse(t.sent.drop(n).any { it.contains("say it again") })
+    }
 
     @Test fun connectsThroughTheServerWithNoKeyAndSetsUpTheIphoneSession() {
         val h = Host()

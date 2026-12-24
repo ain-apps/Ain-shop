@@ -51,6 +51,18 @@
     'loreal neutrogena cerave olay dove nivea clinique revlon maybelline oakley fossil timex casio seiko pandora ' +
     'naturalizer aerosoles rockport ecco sketchers dansko alegria vionic aldo guess').split(' ');
 
+  // Dec 24: EXAMPLES only — misheard forms of a brand and the brand meant (same table in Android WholeItem.kt).
+  // The fix itself is ONE general rule in hearing.js / Hearing.kt that never reads this table; the tests use it
+  // as known answers (tests/test-noise-brand.mjs A14 checks all of them are fixed with the table switched off).
+  // Title spellings ("black decker" = BLACK+DECKER, "l l bean" = L.L.Bean, "kitchen aid") are NOT mishearings.
+  var BRAND_ALIAS = {
+    'sketchers': 'skechers', 'sketcher': 'skechers', 'skecher': 'skechers',
+    'doc martens': 'dr martens', 'doc marten': 'dr martens', 'doctor martens': 'dr martens',
+    'mark jacobs': 'marc jacobs', 'lulu lemon': 'lululemon', 'birken stock': 'birkenstock',
+    'new balanced': 'new balance', 'under armor': 'under armour', 'kate spayed': 'kate spade',
+    'tommy hilfigger': 'tommy hilfiger', 'calvin kline': 'calvin klein', 'michael chorus': 'michael kors'
+  };
+
   var BRAND_PREFIX = {};    // "sam" -> true, "the north" -> true
   MULTI_BRANDS.forEach(function (b) {
     var w = b.split(' ');
@@ -234,7 +246,7 @@
   var api = {
     isFragment: isFragment, holdMs: holdMs, merge: merge, wholeQuery: wholeQuery, sentenceOf: sentenceOf,
     keepParts: keepParts, brandIn: brandIn, sizeOf: sizeOf, audienceOf: audienceOf, stripLead: stripLead, norm: norm,
-    HOLD_MS: HOLD_MS, JOIN_MS: JOIN_MS, MULTI_BRANDS: MULTI_BRANDS, SINGLE_BRANDS: SINGLE_BRANDS,
+    HOLD_MS: HOLD_MS, JOIN_MS: JOIN_MS, MULTI_BRANDS: MULTI_BRANDS, SINGLE_BRANDS: SINGLE_BRANDS, BRAND_ALIAS: BRAND_ALIAS,
   };
   root.BAIN_WHOLEITEM = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

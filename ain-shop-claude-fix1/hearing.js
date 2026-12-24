@@ -8,11 +8,14 @@
      told to expect, from the ONE brand list (wholeitem.js) and the ONE item
      vocabulary (hearvocab.js, generated from searchrouter.js). Short on
      purpose: a long hint makes speech-to-text worse.
-   - skeleton / soundFix (item 5): sound-alike matching. A heard span that
-     sounds like a brand ("sam edleman", "addidas", "sketchers") becomes that
-     brand; an unknown word that sounds like a catalog item word ("sox") becomes
-     that word. Only words we do not know are ever changed, and only to ONE
-     match (two equally good matches change nothing).
+   - spell / soundFix (item 5; Dec 24: ONE general rule for every brand and item,
+     no per-brand table): a heard span of 1-4 words that sounds like a brand,
+     split or joined ("sam edleman", "addidas", "sketchers", "lulu lemon",
+     "calvinklein") becomes that brand; an unknown word that sounds like a
+     catalog item word ("sox") becomes that word. Only spans with a word we do
+     not know are ever changed, and only to ONE clear best match (a tie, or a
+     runner-up less than one step behind, changes nothing). Names / short words, numbers and
+     everyday words stay.
    - pick (item 5): of the recognizer's alternate hearings, the one most
      consistent with the catalog (known item / brand words, not a fragment,
      the recognizer's own confidence) — never a fragment over a whole sentence.
@@ -42,6 +45,13 @@
     return w;
   }
   var SETS = null;
+  // Dec 24 (general rule, Nati: "a general rule for across the board"): the brands we correct TO are the ONE
+  // list (wholeitem.js) made canonical by a general rule, not a table: an entry that is a sound-alike of an
+  // EARLIER entry (same first sound, close spelling, not just more/fewer words) is a written variant of that
+  // brand ("sketchers" after "skechers", "mark jacobs" after "marc jacobs", "doc martens" after "dr martens").
+  // A variant stays in the list (a typed variant still counts as a brand in wholeitem.js) but is never a
+  // target and never makes a word "known", so it is corrected like any other mishearing. The same brand written
+  // with or without spaces ("ll bean" / "l l bean", "kitchen aid" / "kitchenaid") is one brand, both right.
   function sets() {
     if (SETS) return SETS;
     var v = HV(), w = WI();
@@ -50,9 +60,17 @@
     (v.common || []).forEach(function (x) { common[x] = 1; });
     // Dec 24 (voice set N10): + pairs/pack(s)/set(s) — "two pairs of socks" was turned into "two paper of socks"
     'a an the i me my you we some any for with of to in on and or that this it them please find get show search look looking want need would like buy can could just also um uh so okay ok hey pair pairs pack packs set sets one two three four five six seven eight nine ten eleven twelve size sized under over than more less dollars dollar bucks cheap cheaper near store stores mens womens men women kids boys girls'.split(' ').forEach(function (x) { common[x] = 1; });
-    var brands = w ? w.MULTI_BRANDS.concat(w.SINGLE_BRANDS) : [];
+    var listed = w ? w.MULTI_BRANDS.concat(w.SINGLE_BRANDS) : [];
+    var brands = [], variants = [], byJoined = {}, targets = [];
+    listed.forEach(function (b) {
+      var bj = b.replace(/ /g, '');
+      if (byJoined[bj]) { brands.push(b); return; }                         // same brand, other spacing: right too
+      var bv = { words: b.split(' '), joined: bj, sp: spells(bj) }; bv.first = firstSound(bv.sp[0]);
+      for (var k = 0; k < targets.length; k++) if (variantOf(bv, targets[k])) { variants.push(b); return; }
+      byJoined[bj] = 1; brands.push(b); targets.push(target(b));
+    });
     brands.forEach(function (b) { b.split(' ').forEach(function (x) { brandWords[x] = 1; }); });
-    SETS = { items: items, common: common, brandWords: brandWords, brands: brands };
+    SETS = { items: items, common: common, brandWords: brandWords, brands: brands, variants: variants, targets: targets, itemT: null };
     return SETS;
   }
   function isItem(w) { var s = sets(); return !!(s.items[w] || s.items[stem(w)]); }
@@ -68,10 +86,24 @@
     var cap = function (b) { return b.split(' ').map(function (p) { return /^(?:dr|mr)$/.test(p) ? p.charAt(0).toUpperCase() + p.slice(1) : (p.length <= 3 && !/[aeiouy]/.test(p)) ? p.toUpperCase() : p.charAt(0).toUpperCase() + p.slice(1); }).join(' '); };
     if (w) {
       // the first multi-word brands (said as two words, heard as pieces most), then single brands, then item words
-      w.MULTI_BRANDS.filter(function (b) { return !/^(?:the |coach outlet|mark jacobs|black decker|ll bean|l l bean|doc martens|polo ralph)/.test(b); }).slice(0, HINT_MULTI).forEach(function (b) { add(cap(b)); });
-      w.SINGLE_BRANDS.slice(0, HINT_SINGLE).forEach(function (b) { add(cap(b)); });
+      // Dec 24: a written variant of a brand (sets().variants, found by the general rule) is never a hint — it would
+      // pull the listener toward the wrong spelling
+      var AL = {}; sets().variants.forEach(function (b) { AL[b] = 1; });
+      w.MULTI_BRANDS.filter(function (b) { return !AL[b] && !/^(?:the |coach outlet|mark jacobs|black decker|ll bean|l l bean|doc martens|polo ralph)/.test(b); }).slice(0, HINT_MULTI).forEach(function (b) { add(cap(b)); });
+      w.SINGLE_BRANDS.filter(function (b) { return !AL[b]; }).slice(0, HINT_SINGLE).forEach(function (b) { add(cap(b)); });
     }
     (v.hintItems || []).forEach(add);
+    return max ? out.slice(0, max) : out;
+  }
+  // Dec 24: the phone listener's hint list = HIS own words first (memory on only: the words he corrected and
+  // brands he likes, profilememory.js hintWords, at most 20), then the ONE list — capped, because a long list
+  // makes recognition worse. Same in Android Hearing.listenHints (parity fixture).
+  var PERSONAL_MAX = 20;
+  function listenHints(personal, max) {
+    var out = [], seen = {};
+    var add = function (x) { var v = String(x == null ? '' : x).replace(/\s+/g, ' ').trim(), k = v.toLowerCase(); if (v && v.length <= 40 && !seen[k]) { seen[k] = 1; out.push(v); } };
+    (personal || []).slice(-PERSONAL_MAX).forEach(add);
+    hintWords().forEach(add);
     return max ? out.slice(0, max) : out;
   }
   function promptHint(maxChars) {
@@ -87,6 +119,7 @@
   // ---------------------------------------------------------------- item 5: sound-alike
   // A consonant skeleton: how a word sounds, spelling dropped. "sketchers" and
   // "skechers" -> "skxr"; "addidas" and "adidas" -> "Ad"; "sox" and "socks" -> "sk".
+  // (Kept: hints and the parity fixtures use it. The Dec 24 general rule below matches on spell().)
   function skeleton(w) {
     var s = String(w || '').toLowerCase().replace(/[^a-z]/g, '');
     if (!s) return '';
@@ -115,59 +148,162 @@
     }
     return d[a.length][b.length];
   }
+
+  // Dec 24 — ONE general rule for brands AND item words (no per-brand table; wholeitem.js BRAND_ALIAS is only
+  // test examples now and is never read here):
+  //   spell(): the word as it sounds — the spellings English uses for the same sound made one
+  //     (ph=f, ck/c/q=k, soft c=s, x=ks, z=s, tch=ch, silent kn/wr/wh/ps at the start, silent gh, final ie/ey=y).
+  //     Vowels and real letters stay, so "dave" is not "dove" and "clerk" is not "clarks".
+  //   first sound must be the same (c/k/q, ph/f, soft c/s, kn/n, wr/r, soft g/j, any vowel = any vowel).
+  //   allowed difference (edit distance on spell(), a swap of two letters = 1) grows with length:
+  //     <= 4 letters: none (a short word or a name is only re-spelt, never changed: "levi" stays, "sox" -> socks)
+  //     5-7: 1   8-11: 2   12+: 3
+  //   a heard span of 1-3 words is compared JOINED with each brand JOINED, so splits and joins cost nothing
+  //     ("lulu lemon" -> lululemon, "birken stock" -> birkenstock, "calvinklein" -> calvin klein);
+  //     dr/mr/st also match doctor/mister/saint.
+  //   only the ONE best match, and only when the next best (not the same brand with more/fewer words) is worse.
+  //   guards: a span of only words we know is never changed ("couch" is not "coach"); a span that starts or
+  //     ends with a small word that is not part of the brand is not a brand span; numbers are never touched;
+  //     a brand said right is never changed; a word that is a brand / item plus or minus a final s stays
+  //     (a short or ordinary word: "doves", "crock", "smoothies") unless long and the brand is not a word.
+  var ABBR = { dr: ['doctor', 'doc'], mr: ['mister'], st: ['saint'] };
+  function spell(w) {
+    var s = String(w || '').toLowerCase().replace(/[^a-z]/g, '');
+    if (!s) return '';
+    s = s.replace(/^kn/, 'n').replace(/^wr/, 'r').replace(/^wh/, 'w').replace(/^ps/, 's').replace(/^x/, 'z').replace(/^g(?=[eiy])/, 'j');
+    s = s.replace(/tch/g, 'ch').replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/qu/g, 'kw').replace(/q/g, 'k')
+      .replace(/c(?=[eiy])/g, 's').replace(/c(?!h)/g, 'k').replace(/x/g, 'ks').replace(/z/g, 's').replace(/gh(?=t|$)/g, '')
+      .replace(/th/g, '0');                                    // "th" is its own sound ("thank" is not "tank")
+    return s.replace(/(?:ie|ey)$/, 'y').replace(/ies$/, 'ys');
+  }
+  // the spellings of a word: as spelt, and with "ch" said "k" (chorus, chrome, christian)
+  function spells(w) { var a = spell(w); return a.indexOf('ch') >= 0 ? [a, a.replace(/ch/g, 'k')] : [a];
+  }
+  function firstSound(sp) { var c = sp.charAt(0); return /[aeiou]/.test(c) ? 'A' : c; }
+  var MARGIN = 1;              // the best match must beat the next best (another brand / item) by a whole step
+  function allowed(len) { return len <= 4 ? 0 : len <= 7 ? 1 : len <= 11 ? 2 : 3; }
+  function plusS(a, b) { return a + 's' === b || b + 's' === a || a + 'es' === b || b + 'es' === a; }
+  function plusSSpelt(a, b) { return plusS(a, b) || plusS(spell(a), spell(b)); }
+  function target(b) {
+    var ws = b.split(' '), j = ws.join(''), forms = spells(j);
+    ws.forEach(function (x, k) { (ABBR[x] || []).forEach(function (full) { forms = forms.concat(spells(ws.slice(0, k).concat([full], ws.slice(k + 1)).join(''))); }); });
+    return { b: b, words: ws, joined: j, forms: forms, len: forms[0].length, first: firstSound(forms[0]) };
+  }
+  function family(a, b) {      // the same brand with more or fewer words ("north face" / "the north face")
+    var inA = function (x) { return a.indexOf(x) >= 0; }, inB = function (x) { return b.indexOf(x) >= 0; };
+    return b.every(inA) || a.every(inB);
+  }
+  function variantOf(bv, t) {   // a later list entry that is only another spelling of an earlier brand
+    if (bv.first !== t.first) return false;                                  // cheap checks first
+    var lim = allowed(Math.min(bv.joined.length, t.joined.length));
+    if (Math.abs(bv.joined.length - t.joined.length) > 2 * lim + 2 || family(bv.words, t.words)) return false;
+    return closest(bv.sp, t.forms) <= lim;
+  }
+  // Sound distance on spell(): swap two letters = 1; change a vowel to a vowel, or a consonant to one that sounds
+  // close (b/p, d/t, g/k/j, f/v, m/n, s/z) = 1, any other change = 2 ("trail" is not "train"); add / drop a vowel,
+  // h, w, y, a doubled letter or a final s = 1, any other consonant = 1.5 ("speed" is not "seed", "brook" not "book").
+  var NEAR = ['aeiouy', 'bp', 'dt', 'gkj', 'fv', 'mn', 'sz'];
+  var NEAR_G = {}; NEAR.forEach(function (g, k) { for (var i = 0; i < g.length; i++) NEAR_G[g.charAt(i)] = k + 1; });
+  function subCost(x, y) { if (x === y) return 0; var g = NEAR_G[x]; return g && g === NEAR_G[y] ? 1 : 2; }
+  function indelCost(s, k) {    // add or drop the letter s[k]
+    var c = s.charAt(k);
+    if ('aeiouyhw'.indexOf(c) >= 0 || s.charAt(k - 1) === c || s.charAt(k + 1) === c || (c === 's' && k === s.length - 1)) return 1;
+    return 1.5;
+  }
+  function soundDistance(a, b) {
+    if (a === b) return 0;
+    var W = b.length + 1, d = new Array((a.length + 1) * W), i, j, ca = [], cb = [];   // one flat table: d[i * W + j]
+    for (i = 0; i < a.length; i++) ca.push(indelCost(a, i));
+    for (j = 0; j < b.length; j++) cb.push(indelCost(b, j));
+    d[0] = 0;
+    for (i = 1; i <= a.length; i++) d[i * W] = d[(i - 1) * W] + ca[i - 1];
+    for (j = 1; j <= b.length; j++) d[j] = d[j - 1] + cb[j - 1];
+    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++) {
+      var v = Math.min(d[(i - 1) * W + j] + ca[i - 1], d[i * W + j - 1] + cb[j - 1], d[(i - 1) * W + j - 1] + subCost(a.charAt(i - 1), b.charAt(j - 1)));
+      if (i > 1 && j > 1 && a.charAt(i - 1) === b.charAt(j - 2) && a.charAt(i - 2) === b.charAt(j - 1)) v = Math.min(v, d[(i - 2) * W + j - 2] + 1);
+      d[i * W + j] = v;
+    }
+    return d[a.length * W + b.length];
+  }
+  function closest(hs, forms) { var d = 99; for (var h = 0; h < hs.length; h++) for (var k = 0; k < forms.length; k++) d = Math.min(d, soundDistance(hs[h], forms[k])); return d; }
   // The ONE brand a heard span sounds like, or ''.
   function brandFor(spanWords) {
-    var s = sets(), joined = spanWords.join(''), sk = skeleton(joined);
-    if (joined.length < 4) return '';
-    var found = '';
-    for (var i = 0; i < s.brands.length; i++) {
-      var b = s.brands[i], bj = b.replace(/ /g, '');
-      if (b.split(' ').length !== spanWords.length && !(spanWords.length === 1 && b.indexOf(' ') < 0)) continue;
-      if (bj.charAt(0) !== joined.charAt(0)) continue;
-      var bsk = skeleton(bj), ok;
-      if (bsk.length >= 3) ok = bsk === sk && editDistance(joined, bj) <= Math.max(2, Math.ceil(bj.length * 0.4));
-      else ok = editDistance(joined, bj) <= 1;
-      if (!ok) continue;
-      if (found && found !== b) return '';   // two brands sound alike: not sure, change nothing
-      found = b;
+    var s = sets(), hj = spanWords.join(''), hs = spells(hj);
+    if (hj.length < 4) return '';
+    var fs = firstSound(hs[0]), cands = [];
+    for (var i = 0; i < s.targets.length; i++) {
+      var t = s.targets[i];
+      if (t.first !== fs) continue;
+      var lim = allowed(hj.length);
+      if (Math.abs(hs[0].length - t.len) > lim + 1 && t.forms.length === 1) continue;
+      var d = closest(hs, t.forms);
+      if (d > lim) continue;
+      if (plusSSpelt(hj, t.joined) && (hj.length < 7 || isItem(t.joined) || s.common[t.joined])) continue;
+      cands.push({ t: t, d: d });
     }
-    return found;
+    if (!cands.length) return '';
+    cands.sort(function (a, b) { return a.d - b.d; });
+    var best = cands[0];
+    for (var k = 1; k < cands.length; k++) {
+      if (family(best.t.words, cands[k].t.words)) continue;
+      if (cands[k].d < best.d + MARGIN) return '';     // two brands sound alike: not sure, change nothing
+      break;
+    }
+    return best.t.b;
   }
-  // The ONE catalog item word an unknown word sounds like, or ''.
-  var ITEM_BY_SK = null;
+  // The ONE catalog item word an unknown word sounds like, or ''. Same rule, one word at a time.
   function itemFor(w) {
     if (w.length < 3 || isKnown(w)) return '';
-    if (!ITEM_BY_SK) { ITEM_BY_SK = {}; (HV().words || []).forEach(function (x) { var k = skeleton(x); if (k.length >= 2) (ITEM_BY_SK[k] = ITEM_BY_SK[k] || []).push(x); }); }
-    var cands = ITEM_BY_SK[skeleton(w)] || [];
-    var best = '', bestStem = '', lim = w.length <= 4 ? 1 : 2;
-    for (var i = 0; i < cands.length; i++) {
-      var c = cands[i];
-      if (c.charAt(0) !== w.charAt(0)) continue;
-      // same sound AND the same first two letters ("sox" / "socks", "shooz" / "shoes"); a brand we do not list
-      // ("dell" is not "doll") or a name ("david" is not "dvd") never becomes an item word
-      if (c.slice(0, 2) !== w.slice(0, 2) || editDistance(w, c) > lim + 1) continue;
-      var st = stem(c);
-      if (best && bestStem !== st) return '';   // two different items sound alike: change nothing
-      if (!best || (/s$/.test(w) === /s$/.test(c) && /s$/.test(w) !== /s$/.test(best))) best = c;
-      bestStem = st;
+    var s = sets();
+    if (!s.itemT) { s.itemT = {}; (HV().words || []).forEach(function (x) { var sp = spell(x); if (sp.length >= 2) (s.itemT[firstSound(sp)] = s.itemT[firstSound(sp)] || []).push({ w: x, sp: sp, st: stem(x) }); }); }
+    // item words are everyday words with everyday neighbours ("witch" is not "watch"): one step stricter than brands
+    var hs = spell(w), lim = allowed(w.length - 1), list = s.itemT[firstSound(hs)] || [], cands = [];
+    for (var t = 0; t < s.targets.length; t++) if (plusS(w, s.targets[t].joined) || plusS(hs, s.targets[t].forms[0])) return '';   // a brand said with / without s: leave it
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (Math.abs(hs.length - c.sp.length) > lim) continue;
+      if (plusSSpelt(w, c.w) || w === c.w.replace(/y$/, 'ies')) return '';   // a plural / singular we do not list: leave it
+      var d = soundDistance(hs, c.sp);
+      if (d <= lim) cands.push({ c: c, d: d, s: /s$/.test(w) === /s$/.test(c.w) ? 0 : 1 });
     }
-    return best;
+    if (!cands.length) return '';
+    cands.sort(function (a, b) { return a.d - b.d || a.s - b.s; });
+    var best = cands[0];
+    for (var k = 1; k < cands.length; k++) {
+      if (cands[k].c.st === best.c.st) continue;
+      if (cands[k].d < best.d + MARGIN) return '';     // two different items sound alike: change nothing
+      break;
+    }
+    return best.c.w;
   }
   // The heard text with sound-alike brands and item words put right.
   // -> { text, changes: [{ from, to, kind }] }   (text unchanged when nothing matched)
+  var MAX_SPAN = 4;            // the longest brand in the list has 4 words ("bath and body works")
   function soundFix(text) {
     var w = words(text), out = [], changes = [], i = 0;
     var s = sets();
+    var edge = function (x) { return !!s.common[x] && !s.brandWords[x]; };
     while (i < w.length) {
       var done = false;
-      for (var n = Math.min(3, w.length - i); n >= 1 && !done; n--) {
+      for (var n = Math.min(MAX_SPAN, w.length - i); n >= 1 && !done; n--) {
         var span = w.slice(i, i + n);
         var spanStr = span.join(' ');
         if (s.brands.indexOf(spanStr) >= 0) { out.push(spanStr); i += n; done = true; break; }
         // a span of only words we know is never a mis-heard brand ("couch" is not "coach")
         if (span.every(function (x) { return isKnown(x); })) continue;
         if (span.some(function (x) { return /^\d/.test(x); })) continue;
+        if (n > 1 && (edge(span[0]) || edge(span[n - 1]))) continue;
+        // an item word heard in two pieces: an exact join only, both pieces 3+ letters, one not a word we know ("t shirt" stays)
+        if (n === 2 && span[0].length >= 3 && span[1].length >= 3 && s.items[span.join('')]) { out.push(span.join('')); changes.push({ from: spanStr, to: span.join(''), kind: 'item' }); i += n; done = true; break; }
         var b = brandFor(span);
+        // every heard word must be part of the brand: a span that still matches without its first or last word
+        // has swallowed a real word ("samsung tv" is not the brand "samsung")
+        if (b && n > 1) {
+          var bw = b.split(' '), extra = function (x) { return isKnown(x) && bw.indexOf(x) < 0; };
+          var rest1 = span.slice(1), rest0 = span.slice(0, -1);
+          if ((extra(span[0]) && (brandFor(rest1) === b || s.brands.indexOf(rest1.join(' ')) >= 0)) ||
+              (extra(span[n - 1]) && (brandFor(rest0) === b || s.brands.indexOf(rest0.join(' ')) >= 0))) b = '';
+        }
         if (b) { out.push(b); changes.push({ from: spanStr, to: b, kind: 'brand' }); i += n; done = true; }
       }
       if (done) continue;
@@ -354,8 +490,8 @@
   }
 
   var api = {
-    hintWords: hintWords, promptHint: promptHint, skeleton: skeleton, soundFix: soundFix, pick: pick,
-    unsure: unsure, resolveAsk: resolveAsk, isKnown: isKnown, isItem: isItem,
+    hintWords: hintWords, listenHints: listenHints, promptHint: promptHint, skeleton: skeleton, soundFix: soundFix, pick: pick,
+    unsure: unsure, resolveAsk: resolveAsk, isKnown: isKnown, isItem: isItem, spell: spell, brandVariants: function () { return sets().variants.slice(); },
     numbers: numbers, personalFix: personalFix, editDistance: editDistance,
     CONF_LOW: CONF_LOW, CLOSE: CLOSE, PROMPT_MAX: PROMPT_MAX,
   };

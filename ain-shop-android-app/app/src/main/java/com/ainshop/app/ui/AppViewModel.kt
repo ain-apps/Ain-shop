@@ -225,10 +225,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     })
     private fun st0favorites(): List<String> = _state.value.favorites
     init { voiceRules.voiceName = { voiceChoice.voiceName(it) } }
+    init { speech.personalHints = { profile.hintWords() } }   // Dec 24: his own words lead the listener's biasing list (memory on only)
     private val liveConfig: LiveConfig? = runCatching {
         LiveConfig.parse(application.assets.open("live/realtime-config.json").bufferedReader().use { it.readText() })
     }.getOrNull()
-    private val liveCall: LiveCall? = liveConfig?.let { cfg -> LiveCall(cfg, LiveHostImpl(), { RealtimeClient(application) }, viewModelScope) }
+    private val liveCall: LiveCall? = liveConfig?.let { cfg -> LiveCall(cfg, LiveHostImpl(), { RealtimeClient(application, gateOn = profilePrefs.getString("ain:gate", null) != "off") }, viewModelScope) }
     private var nameSkippedNow = false
     private var nameAsksNow = 0
     private var liveBeforeCall = false
@@ -924,6 +925,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         override fun hintWords(): List<String> = profile.hintWords()
         override fun cue(c: Cue) = playCue(c)
         override fun headsetRoute(): Boolean = headsetOn()
+        override fun noiseReductionOverride(): String? = profilePrefs.getString("ain:nr", null)   // Dec 24 test hook
         override fun interrupted() { waiter.stop("interrupt") }
         override fun onCard(state: String) {
             val label = when (state) {

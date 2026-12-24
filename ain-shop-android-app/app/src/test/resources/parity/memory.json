@@ -1478,7 +1478,10 @@
    "kind": "correction",
    "prev": "sketchers",
    "corr": "skechers",
-   "out": null
+   "out": {
+    "heard": "sketchers",
+    "meant": "skechers"
+   }
   },
   {
    "kind": "correction",

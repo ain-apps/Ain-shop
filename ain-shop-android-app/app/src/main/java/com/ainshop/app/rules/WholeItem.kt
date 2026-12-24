@@ -40,6 +40,16 @@ object WholeItem {
         "loreal neutrogena cerave olay dove nivea clinique revlon maybelline oakley fossil timex casio seiko pandora " +
         "naturalizer aerosoles rockport ecco sketchers dansko alegria vionic aldo guess").split(" ")
 
+    // Dec 24: EXAMPLES only, same table as the web wholeitem.js BRAND_ALIAS (parity/hearing.json). The fix is ONE
+    // general rule in Hearing.soundFix that never reads this table; tests use it as known answers.
+    val BRAND_ALIAS: Map<String, String> = linkedMapOf(
+        "sketchers" to "skechers", "sketcher" to "skechers", "skecher" to "skechers",
+        "doc martens" to "dr martens", "doc marten" to "dr martens", "doctor martens" to "dr martens",
+        "mark jacobs" to "marc jacobs", "lulu lemon" to "lululemon", "birken stock" to "birkenstock",
+        "new balanced" to "new balance", "under armor" to "under armour", "kate spayed" to "kate spade",
+        "tommy hilfigger" to "tommy hilfiger", "calvin kline" to "calvin klein", "michael chorus" to "michael kors",
+    )
+
     private val BRAND_PREFIX: Set<String> = HashSet<String>().apply {
         for (b in MULTI_BRANDS) { val w = b.split(" "); for (k in 1 until w.size) add(w.subList(0, k).joinToString(" ")) }
     }

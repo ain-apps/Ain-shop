@@ -61,8 +61,18 @@ class HearingParityTest {
         assertEquals("same hint words as the web (item 4)", c.getAsJsonArray("hints").map { it.asString }, Hearing.hintWords())
         assertEquals(c.getAsJsonArray("hints10").map { it.asString }, Hearing.hintWords(10))
         assertEquals("same speech-to-text hint as the web live call", c.s("prompt"), Hearing.promptHint())
+        // Dec 24: the brand alias table (misspelling -> brand) is the same data as the web
+        val al = c.getAsJsonObject("alias")
+        assertEquals("same brand alias table as the web", al.keySet().associateWith { al.get(it).asString }, WholeItem.BRAND_ALIAS)
+        // Dec 24 general rule: the same written variants found in the ONE brand list (no table)
+        assertEquals("same brand variants as the web", c.getAsJsonArray("variants").map { it.asString }, Hearing.brandVariants())
+        val own = c.getAsJsonArray("listenOwn").map { it.asString }
+        assertEquals("same listener hint list (his words first) as the web", c.getAsJsonArray("listen").map { it.asString }, Hearing.listenHints(own))
+        assertEquals(c.getAsJsonArray("listen10").map { it.asString }, Hearing.listenHints(own, 10))
+        assertEquals(c.getAsJsonArray("listenNone").map { it.asString }, Hearing.listenHints(emptyList(), 80))
     }
     @Test fun skeletons() = run("skeleton") { c -> listOf(c.s("out"), c.get("known").asBoolean, c.get("item").asBoolean) to listOf(Hearing.skeleton(c.s("word")), Hearing.isKnown(c.s("word")), Hearing.isItem(c.s("word"))) }
+    @Test fun spellings() = run("spell") { c -> c.s("out") to Hearing.spell(c.s("word")) }
     @Test fun soundFixes() = run("fix") { c -> fixedOf(c.getAsJsonObject("out")) to fixedOf(Hearing.soundFix(c.s("text"))) }
     @Test fun picksAndAsks() = run("pick") { c ->
         val alts = c.getAsJsonArray("alts").map { val a = it.asJsonObject; Hearing.Alt(a.s("text"), a.get("confidence").asDouble) }

@@ -1487,7 +1487,9 @@
     // phrase hints (Chrome's SpeechRecognitionPhrase); ignored elsewhere, never fatal.
     try {
       var HP = root.BAIN_HEARING, PH = root.SpeechRecognitionPhrase;
-      if (HP && PH && 'phrases' in rec) rec.phrases = HP.hintWords(80).map(function (w) { return new PH(w, 3.0); });
+      // Dec 24: + his own words first (memory on only — profilememory.js hintWords), same cap of 80
+      var own = []; try { own = root.BAIN_PROFILE && root.BAIN_PROFILE.hintWords ? root.BAIN_PROFILE.hintWords() : []; } catch (eO) { own = []; }
+      if (HP && PH && 'phrases' in rec) rec.phrases = (HP.listenHints ? HP.listenHints(own, 80) : HP.hintWords(80)).map(function (w) { return new PH(w, 3.0); });
     } catch (eP) {}
     // Build 110: the mic-live moment — the beep, the label and the
     // timers wait for this, not for the tap.

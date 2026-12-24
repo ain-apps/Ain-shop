@@ -51,10 +51,16 @@ interface LiveTransport {
     suspend fun answer(sdp: String)
     fun send(json: String): Boolean
     fun close()
+    /** Dec 24: the noise gate's verdict for a stretch (ms since epoch); null = no gate (behaves as before). */
+    fun gate(t0: Long, t1: Long): com.ainshop.app.rules.NoiseGate.Result? = null
 }
 
-class RealtimeClient(context: Context) : LiveTransport {
+class RealtimeClient(context: Context, gateOn: Boolean = true) : LiveTransport {
     private val app = context.applicationContext
+    // Dec 24 (noise clean): the web noisegate.js on Android — listens to a COPY of the recorded samples
+    // (never changes what is sent). Kill switch: prefs "ain_profile" "ain:gate" = "off" (gateOn = false).
+    private val noise: com.ainshop.app.rules.NoiseGate.Live? = if (gateOn) com.ainshop.app.rules.NoiseGate.Live() else null
+    override fun gate(t0: Long, t1: Long): com.ainshop.app.rules.NoiseGate.Result? = noise?.let { g -> if (g.running()) g.between(t0, t1) else null }
     override var listener: TransportListener? = null
 
     private var adm: JavaAudioDeviceModule? = null
@@ -76,6 +82,7 @@ class RealtimeClient(context: Context) : LiveTransport {
         val m = JavaAudioDeviceModule.builder(app)
             .setUseHardwareAcousticEchoCanceler(JavaAudioDeviceModule.isBuiltInAcousticEchoCancelerSupported())
             .setUseHardwareNoiseSuppressor(JavaAudioDeviceModule.isBuiltInNoiseSuppressorSupported())
+            .apply { noise?.let { g -> setSamplesReadyCallback { a -> runCatching { g.feed(a.data, a.sampleRate, a.channelCount, a.audioFormat) } } } }
             .setAudioRecordErrorCallback(object : JavaAudioDeviceModule.AudioRecordErrorCallback {
                 override fun onWebRtcAudioRecordInitError(p0: String?) { listener?.onState(true, "mic-init:$p0") }
                 override fun onWebRtcAudioRecordStartError(p0: JavaAudioDeviceModule.AudioRecordStartErrorCode?, p1: String?) { listener?.onState(true, "mic-start:$p1") }
@@ -166,6 +173,7 @@ class RealtimeClient(context: Context) : LiveTransport {
         runCatching { source?.dispose() }
         runCatching { factory?.dispose() }
         runCatching { adm?.release() }
+        runCatching { noise?.close() }
         dc = null; pc = null; track = null; source = null; factory = null; adm = null
         audioOff()
     }

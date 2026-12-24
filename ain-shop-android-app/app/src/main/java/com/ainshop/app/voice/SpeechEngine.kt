@@ -238,6 +238,13 @@ class SpeechEngine(private val context: Context) {
             for (w in SHOPPING_BIASING_STRINGS + com.ainshop.app.rules.Hearing.hintWords()) if (seen.add(w.lowercase())) out.add(w)
             out
         }
+        /** His own words first (at most Hearing.PERSONAL_MAX, 40 chars each), then the fixed list. Pure (unit-tested). */
+        fun biasingWith(own: List<String>): ArrayList<String> {
+            val seen = HashSet<String>(); val out = ArrayList<String>()
+            for (w in own.takeLast(com.ainshop.app.rules.Hearing.PERSONAL_MAX)) { val v = w.replace(Regex("\\s+"), " ").trim(); if (v.isNotEmpty() && v.length <= 40 && seen.add(v.lowercase())) out.add(v) }
+            for (w in BIASING_STRINGS) if (seen.add(w.lowercase())) out.add(w)
+            return out
+        }
         // Build 123: keep in step with contextualPhrases in the iOS wrapper.
         val SHOPPING_BIASING_STRINGS = arrayListOf(
             "AIN Shop", "Hey AIN Shop", "I said", "I meant",
@@ -263,6 +270,15 @@ class SpeechEngine(private val context: Context) {
             "Best Buy", "Macy's", "Kohl's", "Nike", "Adidas", "Apple", "Samsung",
             "Sony", "Dyson", "KitchenAid", "Cuisinart", "Lego",
         )
+    }
+
+    /** Dec 24 (= web turntalk phrases): his own words (memory on only — ProfileMemory.hintWords),
+     *  put FIRST in the biasing list. Set by AppViewModel; empty when memory is off. */
+    @Volatile var personalHints: () -> List<String> = { emptyList() }
+    private fun biasingNow(): ArrayList<String> {
+        val own = runCatching { personalHints() }.getOrDefault(emptyList())
+        if (own.isEmpty()) return BIASING_STRINGS
+        return biasingWith(own)
     }
 
     /** Free order item 5: the alternate hearings of the last final (best first), taken once. */
@@ -311,7 +327,7 @@ class SpeechEngine(private val context: Context) {
             // iPhone wrapper) so "cotton linens" is not heard as
             // "cartoons". Biasing strings exist on Android 13+ only.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                putExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, BIASING_STRINGS)
+                putExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, biasingNow())
             }
         }
         recognizer = SpeechRecognizer.createSpeechRecognizer(context).apply {

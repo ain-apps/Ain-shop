@@ -1448,6 +1448,7 @@
     APP().status(t('ready'));
     send({ type: 'session.update', session: { type: 'realtime', instructions: instructions(), tools: TOOLS, tool_choice: 'auto' } });
     sttHint();
+    nrHint();   // Dec 24: noise reduction test hook (localStorage 'bain:nr'); nothing is sent without it
     var an = document.getElementById('announce'); if (an && an.textContent === t('connecting')) an.textContent = '';
     st.vad = ''; setVAD(true);
     clearInterval(st.gateW); st.gateW = setInterval(function () { if (active() && st.state === 'on') setVAD(); }, 2000);   // v20: the gate stopped (or started): the voice detector takes over (or hands back)
@@ -1851,6 +1852,16 @@
     if (stores >= 3 && t.replace(/\b(walmart|target|amazon|best buy|costco|kroger|meijer|walgreens|cvs|home depot|ikea|ebay|and|add to my list)\b/g, '').trim().split(' ').filter(Boolean).length <= 1) return true;   // a bare list of store names
     if (n >= 2 && (' ' + STT_NORM + ' ').indexOf(' ' + t + ' ') >= 0) return n >= 5 || !clear;   // a piece of the hint itself, unless a clear nearby voice said a short real command ("go to Walmart")
     return false;
+  }
+  // Dec 24 noise clean: OpenAI input noise reduction. The server opens the call with far_field; a page cannot
+  // tell a headset reliably, so the page only changes it with the test hook localStorage 'bain:nr' = near|far|off
+  // (to compare on/off on a real phone: denoising can hurt recognition). Own session.update, like sttHint.
+  function nrHint() {
+    var ov = null; try { ov = localStorage.getItem('bain:nr'); } catch (e) {}
+    var r = window.BAIN_GATE && BAIN_GATE.noiseReductionFor ? BAIN_GATE.noiseReductionFor({ headset: false, override: ov }) : null;
+    if (!r) return;
+    send({ type: 'session.update', session: { type: 'realtime', audio: { input: { noise_reduction: r === 'off' ? null : { type: r } } } } });
+    trace('nr:' + r);
   }
   function sttHint(code) {   // its own session.update: if the service ever refuses the hint, nothing else is lost
     var c = sttLang(code); st.sttLang = c;

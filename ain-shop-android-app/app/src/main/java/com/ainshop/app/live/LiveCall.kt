@@ -58,6 +58,8 @@ interface LiveCallHost : LiveToolHost {
     fun liveVoice(): String? = null
     /** Dec 24 memory: his own words (corrections + liked brands) for the speech-to-text hint — memory on only. */
     fun hintWords(): List<String> = emptyList()
+    /** Dec 24 noise clean: test hook for OpenAI input noise reduction ("near" | "far" | "off"; null = automatic). */
+    fun noiseReductionOverride(): String? = null
     fun cue(c: Cue)
     /** connecting | listening | speaking | searching | off */
     fun onCard(state: String)
@@ -106,6 +108,9 @@ class LiveCall(
     private var sp: Speech? = null
     private data class Speech(val item: String, val at: Long, val herVoice: Boolean, val herTight: Boolean, val busy: Boolean, var end: Long? = null)
     private var answered = HashSet<String>()
+    // Dec 24 noise clean (web ai.js gateJudge / gateDrop / BG_NOTE): the noise gate's verdict per stretch
+    private val gateMap = LinkedHashMap<String, com.ainshop.app.rules.NoiseGate.Result>()
+    private var cautionText: String? = null
     private var expectingName = false
     private var localGreet: String? = null
     private var localGreetAt = 0L
@@ -208,6 +213,11 @@ class LiveCall(
             val hw = host.hintWords()
             if (hw.isNotEmpty() && tr.has("prompt")) tr.addProperty("prompt", tr.get("prompt").asString + (" Their own words: " + hw.joinToString(", ") + ".").take(240))
         }))
+        // Dec 24 noise clean: a headset is a close-talking mic -> near_field (the server opens with far_field);
+        // test hook prefs "ain:nr" = near|far|off. Its own session.update: a refusal loses nothing else.
+        com.ainshop.app.rules.NoiseGate.noiseReductionFor(host.headsetRoute(), host.noiseReductionOverride())?.let { nr ->
+            send(LiveMessages.sessionAudioInput("noise_reduction", if (nr == "off") com.google.gson.JsonNull.INSTANCE else JsonObject().apply { addProperty("type", nr) }))
+        }
         send(LiveMessages.sessionAudioInput("turn_detection", cfg.turnDetection()))
         if (reconnect && wasOn) {
             sysSay("[The connection dropped for a moment and came back. Say only, in the language of the voice: \"I'm back — go on.\" Nothing else.]")
@@ -304,6 +314,7 @@ class LiveCall(
             is RealtimeEvent.SpeechStopped -> { userSpeaking = false; silentSince = 0; sp?.takeIf { it.item == ev.itemId }?.end = clock() }
             is RealtimeEvent.Committed -> {
                 val id = ev.itemId
+                gateJudge(id)   // Dec 24 (= web gateJudge on input_audio_buffer.committed)
                 lateJobs[id]?.cancel()
                 lateJobs[id] = scope.launch { delay(LATE_TRANSCRIPT_MS); if (id !in answered) noWords(id) }
             }
@@ -369,6 +380,15 @@ class LiveCall(
             if (probe !is TurnDecision.Drop && probe != TurnDecision.GreetEcho) {
                 heldFrag = null; fragJob?.cancel()
                 if (now - h.at <= (if (h.asked) 20_000L else WholeItem.HOLD_MS + 4_000L)) text = WholeItem.merge(h.text, said)
+            }
+        }
+        // Dec 24 noise clean (= web gateDrop, the part for a stretch NOT under her voice; under her voice the
+        // test-133 BargeIn / holdTurn rules run as before): a cough + a word or two is dropped, a TV-like
+        // stretch is answered with the "maybe a TV" caution so the AI can call ignore_sound.
+        if (!speaking) {
+            when (gateTurn(itemId, text)) {
+                "drop" -> { gateMap.remove(itemId); send(LiveMessages.itemDelete(itemId)); return }
+                "caution" -> cautionText = text.trim()
             }
         }
         val d0 = LiveTurns.route(turnCtx(itemId, text, now), host.voiceMode)
@@ -527,7 +547,9 @@ class LiveCall(
 
     private fun toModel(text: String) {
         noteTurn(text)
-        send(LiveMessages.systemText(LiveMessages.latestWords(text, host.langName())))
+        val caution = cautionText != null && cautionText == text.trim()
+        cautionText = null
+        send(LiveMessages.systemText(LiveMessages.latestWords(text, host.langName(), caution)))
         if (responding) send(LiveMessages.RESPONSE_CANCEL)
         send(LiveMessages.responseCreate())
     }
@@ -574,6 +596,28 @@ class LiveCall(
         return LiveGuards.searchAllowed(query, recent.map { it.first }, recent.lastOrNull()?.second ?: 0L, now, ctx)
     }
 
+    // ---- Dec 24 noise clean: the gate (rules/NoiseGate = web noisegate.js) ----
+    private fun gateJudge(itemId: String) {
+        val tr = transport ?: return
+        val s = sp?.takeIf { it.item == itemId }
+        val now = clock()
+        val g = runCatching { tr.gate((s?.at ?: (now - 1500)) - 700, now) }.getOrNull() ?: return
+        gateMap[itemId] = g; while (gateMap.size > 20) gateMap.remove(gateMap.keys.first())
+    }
+    /** "ok" | "caution" | "drop" for his finished words (NoiseGate.turnVerdict, same rule as the web). */
+    private fun gateTurn(itemId: String, text: String): String {
+        val g = gateMap[itemId] ?: return "ok"
+        val her = "$curSaid $lastSaid ${localGreet ?: ""}"
+        val fresh = !BargeIn.isEchoOf(text, her) && BargeIn.newWords(text, her).isNotEmpty()
+        val s = sp?.takeIf { it.item == itemId }
+        val asked = Regex("[?？؟]$").containsMatchIn(lastSaid.trim()) && clock() - spokeEnd < 20_000
+        val n = text.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
+        val cjk = Regex("[\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]").containsMatchIn(text)
+        return com.ainshop.app.rules.NoiseGate.turnVerdict(g.verdict, n, fresh, s?.busy == true, asked, false, cjk, text.trim().length)
+    }
+    /** Tests / diagnostics: the gate verdict stored for a stretch. */
+    fun gateOf(itemId: String): com.ainshop.app.rules.NoiseGate.Result? = gateMap[itemId]
+
     /** The words never came: act only on a real stretch of speech. */
     private fun noWords(itemId: String) {
         if (state != State.ON || itemId in answered) return
@@ -581,6 +625,8 @@ class LiveCall(
         val s = sp?.takeIf { it.item == itemId }
         val ms = s?.end?.let { it - s.at }
         if (ms == null || ms < 900) { send(LiveMessages.itemDelete(itemId)); return }
+        // Dec 24 (= web noWords): no words and no clear voice (gate noise / far) -> nothing happens
+        if (gateMap[itemId]?.verdict.let { it == "noise" || it == "far" }) { send(LiveMessages.itemDelete(itemId)); return }
         send(LiveMessages.systemText("[The words could not be written down. Do NOT search or act. Only ask them, in one short sentence, to say it again.]"))
         if (responding) send(LiveMessages.RESPONSE_CANCEL)
         send(LiveMessages.responseCreate())

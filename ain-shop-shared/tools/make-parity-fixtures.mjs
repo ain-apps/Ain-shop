@@ -36,7 +36,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SHARED = path.resolve(HERE, '..');
@@ -299,7 +299,18 @@ const HEAR_WORDS = ['socks', 'sox', 'sock', 'adidas', 'addidas', 'skechers', 'sk
   'shoes', 'shooz', 'cheese', 'chiz', 'quilt', 'kwilt', 'louboutin', 'reebok', 'reebock', 'calvinklein', 'calvincline', 'tie', 'thai', 'couch', 'coach', 'david', 'dvd', 'jacket', 'jaket', 'hoodie', 'hoody', 'a', ''];
 const HEAR_TEXTS = ['sam edleman shoes size 10', 'Sam Edelman shoes size 10', 'addidas running shoes', 'nikey socks', "men's sox size 12", 'mens soks size 12', 'calvin cline jeans', 'reebock sneakers',
   'steve maddon boots', 'my son david', 'red shoes', 'coach purse', 'couch', 'leather couch', 'tie', 'men tie', 'make a banana cake', 'blorf zibble', 'skechers for women', 'new balanced shoes',
-  'buy number 2', 'yes', 'dell laptop', 'sonos speaker', 'the north face jacket', 'hey find me tommy hilfigger shirts', 'a pair of dolce vita sandals size 8', 'kitchen aid mixer', 'cheap sofa under 300 dollars', 'whisk', 'fone charger'];
+  'buy number 2', 'yes', 'dell laptop', 'sonos speaker', 'the north face jacket', 'hey find me tommy hilfigger shirts', 'a pair of dolce vita sandals size 8', 'kitchen aid mixer', 'cheap sofa under 300 dollars', 'whisk', 'fone charger',
+  // Dec 24 brand aliases (BRAND_ALIAS data — now only examples; the general rule fixes them without the table)
+  'sketchers for men', 'Sketchers', 'doc martens boots', 'lulu lemon leggings', 'michael chorus watch', 'under armor hoodie', 'mark jacobs bag', 'birken stock sandals', 'black decker drill', 'l l bean boots',
+  // Dec 24 general rule: split / join / guards (names, everyday words, numbers, a real extra word)
+  'calvinklein jeans', 'adi das sneakers', 'doctor martens boots', 'konverse high tops', 'rangler jeans', 'my son levi', 'levi jeans', 'samsung tv', 'trail running shoes', 'thank you',
+  'witch costume', 'pearl necklace', 'size 10 nikey', 'niveas lotion', 'brooks runing shoes', 'hush puppie loafers', 'mens sox size 12', 'fone charger', 'back pakk'];
+// Dec 24: every unseen mishearing the program makes from the ONE brand list + the words that must never change
+// (ain-shop-claude-fix1/tools/brand-variants.mjs, the same cases tools/brand-rule-eval.mjs scores)
+const { brandCases, FP_WORDS } = await import(pathToFileURL(path.join(WEB, 'tools/brand-variants.mjs')).href);
+const BV = brandCases(cH.BAIN_WHOLEITEM, cH.BAIN_HEARVOCAB, cH.BAIN_WHOLEITEM.BRAND_ALIAS);
+const GENERAL_TEXTS = [...BV.real, ...BV.guarded].map((x) => x.heard + ' for men')
+  .concat(FP_WORDS.NAMES.map((t) => 'my son ' + t), FP_WORDS.COMMON.map((t) => t + ' for men'), FP_WORDS.NUMS);
 const HEAR_ALTS = [
   [{ text: 'sam elliott shoes', confidence: 0.62 }, { text: 'sam edelman shoes', confidence: 0.6 }],
   [{ text: 'red shoes', confidence: 0.9 }, { text: 'read shoes', confidence: 0.5 }],
@@ -319,9 +330,12 @@ const HEAR_ALTS = [
   [{ text: '', confidence: 0.9 }, { text: 'socks', confidence: 0.4 }],
 ];
 const HEAR_ANSWERS = ['yes', 'no', 'the second one', 'the first', 'edelman', 'elliott', 'shoes', 'socks', 'nike socks please', 'something else entirely', ''];
-const hearing = [{ kind: 'consts', CONF_LOW: HR.CONF_LOW, CLOSE: HR.CLOSE, PROMPT_MAX: HR.PROMPT_MAX, hints: plain(HR.hintWords()), prompt: HR.promptHint(), hints10: plain(HR.hintWords(10)) }]
+const hearing = [{ kind: 'consts', CONF_LOW: HR.CONF_LOW, CLOSE: HR.CLOSE, PROMPT_MAX: HR.PROMPT_MAX, hints: plain(HR.hintWords()), prompt: HR.promptHint(), hints10: plain(HR.hintWords(10)), alias: plain(cH.BAIN_WHOLEITEM.BRAND_ALIAS), variants: plain(HR.brandVariants()),
+  listenOwn: ['Florsheim', '  sam   edelman ', 'Nike', 'x'.repeat(50), 'Hush Puppies'], listen: plain(HR.listenHints(['Florsheim', '  sam   edelman ', 'Nike', 'x'.repeat(50), 'Hush Puppies'])), listen10: plain(HR.listenHints(['Florsheim', '  sam   edelman ', 'Nike', 'x'.repeat(50), 'Hush Puppies'], 10)), listenNone: plain(HR.listenHints([], 80)) }]
   .concat(HEAR_WORDS.map((w) => ({ kind: 'skeleton', word: w, out: HR.skeleton(w), known: HR.isKnown(w), item: HR.isItem(w) })))
   .concat(HEAR_TEXTS.map((t) => ({ kind: 'fix', text: t, out: plain(HR.soundFix(t)) })))
+  .concat(GENERAL_TEXTS.map((t) => ({ kind: 'fix', text: t, out: plain(HR.soundFix(t)) })))
+  .concat(HEAR_WORDS.concat(['sketchers', 'phone', 'chorus', 'thank', 'knife', 'ceiling', 'gem', 'lighting', 'hoodie', 'puppies']).map((w) => ({ kind: 'spell', word: w, out: HR.spell(w) })))
   .concat(HEAR_ALTS.map((alts) => { const p = HR.pick(alts); const u = HR.unsure(p); return { kind: 'pick', alts, pick: plain(p), unsure: plain(u), answers: u.ask ? HEAR_ANSWERS.map((a) => ({ answer: a, out: plain(HR.resolveAsk(a, u)) })) : [] }; }))
   .concat([{ kind: 'resolve', ask: { ask: true, kind: 'choose', line: 'x', options: ['nike shoes', 'nike socks'] }, answers: HEAR_ANSWERS.map((a) => ({ answer: a, out: plain(HR.resolveAsk(a, { options: ['nike shoes', 'nike socks'] })) })) },
     { kind: 'resolve', ask: { ask: true, kind: 'readback', line: 'x', options: ['zorbo shoes'] }, answers: HEAR_ANSWERS.map((a) => ({ answer: a, out: plain(HR.resolveAsk(a, { options: ['zorbo shoes'] })) })) }]);
@@ -398,7 +412,57 @@ const memory = []
     { kind: 'readback', state: st, extras: ex, out: PM.readBackLine(st, ex) }]))
   .concat([{ kind: 'consts', ASK_LINE: PM.ASK_LINE, KEY: PM.KEY }]);
 
-const files = { 'extras.json': extras, 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
+// noise gate (Dec 24 noise clean): web noisegate.js frame / judge / turnVerdict -> Android rules/NoiseGate.kt.
+// Signals are whole PCM16 values (int / 32768), exact in float32 and in double, so both sides get the same input.
+const cG = ctx(); load(cG, 'noisegate.js'); const NG = cG.BAIN_GATE;
+function lcg(seed) { let x = seed >>> 0; return () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296 - 0.5; }; }
+function signal(kind, sr, n, amp, seed) {
+  const r = lcg(seed), out = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = (i + seed * 97) / sr;
+    let v = 0;
+    if (kind === 'voice') { const f0 = 120 + (seed % 5) * 20; for (let h = 1; h <= 12; h++) v += Math.sin(2 * Math.PI * f0 * h * t) / h; v = v * 0.45 + r() * 0.02; }
+    else if (kind === 'noise') v = r() * 1.6;
+    else if (kind === 'hum') v = Math.sin(2 * Math.PI * 60 * t) * 0.8 + r() * 0.3;
+    else if (kind === 'click') v = (i > n - 120 && i < n - 80) ? r() * 3 : r() * 0.002;
+    out[i] = Math.max(-32768, Math.min(32767, Math.round(v * amp * 32767)));
+  }
+  return out;
+}
+const GATE_SEQ = [['noise', 0.01], ['noise', 0.01], ['noise', 0.01], ['voice', 0.3], ['voice', 0.3], ['voice', 0.05], ['hum', 0.2], ['click', 0.5], ['noise', 0.4], ['voice', 0.02], ['silence', 0], ['voice', 0.6]];
+const gateFrames = [];
+for (const sr of [48000, 44100, 16000]) {
+  const st = {}; let k = 0;
+  for (const [kind, amp] of GATE_SEQ) {
+    const pcm = kind === 'silence' ? new Array(2048).fill(0) : signal(kind, sr, 2048, amp, 7 + k * 13 + sr % 1000);
+    const f = NG.frame(Float32Array.from(pcm, (v) => v / 32768), sr, st, k === 4 ? 0 : 20 + (k % 3) * 5);
+    gateFrames.push({ kind: 'frame', sr, seq: k, dt: k === 4 ? 0 : 20 + (k % 3) * 5, pcm, out: f ? plain(f) : null, floor: st.floor == null ? null : st.floor });
+    k++;
+  }
+}
+gateFrames.push({ kind: 'frame', sr: 48000, seq: 99, dt: 20, pcm: signal('voice', 48000, 600, 0.3, 3), out: NG.frame(Float32Array.from(signal('voice', 48000, 600, 0.3, 3), (v) => v / 32768), 48000, {}, 20), floor: null });   // too short: null
+const F = (lvl, voicing, snr) => ({ lvl, voicing, snr });
+const JUDGE = [
+  [], Array(4).fill(F(-30, 0.9, 30)),
+  Array(20).fill(F(-30, 0.9, 30)),
+  Array(20).fill(F(-30, 0.9, 10)),
+  Array(20).fill(F(-30, 0.3, 30)),
+  Array(5).fill(F(-30, 0.9, 30)).concat(Array(15).fill(F(-60, 0.2, 1))),
+  Array(3).fill(F(-30, 0.9, 30)).concat([F(-60, 0.2, 1)], Array(3).fill(F(-30, 0.9, 30)), Array(10).fill(F(-60, 0.2, 1))),
+  Array(20).fill(F(-85, 0.9, 30)),
+  Array(10).fill(F(-30, 0.9, 14.9)).concat(Array(10).fill(F(-30, 0.9, 40))),
+  Array(8).fill(F(-30, 0.75, 16)).concat(Array(2).fill(F(-30, 0.69, 16))),
+];
+const gateJudge = JUDGE.map((frames, i) => ({ kind: 'judge', frames, hop: i === 9 ? 25 : 20, out: plain(NG.judge(frames, i === 9 ? 25 : 20)) }));
+const TV = [];
+for (const verdict of [null, 'unknown', 'voice', 'noise', 'far']) for (const words of [1, 2, 3]) for (const fresh of [false, true]) for (const busy of [false, true]) for (const askedYesNo of [false, true]) TV.push({ verdict, words, fresh, busy, askedYesNo });
+TV.push({ verdict: 'noise', noWords: true }, { verdict: 'far', noWords: true }, { verdict: 'voice', noWords: true }, { verdict: 'noise', words: 1, cjk: true, chars: 3 }, { verdict: 'noise', words: 1, cjk: true, chars: 4 });
+const gateTurn = TV.map((o) => ({ kind: 'turn', in: o, out: NG.turnVerdict(o) }));
+const gateNr = [];
+for (const headset of [false, true]) for (const override of [null, '', 'near', 'far', 'off', 'NEAR_FIELD', ' Far ', 'loud']) gateNr.push({ kind: 'nr', headset, override, out: NG.noiseReductionFor({ headset, override }) });
+const noisegate = [{ kind: 'consts', VOICING: NG.VOICING, MIN_DB: NG.MIN_DB, SILENT_DB: NG.SILENT_DB }].concat(gateFrames, gateJudge, gateTurn, gateNr);
+
+const files = { 'noisegate.json': noisegate, 'extras.json': extras, 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
   'buyfacts.json': buyfacts, 'reviews.json': reviews, 'firstsentence.json': firstsentence, 'name.json': name, 'greet.json': greet, 'runninglow.json': runninglow, 'memory.json': memory };
 
 let stale = [];

@@ -190,10 +190,14 @@ object LiveMessages {
         line.replace("\"", "'").take(400) + "\" Nothing else, no question.]"
 
     /** ai.js userTurn: the person's latest words, for the model to answer. */
-    fun latestWords(text: String, lang: String): String =
+    fun latestWords(text: String, lang: String, caution: Boolean = false): String =
         "[latest words: \"" + text.take(240).replace("\"", "'") + "\" - answer in the language of these words (if unclear, " + lang + ")." +
             " Shopping topics only: if this is not about shopping or this app, give only the one short refusal sentence." +
-            " But if it sounds like a TV, radio or other people talking (not said to you), call ignore_sound and say nothing instead.]"
+            " But if it sounds like a TV, radio or other people talking (not said to you), call ignore_sound and say nothing instead." +
+            (if (caution) " " + BG_NOTE else "") + "]"
+
+    /** Dec 24 noise clean: web ai.js BG_NOTE, word for word (test-noise-brand checks it) — a stretch the noise gate heard as background. */
+    const val BG_NOTE = "CAUTION: this sound was quiet compared with the background or mostly noise — it may be a TV, a radio or other people talking nearby, not the person. If these words were not clearly said TO you (a shopping request or a question for you), call ignore_sound and say nothing at all. If it is a request that would add, remove, buy or change something, do not do it yet: first ask one short yes/no question to confirm (for example \"Add milk to your Walmart cart?\")."
 }
 
 internal fun JsonObject.str(k: String): String? = get(k)?.takeIf { it.isJsonPrimitive }?.asString

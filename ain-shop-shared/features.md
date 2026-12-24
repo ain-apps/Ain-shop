@@ -37,6 +37,7 @@ see `UPDATE-FLOW.md`.
 | Report-a-mistake / teaching loop | `teaching.js`, `corrections.js`, `teaching-cases.json` | `data/SharedMemory.kt`, `voice/VoiceCommands.kt` | Website, no wrapper change |
 | Delivery times read aloud | `app.js`, `checkout.js` | `voice/VoiceCommands.kt`, `data/StoreDirectory.kt` | Website, no wrapper change |
 | Memory on the phone (his yes) + ONE voice mode + spoken test set (Dec 24, test only) | `profilememory.js`, `voicemode.js`, `hearing.js`, `ai.js`, `turntalk.js`, `tools/score-hearing.mjs` | `rules/ProfileMemory.kt`, `rules/Hearing.kt`, `live/VoiceMode.kt`, `live/VoiceChoice.kt`, `ui/AppViewModel.kt` | Website; wrapper: one sound-session change + iOS 27 alternates behind a build flag (new iPhone build needed) |
+| Noise clean + brand words: ONE general brand / item sound-alike rule (alias table = examples only), his words lead the hints, Android noise gate, near/far noise reduction (Dec 24, test only) | `wholeitem.js`, `hearing.js`, `noisegate.js`, `ai.js`, `turntalk.js`, `tools/score-hearing.mjs`, `tools/brand-rule-eval.mjs`, `tools/brand-variants.mjs` | `rules/WholeItem.kt`, `rules/Hearing.kt`, `rules/NoiseGate.kt`, `live/RealtimeClient.kt`, `live/LiveCall.kt`, `live/LiveProtocol.kt`, `voice/SpeechEngine.kt`, `ui/AppViewModel.kt` | Website; wrapper NOT changed |
 
 ## Deliberately NOT built
 

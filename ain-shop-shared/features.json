@@ -1,658 +1,687 @@
 {
-  "features": [
-    {
-      "android": [
-        "data/AinShopApi.kt",
-        "ui/AppViewModel.kt"
-      ],
-      "id": "whole-web-search",
-      "ios": "Website — no wrapper change. Arrives on the next deploy.",
-      "name": "Whole-web search (top 3 + count)",
-      "status": "built",
-      "summary": "Search the whole web, not one store. Says how many results were found, shows the top three, more by voice or scrolling. 5-minute repeat cache, first results spoken within ~15 seconds.",
-      "website": [
-        "web/_worker.js",
-        "web/app.js",
-        "web/ai.js"
-      ]
-    },
-    {
-      "android": [
-        "voice/SpeechEngine.kt",
-        "voice/WhisperFallback.kt",
-        "ui/AppViewModel.kt"
-      ],
-      "id": "voice-conversation",
-      "ios": "Website — no wrapper change. Wrapper adds the audio session and background audio (WebView.swift, Info.plist).",
-      "name": "Live voice conversation (speech-to-speech)",
-      "status": "built",
-      "summary": "She listens, understands, talks back like a person, remembers the conversation. OpenAI Realtime on the website; Android uses on-phone listening plus the server for understanding.",
-      "website": [
-        "web/ai.js",
-        "web/app.js"
-      ]
-    },
-    {
-      "android": [
-        "voice/SpeechEngine.kt",
-        "voice/WhisperFallback.kt"
-      ],
-      "id": "on-device-listening",
-      "ios": "Website — the wrapper uses the website's live voice; on-device listening is not in the website yet.",
-      "name": "On-device listening + Whisper fallback",
-      "status": "built-android",
-      "summary": "The phone itself hears the words (free, private, no key used). Whisper on the phone is the fallback for languages the built-in hearing does not cover. Built on Android; the website still uses the live voice call.",
-      "website": [
-        "web/ai.js"
-      ]
-    },
-    {
-      "android": [
-        "barcode/BarcodeReader.kt",
-        "barcode/ZxingFallback.kt",
-        "ui/screens/BarcodeScreen.kt"
-      ],
-      "id": "barcode",
-      "ios": "Website — no wrapper change. Wrapper grants the camera.",
-      "name": "Barcode scan",
-      "status": "built",
-      "summary": "Camera reads the barcode; lookup is Open Food Facts, then UPCitemdb, then one whole-web search for the digits. Unknown barcodes are read aloud digit by digit and can be taught.",
-      "website": [
-        "web/barcode.js",
-        "web/_worker.js"
-      ]
-    },
-    {
-      "android": [
-        "camera/SteadyDetector.kt",
-        "ui/screens/IdentifyScreen.kt"
-      ],
-      "id": "camera-identify",
-      "ios": "Website — no wrapper change. Wrapper grants the camera.",
-      "name": "Camera 'what is this?'",
-      "status": "built",
-      "summary": "Point the camera, she describes what she sees. Never guesses a brand or a price; if a barcode is in the picture she uses that instead.",
-      "website": [
-        "web/ai.js",
-        "web/_worker.js"
-      ]
-    },
-    {
-      "android": [
-        "data/AinShopApi.kt",
-        "voice/StoreInfo.kt"
-      ],
-      "id": "nearby-stores",
-      "ios": "Website — no wrapper change.",
-      "name": "Stores near you + location choice",
-      "status": "built",
-      "summary": "'Near me' uses the saved place; 'I'm looking to buy in England' (or anywhere) searches in that country instead. If no place is said, the saved location is used.",
-      "website": [
-        "web/location.js",
-        "web/stores.js",
-        "web/_worker.js"
-      ]
-    },
-    {
-      "android": [
-        "ui/screens/ListsScreen.kt",
-        "ui/AppViewModel.kt"
-      ],
-      "id": "shopping-list",
-      "ios": "Website — no wrapper change.",
-      "name": "Voice shopping list, Buy again, reorder",
-      "status": "built",
-      "summary": "Add things by voice, buy again by voice, reorder shortcuts. Lists live on the phone.",
-      "website": [
-        "web/shoppinglist.js",
-        "web/reorder.js",
-        "web/history.js"
-      ]
-    },
-    {
-      "android": [
-        "data/PriceCheckWorker.kt",
-        "data/LocalStore.kt",
-        "ui/AppViewModel.kt"
-      ],
-      "id": "watchlist",
-      "ios": "Website — no wrapper change.",
-      "name": "Watchlist, price-drop alerts, daily roundup",
-      "status": "built",
-      "summary": "Watch an item and hear when its price drops; a spoken daily roundup of drops on the list.",
-      "website": [
-        "web/watchlist.js",
-        "web/roundup.js"
-      ]
-    },
-    {
-      "android": [
-        "data/LocalStore.kt",
-        "ui/AppViewModel.kt"
-      ],
-      "id": "deals-summary",
-      "ios": "Website — no wrapper change.",
-      "name": "Favorite stores first + spoken deals summary",
-      "status": "built",
-      "summary": "Favorite stores are checked first in every search; a spoken deals summary across favorite stores.",
-      "website": [
-        "web/dealssummary.js",
-        "web/favorites.js"
-      ]
-    },
-    {
-      "android": [
-        "voice/VoiceCommands.kt",
-        "data/Languages.kt"
-      ],
-      "id": "natural-language-commands",
-      "ios": "Website — no wrapper change.",
-      "name": "Natural-language commands in 50 languages",
-      "status": "built",
-      "summary": "Say what you want in any of the 50 languages; the server understands it. Confirms before buy, pay, or delete.",
-      "website": [
-        "web/intent.js",
-        "web/vcmd.js",
-        "web/vcmd-i18n.js",
-        "web/i18n.js"
-      ]
-    },
-    {
-      "android": [
-        "voice/VoiceCommands.kt"
-      ],
-      "id": "voice-feedback",
-      "ios": "Website — no wrapper change.",
-      "name": "Voice feedback ('helpful / not helpful')",
-      "status": "built",
-      "summary": "Say whether a result was helpful. Stored on the phone only.",
-      "website": [
-        "web/feedback.js"
-      ]
-    },
-    {
-      "android": [
-        "voice/ConversationState.kt"
-      ],
-      "id": "conversation-spine",
-      "ios": "Website — no wrapper change.",
-      "name": "Conversation spine ('the second one', 'the cheaper one')",
-      "status": "built",
-      "summary": "Follow-ups work: 'the second one', 'the cheaper one', 'buy that one'.",
-      "website": [
-        "web/conversation.js"
-      ]
-    },
-    {
-      "android": [
-        "ui/pip/PipController.kt",
-        "voice/CallHandler.kt",
-        "ui/screens/MiniWindowScreen.kt",
-        "MainActivity.kt"
-      ],
-      "id": "mini-window-call-pause",
-      "ios": "Wrapper change: WebView.swift (picture-in-picture media playback, audio-session interruption bridging) and Info.plist (audio background mode). Web behaviour arrives on deploy.",
-      "name": "Mini floating window + phone-call pause",
-      "status": "built",
-      "summary": "The app keeps talking in a small floating window while other apps are used, and pauses on an incoming phone call, then resumes where it left off. On the iPhone web version a true floating window over other apps is not possible — background audio is the mechanism.",
-      "website": [
-        "web/miniplayer.js",
-        "web/callpause.js",
-        "web/ai.js"
-      ]
-    },
-    {
-      "android": [
-        "voice/ReviewsReader.kt",
-        "voice/Comparison.kt"
-      ],
-      "id": "reviews-read-aloud",
-      "ios": "Website — no wrapper change.",
-      "name": "Reviews read aloud",
-      "status": "built",
-      "summary": "Short good-and-bad summary of what buyers say. Never invents a review; says plainly when only a rating and count are known.",
-      "website": [
-        "web/reviews.js",
-        "web/_worker.js"
-      ]
-    },
-    {
-      "android": [
-        "voice/Comparison.kt"
-      ],
-      "id": "compare-by-voice",
-      "ios": "Website — no wrapper change.",
-      "name": "Compare by voice",
-      "status": "built",
-      "summary": "'Compare the first one and the second one' — a short, fair spoken comparison (price, rating, key differences).",
-      "website": [
-        "web/ai.js"
-      ]
-    },
-    {
-      "android": [
-        "voice/CouponFinder.kt"
-      ],
-      "id": "coupons",
-      "ios": "Website — no wrapper change.",
-      "name": "Coupons",
-      "status": "built",
-      "summary": "Finds a deal code and reads it out. A code is only ever read when it literally appears in the results — never invented — and may not work at checkout.",
-      "website": [
-        "web/coupons.js"
-      ]
-    },
-    {
-      "android": [
-        "voice/VoiceCommands.kt",
-        "data/StoreDirectory.kt"
-      ],
-      "id": "call-the-store",
-      "ios": "Website — no wrapper change. The wrapper already opens tel: links in the Phone app.",
-      "name": "Call the store by voice",
-      "status": "built",
-      "summary": "'Call Walmart' dials the store's real number. Stores with no public number show none — never a made-up one.",
-      "website": [
-        "web/storecall.js",
-        "web/stores.js"
-      ]
-    },
-    {
-      "android": [
-        "data/SharedMemory.kt",
-        "ui/AppViewModel.kt"
-      ],
-      "id": "price-history",
-      "ios": "Website — no wrapper change.",
-      "name": "Price history",
-      "status": "built",
-      "summary": "Was it cheaper before? Only from prices the app has actually seen — never guessed.",
-      "website": [
-        "web/pricehistory.js"
-      ]
-    },
-    {
-      "android": [
-        "voice/StoreInfo.kt",
-        "data/StoreDirectory.kt"
-      ],
-      "id": "store-info",
-      "ios": "Website — no wrapper change.",
-      "name": "Tell me about the store",
-      "status": "built",
-      "summary": "Nearest location, how many locations, hours, phone, delivery; online-only stores are named online-only, never given a made-up address. Unknown stays unknown.",
-      "website": [
-        "web/storeinfo.js",
-        "web/_worker.js"
-      ]
-    },
-    {
-      "android": [
-        "data/LocalStore.kt"
-      ],
-      "id": "remember-sizes",
-      "ios": "Website — no wrapper change.",
-      "name": "Remember clothing sizes",
-      "status": "built",
-      "summary": "Men's sizes first, on the phone only, changeable by voice.",
-      "website": [
-        "web/sizes.js"
-      ]
-    },
-    {
-      "android": [
-        "data/StoreDirectory.kt"
-      ],
-      "id": "return-windows",
-      "ios": "Website — no wrapper change.",
-      "name": "Return windows read aloud",
-      "status": "built",
-      "summary": "How long a store takes returns, from a verified list; unknown stays unknown.",
-      "website": [
-        "web/returns.js"
-      ]
-    },
-    {
-      "android": [
-        "data/PriceCheckWorker.kt",
-        "ui/AppViewModel.kt"
-      ],
-      "id": "back-in-stock",
-      "ios": "Website — no wrapper change.",
-      "name": "Back-in-stock alerts",
-      "status": "built",
-      "summary": "Watch an item that is out of stock and hear when it comes back. On the web there is no push notification — the alert is spoken at the next check or in the daily roundup.",
-      "website": [
-        "web/watchlist.js",
-        "web/roundup.js"
-      ]
-    },
-    {
-      "android": [
-        "data/SharedMemory.kt",
-        "data/SharedMemoryApi.kt"
-      ],
-      "id": "shared-pure-memory",
-      "ios": "Website — no wrapper change.",
-      "name": "Shared pure memory",
-      "status": "built-with-drift",
-      "summary": "One shared entry per item (name, brand, barcode, price + history, where to buy, aisle/shelf, reviews summary, allergens). Photos are never stored or shared, only the facts they revealed. Nothing leaves a phone automatically; a taught fact is shared only after that user confirms. DRIFT: the website uses /api/shop/memory and /api/shop/memory/share; Android calls /api/memory/lookup and /api/memory/teach, which the server does not have yet — see api-contract.json.",
-      "website": [
-        "web/memory.js",
-        "web/_worker.js"
-      ]
-    },
-    {
-      "android": [
-        "ui/screens/OwnerScreen.kt",
-        "data/OwnerApi.kt",
-        "data/OwnerStats.kt"
-      ],
-      "id": "owner-usage-page",
-      "ios": "Website — no wrapper change. The owner page lives in the website's /admin, reached from the wrapper.",
-      "name": "Owner usage page",
-      "status": "built",
-      "summary": "Visitors, searches, barcode scans per day, new vs returning, most-searched, most-tapped buy, language and platform — counts only, no names, voice-readable ('Hear the numbers'), behind the owner PIN.",
-      "website": [
-        "web/usage.js",
-        "web/admin-page.js",
-        "web/pages/admin.html",
-        "web/_worker.js"
-      ]
-    },
-    {
-      "android": [
-        "data/SharedMemory.kt",
-        "voice/VoiceCommands.kt"
-      ],
-      "id": "teaching-loop",
-      "ios": "Website — no wrapper change.",
-      "name": "Report-a-mistake / teaching loop",
-      "status": "built",
-      "summary": "Report a wrong result; the correction is saved on that phone and becomes a test case. A rule is never applied without the owner's yes/no.",
-      "website": [
-        "web/teaching.js",
-        "web/corrections.js",
-        "web/teaching-cases.json"
-      ]
-    },
-    {
-      "android": [
-        "voice/VoiceCommands.kt",
-        "data/StoreDirectory.kt"
-      ],
-      "id": "delivery-times",
-      "ios": "Website — no wrapper change.",
-      "name": "Delivery times read aloud",
-      "status": "built",
-      "summary": "Delivery time and cost read verbatim from the store's own page, never guessed; 'fastest delivery' searches with delivery first.",
-      "website": [
-        "web/app.js",
-        "web/checkout.js"
-      ]
-    },
-    {
-      "id": "start-screen-tap",
-      "name": "Start screen stays until tapped (build 130)",
-      "status": "built",
-      "summary": "No timer, no page-ready hide. The whole screen is one screen-reader button \"AIN Shop. Start\"; the tap buzzes, beeps, greets by name and listens.",
-      "website": [
-        "web/home.js",
-        "web/turntalk.js"
-      ],
-      "android": [
-        "ui/screens/StartScreen.kt",
-        "ui/AppViewModel.kt",
-        "MainActivity.kt",
-        "voice/Haptics.kt"
-      ],
-      "ios": "Wrapper ContentView.swift start screen (no timer).",
-      "parity": "rules shared by text; Android tests: ScreenLayoutTest"
-    },
-    {
-      "id": "greeting-by-name",
-      "name": "Greeting by name, saved on the phone",
-      "status": "built",
-      "summary": "\"Hi <name>, what are you looking for today?\" Asks once (at most twice over later opens); skip respected; never sent to the server.",
-      "website": [
-        "web/name.js"
-      ],
-      "android": [
-        "rules/NameGreeting.kt",
-        "data/LocalStore.kt",
-        "ui/AppViewModel.kt"
-      ],
-      "ios": "Website; wrapper mirrors the name to UserDefaults.",
-      "parity": "parity/name.json + parity/greet.json (generated from web/name.js)"
-    },
-    {
-      "id": "clarify-pending-question",
-      "name": "One held \"which kind?\" question (Dec 22)",
-      "status": "built",
-      "summary": "\"What are the options?\" repeats the options and keeps the item; \"I don't know\"/\"show me\" or a second ask searches the broad item with broad_ok; never the tour.",
-      "website": [
-        "web/turntalk.js",
-        "web/ai.js",
-        "web/_worker.js"
-      ],
-      "android": [
-        "rules/ClarifyResolver.kt",
-        "ui/AppViewModel.kt",
-        "data/Models.kt"
-      ],
-      "ios": "Website — no wrapper change.",
-      "parity": "parity/clarify.json (600 cases from web/turntalk.js resolveClarifyAnswer)"
-    },
-    {
-      "id": "search-identity",
-      "name": "Bundle / search identity (server)",
-      "status": "built",
-      "summary": "A bundle whose lead product is something else never passes as the asked item. Lives in the server matching; Android inherits it by calling the same test server.",
-      "website": [
-        "web/searchcore.js",
-        "web/attributes.js",
-        "web/_worker.js"
-      ],
-      "android": [
-        "data/AinShopApi.kt"
-      ],
-      "ios": "Website — no wrapper change.",
-      "parity": "server-side: same backend (config.test_site_url)"
-    },
-    {
-      "id": "buy-readback",
-      "name": "Read back before Buy (build 130)",
-      "status": "built",
-      "summary": "\"Buy number 2\" reads back item, option, honest total, store, returns (\"Returns not shown\"), then \"Is this right?\". Only a clear yes opens the store.",
-      "website": [
-        "web/buywalk.js",
-        "web/storegate.js"
-      ],
-      "android": [
-        "rules/StoreGate.kt",
-        "ui/AppViewModel.kt"
-      ],
-      "ios": "Website — no wrapper change.",
-      "parity": "parity/buyfacts.json, buytarget.json, strictyes.json"
-    },
-    {
-      "id": "never-rules",
-      "name": "Never act on her echo; never search on a bare yeah; never open a store until yes",
-      "status": "built",
-      "summary": "Echo guard on every final; bare acks answer only an open question, else the small-talk line; every voice store opening goes through a clear yes.",
-      "website": [
-        "web/turntalk.js",
-        "web/intent.js",
-        "web/smalltalk.js",
-        "web/storegate.js"
-      ],
-      "android": [
-        "rules/EchoGuard.kt",
-        "rules/StoreGate.kt",
-        "ui/AppViewModel.kt",
-        "voice/SpeechEngine.kt"
-      ],
-      "ios": "Website — no wrapper change.",
-      "parity": "parity/fragments.json, bareack.json; Android NeverRulesTest"
-    },
-    {
-      "id": "results-three-interruptible",
-      "name": "Results 3 at a time, interruptible",
-      "status": "built",
-      "summary": "Top 3, \"next\" for more; short commands said over her reading cut her off; stop/wait only quiets her; numbers stay the same across pages.",
-      "website": [
-        "web/turntalk.js"
-      ],
-      "android": [
-        "ui/AppViewModel.kt",
-        "voice/SpeechEngine.kt"
-      ],
-      "ios": "Website — no wrapper change.",
-      "parity": "Android listens during speech (needs a real phone to confirm echo cancelling)"
-    },
-    {
-      "id": "two-sentence-reviews",
-      "name": "Two-sentence real review summary",
-      "status": "built",
-      "summary": "Rating + count, then one buyer's own words quoted. No data = \"There are no reviews for this one yet.\" Never invented.",
-      "website": [
-        "web/reviews.js"
-      ],
-      "android": [
-        "rules/ReviewSummary.kt",
-        "ui/AppViewModel.kt"
-      ],
-      "ios": "Website — no wrapper change.",
-      "parity": "parity/reviews.json, firstsentence.json"
-    },
-    {
-      "id": "voice-choice",
-      "name": "Two voice options: cheaper / better",
-      "status": "built-needs-phone-test",
-      "summary": "Cheaper = the phone's own voice. Better = the OpenAI live call (default), 30 min a day per phone, warning at 25, then Cheaper. Android (test 130) now has its own live-call client: WebRTC to the same server route /api/ai/session as web/iPhone, no key on the phone. Not yet tried on a real Android phone.",
-      "website": [
-        "web/voicemode.js",
-        "web/ai.js"
-      ],
-      "android": [
-        "ui/AppViewModel.kt",
-        "ui/screens/SettingsScreen.kt",
-        "data/LocalStore.kt",
-        "live/VoiceMode.kt",
-        "live/LiveCall.kt",
-        "live/LiveTurns.kt",
-        "live/LiveTools.kt",
-        "live/LiveProtocol.kt",
-        "live/LiveConfig.kt",
-        "live/RealtimeClient.kt"
-      ],
-      "ios": "Website — no wrapper change.",
-      "parity": "Same server session, model, voice, instructions and tools list (generated from web ai.js by tools/make-live-config.mjs). Voice-mode rules checked against web voicemode.js (99 commands). Android-only: fewer live tools (no camera/lists/orders by live voice — those use buttons or the cheaper voice); the store opens in Chrome after the call ends."
-    },
-    {
-      "id": "running-low-optional",
-      "name": "Running low — optional, OFF by default",
-      "status": "built",
-      "summary": "Off for everyone until turned on; only \"I bought X\" + \"I buy X every week\" count; one calm line per purchase; never searches or opens a store.",
-      "website": [
-        "web/runninglow.js"
-      ],
-      "android": [
-        "rules/RunningLow.kt",
-        "ui/AppViewModel.kt",
-        "ui/screens/SettingsScreen.kt"
-      ],
-      "ios": "Website — no wrapper change.",
-      "parity": "parity/runninglow.json (scripted days, fake clock)"
-    },
-    {
-      "id": "beeps-vibrate",
-      "name": "Beeps + vibrate",
-      "status": "built",
-      "summary": "High beep when listening starts, low when it stops; one short buzz on the start tap.",
-      "website": [
-        "web/beeps.js",
-        "web/home.js"
-      ],
-      "android": [
-        "voice/Beeps.kt",
-        "voice/Haptics.kt",
-        "voice/SpeechEngine.kt"
-      ],
-      "ios": "Wrapper UIImpactFeedbackGenerator on the start tap.",
-      "parity": "needs a real phone (sound + haptics)"
-    },
-    {
-      "id": "whole-word-buttons",
-      "name": "Whole words on buttons + screen-reader names",
-      "status": "built",
-      "summary": "Camera / Ask / Share / List on screen; full names for the screen reader; button text never breaks inside a word.",
-      "website": [
-        "web/styles.css",
-        "web/pages/index.html"
-      ],
-      "android": [
-        "ui/screens/HomeScreen.kt",
-        "ui/components/Components.kt"
-      ],
-      "ios": "Website — no wrapper change.",
-      "parity": "Android ScreenLayoutTest (source checks); TalkBack read-out needs a real phone"
-    },
-    {
-      "id": "free-order-search-hearing",
-      "name": "Search + hearing fixes, free order 1-6 (Dec 23 2026, test copy only)",
-      "status": "built-test-only",
-      "summary": "1 typo fix (soks -> socks) when the catalog does not use the word; 2 synonyms used to FIND (couch finds sofa); 3 a set where the asked item is only one piece never passes as that item, every department (suit + tie is not a tie); 4 brand + item words for the listeners (one generated list); 5 alternate hearings + sound-alike brands/items (sam edleman -> sam edelman); 6 one short question only when the hearing is really unsure. Not deployed.",
-      "website": [
-        "web/searchrouter.js",
-        "web/searchcore.js",
-        "web/_worker.js",
-        "web/hearing.js",
-        "web/hearvocab.js",
-        "web/turntalk.js",
-        "web/ai.js"
-      ],
-      "android": [
-        "rules/Hearing.kt",
-        "rules/HearingVocab.kt",
-        "voice/SpeechEngine.kt",
-        "ui/AppViewModel.kt"
-      ],
-      "ios": "Website — no wrapper change (the wrapper's own native listener still uses its fixed contextualPhrases and sends one hearing; see the free-order report)."
-    },
-    {
-      "id": "memory-onemode",
-      "name": "Memory on the phone (with his yes) + ONE voice mode + free voice items (Dec 24 2026, test copy only)",
-      "status": "built-test-only",
-      "summary": "ONE conversation mode: the live voice greets and listens at once, can be interrupted, one voice (a man or a woman, his choice); the phone voice is only the silent safety net (live call can't start, 30 min/day used, offline). About 2.5 cents a live minute, cap unchanged. Memory with one yes/no question, phone only: name, sizes, liked/disliked brands and stores, his own word list (corrections), what he said he bought, notes, the private what-she-heard record; read back, forget X, delete my memory, delete my data clears it. Soft order only, never hides results; shared with the AI only when memory is on. One numbers/sizes rule on all three. Spoken test set (53 phrases) + scorer. Not deployed.",
-      "website": [
-        "web/profilememory.js",
-        "web/voicemode.js",
-        "web/hearing.js",
-        "web/ai.js",
-        "web/turntalk.js",
-        "web/app.js",
-        "web/commands.js",
-        "web/sizes.js",
-        "web/runninglow.js",
-        "web/legal-common.js",
-        "web/i18n.js",
-        "web/tools/score-hearing.mjs",
-        "web/tests/voice-set/phrases.json"
-      ],
-      "android": [
-        "rules/ProfileMemory.kt",
-        "rules/Hearing.kt",
-        "live/VoiceMode.kt",
-        "live/VoiceChoice.kt",
-        "live/LiveCall.kt",
-        "voice/SpeechEngine.kt",
-        "ui/AppViewModel.kt",
-        "ui/screens/SettingsScreen.kt"
-      ],
-      "ios": "Website (memory, ONE mode, numbers rule all come from the website). Wrapper WebView.swift: ONE sound-session change (echo-cancelled input while the built-in listener runs, iOS 18.2+, kill switch) + iOS 27 alternate hearings behind the AIN_ANALYZER_ALTERNATES build flag (off until one Xcode build compiles it). Both need a new iPhone build."
-    }
-  ],
-  "note": "One row per feature. 'website' paths are inside ain-shop-shared/web/. 'android' paths are inside ain-shop-android-app/app/src/main/java/com/ainshop/app/. 'ios' says how the iPhone gets it — almost always 'website, no wrapper change', because the wrapper opens the website. 'status' is built (in the code), built-android (only on Android so far), or built-with-drift (built, with a known mismatch to fix). Nothing here is live until it is deployed — see UPDATE-FLOW.md. Dec 22, 2026: website paths are resolved against config.web_source_dir (ain-shop-claude-fix1), the one web copy; parity = how Android is proven to match.",
-  "version": "v36"
+ "features": [
+  {
+   "android": [
+    "data/AinShopApi.kt",
+    "ui/AppViewModel.kt"
+   ],
+   "id": "whole-web-search",
+   "ios": "Website — no wrapper change. Arrives on the next deploy.",
+   "name": "Whole-web search (top 3 + count)",
+   "status": "built",
+   "summary": "Search the whole web, not one store. Says how many results were found, shows the top three, more by voice or scrolling. 5-minute repeat cache, first results spoken within ~15 seconds.",
+   "website": [
+    "web/_worker.js",
+    "web/app.js",
+    "web/ai.js"
+   ]
+  },
+  {
+   "android": [
+    "voice/SpeechEngine.kt",
+    "voice/WhisperFallback.kt",
+    "ui/AppViewModel.kt"
+   ],
+   "id": "voice-conversation",
+   "ios": "Website — no wrapper change. Wrapper adds the audio session and background audio (WebView.swift, Info.plist).",
+   "name": "Live voice conversation (speech-to-speech)",
+   "status": "built",
+   "summary": "She listens, understands, talks back like a person, remembers the conversation. OpenAI Realtime on the website; Android uses on-phone listening plus the server for understanding.",
+   "website": [
+    "web/ai.js",
+    "web/app.js"
+   ]
+  },
+  {
+   "android": [
+    "voice/SpeechEngine.kt",
+    "voice/WhisperFallback.kt"
+   ],
+   "id": "on-device-listening",
+   "ios": "Website — the wrapper uses the website's live voice; on-device listening is not in the website yet.",
+   "name": "On-device listening + Whisper fallback",
+   "status": "built-android",
+   "summary": "The phone itself hears the words (free, private, no key used). Whisper on the phone is the fallback for languages the built-in hearing does not cover. Built on Android; the website still uses the live voice call.",
+   "website": [
+    "web/ai.js"
+   ]
+  },
+  {
+   "android": [
+    "barcode/BarcodeReader.kt",
+    "barcode/ZxingFallback.kt",
+    "ui/screens/BarcodeScreen.kt"
+   ],
+   "id": "barcode",
+   "ios": "Website — no wrapper change. Wrapper grants the camera.",
+   "name": "Barcode scan",
+   "status": "built",
+   "summary": "Camera reads the barcode; lookup is Open Food Facts, then UPCitemdb, then one whole-web search for the digits. Unknown barcodes are read aloud digit by digit and can be taught.",
+   "website": [
+    "web/barcode.js",
+    "web/_worker.js"
+   ]
+  },
+  {
+   "android": [
+    "camera/SteadyDetector.kt",
+    "ui/screens/IdentifyScreen.kt"
+   ],
+   "id": "camera-identify",
+   "ios": "Website — no wrapper change. Wrapper grants the camera.",
+   "name": "Camera 'what is this?'",
+   "status": "built",
+   "summary": "Point the camera, she describes what she sees. Never guesses a brand or a price; if a barcode is in the picture she uses that instead.",
+   "website": [
+    "web/ai.js",
+    "web/_worker.js"
+   ]
+  },
+  {
+   "android": [
+    "data/AinShopApi.kt",
+    "voice/StoreInfo.kt"
+   ],
+   "id": "nearby-stores",
+   "ios": "Website — no wrapper change.",
+   "name": "Stores near you + location choice",
+   "status": "built",
+   "summary": "'Near me' uses the saved place; 'I'm looking to buy in England' (or anywhere) searches in that country instead. If no place is said, the saved location is used.",
+   "website": [
+    "web/location.js",
+    "web/stores.js",
+    "web/_worker.js"
+   ]
+  },
+  {
+   "android": [
+    "ui/screens/ListsScreen.kt",
+    "ui/AppViewModel.kt"
+   ],
+   "id": "shopping-list",
+   "ios": "Website — no wrapper change.",
+   "name": "Voice shopping list, Buy again, reorder",
+   "status": "built",
+   "summary": "Add things by voice, buy again by voice, reorder shortcuts. Lists live on the phone.",
+   "website": [
+    "web/shoppinglist.js",
+    "web/reorder.js",
+    "web/history.js"
+   ]
+  },
+  {
+   "android": [
+    "data/PriceCheckWorker.kt",
+    "data/LocalStore.kt",
+    "ui/AppViewModel.kt"
+   ],
+   "id": "watchlist",
+   "ios": "Website — no wrapper change.",
+   "name": "Watchlist, price-drop alerts, daily roundup",
+   "status": "built",
+   "summary": "Watch an item and hear when its price drops; a spoken daily roundup of drops on the list.",
+   "website": [
+    "web/watchlist.js",
+    "web/roundup.js"
+   ]
+  },
+  {
+   "android": [
+    "data/LocalStore.kt",
+    "ui/AppViewModel.kt"
+   ],
+   "id": "deals-summary",
+   "ios": "Website — no wrapper change.",
+   "name": "Favorite stores first + spoken deals summary",
+   "status": "built",
+   "summary": "Favorite stores are checked first in every search; a spoken deals summary across favorite stores.",
+   "website": [
+    "web/dealssummary.js",
+    "web/favorites.js"
+   ]
+  },
+  {
+   "android": [
+    "voice/VoiceCommands.kt",
+    "data/Languages.kt"
+   ],
+   "id": "natural-language-commands",
+   "ios": "Website — no wrapper change.",
+   "name": "Natural-language commands in 50 languages",
+   "status": "built",
+   "summary": "Say what you want in any of the 50 languages; the server understands it. Confirms before buy, pay, or delete.",
+   "website": [
+    "web/intent.js",
+    "web/vcmd.js",
+    "web/vcmd-i18n.js",
+    "web/i18n.js"
+   ]
+  },
+  {
+   "android": [
+    "voice/VoiceCommands.kt"
+   ],
+   "id": "voice-feedback",
+   "ios": "Website — no wrapper change.",
+   "name": "Voice feedback ('helpful / not helpful')",
+   "status": "built",
+   "summary": "Say whether a result was helpful. Stored on the phone only.",
+   "website": [
+    "web/feedback.js"
+   ]
+  },
+  {
+   "android": [
+    "voice/ConversationState.kt"
+   ],
+   "id": "conversation-spine",
+   "ios": "Website — no wrapper change.",
+   "name": "Conversation spine ('the second one', 'the cheaper one')",
+   "status": "built",
+   "summary": "Follow-ups work: 'the second one', 'the cheaper one', 'buy that one'.",
+   "website": [
+    "web/conversation.js"
+   ]
+  },
+  {
+   "android": [
+    "ui/pip/PipController.kt",
+    "voice/CallHandler.kt",
+    "ui/screens/MiniWindowScreen.kt",
+    "MainActivity.kt"
+   ],
+   "id": "mini-window-call-pause",
+   "ios": "Wrapper change: WebView.swift (picture-in-picture media playback, audio-session interruption bridging) and Info.plist (audio background mode). Web behaviour arrives on deploy.",
+   "name": "Mini floating window + phone-call pause",
+   "status": "built",
+   "summary": "The app keeps talking in a small floating window while other apps are used, and pauses on an incoming phone call, then resumes where it left off. On the iPhone web version a true floating window over other apps is not possible — background audio is the mechanism.",
+   "website": [
+    "web/miniplayer.js",
+    "web/callpause.js",
+    "web/ai.js"
+   ]
+  },
+  {
+   "android": [
+    "voice/ReviewsReader.kt",
+    "voice/Comparison.kt"
+   ],
+   "id": "reviews-read-aloud",
+   "ios": "Website — no wrapper change.",
+   "name": "Reviews read aloud",
+   "status": "built",
+   "summary": "Short good-and-bad summary of what buyers say. Never invents a review; says plainly when only a rating and count are known.",
+   "website": [
+    "web/reviews.js",
+    "web/_worker.js"
+   ]
+  },
+  {
+   "android": [
+    "voice/Comparison.kt"
+   ],
+   "id": "compare-by-voice",
+   "ios": "Website — no wrapper change.",
+   "name": "Compare by voice",
+   "status": "built",
+   "summary": "'Compare the first one and the second one' — a short, fair spoken comparison (price, rating, key differences).",
+   "website": [
+    "web/ai.js"
+   ]
+  },
+  {
+   "android": [
+    "voice/CouponFinder.kt"
+   ],
+   "id": "coupons",
+   "ios": "Website — no wrapper change.",
+   "name": "Coupons",
+   "status": "built",
+   "summary": "Finds a deal code and reads it out. A code is only ever read when it literally appears in the results — never invented — and may not work at checkout.",
+   "website": [
+    "web/coupons.js"
+   ]
+  },
+  {
+   "android": [
+    "voice/VoiceCommands.kt",
+    "data/StoreDirectory.kt"
+   ],
+   "id": "call-the-store",
+   "ios": "Website — no wrapper change. The wrapper already opens tel: links in the Phone app.",
+   "name": "Call the store by voice",
+   "status": "built",
+   "summary": "'Call Walmart' dials the store's real number. Stores with no public number show none — never a made-up one.",
+   "website": [
+    "web/storecall.js",
+    "web/stores.js"
+   ]
+  },
+  {
+   "android": [
+    "data/SharedMemory.kt",
+    "ui/AppViewModel.kt"
+   ],
+   "id": "price-history",
+   "ios": "Website — no wrapper change.",
+   "name": "Price history",
+   "status": "built",
+   "summary": "Was it cheaper before? Only from prices the app has actually seen — never guessed.",
+   "website": [
+    "web/pricehistory.js"
+   ]
+  },
+  {
+   "android": [
+    "voice/StoreInfo.kt",
+    "data/StoreDirectory.kt"
+   ],
+   "id": "store-info",
+   "ios": "Website — no wrapper change.",
+   "name": "Tell me about the store",
+   "status": "built",
+   "summary": "Nearest location, how many locations, hours, phone, delivery; online-only stores are named online-only, never given a made-up address. Unknown stays unknown.",
+   "website": [
+    "web/storeinfo.js",
+    "web/_worker.js"
+   ]
+  },
+  {
+   "android": [
+    "data/LocalStore.kt"
+   ],
+   "id": "remember-sizes",
+   "ios": "Website — no wrapper change.",
+   "name": "Remember clothing sizes",
+   "status": "built",
+   "summary": "Men's sizes first, on the phone only, changeable by voice.",
+   "website": [
+    "web/sizes.js"
+   ]
+  },
+  {
+   "android": [
+    "data/StoreDirectory.kt"
+   ],
+   "id": "return-windows",
+   "ios": "Website — no wrapper change.",
+   "name": "Return windows read aloud",
+   "status": "built",
+   "summary": "How long a store takes returns, from a verified list; unknown stays unknown.",
+   "website": [
+    "web/returns.js"
+   ]
+  },
+  {
+   "android": [
+    "data/PriceCheckWorker.kt",
+    "ui/AppViewModel.kt"
+   ],
+   "id": "back-in-stock",
+   "ios": "Website — no wrapper change.",
+   "name": "Back-in-stock alerts",
+   "status": "built",
+   "summary": "Watch an item that is out of stock and hear when it comes back. On the web there is no push notification — the alert is spoken at the next check or in the daily roundup.",
+   "website": [
+    "web/watchlist.js",
+    "web/roundup.js"
+   ]
+  },
+  {
+   "android": [
+    "data/SharedMemory.kt",
+    "data/SharedMemoryApi.kt"
+   ],
+   "id": "shared-pure-memory",
+   "ios": "Website — no wrapper change.",
+   "name": "Shared pure memory",
+   "status": "built-with-drift",
+   "summary": "One shared entry per item (name, brand, barcode, price + history, where to buy, aisle/shelf, reviews summary, allergens). Photos are never stored or shared, only the facts they revealed. Nothing leaves a phone automatically; a taught fact is shared only after that user confirms. DRIFT: the website uses /api/shop/memory and /api/shop/memory/share; Android calls /api/memory/lookup and /api/memory/teach, which the server does not have yet — see api-contract.json.",
+   "website": [
+    "web/memory.js",
+    "web/_worker.js"
+   ]
+  },
+  {
+   "android": [
+    "ui/screens/OwnerScreen.kt",
+    "data/OwnerApi.kt",
+    "data/OwnerStats.kt"
+   ],
+   "id": "owner-usage-page",
+   "ios": "Website — no wrapper change. The owner page lives in the website's /admin, reached from the wrapper.",
+   "name": "Owner usage page",
+   "status": "built",
+   "summary": "Visitors, searches, barcode scans per day, new vs returning, most-searched, most-tapped buy, language and platform — counts only, no names, voice-readable ('Hear the numbers'), behind the owner PIN.",
+   "website": [
+    "web/usage.js",
+    "web/admin-page.js",
+    "web/pages/admin.html",
+    "web/_worker.js"
+   ]
+  },
+  {
+   "android": [
+    "data/SharedMemory.kt",
+    "voice/VoiceCommands.kt"
+   ],
+   "id": "teaching-loop",
+   "ios": "Website — no wrapper change.",
+   "name": "Report-a-mistake / teaching loop",
+   "status": "built",
+   "summary": "Report a wrong result; the correction is saved on that phone and becomes a test case. A rule is never applied without the owner's yes/no.",
+   "website": [
+    "web/teaching.js",
+    "web/corrections.js",
+    "web/teaching-cases.json"
+   ]
+  },
+  {
+   "android": [
+    "voice/VoiceCommands.kt",
+    "data/StoreDirectory.kt"
+   ],
+   "id": "delivery-times",
+   "ios": "Website — no wrapper change.",
+   "name": "Delivery times read aloud",
+   "status": "built",
+   "summary": "Delivery time and cost read verbatim from the store's own page, never guessed; 'fastest delivery' searches with delivery first.",
+   "website": [
+    "web/app.js",
+    "web/checkout.js"
+   ]
+  },
+  {
+   "id": "start-screen-tap",
+   "name": "Start screen stays until tapped (build 130)",
+   "status": "built",
+   "summary": "No timer, no page-ready hide. The whole screen is one screen-reader button \"AIN Shop. Start\"; the tap buzzes, beeps, greets by name and listens.",
+   "website": [
+    "web/home.js",
+    "web/turntalk.js"
+   ],
+   "android": [
+    "ui/screens/StartScreen.kt",
+    "ui/AppViewModel.kt",
+    "MainActivity.kt",
+    "voice/Haptics.kt"
+   ],
+   "ios": "Wrapper ContentView.swift start screen (no timer).",
+   "parity": "rules shared by text; Android tests: ScreenLayoutTest"
+  },
+  {
+   "id": "greeting-by-name",
+   "name": "Greeting by name, saved on the phone",
+   "status": "built",
+   "summary": "\"Hi <name>, what are you looking for today?\" Asks once (at most twice over later opens); skip respected; never sent to the server.",
+   "website": [
+    "web/name.js"
+   ],
+   "android": [
+    "rules/NameGreeting.kt",
+    "data/LocalStore.kt",
+    "ui/AppViewModel.kt"
+   ],
+   "ios": "Website; wrapper mirrors the name to UserDefaults.",
+   "parity": "parity/name.json + parity/greet.json (generated from web/name.js)"
+  },
+  {
+   "id": "clarify-pending-question",
+   "name": "One held \"which kind?\" question (Dec 22)",
+   "status": "built",
+   "summary": "\"What are the options?\" repeats the options and keeps the item; \"I don't know\"/\"show me\" or a second ask searches the broad item with broad_ok; never the tour.",
+   "website": [
+    "web/turntalk.js",
+    "web/ai.js",
+    "web/_worker.js"
+   ],
+   "android": [
+    "rules/ClarifyResolver.kt",
+    "ui/AppViewModel.kt",
+    "data/Models.kt"
+   ],
+   "ios": "Website — no wrapper change.",
+   "parity": "parity/clarify.json (600 cases from web/turntalk.js resolveClarifyAnswer)"
+  },
+  {
+   "id": "search-identity",
+   "name": "Bundle / search identity (server)",
+   "status": "built",
+   "summary": "A bundle whose lead product is something else never passes as the asked item. Lives in the server matching; Android inherits it by calling the same test server.",
+   "website": [
+    "web/searchcore.js",
+    "web/attributes.js",
+    "web/_worker.js"
+   ],
+   "android": [
+    "data/AinShopApi.kt"
+   ],
+   "ios": "Website — no wrapper change.",
+   "parity": "server-side: same backend (config.test_site_url)"
+  },
+  {
+   "id": "buy-readback",
+   "name": "Read back before Buy (build 130)",
+   "status": "built",
+   "summary": "\"Buy number 2\" reads back item, option, honest total, store, returns (\"Returns not shown\"), then \"Is this right?\". Only a clear yes opens the store.",
+   "website": [
+    "web/buywalk.js",
+    "web/storegate.js"
+   ],
+   "android": [
+    "rules/StoreGate.kt",
+    "ui/AppViewModel.kt"
+   ],
+   "ios": "Website — no wrapper change.",
+   "parity": "parity/buyfacts.json, buytarget.json, strictyes.json"
+  },
+  {
+   "id": "never-rules",
+   "name": "Never act on her echo; never search on a bare yeah; never open a store until yes",
+   "status": "built",
+   "summary": "Echo guard on every final; bare acks answer only an open question, else the small-talk line; every voice store opening goes through a clear yes.",
+   "website": [
+    "web/turntalk.js",
+    "web/intent.js",
+    "web/smalltalk.js",
+    "web/storegate.js"
+   ],
+   "android": [
+    "rules/EchoGuard.kt",
+    "rules/StoreGate.kt",
+    "ui/AppViewModel.kt",
+    "voice/SpeechEngine.kt"
+   ],
+   "ios": "Website — no wrapper change.",
+   "parity": "parity/fragments.json, bareack.json; Android NeverRulesTest"
+  },
+  {
+   "id": "results-three-interruptible",
+   "name": "Results 3 at a time, interruptible",
+   "status": "built",
+   "summary": "Top 3, \"next\" for more; short commands said over her reading cut her off; stop/wait only quiets her; numbers stay the same across pages.",
+   "website": [
+    "web/turntalk.js"
+   ],
+   "android": [
+    "ui/AppViewModel.kt",
+    "voice/SpeechEngine.kt"
+   ],
+   "ios": "Website — no wrapper change.",
+   "parity": "Android listens during speech (needs a real phone to confirm echo cancelling)"
+  },
+  {
+   "id": "two-sentence-reviews",
+   "name": "Two-sentence real review summary",
+   "status": "built",
+   "summary": "Rating + count, then one buyer's own words quoted. No data = \"There are no reviews for this one yet.\" Never invented.",
+   "website": [
+    "web/reviews.js"
+   ],
+   "android": [
+    "rules/ReviewSummary.kt",
+    "ui/AppViewModel.kt"
+   ],
+   "ios": "Website — no wrapper change.",
+   "parity": "parity/reviews.json, firstsentence.json"
+  },
+  {
+   "id": "voice-choice",
+   "name": "Two voice options: cheaper / better",
+   "status": "built-needs-phone-test",
+   "summary": "Cheaper = the phone's own voice. Better = the OpenAI live call (default), 30 min a day per phone, warning at 25, then Cheaper. Android (test 130) now has its own live-call client: WebRTC to the same server route /api/ai/session as web/iPhone, no key on the phone. Not yet tried on a real Android phone.",
+   "website": [
+    "web/voicemode.js",
+    "web/ai.js"
+   ],
+   "android": [
+    "ui/AppViewModel.kt",
+    "ui/screens/SettingsScreen.kt",
+    "data/LocalStore.kt",
+    "live/VoiceMode.kt",
+    "live/LiveCall.kt",
+    "live/LiveTurns.kt",
+    "live/LiveTools.kt",
+    "live/LiveProtocol.kt",
+    "live/LiveConfig.kt",
+    "live/RealtimeClient.kt"
+   ],
+   "ios": "Website — no wrapper change.",
+   "parity": "Same server session, model, voice, instructions and tools list (generated from web ai.js by tools/make-live-config.mjs). Voice-mode rules checked against web voicemode.js (99 commands). Android-only: fewer live tools (no camera/lists/orders by live voice — those use buttons or the cheaper voice); the store opens in Chrome after the call ends."
+  },
+  {
+   "id": "running-low-optional",
+   "name": "Running low — optional, OFF by default",
+   "status": "built",
+   "summary": "Off for everyone until turned on; only \"I bought X\" + \"I buy X every week\" count; one calm line per purchase; never searches or opens a store.",
+   "website": [
+    "web/runninglow.js"
+   ],
+   "android": [
+    "rules/RunningLow.kt",
+    "ui/AppViewModel.kt",
+    "ui/screens/SettingsScreen.kt"
+   ],
+   "ios": "Website — no wrapper change.",
+   "parity": "parity/runninglow.json (scripted days, fake clock)"
+  },
+  {
+   "id": "beeps-vibrate",
+   "name": "Beeps + vibrate",
+   "status": "built",
+   "summary": "High beep when listening starts, low when it stops; one short buzz on the start tap.",
+   "website": [
+    "web/beeps.js",
+    "web/home.js"
+   ],
+   "android": [
+    "voice/Beeps.kt",
+    "voice/Haptics.kt",
+    "voice/SpeechEngine.kt"
+   ],
+   "ios": "Wrapper UIImpactFeedbackGenerator on the start tap.",
+   "parity": "needs a real phone (sound + haptics)"
+  },
+  {
+   "id": "whole-word-buttons",
+   "name": "Whole words on buttons + screen-reader names",
+   "status": "built",
+   "summary": "Camera / Ask / Share / List on screen; full names for the screen reader; button text never breaks inside a word.",
+   "website": [
+    "web/styles.css",
+    "web/pages/index.html"
+   ],
+   "android": [
+    "ui/screens/HomeScreen.kt",
+    "ui/components/Components.kt"
+   ],
+   "ios": "Website — no wrapper change.",
+   "parity": "Android ScreenLayoutTest (source checks); TalkBack read-out needs a real phone"
+  },
+  {
+   "id": "free-order-search-hearing",
+   "name": "Search + hearing fixes, free order 1-6 (Dec 23 2026, test copy only)",
+   "status": "built-test-only",
+   "summary": "1 typo fix (soks -> socks) when the catalog does not use the word; 2 synonyms used to FIND (couch finds sofa); 3 a set where the asked item is only one piece never passes as that item, every department (suit + tie is not a tie); 4 brand + item words for the listeners (one generated list); 5 alternate hearings + sound-alike brands/items (sam edleman -> sam edelman); 6 one short question only when the hearing is really unsure. Not deployed.",
+   "website": [
+    "web/searchrouter.js",
+    "web/searchcore.js",
+    "web/_worker.js",
+    "web/hearing.js",
+    "web/hearvocab.js",
+    "web/turntalk.js",
+    "web/ai.js"
+   ],
+   "android": [
+    "rules/Hearing.kt",
+    "rules/HearingVocab.kt",
+    "voice/SpeechEngine.kt",
+    "ui/AppViewModel.kt"
+   ],
+   "ios": "Website — no wrapper change (the wrapper's own native listener still uses its fixed contextualPhrases and sends one hearing; see the free-order report)."
+  },
+  {
+   "id": "memory-onemode",
+   "name": "Memory on the phone (with his yes) + ONE voice mode + free voice items (Dec 24 2026, test copy only)",
+   "status": "built-test-only",
+   "summary": "ONE conversation mode: the live voice greets and listens at once, can be interrupted, one voice (a man or a woman, his choice); the phone voice is only the silent safety net (live call can't start, 30 min/day used, offline). About 2.5 cents a live minute, cap unchanged. Memory with one yes/no question, phone only: name, sizes, liked/disliked brands and stores, his own word list (corrections), what he said he bought, notes, the private what-she-heard record; read back, forget X, delete my memory, delete my data clears it. Soft order only, never hides results; shared with the AI only when memory is on. One numbers/sizes rule on all three. Spoken test set (53 phrases) + scorer. Not deployed.",
+   "website": [
+    "web/profilememory.js",
+    "web/voicemode.js",
+    "web/hearing.js",
+    "web/ai.js",
+    "web/turntalk.js",
+    "web/app.js",
+    "web/commands.js",
+    "web/sizes.js",
+    "web/runninglow.js",
+    "web/legal-common.js",
+    "web/i18n.js",
+    "web/tools/score-hearing.mjs",
+    "web/tests/voice-set/phrases.json"
+   ],
+   "android": [
+    "rules/ProfileMemory.kt",
+    "rules/Hearing.kt",
+    "live/VoiceMode.kt",
+    "live/VoiceChoice.kt",
+    "live/LiveCall.kt",
+    "voice/SpeechEngine.kt",
+    "ui/AppViewModel.kt",
+    "ui/screens/SettingsScreen.kt"
+   ],
+   "ios": "Website (memory, ONE mode, numbers rule all come from the website). Wrapper WebView.swift: ONE sound-session change (echo-cancelled input while the built-in listener runs, iOS 18.2+, kill switch) + iOS 27 alternate hearings behind the AIN_ANALYZER_ALTERNATES build flag (off until one Xcode build compiles it). Both need a new iPhone build."
+  },
+  {
+   "id": "noise-brand",
+   "name": "Noise clean + brand words (Dec 24 2026, test copy only)",
+   "status": "built-test-only",
+   "summary": "Brand words: ONE general sound-alike rule for every brand and item word (hearing.js soundFix = Hearing.kt, parity 1254/1254): heard spans of 1-4 words matched joined (split/join free), sound spelling (ph=f, c/k, silent letters, th), same first sound, length-scaled sound distance, one clear best only (margin 1), guards for known words, names/short words, numbers, a real extra word, brand +/- s. Canonical brands from the ONE list (written variants sketchers / mark jacobs / doc martens found by the rule, never a target or hint). The 15-pair BRAND_ALIAS table is examples only (never read by the rule): 15/15 fixed with it off; unseen mishearings from 161 brands 828/926 fixed (was 629/926), 0 wrong brand (was 25), false positives 3 words (was 68 changes) — tools/brand-rule-eval.mjs. His own words (memory on only) lead the phone listener hints (Chrome phrases, Android biasing strings), cap 80 / 20 of his. Android live call now runs the web noise gate (rules/NoiseGate.kt, parity-tested): a cough + a word or two is dropped, a TV-like stretch gets the maybe-a-TV caution, no words + no clear voice is dropped; never used to cut her off; kill switch prefs ain:gate=off. OpenAI input noise reduction: headset -> near_field (Android), test hook near|far|off (web localStorage bain:nr, Android prefs ain:nr). Spoken test set 91 lines (88/88 typed pass) (simulated gate verdicts + synthetic sound through the real gate). iPhone wrapper unchanged. Not deployed.",
+   "website": [
+    "web/wholeitem.js",
+    "web/hearing.js",
+    "web/noisegate.js",
+    "web/ai.js",
+    "web/turntalk.js",
+    "web/tools/score-hearing.mjs",
+    "web/tests/voice-set/phrases.json",
+    "web/tests/test-noise-brand.mjs",
+    "web/tools/brand-rule-eval.mjs",
+    "web/tools/brand-variants.mjs"
+   ],
+   "android": [
+    "rules/WholeItem.kt",
+    "rules/Hearing.kt",
+    "rules/NoiseGate.kt",
+    "live/RealtimeClient.kt",
+    "live/LiveCall.kt",
+    "live/LiveProtocol.kt",
+    "voice/SpeechEngine.kt",
+    "ui/AppViewModel.kt"
+   ],
+   "ios": "Website (brand aliases, hint list, noise reduction hook all come from the website). Wrapper WebView.swift NOT changed: its built-in listener phrase list is fixed at build time (no personal words) and the page noise gate stays off on Apple phones (v22 static fix)."
+  }
+ ],
+ "note": "One row per feature. 'website' paths are inside ain-shop-shared/web/. 'android' paths are inside ain-shop-android-app/app/src/main/java/com/ainshop/app/. 'ios' says how the iPhone gets it — almost always 'website, no wrapper change', because the wrapper opens the website. 'status' is built (in the code), built-android (only on Android so far), or built-with-drift (built, with a known mismatch to fix). Nothing here is live until it is deployed — see UPDATE-FLOW.md. Dec 22, 2026: website paths are resolved against config.web_source_dir (ain-shop-claude-fix1), the one web copy; parity = how Android is proven to match.",
+ "version": "v36"
 }
