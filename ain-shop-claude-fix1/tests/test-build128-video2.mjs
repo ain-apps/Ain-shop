@@ -323,7 +323,7 @@ console.log('\nF. Native wrapper (test copy)');
   check('F2 a tap on the logo still hides it and starts listening', /\.onTapGesture \{ startTapped\(\) \}/.test(cv) && /private func startTapped\(\) \{[\s\S]*?showSplash = false[\s\S]*?\.ainShopSplashTapped/.test(cv));
   // Build 130 (Dec 21): native wrapper changed again → 130; 128 and 129 are on TestFlight and are never reused.
   // Dec 23 2026: one build number for all three platforms is now 132 (130/131 already used) — pin moved 130 → 132.
-  check('F3 build number 132 in both configurations (never 127-131 again)', (pbx.match(/CURRENT_PROJECT_VERSION = 132;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 1(2[789]|3[01]);/.test(pbx));
+  check('F3 build number 133 in both configurations (never 127-132 again)', (pbx.match(/CURRENT_PROJECT_VERSION = 133;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 1(2[789]|3[012]);/.test(pbx));
   check('F4 still the TEST site (test-ain-shop)', /static let siteHost = "test-ain-shop\.natimedwed\.workers\.dev"/.test(wv));
 }
 

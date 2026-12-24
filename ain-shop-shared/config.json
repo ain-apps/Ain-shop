@@ -9,7 +9,7 @@
  ],
  "note": "Single source of truth for the addresses all three platforms use. The website and the iPhone wrapper load this address; the Android app is generated from it (tools/generate-android-api.mjs). No secrets, keys, or tokens belong in this file \u2014 the OpenAI key lives only in the site's D1 database, and the owner PIN is set on the owner page, never written down. test_site_url = the test backend the iPhone test wrapper and the Android debug build both use; site_url = live. web_source_dir = the ONE web working copy (see ain-shop-claude-fix1/docs/ONE-SOURCE.md). test_build = the test build number every platform must show.",
  "site_url": "https://ain-shop.natimedwed.workers.dev",
- "test_build": 132,
+ "test_build": 133,
  "test_site_url": "https://test-ain-shop.natimedwed.workers.dev",
  "web_source_dir": "../ain-shop-claude-fix1",
  "worker_name": "ain-shop"

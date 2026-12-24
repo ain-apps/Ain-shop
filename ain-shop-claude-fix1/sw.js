@@ -11,7 +11,7 @@
    Test 130 (Dec 21, 2026): bumped again (start screen stays until tapped,
    whole-word buttons, buy read-back, 3-at-a-time, two-sentence reviews) —
    never reuse a 129 cache name. */
-var V = 'ainshop-v40-test132';
+var V = 'ainshop-v40-test133';
 var SHELL = ['./', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/logo-512.png', 'icons/splash.png',
   'boot.js', 'home.js', 'i18n.js', 'textkit.js', 'feature-gate.js', 'featuregate.js', 'freshness.js', 'voiceprefs.js', 'voicelines.js', 'helpersend.js', 'storegate.js',
   'app.js', 'checkout.js', 'intent.js', 'stores.js', 'history.js', 'watchlist.js', 'conversation.js', 'name.js', 'favorites.js', 'excludedstores.js', 'voicechoice.js',

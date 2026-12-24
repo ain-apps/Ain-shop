@@ -7,7 +7,7 @@
   "WARN_MIN": 25,
   "KEY": "bain:voicemode",
   "USE_KEY": "bain:bettermin",
-  "BUILD": "test 132",
+  "BUILD": "test 133",
   "chosen": "better",
   "effective": "better",
   "today": "2026-12-22"
@@ -169,7 +169,7 @@
    "start": "better",
    "text": "what version is this",
    "result": "version",
-   "said": "This is AIN Shop test 132.",
+   "said": "This is AIN Shop test 133.",
    "chosen_after": "better",
    "effective_after": "better"
   },
@@ -177,7 +177,7 @@
    "start": "better",
    "text": "version",
    "result": "version",
-   "said": "This is AIN Shop test 132.",
+   "said": "This is AIN Shop test 133.",
    "chosen_after": "better",
    "effective_after": "better"
   },
@@ -185,7 +185,7 @@
    "start": "better",
    "text": "tell me the version",
    "result": "version",
-   "said": "This is AIN Shop test 132.",
+   "said": "This is AIN Shop test 133.",
    "chosen_after": "better",
    "effective_after": "better"
   },
@@ -433,7 +433,7 @@
    "start": "cheaper",
    "text": "what version is this",
    "result": "version",
-   "said": "This is AIN Shop test 132.",
+   "said": "This is AIN Shop test 133.",
    "chosen_after": "better",
    "effective_after": "better"
   },
@@ -441,7 +441,7 @@
    "start": "cheaper",
    "text": "version",
    "result": "version",
-   "said": "This is AIN Shop test 132.",
+   "said": "This is AIN Shop test 133.",
    "chosen_after": "better",
    "effective_after": "better"
   },
@@ -449,7 +449,7 @@
    "start": "cheaper",
    "text": "tell me the version",
    "result": "version",
-   "said": "This is AIN Shop test 132.",
+   "said": "This is AIN Shop test 133.",
    "chosen_after": "better",
    "effective_after": "better"
   },
@@ -697,7 +697,7 @@
    "start": "better-over",
    "text": "what version is this",
    "result": "version",
-   "said": "This is AIN Shop test 132.",
+   "said": "This is AIN Shop test 133.",
    "chosen_after": "better",
    "effective_after": "cheaper"
   },
@@ -705,7 +705,7 @@
    "start": "better-over",
    "text": "version",
    "result": "version",
-   "said": "This is AIN Shop test 132.",
+   "said": "This is AIN Shop test 133.",
    "chosen_after": "better",
    "effective_after": "cheaper"
   },
@@ -713,7 +713,7 @@
    "start": "better-over",
    "text": "tell me the version",
    "result": "version",
-   "said": "This is AIN Shop test 132.",
+   "said": "This is AIN Shop test 133.",
    "chosen_after": "better",
    "effective_after": "cheaper"
   },

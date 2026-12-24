@@ -322,8 +322,8 @@ console.log('\nF. Build number 130 everywhere; the guard still catches a mismatc
 {
   const pbxA = fs.readFileSync(path.join(FILES, 'ain-shop-ios-wrapper', 'AINShop', 'AINShop.xcodeproj', 'project.pbxproj'), 'utf8');
   const pbxB = fs.readFileSync(path.join(FILES, 'ain-shop-ios-wrapper-test127', 'AINShop', 'AINShop.xcodeproj', 'project.pbxproj'), 'utf8');
-  check('F1 CURRENT_PROJECT_VERSION = 132 in both configs of BOTH wrappers (Dec 23: pin 130 → 132)', (pbxA.match(/CURRENT_PROJECT_VERSION = 132;/g) || []).length === 2 && (pbxB.match(/CURRENT_PROJECT_VERSION = 132;/g) || []).length === 2);
-  check('F2 sw.js cache test130, spoken + on-screen marker "test 132"', /var V = 'ainshop-v40-test132';/.test(read('sw.js')) && /var BUILD = 'test 132';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 132</.test(html));
+  check('F1 CURRENT_PROJECT_VERSION = 133 in both configs of BOTH wrappers (Dec 24: pin 132 → 133)', (pbxA.match(/CURRENT_PROJECT_VERSION = 133;/g) || []).length === 2 && (pbxB.match(/CURRENT_PROJECT_VERSION = 133;/g) || []).length === 2);
+  check('F2 sw.js cache test133, spoken + on-screen marker "test 133"', /var V = 'ainshop-v40-test133';/.test(read('sw.js')) && /var BUILD = 'test 133';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 133</.test(html));
   const g = spawnSync(process.execPath, [path.join(ROOT, 'tests', 'test-build-number.mjs')], { encoding: 'utf8' });
   check('F3 tests/test-build-number.mjs passes on the real files', g.status === 0, (g.stdout || '').split('\n').filter((l) => /FAIL|passed/.test(l)));
   // a copy where the test wrapper is still 129 → the guard must fail
@@ -332,12 +332,12 @@ console.log('\nF. Build number 130 everywhere; the guard still catches a mismatc
     fs.copyFileSync(path.join(FILES, 'codemagic.yaml'), path.join(tmp, 'codemagic.yaml'));
     for (const w of ['ain-shop-ios-wrapper', 'ain-shop-ios-wrapper-test127']) fs.cpSync(path.join(FILES, w), path.join(tmp, w), { recursive: true });
     const bad = path.join(tmp, 'ain-shop-ios-wrapper-test127', 'AINShop', 'AINShop.xcodeproj', 'project.pbxproj');
-    fs.writeFileSync(bad, fs.readFileSync(bad, 'utf8').replace(/CURRENT_PROJECT_VERSION = 132;/g, 'CURRENT_PROJECT_VERSION = 129;'));
+    fs.writeFileSync(bad, fs.readFileSync(bad, 'utf8').replace(/CURRENT_PROJECT_VERSION = 133;/g, 'CURRENT_PROJECT_VERSION = 129;'));
     const m = spawnSync(process.execPath, [path.join(ROOT, 'tests', 'test-build-number.mjs'), tmp], { encoding: 'utf8' });
     check('F4 the guard still catches a mismatch (test wrapper left at 129 → exit 1, 2e/4a/5b fail)', m.status === 1 && /FAIL 2e/.test(m.stdout) && /FAIL 4a/.test(m.stdout) && /FAIL 5b/.test(m.stdout), (m.stdout || '').split('\n').filter((l) => /FAIL/.test(l)));
     // a copy where the built wrapper still has the old 2.5 s timer → 5d fails
     const cvp = path.join(tmp, 'ain-shop-ios-wrapper', 'AINShop', 'ContentView.swift');
-    fs.writeFileSync(bad, fs.readFileSync(bad, 'utf8').replace(/CURRENT_PROJECT_VERSION = 129;/g, 'CURRENT_PROJECT_VERSION = 132;'));
+    fs.writeFileSync(bad, fs.readFileSync(bad, 'utf8').replace(/CURRENT_PROJECT_VERSION = 129;/g, 'CURRENT_PROJECT_VERSION = 133;'));
     fs.writeFileSync(cvp, fs.readFileSync(cvp, 'utf8').replace('.animation(', '.onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { showSplash = false } }\n        .animation('));
     const m2 = spawnSync(process.execPath, [path.join(ROOT, 'tests', 'test-build-number.mjs'), tmp], { encoding: 'utf8' });
     check('F5 the guard catches a built wrapper that still hides the start screen on a timer (5d)', m2.status === 1 && /FAIL 5d/.test(m2.stdout), (m2.stdout || '').split('\n').filter((l) => /FAIL/.test(l)));
