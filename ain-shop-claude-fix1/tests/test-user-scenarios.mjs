@@ -53,11 +53,11 @@ console.log('\nAIN Shop build 129 — user scenarios (whole app in Node; no brow
   const p = phone({ 'bain:voicemode': 'cheaper', 'bain:name': NAME('Nati') });
   const g = p.tap();
   // build 130: Nati's wording for a known name (was "Hi Nati, welcome to AIN Shop. What would you like to buy today?")
-  scenario(1, 'Greeting with saved name (cheaper voice): "Hi Nati, what are you looking for today?"', g[0] === 'Hi Nati, what are you looking for today?', g);
+  scenario(1, 'Greeting with saved name (cheaper voice): "Hello, Nati. What are you looking for today?"', g[0] === 'Hello, Nati. What are you looking for today?', g);
   const ai = read('ai.js');
   const b = makeApp({ inApp: true, store: { 'bain:name': NAME('Nati') } });
   scenario('1b', 'Greeting with saved name (better voice): the live call greets by name in the phone\'s own voice (name never sent to the server)',
-    /localGreet|sayNative/.test(ai) && b.ctx.BAIN_NAME.greetLine('en') === 'Hi Nati, what are you looking for today?' && b.ctx.BAIN_NAME.forAI() === '');
+    /localGreet|sayNative/.test(ai) && b.ctx.BAIN_NAME.greetLine('en') === 'Hello, Nati. What are you looking for today?' && b.ctx.BAIN_NAME.forAI() === '');
   scenario('1c', 'Greeting after iOS wiped web storage: the wrapper\'s UserDefaults copy restores the name before the page runs (see test-two-options N1-N3)',
     /static func prefsScriptSource\(\)/.test(read('../ain-shop-ios-wrapper-test127/AINShop/WebView.swift')));
 }
@@ -180,8 +180,8 @@ console.log('\nAIN Shop build 129 — user scenarios (whole app in Node; no brow
   const nothingYet = !p.a.log.native.some((m) => m.action === 'start') && p.lines().length === 0;
   p.a.els.splash.click(); p.a.advance(50); p.N.onStarted({ engine: 'speech-analyzer' }); p.a.advance(200);
   const g = p.lines().map((m) => m.text);
-  scenario(13, 'Open, wait 30 s untouched → the start screen is still there (nothing started on its own); one tap anywhere → listening + "Hi Nati, what are you looking for today?"',
-    stillThere && nothingYet && p.a.els.splash.style.opacity === '0' && p.a.log.native.some((m) => m.action === 'start') && g[0] === 'Hi Nati, what are you looking for today?', { stillThere, nothingYet, g });
+  scenario(13, 'Open, wait 30 s untouched → the start screen is still there (nothing started on its own); one tap anywhere → listening + "Hello, Nati. What are you looking for today?"',
+    stillThere && nothingYet && p.a.els.splash.style.opacity === '0' && p.a.log.native.some((m) => m.action === 'start') && g[0] === 'Hello, Nati. What are you looking for today?', { stillThere, nothingYet, g });
 }
 
 // 14. Build 130 — buy is read back first; only a clear yes opens the store

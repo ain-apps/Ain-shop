@@ -53,7 +53,14 @@ interface LiveTransport {
     fun close()
     /** Dec 24: the noise gate's verdict for a stretch (ms since epoch); null = no gate (behaves as before). */
     fun gate(t0: Long, t1: Long): com.ainshop.app.rules.NoiseGate.Result? = null
+    /** Test 134: the microphone's health right now (rules/MicHealth); null = not measured (no checks run). */
+    fun mic(): MicProbe? = null
+    /** Test 134: restart the microphone once (unmute + re-enable + take the audio focus again); false = could not. */
+    fun restartMic(): Boolean = false
 }
+
+/** Test 134: what the phone can tell about its microphone (null = unknown). level = loudest RMS (0..1) since the last probe. */
+data class MicProbe(val muted: Boolean?, val ended: Boolean?, val enabled: Boolean?, val level: Double?)
 
 class RealtimeClient(context: Context, gateOn: Boolean = true) : LiveTransport {
     private val app = context.applicationContext
@@ -62,6 +69,36 @@ class RealtimeClient(context: Context, gateOn: Boolean = true) : LiveTransport {
     private val noise: com.ainshop.app.rules.NoiseGate.Live? = if (gateOn) com.ainshop.app.rules.NoiseGate.Live() else null
     override fun gate(t0: Long, t1: Long): com.ainshop.app.rules.NoiseGate.Result? = noise?.let { g -> if (g.running()) g.between(t0, t1) else null }
     override var listener: TransportListener? = null
+
+    // Test 134 (Nati's Dec 25 video, dead mic): the recorder's own samples give the level
+    // (the loudest RMS since the last probe) and prove the recorder is running at all.
+    @Volatile private var peak = -1.0
+    @Volatile private var samplesAt = 0L
+    private fun noteSamples(data: ByteArray?, format: Int) {
+        val lv = com.ainshop.app.rules.MicHealth.pcmLevel(data, format) ?: return
+        samplesAt = System.currentTimeMillis()
+        if (lv > peak) peak = lv
+    }
+    override fun mic(): MicProbe? {
+        if (closed || track == null) return null
+        val at = samplesAt
+        val now = System.currentTimeMillis()
+        val lv = peak; peak = -1.0
+        return MicProbe(
+            muted = runCatching { audio.isMicrophoneMute }.getOrNull(),
+            ended = if (at == 0L) null else now - at > SAMPLES_STALL_MS,   // the recorder ran, then stopped delivering
+            enabled = runCatching { track?.enabled() }.getOrNull(),
+            level = if (at == 0L || lv < 0) null else lv,
+        )
+    }
+    override fun restartMic(): Boolean = runCatching {
+        audio.isMicrophoneMute = false
+        adm?.setMicrophoneMute(false)
+        track?.setEnabled(false); track?.setEnabled(true)
+        refocus()
+        peak = -1.0
+        true
+    }.getOrDefault(false)
 
     private var adm: JavaAudioDeviceModule? = null
     private var factory: PeerConnectionFactory? = null
@@ -82,7 +119,10 @@ class RealtimeClient(context: Context, gateOn: Boolean = true) : LiveTransport {
         val m = JavaAudioDeviceModule.builder(app)
             .setUseHardwareAcousticEchoCanceler(JavaAudioDeviceModule.isBuiltInAcousticEchoCancelerSupported())
             .setUseHardwareNoiseSuppressor(JavaAudioDeviceModule.isBuiltInNoiseSuppressorSupported())
-            .apply { noise?.let { g -> setSamplesReadyCallback { a -> runCatching { g.feed(a.data, a.sampleRate, a.channelCount, a.audioFormat) } } } }
+            .setSamplesReadyCallback { a ->
+                runCatching { noteSamples(a.data, a.audioFormat) }   // test 134: the mic level, always (gate on or off)
+                noise?.let { g -> runCatching { g.feed(a.data, a.sampleRate, a.channelCount, a.audioFormat) } }
+            }
             .setAudioRecordErrorCallback(object : JavaAudioDeviceModule.AudioRecordErrorCallback {
                 override fun onWebRtcAudioRecordInitError(p0: String?) { listener?.onState(true, "mic-init:$p0") }
                 override fun onWebRtcAudioRecordStartError(p0: JavaAudioDeviceModule.AudioRecordStartErrorCode?, p1: String?) { listener?.onState(true, "mic-start:$p1") }
@@ -197,6 +237,15 @@ class RealtimeClient(context: Context, gateOn: Boolean = true) : LiveTransport {
         }
     }
 
+    /** Test 134: take the audio focus + call mode again (restartMic) — the saved old mode is kept for audioOff. */
+    private fun refocus() {
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) focus?.let { audio.requestAudioFocus(it) }
+            audio.mode = AudioManager.MODE_IN_COMMUNICATION
+            speaker(true)
+        }
+    }
+
     private fun audioOff() {
         runCatching {
             speaker(false)
@@ -229,6 +278,8 @@ class RealtimeClient(context: Context, gateOn: Boolean = true) : LiveTransport {
     }
 
     companion object {
+        /** Test 134: no samples from a recorder that was running for this long = it stopped (dead mic). */
+        const val SAMPLES_STALL_MS = 2_500L
         @Volatile private var inited = false
         @Synchronized fun ensureInit(ctx: Context) {
             if (inited) return

@@ -933,6 +933,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 "speaking" -> "Speaking… tap Talk to end"
                 "searching" -> "Searching… tap Talk to end"
                 "listening" -> "Listening… tap Talk to end"
+                "mic" -> com.ainshop.app.rules.MicHealth.line("card", appLang())          // test 134: never "Listening" over a dead mic
+                "mic-restart" -> com.ainshop.app.rules.MicHealth.line("restarting", appLang())
                 else -> null
             }
             _state.update { it.copy(liveCard = state, statusText = label ?: it.statusText, isListening = state == "listening", isSpeaking = state == "speaking") }

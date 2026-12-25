@@ -67,6 +67,8 @@ fun talkLabel(liveCard: String, isListening: Boolean, isSpeaking: Boolean): Stri
     "listening" -> "Listening… tap to end"
     "speaking" -> "Speaking… tap to end"
     "searching" -> "Searching… tap to end"
+    "mic" -> com.ainshop.app.rules.MicHealth.line("card", "en")              // test 134: never "Listening" over a dead mic
+    "mic-restart" -> com.ainshop.app.rules.MicHealth.line("restarting", "en")
     else -> when {
         isListening -> "Listening… tap to stop"
         isSpeaking -> "Speaking… tap to stop"

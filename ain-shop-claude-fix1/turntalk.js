@@ -176,6 +176,7 @@
   var origToggle = null;   // the live-call toggle, saved by wrapAI: the fallback when built-in listening is blocked
   var srBlocked = false;   // this session the phone's built-in listening said "not allowed" — skip it and go straight to the live call
   var fallbackTimer = null;   // the delayed switch to the live call after a blocked error
+  var pendingFirstLine = null; // test 134: the first line of the next listening session (the live call's dead-mic hand-over)
   var webDead = false;        // this page session proved the web listener starts but never delivers — skip it next tap
   var nativeDead = false;     // this page session proved the wrapper's own listener stays silent or errors — skip it next tap
   var lastNativeError = '';   // last error code the phone's own listener reported (e.g. converter-failed) — shown on screen, kept for the next test
@@ -876,7 +877,11 @@
     // (speak() also writes the spoken line to the status).
     if (!session.listenSaid) {
       session.listenSaid = true;
-      var line = listenLine(); session.sysLine = line;
+      // Test 134: after a dead-mic fallback from the live call, the first line is
+      // the plain mic message (it already asks what he is looking for) — not a
+      // second greeting and not the name question.
+      var firstLine = pendingFirstLine; pendingFirstLine = null;
+      var line = firstLine || listenLine(); session.sysLine = line;
       // Dec 10 name greeting: this listen line is the greeting (or the
       // first-run name ask) — the one line an interim transcript may
       // cut (bargeInGreeting). Every later line is an ordinary line.
@@ -884,7 +889,7 @@
       // Dec 10 name greeting: the first-run ask needs an answer back —
       // the next final transcript is the name (or "skip"), not a search.
       var N0 = root.BAIN_NAME;
-      session.expectingName = !!(N0 && (N0.shouldAsk ? N0.shouldAsk() : !N0.asked()));
+      session.expectingName = !firstLine && !!(N0 && (N0.shouldAsk ? N0.shouldAsk() : !N0.asked()));
       // Build 122: protect the greeting until it has actually played.
       // markGreeted/noteAsk happen when speech starts (native event,
       // or at once on the web path below) — never optimistically, or a
@@ -2662,7 +2667,9 @@
     return head + list.slice(0, 3).map(function (x, i) {
       var price = (x && typeof x.price === 'number') ? moneyLine(x.price) : 'price not shown';
       try { var F = root.BAIN_FRESHNESS; if (F && F.label && x && typeof x.price === 'number') price = F.label(x, price); } catch (eF) {}   // Phase 3: honest freshness
-      return (i + 1) + '. ' + ((x && (x.short_name || x.title)) || 'Item') + ', ' + price + (x && x.store ? ' at ' + x.store : '') + '.';
+      var nm = (x && (x.short_name || x.title)) || 'Item';
+      if (x && (x.sponsored === true || /^\s*sponsored\s*:/i.test(String(x.title || ''))) && !/^\s*sponsored\s*:/i.test(nm)) nm = 'Sponsored: ' + nm;   // Dec 25 audit: always said aloud
+      return (i + 1) + '. ' + nm + ', ' + price + (x && x.store ? ' at ' + x.store : '') + '.';
     }).join(' ');
   }
   function speakChecked(text) {
@@ -2926,6 +2933,7 @@
     origToggle = orig;   // the fallback target when built-in listening is blocked
     a.toggle = function () {
       if (fallbackTimer) { try { root.clearTimeout(fallbackTimer); } catch (e) {} fallbackTimer = null; }   // a fresh tap cancels a pending switch
+      pendingFirstLine = null;   // test 134: his own tap gets the ordinary greeting — a mic hand-over line never said is dropped
       if (a.active && a.active()) {
         // Ending a live call: the wake word listens again afterwards.
         var ended = orig();
@@ -2942,12 +2950,30 @@
       }
       if (speakingNow()) { cancelSpeech(); }   // fall through to start listening — no second tap
       if (on() && supported() && !srBlocked) { if (start()) return; }   // blocked before: straight to the live call, no repeat dead end
+      // Test 134: the live call just proved it could not hear him (dead mic): for a
+      // while (15 min) a tap goes to the phone's own listener instead of the same dead call.
+      if (micFell() && !srBlocked && (supported() || (!nativeDead && nativeBridge()))) { if (start()) return; }
       // Starting the live call: the wake listener stands down — the
       // call owns the microphone now.
       nativePost({ action: 'wakeStop' });
       return orig();                                     // off, or no speech recognition, or blocked: the live call, as before
     };
     a._turnWrapped = true;
+  }
+
+  // Test 134: the live call's dead-mic hand-over (ai.js micFallback). The
+  // phone's own listener starts now and its first line is the mic message.
+  // Returns false when no listener can start here (then ai.js says the plain
+  // "check the microphone" line instead of promising a listener).
+  function micFell() { try { var a = A(); return !!(a && a.micFellRecently && a.micFellRecently()); } catch (e) { return false; } }
+  function startWithLine(line) {
+    if (session) return true;
+    if (srBlocked || !(supported() || (!nativeDead && nativeBridge()))) return false;
+    pendingFirstLine = line ? String(line) : null;
+    var ok = false;
+    try { ok = !!start(); } catch (e) { ok = false; }
+    if (!ok) pendingFirstLine = null;
+    return ok;
   }
 
   // Test 128: every way to start listening — the talk button, the logo
@@ -3115,6 +3141,7 @@
 
   var api = { on: on, setOn: setOn, supported: supported, idleMs: idleMs, handleTurn: handleTurn,
     start: start, stop: stop, active: sessionOn, _bind: bind, _wrapAI: wrapAI,
+    startWithLine: startWithLine, _micFell: micFell, _pendingFirstLine: function () { return pendingFirstLine; },   // test 134
     _srBlocked: function () { return srBlocked; },
     _webDead: function () { return webDead; },
     _nativeDead: function () { return nativeDead; },

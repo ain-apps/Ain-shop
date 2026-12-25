@@ -73,6 +73,8 @@ data class Product(
     val local: String? = null,
     /** The server's short spoken name, when it sends one. */
     @SerializedName("short_name") val shortName: String? = null,
+    /** Dec 25 audit: a paid (sponsored) placement — always said "Sponsored: …" (see spokenName). */
+    val sponsored: Boolean? = null,
     val seller: String? = null,
     /** Returns policy — a string or an object on different stores, so it is
      *  read loosely (see Product.returnsText()). Never invented. */
@@ -84,6 +86,15 @@ data class Product(
     @SerializedName("checkout_url") val checkoutUrl: String? = null,
     @SerializedName("reviews_text") val reviewsText: List<ReviewTextItem>? = null,
 ) {
+    /** Dec 25 audit (= web textkit.js shortName): the spoken name — the server's short name when it
+     *  sends one, else the title — and a sponsored item ALWAYS starts "Sponsored: " (the short name
+     *  used to drop the server's title prefix, so paid placement went unsaid). */
+    fun spokenName(max: Int = 60): String {
+        val spon = Regex("^\\s*sponsored\\s*:\\s*", RegexOption.IGNORE_CASE)
+        val isSpon = sponsored == true || spon.containsMatchIn(title)
+        val base = (shortName?.takeIf { it.isNotBlank() } ?: title).replace(spon, "").trim().take(max).ifBlank { "item" }
+        return if (isSpon) "Sponsored: $base" else base
+    }
     /** Plain text of the returns field, or "" when the listing does not say. */
     fun returnsText(): String = looseText(returns, listOf("text", "summary"))
     /** Plain text of the variant/size/option, or "". */
@@ -332,6 +343,8 @@ data class WatchItem(
     val lastPrice: Double? = null,
     val lastCheckedAt: Long = 0,
     val addedAt: Long = System.currentTimeMillis(),
+    /** Dec 25 audit: the price the background notification last told him (null = never). rules/AlertLimit. */
+    val alertedPrice: Double? = null,
 )
 
 data class HistoryEntry(

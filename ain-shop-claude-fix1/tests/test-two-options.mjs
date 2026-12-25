@@ -65,12 +65,12 @@ console.log('\nA. Wiring and version 129');
   check('A3 service worker SHELL lists exactly the scripts index.html loads (same set)', JSON.stringify([...shellJs].sort()) === JSON.stringify([...s].sort()),
     { missing: s.filter((f) => !shellJs.includes(f)), extra: shellJs.filter((f) => !s.includes(f)) });
   // Build 130: version checks moved from 129 to 130 (intentional bump).
-  check('A4 service worker cache renamed for 133 (the phone drops the 129 shell)', /var V = 'ainshop-v40-test133';/.test(sw) && !/var V = '[^']*test129'/.test(sw));
-  check('A5 spoken + Menu version marker is "test 133"', /var BUILD = 'test 133';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 133</.test(html) && !/AIN Shop test 129/.test(html));
-  check('A6 wrapper CURRENT_PROJECT_VERSION 133 in Debug and Release, no 129 left (Dec 24: pin 132 → 133)', (pbx.match(/CURRENT_PROJECT_VERSION = 133;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 129;/.test(pbx));
+  check('A4 service worker cache renamed for 135 (the phone drops the 129 shell)', /var V = 'ainshop-v40-test135';/.test(sw) && !/var V = '[^']*test129'/.test(sw));
+  check('A5 spoken + Menu version marker is "test 135"', /var BUILD = 'test 135';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 135</.test(html) && !/AIN Shop test 129/.test(html));
+  check('A6 wrapper CURRENT_PROJECT_VERSION 135 in Debug and Release, no 129 left (Dec 25: pin 133 → 134 → 135, full-pipeline audit)', (pbx.match(/CURRENT_PROJECT_VERSION = 135;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 129;/.test(pbx));
   const app = makeApp({ inApp: true, webSpeech: true });
   check('A7 the whole app loads in the sandbox: all ' + s.length + ' scripts, no script error', app.failed.length === 0 && app.loaded.length === s.length, app.failed);
-  check('A8 the version question answers 130 by voice', /test 133/.test(app.ctx.BAIN_VOICEMODE.versionLine('en')));
+  check('A8 the version question answers 130 by voice', /test 135/.test(app.ctx.BAIN_VOICEMODE.versionLine('en')));
 }
 
 // =====================================================================
@@ -259,7 +259,7 @@ function convo(store) {
 }
 {
   const c = convo({ 'bain:name': NAME('Nati') });
-  check('H1 the greeting uses the saved name: "Hi Nati, what are you looking for today?" (build 130 wording)', c.greeting[0] === 'Hi Nati, what are you looking for today?', c.greeting);
+  check('H1 the greeting uses the saved name: "Hello, Nati. What are you looking for today?" (test 133 wording)', c.greeting[0] === 'Hello, Nati. What are you looking for today?', c.greeting);
   const h = c.say('hello');
   check('H2 "hello" → "Hi Nati, what are you looking for today?", nothing searched', h.said[0] === 'Hi Nati, what are you looking for today?' && h.posted.length === 0, h);
   const y = c.say('yeah', 7000);
@@ -283,7 +283,7 @@ function convo(store) {
     ['hi I need milk', 'yeah, milk', 'hello kitty backpack', 'milk'].every((t) => ST.kind(t) === null), ['hi I need milk', 'yeah, milk', 'hello kitty backpack'].map((t) => ST.kind(t)));
   const ai = read('ai.js'), tt = read('turntalk.js');
   check('H9 live call uses the SAME path (smalltalk.js kind + reply), exempt from the noise drop, named reply in the phone voice',
-    /var k = ST\.kind\(text\); if \(!k\) return false;/.test(ai) && /localGreet\(ST\.reply\(k, L\)\)/.test(ai) && /smallTalkTurn\(ev\.item_id, ev\.transcript\)/.test(ai));
+    /var k = ST\.kind\(text\); if \(!k\) return false;/.test(ai) && /localGreet\(ST\.reply\(k, L\)\)/.test(ai) && /smallTalkTurn\((?:ev\.item_id, ev\.transcript|id, text)\)/.test(ai));
   check('H10 live call instructions + bare-yes refusal say the same line ("Hi, what are you looking for today?")',
     /BARE_YES_RULE = '[^']*"Hi, what are you looking for today\?"/.test(ai) && /BARE_YES_NOTE = '[^']*"Hi, what are you looking for today\?"/.test(ai));
   check('H11 turn path: no second small-talk line of its own (only the old-page fallback, same words)', /var ASK_WHAT_LINE = 'Hi, what are you looking for today\?';/.test(tt) && (tt.match(/what are you looking for today/g) || []).length <= 3);
@@ -396,7 +396,7 @@ if (swiftJs) {
   check('N1 web storage wiped by iOS: name, notice and voice choice come back before any page script', r.ls.getItem('bain:name') === saved['bain:name'] && r.ls.getItem('bain:notice') === '1' && r.ls.getItem('bain:voicemode') === 'cheaper');
   check('N2 … restoring posts nothing back (no loop)', r.posts.length === 0, r.posts);
   vm.runInContext(read('name.js'), r.ctx);
-  check('N3 … so the greeting already knows the name: "Hi Nati, what are you looking for today?"', r.ctx.BAIN_NAME.name() === 'Nati' && r.ctx.BAIN_NAME.greetLine('en') === 'Hi Nati, what are you looking for today?');
+  check('N3 … so the greeting already knows the name: "Hello, Nati. What are you looking for today?"', r.ctx.BAIN_NAME.name() === 'Nati' && r.ctx.BAIN_NAME.greetLine('en') === 'Hello, Nati. What are you looking for today?');
   r.ctx.BAIN_NAME.save('Dana');
   check('N4 saying a new name (name.js save) is mirrored to the wrapper', r.posts.some((p) => p.action === 'set' && p.key === 'bain:name' && /"Dana"/.test(p.value)), r.posts);
   r.ctx.BAIN_NAME.clear();

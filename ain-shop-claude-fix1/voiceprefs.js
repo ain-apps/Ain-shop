@@ -108,7 +108,8 @@
   function priceOnlyList(list, n) {
     var F = root.BAIN_FRESHNESS;
     return (Array.isArray(list) ? list : []).slice(0, n || 3).map(function (p, i) {
-      var name = String((p && (p.short_name || p.title)) || '').trim().split(/\s+/).slice(0, 5).join(' ').slice(0, 40) || 'item';
+      var name = String((p && (p.short_name || p.title)) || '').replace(/^\s*sponsored\s*:\s*/i, '').trim().split(/\s+/).slice(0, 5).join(' ').slice(0, 40) || 'item';
+      if (p && (p.sponsored === true || /^\s*sponsored\s*:/i.test(String(p.title || '')))) name = 'Sponsored: ' + name;   // Dec 25 audit: always said aloud
       var pt = p && p.price_text ? String(p.price_text).trim() : (p && typeof p.price === 'number' ? '$' + Number(p.price).toFixed(2) : '');
       var pr = pt ? (F && F.label ? F.label(p, pt) : pt) : 'price not listed';
       return (i + 1) + '. ' + name + ', ' + pr + (p && p.in_stock === false ? ', out of stock' : '') + '.';

@@ -108,7 +108,7 @@ class Extras(private val host: ExtrasHost) {
         fun money(p: Double?): String = if (p == null || p.isNaN() || p.isInfinite()) "" else "$" + String.format(Locale.US, "%.2f", p)
         fun shortName(title: String?, short: String? = null): String =
             ((short?.takeIf { it.isNotBlank() } ?: title?.takeIf { it.isNotBlank() } ?: "item").trim().take(60)).ifBlank { "item" }
-        fun shortName(p: Product): String = shortName(p.title, p.shortName)
+        fun shortName(p: Product): String = p.spokenName(60)   // Dec 25 audit: keeps "Sponsored: " (Product.spokenName)
 
         private val YES = setOf("yes", "yeah", "yep", "yup", "sure", "ok", "okay", "correct", "right", "please", "go ahead", "yes please")
         private val NO = setOf("no", "nope", "nah", "no thanks", "no thank you", "not now", "don't", "dont")

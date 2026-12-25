@@ -22,13 +22,22 @@
     try { var TT = window.BAIN_TURNTALK; if (TT && TT._nativeSpeech && TT._nativeSpeech().speaking) return true; } catch (e) {}
     try { return !!(window.speechSynthesis && window.speechSynthesis.speaking); } catch (e2) { return false; }
   }
+  // Test 134 (Nati's Dec 25 video: "Listening" while the mic delivered silence):
+  // the card never says Listening when the microphone is known to be dead
+  // (michealth.js) — it says so, or that the mic is being restarted.
+  function micStatus() { return (st.mic && st.mic.status) || 'ok'; }
   function cardState() {
     if (st.state === 'connecting') return 'connecting';
     if (st.state !== 'on') return 'off';
     if (st.speaking || phoneSpeaking()) return 'speaking';
     if (st.toolBusy) return 'searching';
+    var ms = (st.mic && st.mic.status) || 'ok';   // inline (tests run this function on its own)
+    if (ms === 'restarting') return 'mic-restart';
+    if (ms === 'dead' || ms === 'fallback') return 'mic';   // test 135: fallback = dead too; only ok / suspect say Listening
     return 'listening';
   }
+  function MH() { return window.BAIN_MICHEALTH || null; }
+  function micLine(key) { var M = MH(); return M ? M.line(key, lang()) : ''; }
   function ui() {
     var b = document.getElementById('talk'), l = document.getElementById('talkLabel'), h = document.getElementById('talkHint');
     document.body.classList.toggle('ai-on', st.state === 'on'); document.body.classList.toggle('ai-connecting', st.state === 'connecting');
@@ -37,6 +46,8 @@
     if (l) l.textContent = cs === 'speaking' ? 'Speaking… tap to end'
       : cs === 'searching' ? 'Searching… tap to end'
       : cs === 'listening' ? 'Listening… tap to end'
+      : cs === 'mic' ? (micLine('card') || 'Microphone not hearing… tap to end')
+      : cs === 'mic-restart' ? (micLine('restarting') || 'Restarting the microphone… tap to end')
       : st.state === 'connecting' ? t('connecting') : t('talk');
     if (h) h.textContent = st.state === 'on' ? t('endHint') : (st.state === 'off' && st.failNote) ? st.failNote : t('talkHint');   // v29: the reason stays visible under the button
     if (b) b.setAttribute('aria-pressed', st.state === 'on' ? 'true' : 'false');
@@ -376,6 +387,7 @@
   function priceNote(p) { return p.price_source === 'store_page' ? 'checked on the store page ' + (APP().ago(p.checked_at) || 'just now') : p.price_source === 'store_api' ? 'from the store\'s own product data' : p.price_source === 'memory' ? 'remembered from ' + (APP().ago(p.price_seen_at) || 'a past search') + ', may be out of date' : 'from a web search, may be out of date'; }
   function brief(p, i) {
     var o = { item: i + 1, short_name: APP().shortName ? APP().shortName(p) : String(p.title || '').slice(0, 60), title: String(p.title || '').slice(0, 140), store: p.store, price: p.price != null ? p.price : null, currency: p.currency || 'USD', price_note: p.price == null ? 'no price shown' : priceNote(p) };
+    if (p.sponsored === true || /^\s*sponsored\s*:/i.test(String(p.title || ''))) o.sponsored = 'paid placement: say "Sponsored" when you name this item';   // Dec 25 audit
     if (p.rating != null) o.rating = p.rating; if (p.reviews != null) o.reviews = p.reviews; if (p.brand) o.brand = p.brand; if (p.color) o.color = p.color;
     if (p.in_stock != null) o.in_stock = p.in_stock; if (p.color_differs) o.color_differs_from_request = true; if (p.local) o.local = p.local; if (p.notes) o.listing_notes = String(p.notes).slice(0, 200);
     o.delivery = p.delivery ? { says: p.delivery, from: p.delivery_source === 'store_page' ? 'the store page, read just now' : 'the store\'s listing in the search' } : 'not stated: say "check the delivery time at checkout"';
@@ -1086,19 +1098,28 @@
   // "I'm here — what are we looking for?" per stretch, so a call can
   // never sit mute for a minute with a frozen card. Any speech or
   // tool work resets the stretch.
+  // Test 134 (Nati's Dec 25 video: "I'm here" every ~10 s with a dead mic): her
+  // own line starting used to reset presenceSaid (noteActivity), so the line
+  // re-armed itself forever. Now it is said AT MOST ONCE until HE is heard
+  // (heardHim), never while the microphone is in doubt (michealth.js: the mic
+  // message is the one line then), and it shows in the caption (show: '1').
   var PRESENCE_MS = 8000;
+  var PRESENCE_LINE = "I'm here — what are we looking for?";
   function presenceTick() {
     if (!active() || st.state !== 'on') return;
     ui();   // card state stays truthful even with no events
     if (st.speaking || st.responding || st.toolBusy || st.userSpeaking) { st.silentSince = 0; return; }
     if (!st.silentSince) { st.silentSince = Date.now(); return; }
+    if (micStatus() !== 'ok') return;   // test 134: a dead / doubtful mic gets the mic message, not "I'm here"
     if (Date.now() - st.silentSince >= PRESENCE_MS && !st.presenceSaid) {
       st.presenceSaid = true;
       trace('presence');
-      send({ type: 'response.create', response: { conversation: 'none', tool_choice: 'none', output_modalities: ['audio'], metadata: { nudge: '1' }, input: [], instructions: 'Say exactly this and nothing else, in the language of the voice: "I\'m here — what are we looking for?"' } });
+      send({ type: 'response.create', response: { conversation: 'none', tool_choice: 'none', output_modalities: ['audio'], metadata: { nudge: '1', show: '1' }, input: [], instructions: 'Say exactly this and nothing else, in the language of the voice: "' + PRESENCE_LINE.replace(/"/g, "'") + '"' } });
     }
   }
-  function noteActivity() { st.silentSince = 0; st.presenceSaid = false; st.lastAct = Date.now(); }
+  // her lines and tool work restart the silence clock; only HIS voice re-arms the presence line
+  // (speech_started with herVoice false — test 134)
+  function noteActivity() { st.silentSince = 0; st.lastAct = Date.now(); }
   // Build 122: search results are read aloud even if the model goes
   // silent after the tool — if no voice starts within ~7 s of the
   // results landing, the phone reads count + top three itself, once.
@@ -1286,6 +1307,117 @@
     st.gumCount = (st.gumCount || 0) + 1; tr('mic:ask');
     return navigator.mediaDevices.getUserMedia({ audio: MIC });
   }
+
+  // ---------------- microphone health (test 134) ----------------
+  // Nati's Dec 25 12:22 PM TestFlight video: "Listening", no word ever reached
+  // the server, "I'm here" every ~10 s — the mic delivered silence (iOS muted the
+  // capture) and nothing checked it. Every second while he is expected to speak,
+  // the track's muted / ended / enabled state and its input level (WebRTC stats —
+  // no second sound context, the v22 iPhone static rule) go to michealth.js. A
+  // dead mic: the card says so; after ~10 s the mic is restarted ONCE (a fresh
+  // microphone, asked for again); still dead -> this live call ends and the
+  // phone's own listener takes over, with ONE plain spoken line saying so.
+  var MIC_TICK_MS = 1000;
+  var MIC_FELL_KEEP_MS = 15 * 60000;   // after a fallback, taps use the phone's listener for 15 min, then the live voice is tried again
+  function micTrack() { try { return (st.stream && st.stream.getAudioTracks()[0]) || null; } catch (e) { return null; } }
+  function watchTrack(tk) {
+    if (!tk || tk.__bainWatched) return; tk.__bainWatched = true;
+    try {
+      tk.addEventListener('mute', function () { if (tk === micTrack()) { trace('mic:muted'); micTick(); } });
+      tk.addEventListener('unmute', function () { if (tk === micTrack()) { trace('mic:unmuted'); micTick(); } });
+      tk.addEventListener('ended', function () { if (tk === micTrack()) { trace('mic:ended'); micTick(); } });
+    } catch (e) {}
+  }
+  function readLevel() {
+    var M = MH(), pc = st.pc;
+    if (!M || !pc || !pc.getStats || !st.mic) return Promise.resolve(null);
+    try {
+      return pc.getStats().then(function (rep) {
+        var list = []; try { rep.forEach(function (r) { list.push(r); }); } catch (e) {}
+        return st.mic ? M.levelFromStats(list, st.mic.prev) : null;
+      }).catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+  function micStart() {
+    var M = MH(); if (!M) return;
+    st.mic = { s: M.create(), status: 'ok', prev: {}, heard: false };
+    st.micBusy = false;
+    watchTrack(micTrack());
+    clearInterval(st.mhT); st.mhT = setInterval(micTick, MIC_TICK_MS);
+  }
+  function micTick() {
+    var M = MH(); if (!M || !st.mic || st.micBusy || !active() || st.state !== 'on') return;
+    var tk = micTrack(), mic = st.mic, tok = st.tok;
+    var hidden = false; try { hidden = !!document.hidden; } catch (e) {}
+    var x = { t: Date.now(),
+      listening: !st.speaking && !st.responding && !st.toolBusy && !phoneSpeaking() && !callPaused() && !hidden,
+      heard: !!(mic.heard || st.userSpeaking),
+      muted: tk ? tk.muted === true : null, ended: tk ? tk.readyState === 'ended' : true, enabled: tk ? tk.enabled !== false : null, level: null };
+    mic.heard = false;
+    readLevel().then(function (lv) { if (tok !== st.tok || st.mic !== mic) return; x.level = lv; micJudge(x); });
+  }
+  function micJudge(x) {
+    var M = MH(), mic = st.mic; if (!M || !mic) return;
+    var r = M.step(mic.s, x), was = mic.status;
+    mic.status = r.status;
+    if (r.status !== was) {
+      trace('mic:' + r.status + (r.reason ? ':' + r.reason : '') + (x.level != null ? ':' + x.level.toFixed(5) : ''));
+      ui();
+      var hd = document.getElementById('heard'), cap = micLine('caption');
+      if (r.status === 'dead' || r.status === 'restarting') { if (hd && cap) hd.textContent = cap; }
+      else if (r.status === 'ok' && hd && cap && hd.textContent === cap) hd.textContent = '';   // the mic came back: the stale note goes
+    }
+    if (r.action === 'restart') restartMic(r.reason);
+    else if (r.action === 'fallback') micFallback(r.reason);
+  }
+  // ONCE per call: a fresh microphone (asked for again — a permission prompt shows if it was taken away),
+  // put on the same call with replaceTrack, so nothing is reconnected and nothing he said is lost.
+  function restartMic(reason) {
+    var pc = st.pc, tok = st.tok, old = st.stream;
+    if (!pc || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return micFallback(reason);
+    st.micBusy = true; trace('mic:restart:' + reason);
+    try { var nb = window.webkit && webkit.messageHandlers && webkit.messageHandlers.ainNativeListen; if (nb && nb.postMessage) nb.postMessage({ action: 'wakeStop' }); } catch (e) {}   // the wrapper's wake listener must not hold the mic
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
+    var sender = null; try { pc.getSenders().forEach(function (s) { if (!sender && s.track && s.track.kind === 'audio') sender = s; }); if (!sender) sender = pc.getSenders()[0] || null; } catch (e) {}
+    st.gumCount = (st.gumCount || 0) + 1;
+    navigator.mediaDevices.getUserMedia({ audio: MIC }).then(function (ns) {
+      if (tok !== st.tok || !active()) { try { ns.getTracks().forEach(function (x) { x.stop(); }); } catch (e) {} return; }
+      var nt = ns.getAudioTracks()[0];
+      if (!sender || !sender.replaceTrack || !nt) { try { ns.getTracks().forEach(function (x) { x.stop(); }); } catch (e) {} return micFallback(reason); }
+      return sender.replaceTrack(nt).then(function () {
+        if (tok !== st.tok) { try { ns.getTracks().forEach(function (x) { x.stop(); }); } catch (e) {} return; }
+        st.stream = ns;
+        if (old && old !== ns) { try { old.getTracks().forEach(function (x) { x.stop(); }); } catch (e) {} }
+        try { if (window.BAIN_GATE && BAIN_GATE.running && BAIN_GATE.running()) { BAIN_GATE.stop(); BAIN_GATE.start(ns); } } catch (e) {}
+        if (st.mic) st.mic.prev = {};
+        watchTrack(nt); trace('mic:restarted');
+      });
+    }).catch(function (e) {
+      var n = e && e.name; trace('mic:restart-err:' + n);
+      if (tok === st.tok && (n === 'NotAllowedError' || n === 'SecurityError')) micFallback('denied');
+    }).then(function () { if (tok === st.tok) st.micBusy = false; });
+  }
+  // The live call cannot hear him: end it (the microphone is let go) and let the phone's own listener
+  // take over, with ONE plain line by voice — never "Listening" over a dead mic, never a loop.
+  function micFallback(reason) {
+    if (!active() || st.micFellBusy) return;
+    st.micFellBusy = true;
+    var line = micLine(reason === 'denied' ? 'denied' : 'fallback');
+    trace('mic:fallback:' + reason);
+    report('mic-silent', reason, st.call);   // the phone's reason only (no words he said), so the next look reads, not guesses
+    st.micFellAt = Date.now();
+    teardown(true);   // release: the phone's listener needs the microphone
+    st.micFellBusy = false;
+    var sd = document.getElementById('said'); if (sd && line) sd.textContent = t('said') + line;
+    var hd = document.getElementById('heard'); if (hd && hd.textContent === micLine('caption')) hd.textContent = '';
+    var T = window.BAIN_TURNTALK;
+    setTimeout(function () {
+      var ok = false;
+      try { ok = !!(T && T.startWithLine && T.startWithLine(line)); } catch (e) { ok = false; }
+      if (!ok) { var nl = micLine('none'); try { APP().status(nl); } catch (e2) {} try { APP().sayNative(nl); } catch (e3) {} }
+    }, 300);
+  }
+  function micFellRecently() { return !!(st.micFellAt && Date.now() - st.micFellAt < MIC_FELL_KEEP_MS); }
   function start(thenText) {
     if (active()) return;
     var tok = ++st.tok;
@@ -1496,6 +1628,7 @@
     // stretch over ~8 s, and the card state stays truthful.
     st.silentSince = 0; st.presenceSaid = false; st.userSpeaking = false;
     clearInterval(st.presenceT); st.presenceT = setInterval(presenceTick, 2000);
+    micStart();   // test 134: watch the microphone while he is expected to speak
   }
   function usageBody() { return JSON.stringify({ call: st.call, usage: st.use || undefined, shop_cents: Math.round(st.shopCents * 100) / 100, gave_up: st.gaveUp || undefined }); }
   // v30: one id per page load: the server closes this app's older calls when it opens a new one (the app runs one call at a time)
@@ -1516,6 +1649,7 @@
     st.tok++;
     st.early = null; st.earlyMap = null; st.sp = null;
     clearInterval(st.hb); clearTimeout(st.endT); clearInterval(st.idleT); clearTimeout(st.turnT); clearTimeout(st.micT); clearTimeout(st.flushT); clearTimeout(st.nudgeT); clearTimeout(st.greetT); clearInterval(st.presenceT); clearTimeout(st.resultsT); st.toolBusy = false; st.nudging = false; st.userSpeaking = false; clearTimeout(st.heldT); st.heldTurn = null; st.trust = {};   // test 133
+    clearInterval(st.mhT); st.mic = null; st.micBusy = false; st.showIds = null;   // test 134: the mic watch ends with the call
     if (st.call) { var body = usageBody(); try { if (navigator.sendBeacon) navigator.sendBeacon('/api/ai/end', new Blob([body], { type: 'application/json' })); else fetch('/api/ai/end', { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, keepalive: true }); } catch (e) {} }
     // Dec 10 fast start: a call whose greeting never sounded is uploaded
     // on teardown, so the next investigation sees exactly what happened
@@ -2398,7 +2532,7 @@
   function onEvent(ev) {
     switch (ev.type) {
       case 'conversation.item.input_audio_transcription.completed':
-        st.lastAct = Date.now();
+        st.lastAct = Date.now(); if (ev.transcript && st.mic) st.mic.heard = true;   // test 134: words came — the mic works
         st.lastUser = { item: ev.item_id, text: String(ev.transcript || ''), at: Date.now(), echo: false };   // Dec 20, 2026: his last words, for the store gate (liveBuyOk)
         onTranscript(ev.item_id, ev.transcript, false);
         break;
@@ -2410,7 +2544,7 @@
         st.turnT = setTimeout(function () { if (st.answeredItem !== cid) noWords(cid, 'late-transcript'); }, 2500); break; }
       case 'input_audio_buffer.speech_stopped': st.userSpeaking = false; st.silentSince = 0; if (st.sp && st.sp.item === ev.item_id) st.sp.end = ev.audio_end_ms; break;
       case 'response.output_item.added': if (ev.item && ev.item.type === 'message' && ev.item.role === 'assistant' && ev.item.id) st.outItem = ev.item.id; break;   // apply-five item 2: her audio item (truncate on a cut)
-      case 'response.created': st.responding = true; st.awaitResp = 0; st.curSaid = ''; { var rr = ev.response || {}; if ((rr.metadata && rr.metadata.nudge) || st.nudging) { st.nudgeIds = st.nudgeIds || {}; if (rr.id) st.nudgeIds[rr.id] = 1; } if (window.AIN_SHOW && !(rr.metadata && rr.metadata.nudge)) AIN_SHOW.respStart(rr.id); } break;
+      case 'response.created': st.responding = true; st.awaitResp = 0; st.curSaid = ''; { var rr = ev.response || {}; if ((rr.metadata && rr.metadata.nudge) || st.nudging) { st.nudgeIds = st.nudgeIds || {}; if (rr.id) st.nudgeIds[rr.id] = 1; } if (rr.metadata && rr.metadata.show && rr.id) { st.showIds = st.showIds || {}; st.showIds[rr.id] = 1; } if (window.AIN_SHOW && !(rr.metadata && rr.metadata.nudge)) AIN_SHOW.respStart(rr.id); } break;
       case 'output_audio_buffer.started': st.speaking = true; st.lastAct = Date.now(); st.greetHeard = true; clearTimeout(st.greetT); clearTimeout(st.resultsT); noteActivity(); ui(); if (window.AIN_SHOW) AIN_SHOW.audioStart();   // Dec 10 fast start: the greeting sounded — the greeting watchdog stands down
         st.outAt = Date.now();   // apply-five item 2: how much of her turn he heard (truncate)
         // apply-five item 2: the mic is NEVER muted while she speaks (the old
@@ -2427,9 +2561,11 @@
         if (st.heldTurn) { releaseHeldTurn('she-stopped'); break; }   // test 133: what he said over her is answered now
         flushSoon(); break;
       case 'response.output_audio_transcript.delta': if (ev.delta) { st.curSaid = (st.curSaid || '') + ev.delta; if (window.AIN_SHOW) AIN_SHOW.text(st.curSaid, ev.response_id); } break;
-      case 'response.output_audio_transcript.done': if (window.AIN_SHOW && ev.transcript) AIN_SHOW.textDone(ev.transcript, ev.response_id); if (ev.transcript) { st.lastSaid = ev.transcript; noteSaid(ev.transcript); if (!(st.nudgeIds && st.nudgeIds[ev.response_id])) said(ev.transcript); } break;   // the "still checking" line is spoken, never left on screen
+      case 'response.output_audio_transcript.done': if (window.AIN_SHOW && ev.transcript) AIN_SHOW.textDone(ev.transcript, ev.response_id); if (ev.transcript) { st.lastSaid = ev.transcript; noteSaid(ev.transcript); if (!(st.nudgeIds && st.nudgeIds[ev.response_id]) || (st.showIds && st.showIds[ev.response_id])) said(ev.transcript); } break;   // the "still checking" line is spoken, never left on screen
       case 'input_audio_buffer.speech_started':
         st.lastAct = Date.now(); st.userSpeaking = true; noteActivity(); st.sp = { item: ev.item_id, start: ev.audio_start_ms, end: null, at: Date.now(), busy: !!(st.speaking || st.responding || (st.localGreetText && phoneSpeaking()) || Date.now() - (st.spokeEnd || 0) < 2500), herVoice: !!(st.speaking || (st.localGreetText && phoneSpeaking()) || Date.now() - (st.spokeEnd || 0) < 600), herTight: !!(st.speaking || Date.now() - (st.spokeEnd || 0) < 250) };   // v24: was the AI talking (or just done) when this began? Dec 20, 2026 herVoice: her voice was sounding (or had just stopped) — an echo starts there, his reply starts later
+        if (st.mic) st.mic.heard = true;   // test 134: the server heard sound — the mic works (her echo proves that too)
+        if (!st.sp.herVoice) st.presenceSaid = false;   // test 134: only HIS voice re-arms "I'm here" (never her echo)
         if (st.localGreetText) {
           // Dec 10 barge-in on the local name greeting: the person spoke
           // while it played. Stop it at once — unless the noise gate is
@@ -2487,6 +2623,7 @@
   // the page is closed or replaced: hang up now (the server is told at once, so the call never keeps a slot or the daily minutes)
   window.addEventListener('pagehide', function (e) { if (active()) { trace('stop:pagehide'); teardown(true); } else releaseMic(); });   // v29: the microphone is let go too
   window.BAIN_AI = { sayLine: sayLine, _cmdTurn: cmdTurn, _confirmTurn: confirmTurn, speedChanged: function () { setVAD(true); }, resultsIn: resultsIn, moreIn: moreIn, start: start, langChanged: langChanged, stop: stop, toggle: toggle, active: active, sendText: sendText, tell: tell, interrupt: interrupt, ui: ui,
-    _state: st, _cardState: cardState, _presenceTick: presenceTick, _resultsWatchdog: resultsWatchdog, _greetLine: greetLine, _promptEcho: promptEcho, _tool: tool, _event: onEvent, _instructions: instructions, _tools: TOOLS, _langOf: langOf, _sttLang: sttLang, _isEchoOf: isEchoOf, _opened: opened, _fail: fail, _releaseMic: releaseMic, pauseVoice: pauseVoice, resumeVoice: resumeVoice, audioEl: function () { return st.audio || null; }, lastFail: function () { return st.lastFail; } };
+    _state: st, _cardState: cardState, _presenceTick: presenceTick, _resultsWatchdog: resultsWatchdog, _greetLine: greetLine, _promptEcho: promptEcho, _tool: tool, _event: onEvent, _instructions: instructions, _tools: TOOLS, _langOf: langOf, _sttLang: sttLang, _isEchoOf: isEchoOf, _opened: opened, _fail: fail, _releaseMic: releaseMic, pauseVoice: pauseVoice, resumeVoice: resumeVoice, audioEl: function () { return st.audio || null; }, lastFail: function () { return st.lastFail; },
+    micFellRecently: micFellRecently, micStatus: micStatus, _micStart: micStart, _micTick: micTick, _micJudge: micJudge, _restartMic: restartMic, _micFallback: micFallback, _presenceLine: PRESENCE_LINE };   // test 134
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui); else setTimeout(ui, 0);
 })();

@@ -104,7 +104,7 @@ console.log('A. Start screen stays until tapped (the user scenario: open, wait 3
   check('A6 mic live: the page shows listening (body.ai-on) and beeps.js plays the HIGH beep once (not silenced for a tap)', live && beeped === true && B.played.length === nBefore + 1 && B.played[B.played.length - 1].freq === B.HIGH, { live, beeped, played: B.played });
   check('A7 mic live: a short vibration (haptic) goes with the beep', p.a.log.native.filter((m) => m.action === 'haptic').length === hBefore + 1);
   const g = p.lines().map((m) => m.text);
-  check('A8 mic live: she greets by name — "Hi Nati, what are you looking for today?"', g[0] === 'Hi Nati, what are you looking for today?', g);
+  check('A8 mic live: she greets by name — "Hello, Nati. What are you looking for today?"', g[0] === 'Hello, Nati. What are you looking for today?', g);
   check('A9 still listening after the greeting (session on, no stop sent)', p.TT.active() && !p.a.log.native.some((m) => m.action === 'stop'));
   sp.click(); p.a.advance(50);
   check('A10 a second tap never starts a second turn', p.a.log.native.filter((m) => m.action === 'start').length === 1);
@@ -142,13 +142,13 @@ console.log('\nB. Name: ask once, save (web + native), greet by it; talk over th
   const saved = JSON.parse(p.a.store['bain:name'] || '{}');
   check('B2 "Nati" is saved in web storage', saved.name === 'Nati', p.a.store['bain:name']);
   check('B3 … and mirrored to the iPhone wrapper (ainPrefs → UserDefaults)', p.a.log.native.some((m) => m._h === 'ainPrefs' && m.action === 'set' && m.key === 'bain:name' && /Nati/.test(m.value)));
-  check('B4 … and she greets by it right away: "Hi Nati, what are you looking for today?"', r.said.includes('Hi Nati, what are you looking for today?'), r.said);
+  check('B4 … and she greets by it right away: "Hello, Nati. What are you looking for today?"', r.said.includes('Hello, Nati. What are you looking for today?'), r.said);
   check('B5 the name is never sent to the server', !p.a.log.fetches.some((f) => JSON.stringify(f.body || '').includes('Nati')));
   // next open, same phone storage
   const q = phone({ 'bain:voicemode': 'cheaper', 'bain:name': p.a.store['bain:name'] });
   q.a.els.splash.click(); q.a.advance(50); q.N.onStarted({ engine: 'speech-analyzer' }); q.a.advance(200);
   const g2 = q.lines().map((m) => m.text);
-  check('B6 next open: greeted by name, not asked again', g2[0] === 'Hi Nati, what are you looking for today?' && !g2.some((s) => /What's your name/.test(s)), g2);
+  check('B6 next open: greeted by name, not asked again', g2[0] === 'Hello, Nati. What are you looking for today?' && !g2.some((s) => /What's your name/.test(s)), g2);
   // talk over the greeting
   const greetMsg = q.lines()[0]; q.startLine(greetMsg);
   const before = q.a.log.native.length;
@@ -322,8 +322,8 @@ console.log('\nF. Build number 130 everywhere; the guard still catches a mismatc
 {
   const pbxA = fs.readFileSync(path.join(FILES, 'ain-shop-ios-wrapper', 'AINShop', 'AINShop.xcodeproj', 'project.pbxproj'), 'utf8');
   const pbxB = fs.readFileSync(path.join(FILES, 'ain-shop-ios-wrapper-test127', 'AINShop', 'AINShop.xcodeproj', 'project.pbxproj'), 'utf8');
-  check('F1 CURRENT_PROJECT_VERSION = 133 in both configs of BOTH wrappers (Dec 24: pin 132 → 133)', (pbxA.match(/CURRENT_PROJECT_VERSION = 133;/g) || []).length === 2 && (pbxB.match(/CURRENT_PROJECT_VERSION = 133;/g) || []).length === 2);
-  check('F2 sw.js cache test133, spoken + on-screen marker "test 133"', /var V = 'ainshop-v40-test133';/.test(read('sw.js')) && /var BUILD = 'test 133';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 133</.test(html));
+  check('F1 CURRENT_PROJECT_VERSION = 135 in both configs of BOTH wrappers (Dec 25: pin 133 → 134 → 135, full-pipeline audit)', (pbxA.match(/CURRENT_PROJECT_VERSION = 135;/g) || []).length === 2 && (pbxB.match(/CURRENT_PROJECT_VERSION = 135;/g) || []).length === 2);
+  check('F2 sw.js cache test135, spoken + on-screen marker "test 135"', /var V = 'ainshop-v40-test135';/.test(read('sw.js')) && /var BUILD = 'test 135';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 135</.test(html));
   const g = spawnSync(process.execPath, [path.join(ROOT, 'tests', 'test-build-number.mjs')], { encoding: 'utf8' });
   check('F3 tests/test-build-number.mjs passes on the real files', g.status === 0, (g.stdout || '').split('\n').filter((l) => /FAIL|passed/.test(l)));
   // a copy where the test wrapper is still 129 → the guard must fail
@@ -332,12 +332,12 @@ console.log('\nF. Build number 130 everywhere; the guard still catches a mismatc
     fs.copyFileSync(path.join(FILES, 'codemagic.yaml'), path.join(tmp, 'codemagic.yaml'));
     for (const w of ['ain-shop-ios-wrapper', 'ain-shop-ios-wrapper-test127']) fs.cpSync(path.join(FILES, w), path.join(tmp, w), { recursive: true });
     const bad = path.join(tmp, 'ain-shop-ios-wrapper-test127', 'AINShop', 'AINShop.xcodeproj', 'project.pbxproj');
-    fs.writeFileSync(bad, fs.readFileSync(bad, 'utf8').replace(/CURRENT_PROJECT_VERSION = 133;/g, 'CURRENT_PROJECT_VERSION = 129;'));
+    fs.writeFileSync(bad, fs.readFileSync(bad, 'utf8').replace(/CURRENT_PROJECT_VERSION = 135;/g, 'CURRENT_PROJECT_VERSION = 129;'));
     const m = spawnSync(process.execPath, [path.join(ROOT, 'tests', 'test-build-number.mjs'), tmp], { encoding: 'utf8' });
     check('F4 the guard still catches a mismatch (test wrapper left at 129 → exit 1, 2e/4a/5b fail)', m.status === 1 && /FAIL 2e/.test(m.stdout) && /FAIL 4a/.test(m.stdout) && /FAIL 5b/.test(m.stdout), (m.stdout || '').split('\n').filter((l) => /FAIL/.test(l)));
     // a copy where the built wrapper still has the old 2.5 s timer → 5d fails
     const cvp = path.join(tmp, 'ain-shop-ios-wrapper', 'AINShop', 'ContentView.swift');
-    fs.writeFileSync(bad, fs.readFileSync(bad, 'utf8').replace(/CURRENT_PROJECT_VERSION = 129;/g, 'CURRENT_PROJECT_VERSION = 133;'));
+    fs.writeFileSync(bad, fs.readFileSync(bad, 'utf8').replace(/CURRENT_PROJECT_VERSION = 129;/g, 'CURRENT_PROJECT_VERSION = 134;'));
     fs.writeFileSync(cvp, fs.readFileSync(cvp, 'utf8').replace('.animation(', '.onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { showSplash = false } }\n        .animation('));
     const m2 = spawnSync(process.execPath, [path.join(ROOT, 'tests', 'test-build-number.mjs'), tmp], { encoding: 'utf8' });
     check('F5 the guard catches a built wrapper that still hides the start screen on a timer (5d)', m2.status === 1 && /FAIL 5d/.test(m2.stdout), (m2.stdout || '').split('\n').filter((l) => /FAIL/.test(l)));

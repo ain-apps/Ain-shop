@@ -50,6 +50,11 @@ class PriceCheckWorker(appContext: Context, params: WorkerParameters) :
         val stockWatches = store.stockWatches.firstOrNull().orEmpty()
         if (watches.isEmpty() && stockWatches.isEmpty()) return Result.success()
 
+        // Dec 25 audit (push limits, rules/AlertLimit): only a NEW lower price is news, and at most
+        // one notification per 20 h. Before, the same drop was re-sent every 6 h for ever.
+        val prefs = applicationContext.getSharedPreferences("ain_alerts", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val may = com.ainshop.app.rules.AlertLimit.mayNotify(now, prefs.getLong("lastNotifiedAt", 0L))
         val alerts = ArrayList<String>()
         for (watch in watches) {
             val request = SearchRequest(query = watch.query, currency = watch.currency, fresh = true)
@@ -61,10 +66,12 @@ class PriceCheckWorker(appContext: Context, params: WorkerParameters) :
                     val dropped = (watch.targetPrice != null && low <= watch.targetPrice!!) ||
                         (watch.firstPrice != null && low < watch.firstPrice!!) ||
                         (watch.lastPrice != null && low < watch.lastPrice!!)
-                    if (dropped) {
+                    val news = com.ainshop.app.rules.AlertLimit.isNews(low, dropped, watch.alertedPrice)
+                    if (news && may) {
                         alerts.add("Price drop: ${watch.title} is now ${Money.speak(low, cheapest.currency)} at ${cheapest.store}.")
                     }
-                    store.updateWatch(watch.copy(lastPrice = low, lastCheckedAt = System.currentTimeMillis()))
+                    store.updateWatch(watch.copy(lastPrice = low, lastCheckedAt = now,
+                        alertedPrice = if (news && may) low else watch.alertedPrice))
                 }
             }
         }
@@ -76,7 +83,7 @@ class PriceCheckWorker(appContext: Context, params: WorkerParameters) :
                     (watch.url.isNotBlank() && p.url == watch.url) ||
                         (p.title.equals(watch.title, ignoreCase = true) && p.store == watch.store)
                 }
-                if (match != null && match.inStock == true) {
+                if (match != null && match.inStock == true && may) {   // capped: the watch stays, told on the next allowed run
                     alerts.add("${watch.title} is back in stock at ${match.store}.")
                     store.removeStockWatch(watch.url.ifEmpty { watch.title })
                 }
@@ -84,6 +91,7 @@ class PriceCheckWorker(appContext: Context, params: WorkerParameters) :
         }
         if (alerts.isNotEmpty()) {
             notify(alerts.joinToString(" "))
+            prefs.edit().putLong("lastNotifiedAt", now).apply()
         }
         return Result.success()
     }

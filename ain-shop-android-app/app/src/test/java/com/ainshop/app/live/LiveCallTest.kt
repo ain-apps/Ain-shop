@@ -38,6 +38,13 @@ class LiveCallTest {
         override fun close() { closed = true }
         var gateResult: com.ainshop.app.rules.NoiseGate.Result? = null   // Dec 24: the noise gate's verdict (null = no gate)
         override fun gate(t0: Long, t1: Long) = gateResult
+        // test 134: the microphone as the phone sees it (null = not measured), and the one restart
+        var micProbe: MicProbe? = null
+        var restarts = 0
+        var restartOk = true
+        var afterRestart: MicProbe? = null
+        override fun mic() = micProbe
+        override fun restartMic(): Boolean { restarts++; if (restartOk && afterRestart != null) micProbe = afterRestart; return restartOk }
     }
 
     inner class Host : FakeToolHost(), LiveCallHost {
@@ -71,8 +78,10 @@ class LiveCallTest {
         var interrupts = 0
         override fun headsetRoute() = headset
         override fun interrupted() { interrupts++ }
-        override fun onCard(state: String) {}
-        override fun onHeard(text: String) {}
+        val cards = ArrayList<String>()   // test 134: every card word, in order
+        val heardLines = ArrayList<String>()
+        override fun onCard(state: String) { cards.add(state) }
+        override fun onHeard(text: String) { heardLines.add(text) }
         override fun onSaid(text: String) {}
         override fun openStore(index: Int) { opened.add(index) }
         override fun onEnded(why: String, line: String?) { ended.add(why to line) }
@@ -538,5 +547,134 @@ class LiveCallTest {
         open(h).stop("user")
         assertTrue(transports.last().sent.any { it.contains("what their name is") })
         assertTrue("the name question is the last thing she says", transports.last().sent.any { it.contains("The name question is the LAST thing you say") })
+    }
+
+    // ---- test 134 (Nati's Dec 25 video): a dead microphone in the live call ----
+    private val deadMic = MicProbe(muted = true, ended = false, enabled = true, level = 0.0)
+    private val goodMic = MicProbe(muted = false, ended = false, enabled = true, level = 0.003)
+    private fun secs(c: LiveCall, n: Int, presence: Boolean = true) { repeat(n) { now += 1000; c.micTick(); if (presence) c.presenceTick() } }
+    // test 135: count only her spoken "I'm here" lines (response.create), like web test-mic-health.mjs presences().
+    // The session.update instructions hold the welcome text "I'm here to help you shop…", which is not a presence line.
+    private fun imHere(t: FakeTransport) = t.sent.count { s ->
+        val o = JsonParser.parseString(s).asJsonObject
+        o.get("type")?.asString == "response.create" && (o.getAsJsonObject("response")?.get("instructions")?.asString ?: "").contains("I'm here")
+    }
+    private fun quietCall(): Triple<Host, LiveCall, FakeTransport> {
+        val h = Host(); h.name = "Dana"
+        val c = open(h); h.localTalking = false   // the phone's greeting is over
+        return Triple(h, c, transports.last())
+    }
+
+    @Test fun deadMicTheCardSaysSoThenOneRestartThenThePhoneListenerWithOnePlainLine() {
+        val (h, c, t) = quietCall()
+        t.micProbe = deadMic; t.afterRestart = deadMic
+        secs(c, 4)
+        assertEquals("dead", c.micStatus)
+        assertEquals("never \"Listening\" over a dead mic", "mic", h.cards.last())
+        assertTrue("the caption says the mic hears nothing", h.heardLines.contains(com.ainshop.app.rules.MicHealth.line("caption", "en")))
+        secs(c, 7)
+        assertEquals("one restart at ~10 s", 1, t.restarts)
+        assertEquals("restarting", c.micStatus)
+        assertEquals("mic-restart", h.cards.last())
+        secs(c, 6)
+        assertFalse("still dead after the restart: the live call ends", c.active)
+        assertTrue("the mic is let go", t.closed)
+        assertEquals(1, t.restarts)
+        val end = h.ended.single()
+        assertEquals("fail:micSilent", end.first)
+        assertEquals("the plain line the phone says before its own listener carries on", com.ainshop.app.rules.MicHealth.line("fallback", "en"), end.second)
+        val firstMic = h.cards.indexOf("mic")
+        assertFalse("after the card first said mic, it never said listening", h.cards.drop(firstMic).contains("listening"))
+        assertEquals("no \"I'm here\" over a dead mic", 0, imHere(t))
+    }
+
+    @Test fun aRestartThatWorksKeepsTheCallAndTheCardSaysListeningAgain() {
+        val (h, c, t) = quietCall()
+        t.micProbe = deadMic; t.afterRestart = goodMic.copy(level = 0.01)
+        secs(c, 12, presence = false)
+        assertEquals(1, t.restarts)
+        assertEquals("ok", c.micStatus)
+        assertEquals("listening", h.cards.last())
+        secs(c, 30, presence = false)
+        assertTrue(c.active)
+        assertTrue(h.ended.isEmpty())
+        assertEquals("never a second restart", 1, t.restarts)
+    }
+
+    @Test fun aRestartThatCannotRunFallsBackAtOnce() {
+        val (h, c, t) = quietCall()
+        t.micProbe = deadMic; t.restartOk = false
+        secs(c, 11, presence = false)
+        assertEquals(1, t.restarts)
+        assertFalse(c.active)
+        assertEquals("fail:micSilent", h.ended.single().first)
+    }
+
+    @Test fun noMicMeasurementMeansNoChecksExactlyAsBefore() {
+        val (h, c, t) = quietCall()
+        t.micProbe = null
+        secs(c, 60, presence = false)
+        assertEquals("ok", c.micStatus)
+        assertEquals(0, t.restarts)
+        assertTrue(c.active && h.ended.isEmpty())
+    }
+
+    @Test fun whileSheSpeaksNothingIsCounted() {
+        val (_, c, t) = quietCall()
+        t.micProbe = deadMic
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.started\"}"))
+        secs(c, 30, presence = false)
+        assertEquals(0, t.restarts)
+        assertTrue(c.active)
+    }
+
+    @Test fun speechThatReachesTheServerRestartsTheMicClock() {
+        val (_, c, t) = quietCall()
+        t.micProbe = deadMic
+        secs(c, 5, presence = false)
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_started\",\"item_id\":\"u1\"}"))
+        secs(c, 1, presence = false)
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_stopped\",\"item_id\":\"u1\"}"))
+        secs(c, 8, presence = false)
+        assertEquals(0, t.restarts)
+    }
+
+    @Test fun imHereAtMostOnceUntilHeSpeaksHerOwnLinesNeverReArmIt() {
+        val (_, c, t) = quietCall()
+        t.micProbe = goodMic
+        secs(c, 40)
+        assertEquals("a working mic, 40 s quiet: once (the old code: every ~10 s)", 1, imHere(t))
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.started\"}"))
+        now += 2000
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.stopped\"}"))
+        secs(c, 30)
+        assertEquals("her own line playing does not re-arm it", 1, imHere(t))
+        now += 3000
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_started\",\"item_id\":\"h1\"}"))
+        now += 1000
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_stopped\",\"item_id\":\"h1\"}"))
+        secs(c, 14)
+        assertEquals("after HE speaks and goes quiet, one more", 2, imHere(t))
+        assertEquals(0, t.restarts)
+    }
+
+    @Test fun herEchoRightAsSheStopsDoesNotReArmImHere() {
+        val (_, c, t) = quietCall()
+        t.micProbe = goodMic
+        secs(c, 12)
+        assertEquals(1, imHere(t))
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.stopped\"}"))
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_started\",\"item_id\":\"e1\"}"))
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_stopped\",\"item_id\":\"e1\"}"))
+        secs(c, 20)
+        assertEquals(1, imHere(t))
+    }
+
+    @Test fun theTalkButtonNeverSaysListeningForTheMicStates() {
+        val m = com.ainshop.app.ui.components.talkLabel("mic", false, false)
+        val r = com.ainshop.app.ui.components.talkLabel("mic-restart", false, false)
+        assertEquals(com.ainshop.app.rules.MicHealth.line("card", "en"), m)
+        assertFalse(m.contains("Listening") || r.contains("Listening"))
+        assertEquals(null, com.ainshop.app.ui.components.Wave.stateFor("mic", false, false, false))
     }
 }

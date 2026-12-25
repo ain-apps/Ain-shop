@@ -31,6 +31,8 @@
 //   styles.css :root + wave + live colours (phase 2) → ui/theme/Theme.kt AinColors
 //   koshersymbols.js, reminders.js, tour.js, wakeword.js, savings.js, ratings.js (Dec 23 parity) → features/Extras.kt
 //   hearing.js numbers + personalFix, profilememory.js (Dec 24 memory: parse, yes/no, corrections, soft rank, AI rule, read-back) → rules/Hearing.kt + rules/ProfileMemory.kt
+//   noisegate.js (Dec 24 noise clean) → rules/NoiseGate.kt
+//   michealth.js (test 134, Dec 25: dead-mic detection, restart once, fallback once, lines) → rules/MicHealth.kt
 //
 // No network, no keys, no deploy. Reads the web copy, writes JSON only.
 import fs from 'node:fs';
@@ -462,7 +464,36 @@ const gateNr = [];
 for (const headset of [false, true]) for (const override of [null, '', 'near', 'far', 'off', 'NEAR_FIELD', ' Far ', 'loud']) gateNr.push({ kind: 'nr', headset, override, out: NG.noiseReductionFor({ headset, override }) });
 const noisegate = [{ kind: 'consts', VOICING: NG.VOICING, MIN_DB: NG.MIN_DB, SILENT_DB: NG.SILENT_DB }].concat(gateFrames, gateJudge, gateTurn, gateNr);
 
-const files = { 'noisegate.json': noisegate, 'extras.json': extras, 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
+// mic health (test 134, Dec 25 dead-mic fix): web michealth.js step / pcm-free consts / lines -> Android rules/MicHealth.kt.
+// Each case is a whole sequence of 1 s samples (the state carries across), so restart-once / fallback-once is covered.
+const cMic = ctx(); load(cMic, 'michealth.js'); const MHW = cMic.BAIN_MICHEALTH;
+const MS = (n, x) => Array.from({ length: n }, () => Object.assign({}, x));
+const MIC_SEQS = [
+  MS(30, { listening: true, muted: true, level: 0 }),
+  MS(25, { listening: true, muted: false, ended: false, enabled: true, level: 0 }),
+  MS(14, { listening: true, ended: true }),
+  MS(14, { listening: true, enabled: false }),
+  MS(40, { listening: true, level: 0.003 }),
+  MS(20, { listening: true, level: 0.00002 }).concat(MS(5, { listening: true, level: 0.000021 })),   // exactly SILENT_LEVEL = silent; just above = alive
+  MS(30, { listening: false, muted: true, level: 0 }),
+  MS(6, { listening: true, muted: true }).concat(MS(20, { listening: false, muted: true }), MS(8, { listening: true, muted: true })),
+  MS(8, { listening: true, muted: true }).concat([{ listening: true, muted: true, heard: true }], MS(12, { listening: true, muted: true })),
+  MS(35, { listening: true }),
+  [{ listening: true, heard: true }].concat(MS(40, { listening: true })),
+  MS(11, { listening: true, muted: true }).concat(MS(10, { listening: true, level: 0.01 }), MS(10, { listening: true, muted: true })),
+  MS(4, { listening: true, muted: true }).concat(MS(3, { listening: false, muted: true }), MS(2, { listening: true, level: 0.02 })),
+];
+const micCases = MIC_SEQS.map((seq, i) => {
+  const s = MHW.create();
+  const jump = (k) => (i === 1 && k >= 5 ? 60000 : 0);   // case 1: a 60 s stall at sample 5 (MAX_DT clamp)
+  const samples = seq.map((x, k) => Object.assign({ t: 1000 + k * 1000 + jump(k) }, x));
+  return { kind: 'seq', samples, out: samples.map((x) => plain(MHW.step(s, x))) };
+});
+const micLines = [];
+for (const lang of ['en', 'he', 'fr', 'he-IL', null]) for (const key of Object.keys(MHW.LINES.en)) micLines.push({ kind: 'line', key, lang, out: MHW.line(key, lang) });
+const michealth = [{ kind: 'consts', SILENT_LEVEL: MHW.SILENT_LEVEL, DEAD_MS: MHW.DEAD_MS, RECHECK_MS: MHW.RECHECK_MS, BLIND_MS: MHW.BLIND_MS, BLIND_RECHECK_MS: MHW.BLIND_RECHECK_MS, SHOW_MS: MHW.SHOW_MS, MAX_DT: MHW.MAX_DT }].concat(micCases, micLines);
+
+const files = { 'michealth.json': michealth, 'noisegate.json': noisegate, 'extras.json': extras, 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
   'buyfacts.json': buyfacts, 'reviews.json': reviews, 'firstsentence.json': firstsentence, 'name.json': name, 'greet.json': greet, 'runninglow.json': runninglow, 'memory.json': memory };
 
 let stale = [];

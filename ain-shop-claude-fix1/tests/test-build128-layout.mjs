@@ -178,7 +178,8 @@ check('B7 body is a column: header, scrolling page (flex 1, min-height 0), then 
   top('body', 'display') === 'flex' && top('body', 'flex-direction') === 'column' && top('main', 'flex') === '1 1 auto' && top('main', 'min-height') === '0' && top('main', 'overflow-y') === 'auto');
 check('B8 page height follows the visible iPhone screen (100dvh, with 100% fallback)', /100dvh/.test(at('body', 'height', 390, 844) || '') && RULES.some((r) => r.sels.includes('body') && r.decls.height === '100%' && !r.media));
 check('B9 captions are capped on phones (scroll inside, never squeeze the buttons out)',
-  /min\(16dvh, 132px\)/.test(at('#captionBar', 'max-height', 430, 932) || '') && /92px/.test(at('#captionBar', 'max-height', 375, 667) || '') && at('#captionBar', 'max-height', 320, 568) === '60px');
+  /min\(16dvh, 132px\)/.test(at('#captionBar', 'max-height', 430, 932) || '') && /68px/.test(at('#captionBar', 'max-height', 375, 667) || '') && at('#captionBar', 'max-height', 320, 568) === '56px' /* test 133: lower caps, Nati's Dec 23 Safari video */,
+  [430, 932, 375, 667, 320, 568].reduce((a, v, i, s) => (i % 2 ? a : a.concat(at('#captionBar', 'max-height', s[i], s[i + 1]))), []));
 check('B10 touch targets stay big: buttons at least 56px even on the smallest phone',
   parseInt(at('.mainBtn', 'min-height', 320, 568), 10) >= 56 && parseInt(at('.searchBtn', 'min-height', 320, 568), 10) >= 56);
 check('B11 the old in-flow Shrink row rule no longer applies to the front screen (Menu rule wins in the sidebar)',
@@ -340,7 +341,7 @@ function loadNameMenu(saved) {
 {
   const p = loadNameMenu({ name: 'Nati', asked: true, skipped: false, asks: 1 });
   check('F1 saved name → screen says "Hello, Nati"', p.els.greetLine.textContent === 'Hello, Nati', p.els.greetLine.textContent);
-  check('F2 saved name → the spoken greeting line uses it (build 130 wording)', p.ctx.BAIN_NAME.greetLine('en') === 'Hi Nati, what are you looking for today?', p.ctx.BAIN_NAME.greetLine('en'));
+  check('F2 saved name → the spoken greeting line uses it (test 133 wording)', p.ctx.BAIN_NAME.greetLine('en') === 'Hello, Nati. What are you looking for today?', p.ctx.BAIN_NAME.greetLine('en'));
 }
 {
   const p = loadNameMenu();
@@ -359,7 +360,7 @@ function loadNameMenu(saved) {
   p.ctx.AbortController = class { constructor() { this.signal = {}; } abort() {} };
   p.run('name.js'); p.run('storegate.js'); p.run('turntalk.js');
   const line = p.ctx.BAIN_TURNTALK._listenLine();
-  check('F7 turn-by-turn: the spoken greeting says "Hi Nati, what are you looking for today?" (build 130 wording)', line === 'Hi Nati, what are you looking for today?', line);
+  check('F7 turn-by-turn: the spoken greeting says "Hello, Nati. What are you looking for today?" (test 133 wording)', line === 'Hello, Nati. What are you looking for today?', line);
   p.store['bain:name'] = JSON.stringify({ name: null, asked: true, skipped: true, asks: 1 });
   check('F8 he said "skip" → greeting has no name and does not ask again', /^Hi, welcome to AIN Shop/.test(p.ctx.BAIN_TURNTALK._listenLine()));
 }

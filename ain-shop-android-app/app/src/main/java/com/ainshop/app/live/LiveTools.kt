@@ -264,7 +264,8 @@ class LiveTools(
 
         fun brief(p: Product, i: Int): JsonObject = JsonObject().apply {
             addProperty("item", i + 1)
-            addProperty("short_name", (p.shortName?.takeIf { it.isNotBlank() } ?: p.title).take(60))
+            addProperty("short_name", p.spokenName(60))   // Dec 25 audit: a sponsored item keeps "Sponsored: "
+            if (p.sponsored == true || p.spokenName(60).startsWith("Sponsored: ")) addProperty("sponsored", "paid placement: say \"Sponsored\" when you name this item")
             addProperty("title", p.title.take(140)); addProperty("store", p.store)
             if (p.price != null) addProperty("price", p.price) else add("price", null)
             addProperty("currency", p.currency)
@@ -283,7 +284,7 @@ class LiveTools(
         fun speakList(ps: List<Product>, from: Int): String = ps.mapIndexed { k, p ->
             val price = p.price?.let { Money.speak(it, p.currency) } ?: "price not shown"
             val stock = when (p.inStock) { true -> ", in stock"; false -> ", out of stock"; null -> "" }
-            "${from + k + 1}. ${(p.shortName?.takeIf { it.isNotBlank() } ?: p.title).take(80)}, $price at ${p.store.ifBlank { "the store" }}$stock."
+            "${from + k + 1}. ${p.spokenName(80)}, $price at ${p.store.ifBlank { "the store" }}$stock."
         }.joinToString(" ")
     }
 }

@@ -345,7 +345,7 @@ for (const [pname, W, H, st, sb] of PHONES) {
   const gr = cascade(grid, 375, 667);
   check('M3 cascade: two equal shrinkable columns', /repeat\(2, minmax\(0, 1fr\)\)/.test(gr['grid-template-columns'] || ''), gr['grid-template-columns']);
   const cb = cascade(cap, 375, 667);
-  check('M4 cascade: caption bar capped (≤ 92px on SE-size phones) and in flow', /92px/.test(cb['max-height'] || '') && cb.position === 'relative', cb['max-height']);
+  check('M4 cascade: caption bar capped (≤ 92px on SE-size phones) and in flow', Math.max(...((cb['max-height'] || '').match(/\d+(?=px)/g) || ['999']).map(Number)) <= 92 && cb.position === 'relative', cb['max-height']);
 }
 if (infos.length) { console.log('\ninfo (reported, not pass/fail):'); infos.forEach((s) => console.log('  - ' + s)); }
 console.log('\nNOTE: geometry model + real CSS cascade — not a browser render, not a screenshot (none available here).');

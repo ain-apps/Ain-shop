@@ -100,7 +100,7 @@ if (HAS_AND) {
   const lp = read(path.join(AND, 'live/LiveProtocol.kt'));
   check('C6 Android BG_NOTE = web BG_NOTE, word for word', lp.includes('const val BG_NOTE = "' + bg.replace(/"/g, '\\"') + '"'));
   const rc = read(path.join(AND, 'live/RealtimeClient.kt'));
-  check('C7 Android gate listens to a COPY of the samples (setSamplesReadyCallback), closed with the call', /setSamplesReadyCallback \{ a -> runCatching \{ g\.feed\(/.test(rc) && /noise\?\.close\(\)/.test(rc));
+  check('C7 Android gate listens to a COPY of the samples (setSamplesReadyCallback), closed with the call', /setSamplesReadyCallback \{ a ->(?:(?!\.setAudioRecordErrorCallback)[\s\S]){0,400}?runCatching \{ g\.feed\(/.test(rc) && /noise\?\.close\(\)/.test(rc));
   check('C8 kill switch: prefs "ain:gate" = "off" builds the client with no gate', /RealtimeClient\(application, gateOn = profilePrefs\.getString\("ain:gate", null\) != "off"\)/.test(read(path.join(AND, 'ui/AppViewModel.kt'))));
   const lc = read(path.join(AND, 'live/LiveCall.kt'));
   check('C9 the gate never cuts her off: speech-start barge-in still passes no gate (loudspeaker echo would read as voice)', /BargeIn\.onSpeechStart\(true, now - audioStartedAt, null,/.test(lc));

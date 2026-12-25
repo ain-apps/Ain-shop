@@ -680,6 +680,32 @@
     "ui/AppViewModel.kt"
    ],
    "ios": "Website (brand aliases, hint list, noise reduction hook all come from the website). Wrapper WebView.swift NOT changed: its built-in listener phrase list is fixed at build time (no personal words) and the page noise gate stays off on Apple phones (v22 static fix)."
+  },
+  {
+   "id": "full-pipeline-2026-12-25",
+   "name": "Mic health (dead mic) + full voice-pipeline audit fixes (Dec 25 2026, test 135, test copy only)",
+   "status": "built-test-only",
+   "summary": "Mic health: one rule (michealth.js = rules/MicHealth.kt, parity michealth.json) watches the live-call mic while he is expected to speak (muted/ended/off track or digital-silence level); 10 s dead -> restart the mic once, still dead 6 s later -> the phone's own listener with one plain spoken line; the card never says \"Listening\" on a dead mic; \"I'm here\" at most once per silence. Audit fixes: (1) a sponsored item is ALWAYS said \"Sponsored: ...\" - the store's short name used to drop the server's title prefix (textkit.js shortName, voiceprefs.js priceOnlyList, turntalk.js list fallback, ai.js live-call tool output; Android Product.spokenName used by LiveTools + Extras). (2) Android background price alerts: only a NEW lower price is news and at most one notification per 20 h (rules/AlertLimit.kt) - the same drop used to be re-sent every 6 h. Audit test tests/test-full-pipeline.mjs (81 checks, one section per pipeline step).",
+   "website": [
+    "web/michealth.js",
+    "web/ai.js",
+    "web/turntalk.js",
+    "web/textkit.js",
+    "web/voiceprefs.js",
+    "web/tests/test-mic-health.mjs",
+    "web/tests/test-full-pipeline.mjs"
+   ],
+   "android": [
+    "rules/MicHealth.kt",
+    "rules/AlertLimit.kt",
+    "live/LiveCall.kt",
+    "live/RealtimeClient.kt",
+    "live/LiveTools.kt",
+    "data/Models.kt",
+    "data/PriceCheckWorker.kt",
+    "features/Extras.kt"
+   ],
+   "ios": "Website (the TestFlight app shows the test website). Wrapper Swift NOT changed; only CURRENT_PROJECT_VERSION 135 in both pbxproj files to keep the build-number guard consistent. No new TestFlight build needed."
   }
  ],
  "note": "One row per feature. 'website' paths are inside ain-shop-shared/web/. 'android' paths are inside ain-shop-android-app/app/src/main/java/com/ainshop/app/. 'ios' says how the iPhone gets it — almost always 'website, no wrapper change', because the wrapper opens the website. 'status' is built (in the code), built-android (only on Android so far), or built-with-drift (built, with a known mismatch to fix). Nothing here is live until it is deployed — see UPDATE-FLOW.md. Dec 22, 2026: website paths are resolved against config.web_source_dir (ain-shop-claude-fix1), the one web copy; parity = how Android is proven to match.",

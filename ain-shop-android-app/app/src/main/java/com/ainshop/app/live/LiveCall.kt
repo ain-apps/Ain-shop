@@ -122,6 +122,11 @@ class LiveCall(
     private var answerCue = false
     private var silentSince = 0L
     private var presenceSaid = false
+    // test 134 (Nati's Dec 25 video, dead mic): the microphone's health (rules/MicHealth = web michealth.js)
+    private var mic = com.ainshop.app.rules.MicHealth.State()
+    /** ok | suspect | dead | restarting | fallback (tests + diagnostics) */
+    var micStatus = "ok"; private set
+    private var micHeard = false
     private var audioStartedAt = 0L
     private var outItem: String? = null            // apply-five item 2: her current audio item (for truncate)
     private val partials = HashMap<String, String>()
@@ -159,6 +164,9 @@ class LiveCall(
             state != State.ON -> "off"
             speaking || host.localSpeaking() -> "speaking"
             toolBusy -> "searching"
+            micStatus == "restarting" -> "mic-restart"   // test 134: never "Listening" over a dead mic
+            // test 135: "fallback" is a dead mic too (the call is ending) — only ok / suspect may say Listening
+            micStatus == "dead" || micStatus == "fallback" -> "mic"
             else -> "listening"
         })
     }
@@ -205,6 +213,7 @@ class LiveCall(
 
     private fun opened(reconnect: Boolean) {
         dcOpen = true
+        mic = com.ainshop.app.rules.MicHealth.State(); micStatus = "ok"; micHeard = false   // test 134: a fresh watch for this pipe
         val wasOn = state == State.ON
         state = State.ON; lastAct = clock(); card()
         send(LiveMessages.sessionFull(withMemory(cfg.instructions(host.langName()), host.memoryRule()), cfg.tools))
@@ -274,22 +283,56 @@ class LiveCall(
         })
         // idle: 150 s with nothing said → the call ends (no open mic forever)
         jobs.add(scope.launch { while (isActive && state == State.ON) { delay(10_000); if (!speaking && !responding && clock() - lastAct > 150_000) stop("idle") } })
-        // presence: one "I'm here" per silent stretch over 8 s (never a mute call)
+        // presence: ONE "I'm here" until he is heard again (never a mute call, never a loop — test 134)
         jobs.add(scope.launch { while (isActive && state == State.ON) { delay(2_000); presenceTick() } })
+        // test 134: the microphone's health, every second
+        jobs.add(scope.launch { while (isActive && state == State.ON) { delay(MIC_TICK_MS); micTick() } })
     }
 
-    private fun presenceTick() {
+    // test 134 (Nati's Dec 25 video: "I'm here" every ~10 s over a dead mic): her own line
+    // starting used to re-arm it (noteActivity). Now only HIS voice re-arms it, and a dead /
+    // doubtful microphone gets the one mic message instead.
+    fun presenceTick() {
         if (state != State.ON) return
         card()
         if (speaking || responding || toolBusy || userSpeaking || host.localSpeaking()) { silentSince = 0; return }
         if (silentSince == 0L) { silentSince = clock(); return }
+        if (micStatus != "ok") return
         if (clock() - silentSince >= PRESENCE_MS && !presenceSaid) {
             presenceSaid = true
-            send(LiveMessages.nudge("I'm here — what are we looking for?"))
+            send(LiveMessages.nudge(PRESENCE_LINE))
         }
     }
 
-    private fun noteActivity() { silentSince = 0; presenceSaid = false; lastAct = clock() }
+    private fun noteActivity() { silentSince = 0; lastAct = clock() }
+
+    // ---- test 134: microphone health (= web ai.js micTick / restartMic / micFallback) ----
+    /** One check (every second in a call; tests call it directly). */
+    fun micTick() {
+        if (state != State.ON) return
+        val probe = transport?.mic() ?: return
+        val listening = !speaking && !responding && !toolBusy && !host.localSpeaking()
+        val heard = micHeard || userSpeaking
+        micHeard = false
+        val r = com.ainshop.app.rules.MicHealth.step(mic, com.ainshop.app.rules.MicHealth.Sample(clock(), listening, heard, probe.muted, probe.ended, probe.enabled, probe.level))
+        if (r.status != micStatus) {
+            micStatus = r.status
+            card()
+            if (r.status == "dead" || r.status == "restarting") host.onHeard(com.ainshop.app.rules.MicHealth.line("caption", host.appLang()))
+        }
+        when (r.action) {
+            "restart" -> { val ok = runCatching { transport?.restartMic() ?: false }.getOrDefault(false); if (!ok) micFallback(r.reason) }
+            "fallback" -> micFallback(r.reason)
+        }
+    }
+
+    /** The live call cannot hear him: it ends (the mic is let go) and the phone's own listener carries on, with ONE plain line. */
+    private fun micFallback(reason: String) {
+        if (state != State.ON) return
+        lastFail = "micSilent:$reason"
+        teardown(gaveUp = false)
+        host.onEnded("fail:micSilent", com.ainshop.app.rules.MicHealth.line(if (reason == "denied") "denied" else "fallback", host.appLang()))
+    }
 
     // ---------------- events ----------------
     fun onEvent(ev: RealtimeEvent) {
@@ -299,6 +342,8 @@ class LiveCall(
                 lastAct = now; userSpeaking = true; noteActivity()
                 val phoneVoice = localGreet != null && host.localSpeaking()   // test 133 (web ai.js): the phone's own greeting sounding counts as her voice
                 sp = Speech(ev.itemId, now, herVoice = speaking || phoneVoice || now - spokeEnd < 600, herTight = speaking || now - spokeEnd < 250, busy = speaking || responding || phoneVoice || now - spokeEnd < 2500)
+                micHeard = true                                  // test 134: the server heard sound — the mic works
+                if (sp?.herVoice != true) presenceSaid = false   // test 134: only HIS voice re-arms "I'm here"
                 // talking over the phone's name greeting stops it at once — except a "speech" that begins
                 // within 0.7 s of the greeting itself (that is the greeting's own sound through the speaker;
                 // its words are then dropped as GreetEcho)
@@ -318,7 +363,7 @@ class LiveCall(
                 lateJobs[id]?.cancel()
                 lateJobs[id] = scope.launch { delay(LATE_TRANSCRIPT_MS); if (id !in answered) noWords(id) }
             }
-            is RealtimeEvent.TranscriptDone -> { lateJobs.remove(ev.itemId)?.cancel(); transcript(ev.itemId, ev.text) }
+            is RealtimeEvent.TranscriptDone -> { lateJobs.remove(ev.itemId)?.cancel(); if (ev.text.isNotBlank()) micHeard = true; transcript(ev.itemId, ev.text) }
             is RealtimeEvent.TranscriptFailed -> noWords(ev.itemId)
             is RealtimeEvent.TranscriptDelta -> {
                 // apply-five item 2: his first words over her cut her at once when they are clearly
@@ -756,6 +801,7 @@ class LiveCall(
         state = State.OFF
         speaking = false; responding = false; toolBusy = false; userSpeaking = false; dcOpen = false
         expectingName = false; localGreet = null; answered.clear(); reconnects = 0
+        micStatus = "ok"; micHeard = false; presenceSaid = false; silentSince = 0   // test 134: the next call starts fresh
         if (wasOn) host.cue(Cue.LISTEN_STOP)   // low beep + buzz: not listening any more
         card()
     }
@@ -802,6 +848,9 @@ class LiveCall(
         const val RESULTS_WATCHDOG_MS = 6_000L
         const val NUDGE_MS = 4_000L
         const val PRESENCE_MS = 8_000L
+        const val PRESENCE_LINE = "I'm here — what are we looking for?"
+        /** test 134: how often the microphone's health is checked in a call. */
+        const val MIC_TICK_MS = 1_000L
         const val LATE_TRANSCRIPT_MS = 2_500L
         const val LOCAL_ECHO_ONSET_MS = 700L
         /** test 133 (web ai.js HOLD_MAX_MS): words held while she talks wait at most this long, then she is cut. */
