@@ -33,6 +33,7 @@ object MicHealth {
     data class Sample(
         val t: Long, val listening: Boolean, val heard: Boolean = false,
         val muted: Boolean? = null, val ended: Boolean? = null, val enabled: Boolean? = null, val level: Double? = null,
+        val hold: Boolean = false,   // test 136: call paused / app hidden — nothing counts
     )
 
     /** status: ok | suspect | dead | restarting | fallback; action: null | restart | fallback. */
@@ -44,9 +45,11 @@ object MicHealth {
         s.lastT = t
         if (s.fellBack) return Result("fallback", null, s.reason)
         if (x.heard) { s.heardEver = true; s.deadMs = 0; s.blindMs = 0; s.restarting = false; s.reason = "" }
-        if (!x.listening) return Result(if (s.restarting) "restarting" else if (s.deadMs >= SHOW_MS) "dead" else "ok", null, s.reason)
+        // test 136 (Dec 27 option 3A): while she talks only a system-muted / ended track counts (hard evidence); a hold counts nothing
+        val sysHard = when { x.ended == true -> "ended"; x.muted == true -> "muted"; else -> "" }
+        if (!x.listening && (x.hold || sysHard.isEmpty())) return Result(if (s.restarting) "restarting" else if (s.deadMs >= SHOW_MS) "dead" else "ok", null, s.reason)
         val level = x.level?.takeIf { it.isFinite() }
-        val hard = when { x.ended == true -> "ended"; x.muted == true -> "muted"; x.enabled == false -> "disabled"; else -> "" }
+        val hard = if (!x.listening) sysHard else when { x.ended == true -> "ended"; x.muted == true -> "muted"; x.enabled == false -> "disabled"; else -> "" }
         val silent = hard.isEmpty() && level != null && level <= SILENT_LEVEL
         val alive = hard.isEmpty() && level != null && level > SILENT_LEVEL
         if (alive) { s.deadMs = 0; s.blindMs = 0; s.restarting = false; s.reason = ""; return Result("ok", null, "") }
@@ -68,6 +71,13 @@ object MicHealth {
         if (deadNow && s.deadMs >= SHOW_MS) return Result("dead", null, s.reason)
         if (deadNow) return Result("suspect", null, s.reason)
         return Result("ok", null, s.reason)
+    }
+
+    /** Test 136 (web nativeStopped): the platform says the mic stopped capturing — the ONE restart now; nothing after it. */
+    fun nativeStopped(s: State, reason: String?): Result {
+        if (s.fellBack || s.restarts >= 1) return Result(if (s.fellBack) "fallback" else if (s.restarting) "restarting" else "ok", null, s.reason)
+        s.restarts = 1; s.deadMs = 0; s.blindMs = 0; s.restarting = true; s.reason = reason?.ifEmpty { null } ?: "native"
+        return Result("restarting", "restart", s.reason)
     }
 
     /** RMS level (0..1) of 16-bit little-endian PCM, the WebRTC recorder's samples. null = not 16-bit / empty. */

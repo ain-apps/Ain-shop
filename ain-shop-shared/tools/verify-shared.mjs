@@ -7,6 +7,7 @@
 //   4. build markers in sync: config test_build = web BUILD ('test N') = sw.js
 //      cache = both iPhone wrappers' CURRENT_PROJECT_VERSION = Android TEST_BUILD
 //   5b. the hearing vocabulary (make-hearing-vocab.mjs) is fresh on web + Android
+//   5a. the turn vocabulary (make-turn-vocab.mjs, test 136: 54-language yes / no + read-back words) is fresh on Android
 //   5. voice-rule parity fixtures are fresh (the web rules did not change
 //      without the Android ports being re-checked)
 //   6. the Android app answers the search clarify contract (fields it must read)
@@ -85,6 +86,14 @@ try {
   check('hearing vocabulary (web hearvocab.js = Android HearingVocab.kt) is fresh', true, out.trim().split('\n').join('; '));
 } catch (e) {
   check('hearing vocabulary (web hearvocab.js = Android HearingVocab.kt) is fresh', false, String(e.stdout || e.message).trim());
+}
+
+// 5a. Test 136: the turn vocabulary (yes / no in all 54 languages + the read-back word lists) on Android = the web
+try {
+  const out = execFileSync(process.execPath, [path.join(dir, 'tools', 'make-turn-vocab.mjs'), '--check'], { encoding: 'utf8' });
+  check('turn vocabulary (web vcmd-i18n.js + turntalk.js = Android TurnVocab.kt) is fresh', true, out.trim());
+} catch (e) {
+  check('turn vocabulary (web vcmd-i18n.js + turntalk.js = Android TurnVocab.kt) is fresh', false, String(e.stdout || e.message).trim());
 }
 
 // 5b. Better live voice on Android: the session set-up and voice-mode rules generated from the web

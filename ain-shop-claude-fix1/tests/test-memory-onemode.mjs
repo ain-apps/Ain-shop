@@ -84,7 +84,9 @@ async function openCall(store, prep) {
   const named = { 'bain:name': JSON.stringify({ name: 'Nati', asked: true, skipped: false, asks: 1 }) };
   const off = await openCall(named);
   const allOff = JSON.stringify(off.sent);
-  check('G1 memory not on: the name never goes to the live voice (the phone greets by name, as before; browser path fixed Dec 24)', !/Hello, Nati|\\bNati\\b[^,]/.test(allOff.replace(/Nati, Dec 21 2026/g, '')) && off.a.ctx.BAIN_AI._state.localGreetText && /Nati/.test(off.a.ctx.BAIN_AI._state.localGreetText), off.a.ctx.BAIN_AI._state.localGreetText);
+  // test 136 (Dec 27 option 1D, intentional change): no phone voice in a live call — the LIVE voice greets, without the name
+  const nameless = off.sent.find((m) => m.type === 'response.create' && m.response && /What are you looking for today/.test(m.response.instructions || ''));
+  check('G1 memory not on: the name never goes to the live voice; the live voice greets WITHOUT the name, no phone voice (test 136)', !/Hello, Nati|\bNati\b/.test(allOff.replace(/Nati, Dec 21 2026/g, '')) && !off.a.ctx.BAIN_AI._state.localGreetText && !!nameless && off.a.ctx.BAIN_AI._state.greetVoiceNameless === true, nameless && nameless.response.instructions);
   off.a.ctx.BAIN_AI.stop('user');
   const on = await openCall(Object.assign({ 'bain:profile': JSON.stringify({ v: 1, consent: 'yes', brands: [], avoid: [], words: [], buys: [], notes: [], heard: [] }) }, named));
   const greet = on.sent.find((m) => m.type === 'response.create' && m.response && /Greet the person/.test(m.response.instructions || ''));

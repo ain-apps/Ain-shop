@@ -268,6 +268,41 @@ export function sponsoredFirst(list, env) {
   return out;
 }
 
+// Test 136 (option 6B, Nati's Dec 27 video 3: sunglasses — "Nike Classic 63 mm",
+// a title that names no kind — came back first for "black Nike men's sneakers"):
+// when the request names a type, items CONFIRMED to be that type (label or title)
+// rank above items whose type is unknown, and those above items of another type;
+// once 3 or more are confirmed, the unknown and other-type items are dropped (the
+// answer is full without guessing). Fewer than 3 confirmed: nothing is dropped,
+// only the order changes (an unknown title may still be the right thing).
+// One general rule for every answer list (labels, index, whole web).
+export const TYPE_CONFIRMED_MIN = 3;
+export function typeRankProducts(products, query) {
+  if (!Array.isArray(products) || products.length < 2) return { products: products || [], dropped: [] };
+  let R = null; try { R = P.parseRequest(query); } catch (e) { R = null; }
+  if (!R || !R.type) return { products, dropped: [] };
+  const yes = [], unk = [], no = [];
+  for (const p of products) {
+    let t = null;
+    try { t = p && p.label && p.label.type ? p.label.type : (P.titleType(p && p.title) || {}).type || null; } catch (e) { t = null; }
+    const m = P.typeMatches(R.type, t);
+    (m === 'yes' ? yes : m === 'no' ? no : unk).push(p);
+  }
+  // Dropping only for a QUALIFIED request (a colour, a gender or a brand word
+  // beside the type: "black Nike men's sneakers") — a bare type ("shoes",
+  // "3d printer") keeps every item, only the order changes.
+  const extra = String(query || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean)
+    .filter((w) => !String(R.type_words || '').toLowerCase().split(/\s+/).includes(w)).length;
+  const qualified = (R.colors && R.colors.length) || R.gender || extra > 0;
+  if (qualified && yes.length >= TYPE_CONFIRMED_MIN) return { products: copyMeta(products, yes), dropped: unk.concat(no), type: R.type };
+  if (!yes.length) return { products, dropped: [], type: R.type };
+  return { products: copyMeta(products, yes.concat(unk, no)), dropped: [], type: R.type };
+}
+function copyMeta(from, to) {
+  for (const k of ['dbsQueried', 'dbsMissing', 'dbsFailed', 'fixedQuery', 'synonymQueries', 'labelRequest', 'search_mode', 'belowMin']) if (k in from) to[k] = from[k];
+  return to;
+}
+
 // Hard type guard for ANY answer list (index or whole-web titles): a product
 // whose own title clearly names a different kind of item than the request
 // (a suit for "tie", a lamp for "couch") is dropped. Unknown stays.

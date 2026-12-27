@@ -123,6 +123,9 @@ struct AINShopWebView: UIViewRepresentable {
         // .defaultToSpeaker alone did not move it on the user's phone.
         AINShopWebView.routeToSpeakerIfOnReceiver()
         context.coordinator.mainWebView = webView
+        // Test 136 (Dec 27 bug 1B): watch whether the page's microphone
+        // is really capturing during a live voice call.
+        context.coordinator.watchMicCapture(webView)
         webView.load(URLRequest(url: Self.loadURL))
         return webView
     }
@@ -287,6 +290,21 @@ struct AINShopWebView: UIViewRepresentable {
         // Popup windows from window.open() / target="_blank" are kept
         // alive here so the page's window reference stays valid.
         private var popupWebViews: [WKWebView] = []
+        // Test 136 (Dec 27 bug 1B + 1C): the page posts
+        // {action:"liveCall", on:true/false} when the live voice call
+        // opens and ends. While it is on:
+        //  - the web view's microphoneCaptureState is watched; every
+        //    change is told to the page as the window event
+        //    'ain-mic-capture' {state:"active"|"muted"|"none"}, and the
+        //    page restarts its mic if it is still not "active" ~1 s later;
+        //  - the wrapper does NOT start the phone voice (speak/playClip
+        //    answer "cancelled" at once so the page never waits), does
+        //    NOT switch the audio mode (prepare/unprepare) and does NOT
+        //    start the wake listener — the live call owns the mic.
+        // Turn-by-turn (no live call) is unchanged: the build 114/115
+        // paths run exactly as before.
+        private var liveCallOn = false
+        private var micCaptureObservation: NSKeyValueObservation?
 
         override init() {
             super.init()
@@ -382,9 +400,41 @@ struct AINShopWebView: UIViewRepresentable {
             // Back in the foreground: the wake word listens again, but
             // only if the page asked for it (wakeEnabled) and no turn
             // is running — never over a live voice call or a turn.
-            if wakeEnabled && !nativeListener.isRunning {
+            if wakeEnabled && !nativeListener.isRunning && !liveCallOn {
                 startWakeListener()
             }
+        }
+
+        // MARK: - Test 136: live call mic watch (Dec 27 bug 1B)
+
+        func watchMicCapture(_ webView: WKWebView) {
+            if #available(iOS 15.0, *) {
+                micCaptureObservation = webView.observe(\.microphoneCaptureState, options: [.new]) { [weak self] wv, _ in
+                    let state: String
+                    switch wv.microphoneCaptureState {
+                    case .active: state = "active"
+                    case .muted: state = "muted"
+                    case .none: state = "none"
+                    @unknown default: state = "none"
+                    }
+                    DispatchQueue.main.async { self?.postMicCapture(state) }
+                }
+            }
+        }
+
+        /// Only during a live call: the page decides (1 s debounce) whether
+        /// to restart its mic. Outside a live call nothing is sent.
+        private func postMicCapture(_ state: String) {
+            guard liveCallOn else { return }
+            mainWebView?.evaluateJavaScript(
+                "window.dispatchEvent(new CustomEvent('ain-mic-capture',{detail:{state:'\(state)'}}))",
+                completionHandler: nil)
+        }
+
+        /// A phone-voice line refused during a live call: tell the page at
+        /// once that it was cancelled, so its turn flow never waits.
+        private func refuseLineDuringLiveCall(id: String) {
+            postNativeListenJSON(function: "onSpeech", payload: ["id": id, "state": "cancelled", "reason": "live-call"])
         }
 
         @objc private func appWillResignActive(_ note: Notification) {
@@ -499,6 +549,29 @@ struct AINShopWebView: UIViewRepresentable {
             guard let dict = body as? [String: Any] else { return }
             let action = dict["action"] as? String ?? ""
             switch action {
+            case "liveCall":
+                // Test 136: see liveCallOn above.
+                let on = (dict["on"] as? Bool) ?? false
+                if on == liveCallOn { return }
+                liveCallOn = on
+                if on {
+                    // The live voice greets; the phone voice stands down.
+                    AINNativeListener.setAppSpeaking(false)
+                    stopClip(report: true)
+                    if speechSynth.isSpeaking { speechSynth.stopSpeaking(at: .immediate) }
+                    nativeListener.stopWake()
+                } else if wakeEnabled && !nativeListener.isRunning {
+                    startWakeListener()
+                }
+            case "prepare" where liveCallOn, "unprepare" where liveCallOn:
+                // Test 136 (1C): never switch the audio mode under a live call.
+                break
+            case "wakeStart" where liveCallOn:
+                // Remembered; started when the live call ends.
+                wakeEnabled = true
+            case "speak" where liveCallOn, "playClip" where liveCallOn:
+                // Test 136 (1C): no phone voice during a live call.
+                refuseLineDuringLiveCall(id: dict["id"] as? String ?? "")
             case "prepare":
                 // The page is about to start its web listener: give it
                 // the same recognition mode the native listener gets, so

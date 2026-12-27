@@ -7,6 +7,7 @@ import com.ainshop.app.rules.NameGreeting
 import com.ainshop.app.rules.PendingBuy
 import com.ainshop.app.rules.PendingClarify
 import com.ainshop.app.rules.StoreGate
+import com.ainshop.app.rules.YesNoAny
 import com.ainshop.app.voice.VoiceCommands
 
 // AIN Shop — Better live voice: every finished sentence is screened ON THE
@@ -47,6 +48,8 @@ data class TurnContext(
     val sttPrompt: String = "",
     val appLang: String = "en",
     val liveOn: Boolean = true,
+    /** test 136 (5B): the phone holds its own read-back "X — right?" and waits for his yes / no. */
+    val heldRepeat: Boolean = false,
 )
 
 sealed class TurnDecision {
@@ -70,13 +73,15 @@ object LiveTurns {
         val text = c.text.trim()
         if (text.isEmpty()) return TurnDecision.Drop("empty")
         // her own phone greeting heard back (the name greeting is spoken by the phone's voice)
-        if (c.localGreet != null && EchoGuard.isEchoOf(text, c.localGreet)) return TurnDecision.GreetEcho
+        // test 133: the greeting opens "Hello, Nati." — his own "hello" begun after her voice stopped is a greeting, not echo
+        if (c.localGreet != null && EchoGuard.isEchoOf(text, c.localGreet) && !(EchoGuard.smallTalkKind(text) == "greet" && !c.onHer)) return TurnDecision.GreetEcho
         // her own words heard back: only a stretch that STARTED on her voice (he started after she finished = his words, even "okay")
         if (c.onHer && EchoGuard.isEchoFinal(text, c.herLines, c.now, onHer = true, tight = c.tight)) return TurnDecision.Drop("self-echo")
         val ack = EchoGuard.bareAck(text)
         val talk = EchoGuard.smallTalkKind(text)
         val anyOpen = c.expectingName || c.pendingBuy != null || c.pendingClarify != null
-        if (VoiceCommands.isNoise(text) && talk == null && !(ack && anyOpen)) return TurnDecision.Drop("noise")
+        // test 136 (= web): a yes / no (any app language) to the phone's own read-back is an answer, not noise
+        if (VoiceCommands.isNoise(text) && talk == null && !(ack && anyOpen) && !(c.heldRepeat && YesNoAny.answer(text, c.appLang) != null)) return TurnDecision.Drop("noise")
         if (promptEcho(text, c.sttPrompt)) return TurnDecision.Drop("prompt-echo")
         // the name answer (never sent to the model as words)
         val nc = NameGreeting.classify(text, c.expectingName)

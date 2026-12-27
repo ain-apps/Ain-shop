@@ -86,7 +86,8 @@
   function clear() { var ls = store(); if (!ls) return false; try { ls.removeItem(KEY); changed(); return true; } catch (e) { return false; } }
 
   // ---- the name itself: first name only ----
-  var STOP = { skip: 1, name: 1, shop: 1, ain: 1, hello: 1, hi: 1, yes: 1, no: 1, please: 1, thanks: 1, thank: 1, you: 1, me: 1, my: 1, the: 1, a: 1, an: 1, it: 1, is: 1, am: 1, call: 1, buy: 1, search: 1, find: 1, want: 1, need: 1, like: 1, would: 1, looking: 1 };
+  // test 136: + the common bare acks ("yeah" said to "X — right?" was taken as the name "Yeah")
+  var STOP = { skip: 1, name: 1, shop: 1, ain: 1, hello: 1, hi: 1, yes: 1, no: 1, yeah: 1, yep: 1, yup: 1, ok: 1, okay: 1, sure: 1, right: 1, correct: 1, nope: 1, nah: 1, hey: 1, please: 1, thanks: 1, thank: 1, you: 1, me: 1, my: 1, the: 1, a: 1, an: 1, it: 1, is: 1, am: 1, call: 1, buy: 1, search: 1, find: 1, want: 1, need: 1, like: 1, would: 1, looking: 1 };
   function cleanName(raw) {
     if (raw == null) return null;
     var w = String(raw).trim().split(/\s+/)[0] || '';
@@ -133,11 +134,16 @@
     if (ch) { var n1 = parseName((ch[1] || ch[2] || ch[3] || '').trim()); return n1 ? { kind: 'set', name: n1 } : { kind: 'change', name: null }; }
     if (/change my name|change the name|שנה את השם שלי|לשנות את השם/.test(t)) return { kind: 'change', name: null };
     if (isSkip(t)) return { kind: 'skip', name: null };
-    if (/^(my name is|my name s|name is|call me|i m |i am |it is |it s |this is|שמי|קוראים לי|קורא לי)/.test(t)) {
+    // Test 136 (Nati's Dec 27 videos: "Charlie" saved, never read back): an explicit
+    // lead-in ("my name is", "call me") counts any time; the everyday ones ("I'm …",
+    // "it's …", "this is …") count ONLY right after the name question — "I'm Charlie"
+    // said mid-call to someone else, or "it's black" about an item, is not a name.
+    if (/^(my name is|my name s|name is|call me|שמי|קוראים לי|קורא לי)/.test(t) || (opts.expecting && /^(i m |i am |it is |it s |this is)/.test(t))) {
       var n2 = parseName(text);
       if (n2) return { kind: 'set', name: n2 };
       return { kind: 'none', name: null };
     }
+    if (/^(i m |i am |it is |it s |this is)/.test(t)) return { kind: 'none', name: null };
     if (opts.expecting) {
       if (isDeflect(text)) return { kind: 'none', name: null };
       // A bare answer must be ONE word ("Nati"). Two words with no
@@ -189,6 +195,33 @@
     nm = nm == null ? name() : nm;
     if (!nm) return lang2(lang) === 'he' ? 'עוד לא אמרת לי את השם שלך.' : "You haven't told me your name yet.";
     return lang2(lang) === 'he' ? 'השם שלך הוא ' + nm + '.' : 'Your name is ' + nm + '.';
+  }
+  // Test 136 (option 7B): every NEW name heard by voice is read back first and
+  // saved only after his yes. The read-back line (phone voice, turn-by-turn; or
+  // the live voice only when memory is on) and a name-free one for a live call
+  // with memory off (the name is then shown on the screen and VoiceOver reads it).
+  function confirmLine(lang, nm) {
+    return lang2(lang) === 'he' ? 'הבנתי נכון — ' + nm + '? אמרו כן כדי לשמור, או אמרו את השם שוב.'
+      : 'Did I get that right — ' + nm + '? Say yes to save it, or say your name again.';
+  }
+  function confirmScreenLine(lang, nm) {
+    return lang2(lang) === 'he' ? 'לשמור את השם ' + nm + '? אמרו כן או לא.' : 'Save the name ' + nm + '? Say yes or no.';
+  }
+  function confirmLineNoName(lang) {
+    return lang2(lang) === 'he' ? 'כתבתי על המסך את השם ששמעתי. זה נכון? אמרו כן כדי לשמור, או אמרו את השם שוב.'
+      : "I've put the name I heard on the screen. Is that right? Say yes to save it, or say your name again.";
+  }
+  function savedLine(lang) { return lang2(lang) === 'he' ? 'תודה — שמרתי.' : 'Thanks — got it.'; }
+  // his answer to the read-back: 'yes' | 'no' | null (anything else). Yes words
+  // in any of the 54 app languages, whole utterance only (intent.js bareAck).
+  function answerConfirm(text) {
+    // test 136 finish: norm() keeps only Latin / Hebrew / Arabic letters, so "はい", "да", "ναι" came out
+    // empty and never reached yesNoAny — only a truly empty answer stops here now
+    var t = norm(text || ''); if (!String(text || '').trim()) return null;
+    if (/^(no|nope|nah|wrong|not right|that s wrong|that's wrong|thats wrong|no that s wrong|no that's wrong|לא|לא נכון)$/.test(t)) return 'no';
+    try { var V = root.AIN_VCMD; if (V && V.yesNoAny) { var a = V.yesNoAny(text); if (a) return a; } } catch (e) {}
+    try { var I = root.BAIN_INTENT; if (I && I.bareAck && I.bareAck(text)) return 'yes'; } catch (e2) {}
+    return null;
   }
   // Deliberately empty: the name is NEVER part of the AI's instructions,
   // so it can never be sent to the server in a session, a turn, or a tool call.
@@ -260,6 +293,7 @@
     isSkip: isSkip, isDeflect: isDeflect, classify: classify,
     greetLine: greetLine, askLine: askLine, skipLine: skipLine, clearedLine: clearedLine,
     askAgainLine: askAgainLine, whatIsLine: whatIsLine, forAI: forAI, typed: typed,
+    confirmLine: confirmLine, confirmScreenLine: confirmScreenLine, confirmLineNoName: confirmLineNoName, savedLine: savedLine, answerConfirm: answerConfirm,
     afterCommand: afterCommand, _bind: bind, _texts: texts, _key: KEY };
   root.BAIN_NAME = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

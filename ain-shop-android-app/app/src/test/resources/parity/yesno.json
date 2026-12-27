@@ -1,0 +1,5433 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "kind": "yesno",
+   "text": "yes",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "yes please",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "please yes",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "yeah",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "yep",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "no",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "no please",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "please no",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nope",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "no thanks",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "כן",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "כן בבקשה",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "בבקשה כן",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "כן בבקשה",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "בטח",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "לא",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "לא בבקשה",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "בבקשה לא",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "לא תודה",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ביטול",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "יא",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "יא ביטע",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ביטע יא",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "יא ביטע",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "זיכער",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ניין",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ניין ביטע",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ביטע ניין",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ניין א דאנק",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "נישט",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "نعم",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "نعم من فضلك",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "من فضلك نعم",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "اي",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ايوه",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "لا",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "لا من فضلك",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "من فضلك لا",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "لأ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "لا شكرا",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "sí",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "sí por favor",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "por favor sí",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "sí por favor",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "claro",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "no",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "no por favor",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "por favor no",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "no gracias",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "cancelar",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "oui",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "oui s'il te plaît",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "s'il te plaît oui",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ouais",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "oui s'il te plaît",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "non",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "non s'il te plaît",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "s'il te plaît non",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "non merci",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ne fais pas",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja bitte",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "bitte ja",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "jawohl",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja bitte",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "nein",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nein bitte",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "bitte nein",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nö",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nein danke",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "да",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "да пожалуйста",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "пожалуйста да",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ага",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "угу",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "нет",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "нет пожалуйста",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "пожалуйста нет",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "не надо",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "не нужно",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "sim",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "sim por favor",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "por favor sim",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "é",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "isso",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "não",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "não por favor",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "por favor não",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "não obrigado",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "cancelar",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "sì",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "sì per favore",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "per favore sì",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "si",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "certo",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "no",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "no per favore",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "per favore no",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "no grazie",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "non farlo",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja alstublieft",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "alstublieft ja",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja graag",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "zeker",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "nee",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nee alstublieft",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "alstublieft nee",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nee bedankt",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "niet",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "tak",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tak proszę",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "proszę tak",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tak proszę",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "zgoda",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "nie",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nie proszę",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "proszę nie",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nie dziękuję",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "anuluj",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "так",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "так будь ласка",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "будь ласка так",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ага",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "так будь ласка",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ні",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ні будь ласка",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "будь ласка ні",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "не треба",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ні дякую",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ano",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ano prosím",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "prosím ano",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "jo",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "jasně",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ne",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ne prosím",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "prosím ne",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "né",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ne děkuji",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "áno",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "áno prosím",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "prosím áno",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "jasné",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "áno prosím",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "nie",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nie prosím",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "prosím nie",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nie ďakujem",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nechcem",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "igen",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "igen kérem",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "kérem igen",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "persze",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "nem",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nem kérem",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "kérem nem",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ne",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nem kösz",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "da",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "da te rog",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "te rog da",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "desigur",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "bineînțeles",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "nu",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nu te rog",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "te rog nu",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nu mulțumesc",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "renunță",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "да",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "да моля",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "моля да",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "да моля",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "добре",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "не",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "не моля",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "моля не",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "не благодаря",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "не го прави",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ναι",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ναι παρακαλω",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "παρακαλω ναι",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "μαλιστα",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ναι παρακαλω",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "οχι",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "οχι παρακαλω",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "παρακαλω οχι",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "οχι ευχαριστω",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "μην",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "evet",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "evet lütfen",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "lütfen evet",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "evet lütfen",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tamam",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "hayır",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "hayır lütfen",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "lütfen hayır",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "hayır teşekkürler",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "yapma",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "بله",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "بله لطفا",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "لطفا بله",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "آره",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "بله لطفا",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "نه",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "نه لطفا",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "لطفا نه",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "خیر",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "نه ممنون",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ہاں",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ہاں براہ کرم",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "براہ کرم ہاں",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "جی ہاں",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "بالکل",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "نہیں",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "نہیں براہ کرم",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "براہ کرم نہیں",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "جی نہیں",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "نہیں شکریہ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "हां",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "हां कृपया",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "कृपया हां",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "जी हां",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ठीक है",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "नहीं",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "नहीं कृपया",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "कृपया नहीं",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "जी नहीं",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "मत करो",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "হ্যাঁ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "হ্যাঁ প্লিজ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "প্লিজ হ্যাঁ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "হ্যাঁ প্লিজ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ঠিক আছে",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "না",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "না প্লিজ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "প্লিজ না",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "না থাক",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "বাতিল",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ਹਾਂ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ਹਾਂ ਜੀ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ਜੀ ਹਾਂ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ਹਾਂ ਜੀ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ਜੀ ਹਾਂ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ਨਹੀਂ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ਨਹੀਂ ਜੀ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ਜੀ ਨਹੀਂ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ਨਾ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ਨਹੀਂ ਜੀ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ஆமாம்",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ஆமாம் தயவு செய்து",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "தயவு செய்து ஆமாம்",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ஆம்",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ஆமா",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "இல்லை",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "இல்லை தயவு செய்து",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "தயவு செய்து இல்லை",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "இல்ல",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "வேண்டாம்",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "అవును",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "అవును దయచేసి",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "దయచేసి అవును",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "అవును దయచేసి",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ఖచ్చితంగా",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "కాదు",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "కాదు దయచేసి",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "దయచేసి కాదు",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "కాదు ధన్యవాదాలు",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "వద్దు",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "होय",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "होय कृपया",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "कृपया होय",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "हो",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "होय कृपया",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "नाही",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "नाही कृपया",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "कृपया नाही",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "नको",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "नाही धन्यवाद",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "હા",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "હા પ્લીઝ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "પ્લીઝ હા",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "હા જી",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "હા પ્લીઝ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ના",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ના પ્લીઝ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "પ્લીઝ ના",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ના જી",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "નહીં",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "是",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "是 请",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "请 是",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "是的",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "对",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "不",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "不 请",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "请 不",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "不是",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "不要",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "是",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "是 請",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "請 是",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "是的",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "好",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "不",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "不 請",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "請 不",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "不要",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "不用",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "はい",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "はい お願いします",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "お願いします はい",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "うん",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "そうです",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "いいえ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "いいえ お願いします",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "お願いします いいえ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ううん",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "結構です",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "네",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "네 좀",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "좀 네",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "예",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "응",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "아니",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "아니 좀",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "좀 아니",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "아니요",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "싫어",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "có",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "có làm ơn",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "làm ơn có",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "vâng",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "được",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "không",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "không làm ơn",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "làm ơn không",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "không cảm ơn",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "thôi",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ใช่",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ใช่ ค่ะ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ค่ะ ใช่",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ครับ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ค่ะ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ไม่",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ไม่ ค่ะ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ค่ะ ไม่",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ไม่เอา",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ไม่ต้อง",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ya",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ya tolong",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tolong ya",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "iya",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "yap",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tidak",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "tidak tolong",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "tolong tidak",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nggak",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "tidak terima kasih",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ya",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ya tolong",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tolong ya",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ye",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ok ya",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tidak",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "tidak tolong",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "tolong tidak",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "tak",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tak nak",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "oo",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "oo paki",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "paki oo",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "oo nga",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "sige",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "hindi",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "hindi paki",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "paki hindi",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ayaw",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "hindi salamat",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ndio",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ndio tafadhali",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tafadhali ndio",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ndiyo",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "sawa",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "hapana",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "hapana tafadhali",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "tafadhali hapana",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "la",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "usifanye",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "አዎ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "አዎ እባክህ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "እባክህ አዎ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "እሺ አዎ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "እርግጠኛ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "አይ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "አይ እባክህ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "እባክህ አይ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "አይደለም",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "አይ አመሰግናለሁ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja tack",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tack ja",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "japp",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "javisst",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "nej",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nej tack",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "tack nej",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nä",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nej tack",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja vær så snill",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "vær så snill ja",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "japp",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja takk",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "nei",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nei vær så snill",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "vær så snill nei",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nope",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nei takk",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja tak",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tak ja",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja tak",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "jep",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "nej",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nej tak",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "tak nej",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nej tak",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "gør ikke",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "kyllä",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "kyllä kiitos",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "kiitos kyllä",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "joo",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "jep",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ei",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ei kiitos",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "kiitos ei",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "eipä",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ei kiitos",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "da",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "da molim",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "molim da",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "da molim",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "da molim te",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ne",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ne molim",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "molim ne",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ne hvala",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nemoj",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "да",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "да молим",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "молим да",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "јесте",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "да молим",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "не",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "не молим",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "молим не",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "није",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "не хвала",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja prosim",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "prosim ja",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja prosim",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "seveda",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ne",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ne prosim",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "prosim ne",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ne hvala",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "prekliči",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "taip",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "taip prašau",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "prašau taip",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "jo",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "taip prašau",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ne",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ne prašau",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "prašau ne",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nė",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ne ačiū",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "jā",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "jā lūdzu",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "lūdzu jā",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "jā lūdzu",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "protams",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "nē",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nē lūdzu",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "lūdzu nē",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nē paldies",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nedari",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "jah",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "jah palun",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "palun jah",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "jaa",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "jah palun",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ei",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ei palun",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "palun ei",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ei aitäh",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ära",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "sí",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "sí si us plau",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "si us plau sí",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "i tant",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "sí si us plau",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "no",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "no si us plau",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "si us plau no",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "no gràcies",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "no ho facis",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ಹೌದು",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ಹೌದು ದಯವಿಟ್ಟು",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ದಯವಿಟ್ಟು ಹೌದು",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "ಹೌದು ದಯವಿಟ್ಟು",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ಸರಿ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ಇಲ್ಲ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ಇಲ್ಲ ದಯವಿಟ್ಟು",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ದಯವಿಟ್ಟು ಇಲ್ಲ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ಇಲ್ಲ ಧನ್ಯವಾದಗಳು",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ಮಾಡಬೇಡಿ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "അതെ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "അതെ ദയവായി",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ദയവായി അതെ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "അതെ ദയവായി",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ശരി",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ഇല്ല",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ഇല്ല ദയവായി",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ദയവായി ഇല്ല",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "വേണ്ട",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "വേണ്ട നന്ദി",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ହଁ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ହଁ ଦୟାକରି",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ଦୟାକରି ହଁ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ହଁ ଦୟାକରି",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ନିଶ୍ଚୟ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ନା",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ନା ଦୟାକରି",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ଦୟାକରି ନା",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ନା ଧନ୍ୟବାଦ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "କର ନାହିଁ",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "Ja.",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "JA!",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "oui merci",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja bitte",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "yes yes",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "no no",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ok",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "OK.",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "okay sure",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "yeah",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "yup",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "that's right",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "ja milk",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "da nike",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "si quiero zapatos",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "tee",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "milk",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "kayak",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "nike",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "2",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "number 2",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "stop",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "cancel",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "next",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "hello",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "   ",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "yes please find me red running shoes under fifty dollars right now",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "nein danke",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "sí",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "да",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "כן",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "לא",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "נכון",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "יאָ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "はい",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "是",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "네",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "نعم",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ano",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "igen",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "kyllä",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ναι",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "हाँ",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ndiyo",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "evet",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tak",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "sim",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "jo",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "oke",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "the yes",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "yes the",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "sure thing",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "please yes",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "yes thanks",
+   "lang": "en",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "no thank you",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "never mind",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nope",
+   "lang": "en",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "zorbo",
+   "lang": "en",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "ja",
+   "lang": "de",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "oui",
+   "lang": "de",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "si",
+   "lang": "de",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "no",
+   "lang": "de",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nein",
+   "lang": "de",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "non",
+   "lang": "de",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "כן",
+   "lang": "de",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "לא",
+   "lang": "de",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "はい",
+   "lang": "de",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "いいえ",
+   "lang": "de",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "sí",
+   "lang": "de",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "stop",
+   "lang": "de",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ok",
+   "lang": "de",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "da",
+   "lang": "de",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tee",
+   "lang": "de",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "milk",
+   "lang": "de",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "bitte ja",
+   "lang": "de",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "oui s il vous plait",
+   "lang": "de",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "yes please",
+   "lang": "de",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja",
+   "lang": "he",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "oui",
+   "lang": "he",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "si",
+   "lang": "he",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "no",
+   "lang": "he",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nein",
+   "lang": "he",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "non",
+   "lang": "he",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "כן",
+   "lang": "he",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "לא",
+   "lang": "he",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "はい",
+   "lang": "he",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "いいえ",
+   "lang": "he",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "sí",
+   "lang": "he",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "stop",
+   "lang": "he",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ok",
+   "lang": "he",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "da",
+   "lang": "he",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tee",
+   "lang": "he",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "milk",
+   "lang": "he",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "bitte ja",
+   "lang": "he",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "oui s il vous plait",
+   "lang": "he",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "yes please",
+   "lang": "he",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja",
+   "lang": "fr",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "oui",
+   "lang": "fr",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "si",
+   "lang": "fr",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "no",
+   "lang": "fr",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nein",
+   "lang": "fr",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "non",
+   "lang": "fr",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "כן",
+   "lang": "fr",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "לא",
+   "lang": "fr",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "はい",
+   "lang": "fr",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "いいえ",
+   "lang": "fr",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "sí",
+   "lang": "fr",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "stop",
+   "lang": "fr",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ok",
+   "lang": "fr",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "da",
+   "lang": "fr",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tee",
+   "lang": "fr",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "milk",
+   "lang": "fr",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "bitte ja",
+   "lang": "fr",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "oui s il vous plait",
+   "lang": "fr",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "yes please",
+   "lang": "fr",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja",
+   "lang": "ja",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "oui",
+   "lang": "ja",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "si",
+   "lang": "ja",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "no",
+   "lang": "ja",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nein",
+   "lang": "ja",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "non",
+   "lang": "ja",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "כן",
+   "lang": "ja",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "לא",
+   "lang": "ja",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "はい",
+   "lang": "ja",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "いいえ",
+   "lang": "ja",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "sí",
+   "lang": "ja",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "stop",
+   "lang": "ja",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ok",
+   "lang": "ja",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "da",
+   "lang": "ja",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tee",
+   "lang": "ja",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "milk",
+   "lang": "ja",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "bitte ja",
+   "lang": "ja",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "oui s il vous plait",
+   "lang": "ja",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "yes please",
+   "lang": "ja",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "ja",
+   "lang": "es",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "oui",
+   "lang": "es",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "si",
+   "lang": "es",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "no",
+   "lang": "es",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "nein",
+   "lang": "es",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "non",
+   "lang": "es",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "כן",
+   "lang": "es",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "לא",
+   "lang": "es",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "はい",
+   "lang": "es",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "いいえ",
+   "lang": "es",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "sí",
+   "lang": "es",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "stop",
+   "lang": "es",
+   "out": "no"
+  },
+  {
+   "kind": "yesno",
+   "text": "ok",
+   "lang": "es",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "da",
+   "lang": "es",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "tee",
+   "lang": "es",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "milk",
+   "lang": "es",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "bitte ja",
+   "lang": "es",
+   "out": "yes"
+  },
+  {
+   "kind": "yesno",
+   "text": "oui s il vous plait",
+   "lang": "es",
+   "out": null
+  },
+  {
+   "kind": "yesno",
+   "text": "yes please",
+   "lang": "es",
+   "out": "yes"
+  },
+  {
+   "kind": "ack",
+   "text": "yeah",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "Yeah.",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "yes please",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "okay sure",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "uh huh",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "mm hmm",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "yeah milk",
+   "bare": false,
+   "smalltalk": null
+  },
+  {
+   "kind": "ack",
+   "text": "yes red shoes",
+   "bare": false,
+   "smalltalk": null
+  },
+  {
+   "kind": "ack",
+   "text": "ok",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "sure thing",
+   "bare": false,
+   "smalltalk": null
+  },
+  {
+   "kind": "ack",
+   "text": "hello",
+   "bare": false,
+   "smalltalk": "greet"
+  },
+  {
+   "kind": "ack",
+   "text": "hi there",
+   "bare": false,
+   "smalltalk": "greet"
+  },
+  {
+   "kind": "ack",
+   "text": "hi milk",
+   "bare": false,
+   "smalltalk": null
+  },
+  {
+   "kind": "ack",
+   "text": "hey AIN Shop",
+   "bare": false,
+   "smalltalk": "greet"
+  },
+  {
+   "kind": "ack",
+   "text": "good morning",
+   "bare": false,
+   "smalltalk": "greet"
+  },
+  {
+   "kind": "ack",
+   "text": "hi, yes",
+   "bare": false,
+   "smalltalk": "greet"
+  },
+  {
+   "kind": "ack",
+   "text": "oh okay",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "that sounds good",
+   "bare": false,
+   "smalltalk": null
+  },
+  {
+   "kind": "ack",
+   "text": "sounds good",
+   "bare": false,
+   "smalltalk": null
+  },
+  {
+   "kind": "ack",
+   "text": "yep go ahead",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "כן",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "בסדר",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "no",
+   "bare": false,
+   "smalltalk": null
+  },
+  {
+   "kind": "ack",
+   "text": "next",
+   "bare": false,
+   "smalltalk": null
+  },
+  {
+   "kind": "ack",
+   "text": "paper towels",
+   "bare": false,
+   "smalltalk": null
+  },
+  {
+   "kind": "ack",
+   "text": "",
+   "bare": false,
+   "smalltalk": null
+  },
+  {
+   "kind": "ack",
+   "text": "thank you",
+   "bare": false,
+   "smalltalk": null
+  },
+  {
+   "kind": "ack",
+   "text": "well um",
+   "bare": false,
+   "smalltalk": null
+  },
+  {
+   "kind": "ack",
+   "text": "ja",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "Ja.",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "oui",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "da",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "sí",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "はい",
+   "bare": true,
+   "smalltalk": "ack"
+  },
+  {
+   "kind": "ack",
+   "text": "ja milk",
+   "bare": false,
+   "smalltalk": null
+  },
+  {
+   "kind": "ack",
+   "text": "tee",
+   "bare": false,
+   "smalltalk": null
+  },
+  {
+   "kind": "ack",
+   "text": "stop",
+   "bare": false,
+   "smalltalk": null
+  },
+  {
+   "kind": "ack",
+   "text": "nein",
+   "bare": false,
+   "smalltalk": null
+  },
+  {
+   "kind": "ack",
+   "text": "hello ja",
+   "bare": false,
+   "smalltalk": "greet"
+  },
+  {
+   "kind": "ack",
+   "text": "hi oui",
+   "bare": false,
+   "smalltalk": "greet"
+  },
+  {
+   "kind": "confirm",
+   "text": "yes",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "Yes.",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "yeah",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "ja",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "oui",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "sí",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "da",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "はい",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "כן",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "נכון",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "no",
+   "out": "no"
+  },
+  {
+   "kind": "confirm",
+   "text": "nope",
+   "out": "no"
+  },
+  {
+   "kind": "confirm",
+   "text": "nein",
+   "out": "no"
+  },
+  {
+   "kind": "confirm",
+   "text": "לא",
+   "out": "no"
+  },
+  {
+   "kind": "confirm",
+   "text": "that's right",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "thats right",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "right",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "correct",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "yes it is",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "yes please",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "ok",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "sure",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "wrong",
+   "out": "no"
+  },
+  {
+   "kind": "confirm",
+   "text": "not right",
+   "out": "no"
+  },
+  {
+   "kind": "confirm",
+   "text": "that's wrong",
+   "out": "no"
+  },
+  {
+   "kind": "confirm",
+   "text": "no that s wrong",
+   "out": "no"
+  },
+  {
+   "kind": "confirm",
+   "text": "no that's wrong",
+   "out": "no"
+  },
+  {
+   "kind": "confirm",
+   "text": "Charlie",
+   "out": null
+  },
+  {
+   "kind": "confirm",
+   "text": "my name is Charlie",
+   "out": null
+  },
+  {
+   "kind": "confirm",
+   "text": "red shoes",
+   "out": null
+  },
+  {
+   "kind": "confirm",
+   "text": "tee",
+   "out": null
+  },
+  {
+   "kind": "confirm",
+   "text": "",
+   "out": null
+  },
+  {
+   "kind": "confirm",
+   "text": "  ",
+   "out": null
+  },
+  {
+   "kind": "confirm",
+   "text": "yes yes",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "ndiyo",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "kyllä",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "evet",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "stop",
+   "out": "no"
+  },
+  {
+   "kind": "confirm",
+   "text": "да",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "Нет",
+   "out": "no"
+  },
+  {
+   "kind": "confirm",
+   "text": "ναι",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "はい。",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "いいえ",
+   "out": "no"
+  },
+  {
+   "kind": "confirm",
+   "text": "是的",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "네",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "نعم",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "हाँ",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "ใช่",
+   "out": "yes"
+  },
+  {
+   "kind": "confirm",
+   "text": "Дана",
+   "out": null
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "zorbo",
+     "at": 0,
+     "out": true
+    },
+    {
+     "text": "zorbo",
+     "at": 5000,
+     "out": false
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "zorbo",
+     "at": 0,
+     "out": true
+    },
+    {
+     "text": "zorbo",
+     "at": 31000,
+     "out": true
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "zorbo",
+     "at": 0,
+     "out": true
+    },
+    {
+     "text": "glorp",
+     "at": 2000,
+     "out": true
+    },
+    {
+     "text": "zorbo",
+     "at": 4000,
+     "out": true
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "kayak",
+     "at": 0,
+     "out": false
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "nike",
+     "at": 0,
+     "out": false
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "42",
+     "at": 0,
+     "out": false
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "yes",
+     "at": 0,
+     "out": false
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "shoes",
+     "at": 0,
+     "out": false
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "red shoes",
+     "at": 0,
+     "out": false
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "find me zorbo",
+     "at": 0,
+     "out": true
+    },
+    {
+     "text": "zorbo",
+     "at": 3000,
+     "out": false
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "ja",
+     "at": 0,
+     "out": true
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "hello",
+     "at": 0,
+     "out": true
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "Zorbo.",
+     "at": 0,
+     "out": true
+    },
+    {
+     "text": "zorbo!",
+     "at": 1000,
+     "out": false
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "the zorbo please",
+     "at": 0,
+     "out": true
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "blarf wibble",
+     "at": 0,
+     "out": false
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "milk",
+     "at": 0,
+     "out": false
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "tee",
+     "at": 0,
+     "out": false
+    }
+   ]
+  },
+  {
+   "kind": "single",
+   "steps": [
+    {
+     "text": "stop",
+     "at": 0,
+     "out": false
+    }
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "black skinny",
+   "needs": true,
+   "line": "Black skinny — right?",
+   "clean": "black skinny",
+   "content": [
+    "black",
+    "skinny"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "Black skinny slim skinny slim",
+   "needs": true,
+   "line": "Black skinny slim skinny slim — right?",
+   "clean": "black skinny slim skinny slim",
+   "content": [
+    "black",
+    "skinny",
+    "slim",
+    "skinny",
+    "slim"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "skinny skinny",
+   "needs": true,
+   "line": "Skinny — right?",
+   "clean": "skinny skinny",
+   "content": [
+    "skinny",
+    "skinny"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "home 100 cut in minutes",
+   "needs": true,
+   "line": "Home 100 cut in minutes — right?",
+   "clean": "home 100 cut in minutes",
+   "content": [
+    "home",
+    "100",
+    "cut",
+    "minutes"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "red shoes",
+   "needs": false,
+   "line": "Red shoes — right?",
+   "clean": "red shoes",
+   "content": [
+    "red",
+    "shoes"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "kitchen faucet",
+   "needs": false,
+   "line": "Kitchen faucet — right?",
+   "clean": "kitchen faucet",
+   "content": [
+    "kitchen",
+    "faucet"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "I want red shoes",
+   "needs": false,
+   "line": "Red shoes — right?",
+   "clean": "red shoes",
+   "content": [
+    "red",
+    "shoes"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "zorbo",
+   "needs": false,
+   "line": "Zorbo — right?",
+   "clean": "zorbo",
+   "content": [
+    "zorbo"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "zorbo blarf",
+   "needs": true,
+   "line": "Zorbo blarf — right?",
+   "clean": "zorbo blarf",
+   "content": [
+    "zorbo",
+    "blarf"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "zorbo blarf wibble",
+   "needs": false,
+   "line": "Zorbo blarf wibble — right?",
+   "clean": "zorbo blarf wibble",
+   "content": [
+    "zorbo",
+    "blarf",
+    "wibble"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "size 44",
+   "needs": false,
+   "line": "Size 44 — right?",
+   "clean": "size 44",
+   "content": [
+    "size",
+    "44"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "shoes size 10",
+   "needs": false,
+   "line": "Shoes size 10 — right?",
+   "clean": "shoes size 10",
+   "content": [
+    "shoes",
+    "size",
+    "10"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "cotton linens 100 percent",
+   "needs": false,
+   "line": "Cotton linens 100 percent — right?",
+   "clean": "cotton linens 100 percent",
+   "content": [
+    "cotton",
+    "linens",
+    "100",
+    "percent"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "black leather jacket under 100",
+   "needs": false,
+   "line": "Black leather jacket under 100 — right?",
+   "clean": "black leather jacket under 100",
+   "content": [
+    "black",
+    "leather",
+    "jacket",
+    "under",
+    "100"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "nike air max",
+   "needs": false,
+   "line": "Nike air max — right?",
+   "clean": "nike air max",
+   "content": [
+    "nike",
+    "air",
+    "max"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "yes",
+   "needs": false,
+   "line": "Yes — right?",
+   "clean": "yes",
+   "content": [
+    "yes"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "stop",
+   "needs": false,
+   "line": "Stop — right?",
+   "clean": "stop",
+   "content": [
+    "stop"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "find me a",
+   "needs": false,
+   "line": "A — right?",
+   "clean": "a",
+   "content": []
+  },
+  {
+   "kind": "repeat",
+   "text": "",
+   "needs": false,
+   "line": " — right?",
+   "clean": "",
+   "content": []
+  },
+  {
+   "kind": "repeat",
+   "text": "the blue one",
+   "needs": true,
+   "line": "Blue one — right?",
+   "clean": "blue one",
+   "content": [
+    "blue",
+    "one"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "something for 20 minutes",
+   "needs": true,
+   "line": "Something for 20 minutes — right?",
+   "clean": "something for 20 minutes",
+   "content": [
+    "something",
+    "20",
+    "minutes"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "glorp 5 hours",
+   "needs": true,
+   "line": "Glorp 5 hours — right?",
+   "clean": "glorp 5 hours",
+   "content": [
+    "glorp",
+    "5",
+    "hours"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "find me sam edelman",
+   "needs": true,
+   "line": "Sam edelman — right?",
+   "clean": "sam edelman",
+   "content": [
+    "sam",
+    "edelman"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "please",
+   "needs": false,
+   "line": "Please — right?",
+   "clean": "please",
+   "content": []
+  },
+  {
+   "kind": "repeat",
+   "text": "ja",
+   "needs": false,
+   "line": "Ja — right?",
+   "clean": "ja",
+   "content": [
+    "ja"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "blue blue",
+   "needs": true,
+   "line": "Blue — right?",
+   "clean": "blue blue",
+   "content": [
+    "blue",
+    "blue"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "wireless doorbell",
+   "needs": false,
+   "line": "Wireless doorbell — right?",
+   "clean": "wireless doorbell",
+   "content": [
+    "wireless",
+    "doorbell"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "Steve Madden boots size 8",
+   "needs": false,
+   "line": "Steve Madden boots size 8 — right?",
+   "clean": "steve madden boots size 8",
+   "content": [
+    "steve",
+    "madden",
+    "boots",
+    "size",
+    "8"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "um uh",
+   "needs": false,
+   "line": "Um uh — right?",
+   "clean": "um uh",
+   "content": []
+  },
+  {
+   "kind": "repeat",
+   "text": "trek 3 bike",
+   "needs": false,
+   "line": "Trek 3 bike — right?",
+   "clean": "trek 3 bike",
+   "content": [
+    "trek",
+    "3",
+    "bike"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "black nike",
+   "needs": true,
+   "line": "Black nike — right?",
+   "clean": "black nike",
+   "content": [
+    "black",
+    "nike"
+   ]
+  },
+  {
+   "kind": "repeat",
+   "text": "zorbo shoes",
+   "needs": false,
+   "line": "Zorbo shoes — right?",
+   "clean": "zorbo shoes",
+   "content": [
+    "zorbo",
+    "shoes"
+   ]
+  },
+  {
+   "kind": "resolve",
+   "text": "yes",
+   "pending": "black skinny",
+   "out": {
+    "search": "black skinny"
+   }
+  },
+  {
+   "kind": "resolve",
+   "text": "Yeah.",
+   "pending": "black skinny",
+   "out": {
+    "search": "black skinny"
+   }
+  },
+  {
+   "kind": "resolve",
+   "text": "that's right",
+   "pending": "black skinny",
+   "out": {
+    "search": "black skinny"
+   }
+  },
+  {
+   "kind": "resolve",
+   "text": "no",
+   "pending": "black skinny",
+   "out": {
+    "again": true
+   }
+  },
+  {
+   "kind": "resolve",
+   "text": "wrong",
+   "pending": "black skinny",
+   "out": {
+    "again": true
+   }
+  },
+  {
+   "kind": "resolve",
+   "text": "tie",
+   "pending": "black skinny",
+   "out": {
+    "search": "black skinny tie"
+   }
+  },
+  {
+   "kind": "resolve",
+   "text": "skinny tie",
+   "pending": "black skinny",
+   "out": {
+    "search": "black skinny tie"
+   }
+  },
+  {
+   "kind": "resolve",
+   "text": "find me a red dress under 40 dollars",
+   "pending": "black skinny",
+   "out": null
+  },
+  {
+   "kind": "resolve",
+   "text": "red cotton dress shirt",
+   "pending": "black skinny",
+   "out": null
+  },
+  {
+   "kind": "resolve",
+   "text": "um",
+   "pending": "black skinny",
+   "out": null
+  },
+  {
+   "kind": "resolve",
+   "text": "ja",
+   "pending": "black skinny",
+   "out": {
+    "search": "black skinny ja"
+   }
+  },
+  {
+   "kind": "resolve",
+   "text": "yes please",
+   "pending": "black skinny",
+   "out": {
+    "search": "black skinny yes"
+   }
+  },
+  {
+   "kind": "resolve",
+   "text": "okay",
+   "pending": "zorbo blarf",
+   "out": {
+    "search": "zorbo blarf"
+   }
+  },
+  {
+   "kind": "resolve",
+   "text": "nope",
+   "pending": "zorbo blarf",
+   "out": {
+    "again": true
+   }
+  },
+  {
+   "kind": "resolve",
+   "text": "the blue one",
+   "pending": "zorbo blarf",
+   "out": {
+    "search": "zorbo blarf blue one"
+   }
+  },
+  {
+   "kind": "resolve",
+   "text": "",
+   "pending": "zorbo blarf",
+   "out": null
+  },
+  {
+   "kind": "resolve",
+   "text": "shoes",
+   "pending": "zorbo",
+   "out": {
+    "search": "zorbo shoes"
+   }
+  },
+  {
+   "kind": "echotag",
+   "text": "Zorbo shoes — right?",
+   "out": true
+  },
+  {
+   "kind": "echotag",
+   "text": "Yes. Right?",
+   "out": true
+  },
+  {
+   "kind": "echotag",
+   "text": "Right?",
+   "out": true
+  },
+  {
+   "kind": "echotag",
+   "text": "okay?",
+   "out": true
+  },
+  {
+   "kind": "echotag",
+   "text": "Black skinny - right?",
+   "out": true
+  },
+  {
+   "kind": "echotag",
+   "text": "Black skinny, right?",
+   "out": true
+  },
+  {
+   "kind": "echotag",
+   "text": "Red shoes – correct?",
+   "out": true
+  },
+  {
+   "kind": "echotag",
+   "text": "Do you want the first one?",
+   "out": false
+  },
+  {
+   "kind": "echotag",
+   "text": "Should I open Walmart?",
+   "out": false
+  },
+  {
+   "kind": "echotag",
+   "text": "I found 3. Is this right?",
+   "out": false
+  },
+  {
+   "kind": "echotag",
+   "text": "Is that right?",
+   "out": false
+  },
+  {
+   "kind": "echotag",
+   "text": "Nike — right? Or Adidas?",
+   "out": false
+  },
+  {
+   "kind": "echotag",
+   "text": "",
+   "out": false
+  },
+  {
+   "kind": "echotag",
+   "text": "Hello there.",
+   "out": false
+  },
+  {
+   "kind": "echotag",
+   "text": "This is a very long sentence that goes on and on and on for sure — right?",
+   "out": false
+  },
+  {
+   "kind": "echotag",
+   "text": "Sure, right?",
+   "out": true
+  },
+  {
+   "kind": "echotag",
+   "text": "Shall I add it, right?",
+   "out": true
+  }
+ ]
+}

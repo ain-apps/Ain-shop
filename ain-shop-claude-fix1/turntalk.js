@@ -264,8 +264,8 @@
   function speak(text, opts) {
     if (greetingPlaying() && text !== session.greetingLine && !(opts && opts.urgent)) return queueBehindGreeting(text);
     awakeHold(); noteNativeActivity();
+    if (nativeBridge()) { speakSystem(text, null, opts); return; }   // test 136 (4A): with the wrapper the card says Speaking only when the line REALLY starts (nativeSpeechEvent)
     if (session && !session.stopping && opts && opts.kind) setCard('Speaking');   // build 123: card is truthful while she reads an answer
-    if (nativeBridge()) { speakSystem(text, null, opts); return; }
     webSpeakingCard(text);   // build 127: the greeting and every system line say Speaking too (mic stays live for barge-in)
     noteSpoken(text);
     var c = CONVO(); if (c && c.speak) { try { c.speak(text); return; } catch (e) {} } try { if (root.BAIN_APP && root.BAIN_APP.announce) root.BAIN_APP.announce(text); } catch (e2) {}
@@ -318,12 +318,39 @@
     try { var VL = root.BAIN_VOICELINES; var clip = VL && VL.clipFor ? VL.clipFor(text, lang()) : null; if (clip) msg = { action: 'playClip', text: text, lang: lang(), id: id, clip: clip.id, take: clip.take, url: clip.url }; } catch (eC) {}
     try { var VPr = root.BAIN_VOICEPREFS; if (VPr && VPr.rate) { var rt = VPr.rate(); if (rt !== 1) msg.rate = rt; } } catch (eR) {}
     nativePost(msg);
+    armStartWatch(id);
     return true;
+  }
+  // Test 136 (option 4A, Nati's Dec 27 video 1: "Speaking" for 20 s with no sound): a
+  // line sent to the wrapper is PENDING until the wrapper reports 'started'. The card
+  // says Speaking only from 'started'. No start within START_WAIT_MS = the line failed:
+  // the busy flag is cleared at once (not after the 20 s safety cap), its onDone runs
+  // with false, the queue moves on, and the fallback is what speakSystem already did —
+  // the line is on the screen and VoiceOver reads it (announce) — plus speakChecked's
+  // one retry for an answer. A late 'started' for the same id is still honoured
+  // (the card then says Speaking again: it matches the real sound).
+  var START_WAIT_MS = 1500;
+  var startFailed = { id: '', at: 0 };
+  function armStartWatch(id) {
+    if (nativeSpeech.startT) { try { root.clearTimeout(nativeSpeech.startT); } catch (e) {} }
+    nativeSpeech.startT = root.setTimeout(function () {
+      nativeSpeech.startT = null;
+      if (nativeSpeech.id !== id || nativeSpeech.started || !nativeSpeech.speaking) return;
+      nativeSpeech.speaking = false; startFailed = { id: id, at: Date.now() };
+      if (nativeSpeech.timer) { try { root.clearTimeout(nativeSpeech.timer); } catch (e1) {} nativeSpeech.timer = null; }
+      var cb = nativeSpeech.onDone; nativeSpeech.onDone = null;
+      if (session && session.greetingId === id) session.greetingPlaying = false;
+      try { var a = APP(); if (a && a.status) a.status(nativeSpeech.text); } catch (e2) {}
+      if (session && !session.stopping) setCard(hunt.active ? 'Searching' : 'Listening');
+      if (cb) cb(false);
+      flushSpeechQueue();
+    }, START_WAIT_MS);
   }
   function nativeSpeechEvent(e) {
     if (!e || e.id !== nativeSpeech.id) return;
     if (e.state === 'started') {
       nativeSpeech.speaking = true; nativeSpeech.started = true;
+      if (nativeSpeech.startT) { try { root.clearTimeout(nativeSpeech.startT); } catch (eS) {} nativeSpeech.startT = null; }   // test 136: it really started
       // Build 127 (Dec 21 video): EVERY line she says — the greeting and
       // system lines too, not only answers — shows Speaking while it
       // sounds. The mic stays live: talking over her still stops her and
@@ -733,7 +760,7 @@
       // Build 127: the mic going live while her native voice is still
       // sounding is not "Listening" on the card — the native 'ended'
       // event switches it to Listening the moment she stops.
-      if (nativeSpeech.speaking && session && !session.stopping) { setCard('Speaking'); return; }
+      if (nativeSpeech.speaking && nativeSpeech.started && session && !session.stopping) { setCard('Speaking'); return; }   // test 136 (4A): only a line that REALLY started
       if (l) l.textContent = 'Listening… tap to stop'; return;
     }
     var a = A(); if (a && a.ui) { try { a.ui(); } catch (e) {} }   // restores "Tap and speak" from ai.js
@@ -1791,8 +1818,44 @@
   // Barge-in: this runs only on FINAL transcripts — an interim "red
   // shoes" while the greeting plays already cut the greeting off via
   // bargeInGreeting(), and the final then runs here as a normal request.
-  function handleNameAnswer(text) {
+  // Test 136 (option 7B, Nati's Dec 27 videos: "Charlie" was saved with no read-back):
+  // a new name heard by voice is read back ("Did I get that right — Nati?") and saved
+  // ONLY on his yes. No = asked again; another name = read back again; anything else =
+  // the name is dropped and his words run as usual. 60 s at most.
+  var NAME_CONFIRM_MS = 60000;
+  function nameConfirmAnswer(text, N) {
+    var p = session.pendingName;
+    if (!p) return false;
+    if (Date.now() - p.at > NAME_CONFIRM_MS) { session.pendingName = null; return false; }
+    var a = N.answerConfirm ? N.answerConfirm(text) : null;
+    // the read-back itself offers "say yes", so a short yes / no is the answer, never echo;
+    // the whole line heard back (long) is echo: not an answer
+    var shortAns = String(text || '').trim().split(/\s+/).length <= 4;
+    if (!(a && shortAns) && isSysLine(text)) return true;
+    if (a === 'yes') {
+      session.pendingName = null; session.expectingName = false;
+      var saved = N.save(p.name);
+      var g = N.greetLine(lang(), saved || p.name); session.sysLine = g; speakSystem(g, null, { urgent: true });
+      return true;
+    }
+    if (a === 'no') {
+      session.pendingName = null; session.expectingName = true;
+      var ag = N.askAgainLine(lang()); session.sysLine = ag; speakSystem(ag, null, { urgent: true });
+      return true;
+    }
+    var c2 = N.classify(text, { expecting: true, has: N.has() });
+    if (c2.kind === 'set') { askNameConfirm(c2.name, N); return true; }
+    session.pendingName = null;   // not an answer: the name is not saved; his words run as usual
+    return false;
+  }
+  function askNameConfirm(nm, N) {
+    session.pendingName = { name: nm, at: Date.now() }; session.expectingName = false;
+    var cl = N.confirmLine ? N.confirmLine(lang(), nm) : nm + '?';
+    session.sysLine = cl; speakSystem(cl, null, { urgent: true });
+  }
+  function handleNameAnswer(text, typedAnswer) {
     var N = root.BAIN_NAME; if (!N) return false;
+    if (session.pendingName && !typedAnswer) { if (nameConfirmAnswer(text, N)) return true; if (!session.pendingName && !session.expectingName) return false; }
     var c = N.classify(text, { expecting: !!session.expectingName, has: N.has() });
     if (c.kind === 'none') {
       // The app hearing its own ask/greeting back is not an answer:
@@ -1801,9 +1864,12 @@
       // fall through to the deflect / noise logic below
     } else {
       if (c.kind === 'set') {
-        session.expectingName = false;
-        N.save(c.name);
-        var g = N.greetLine(lang(), c.name); session.sysLine = g; speakSystem(g, null, { urgent: true });
+        if (typedAnswer) {   // typed = he wrote it himself: saved at once, as before
+          session.expectingName = false; session.pendingName = null; N.save(c.name);
+          var gT = N.greetLine(lang(), c.name); session.sysLine = gT; speakSystem(gT, null, { urgent: true });
+          return true;
+        }
+        askNameConfirm(c.name, N);   // test 136 (7B): read back first, saved only on his yes
         return true;
       }
       if (c.kind === 'skip') {
@@ -1841,13 +1907,13 @@
   // a name answer, even when it looks like echo (the ask line offers
   // the word "skip"): the onresult guards below let it through to
   // handleFinal, which sorts echo from answer.
-  function isNameAnswer(text) { var N = root.BAIN_NAME; return !!(N && session && N.classify(text, { expecting: !!session.expectingName, has: N.has() }).kind !== 'none'); }
+  function isNameAnswer(text) { var N = root.BAIN_NAME; if (N && session && session.pendingName && N.answerConfirm && N.answerConfirm(text)) return true; return !!(N && session && N.classify(text, { expecting: !!session.expectingName, has: N.has() }).kind !== 'none'); }
   function answerName(text) {
     // the typed answer to the spoken ask (name.js typed()): same
     // handling as the spoken answer, no turn, nothing sent.
     if (!session) return false;
     if (!session.expectingName) return false;
-    return handleNameAnswer(text);
+    return handleNameAnswer(text, true);   // test 136: typed = saved at once (no read-back needed)
   }
 
   // ---- repeat-back on fragments (build 117) ----
@@ -1879,6 +1945,10 @@
     // never garble, even when the item word itself is not in the list.
     for (var s = 0; s + 1 < content.length; s++) if (content[s] === 'size' && /^\d+(\.\d+)?$/.test(content[s + 1])) return false;
     if (content.length === 1 && COMMAND_WORDS[content[0]]) return false;
+    // Test 136 (Nati's Dec 27 video 3: "Ja — right?" / "Yes. Right?"): ONE word is never
+    // read back as "X — right?". Yes / filler / greetings in any language are small talk
+    // (smalltalk.js, intent.js bareAck); any other single word is decided by singleWordTurn.
+    if (content.length === 1) return false;
     if (content.length < 3) return true;
     // Build 122 (Dec 14 night: "home 100 cut in minutes" was searched
     // as-is): a longer final with NO shopping noun and almost no
@@ -1893,6 +1963,30 @@
     var hasTime = content.some(function (w) { return TIME_WORDS[w]; });
     if (known / content.length < 0.34 && (hasNumber || hasTime)) return true;
     return false;
+  }
+  // Test 136 (option 5A): one lone word that is not a yes, a greeting, a command or a
+  // known item / brand gets an OPEN question once — "Sorry — what are you looking for?" —
+  // never "X — right?". The same word said again within 30 s is searched as it is (he
+  // meant it; no loop). A known item ("kayak") or brand ("Nike") word is searched at once
+  // (the server asks the type when a brand alone names no item).
+  var OPEN_ASK_LINE = 'Sorry — what are you looking for?';
+  var lastOpenAsk = null;   // { word, at }
+  function singleWord(text) {
+    var content = specContentWords(text);
+    if (content.length !== 1 || hasShoppingNoun(content) || COMMAND_WORDS[content[0]]) return null;
+    return content[0];
+  }
+  function singleWordAsk(text) {
+    var w = singleWord(text); if (!w) return false;
+    try { var H = root.BAIN_HEARING; if (H && H.isKnown && (H.isItem(w) || H.isKnown(w))) return false; } catch (e) {}
+    if (/^\d/.test(w)) return false;
+    if (lastOpenAsk && lastOpenAsk.word === w && Date.now() - lastOpenAsk.at < 30000) { lastOpenAsk = null; return false; }
+    lastOpenAsk = { word: w, at: Date.now() };
+    return true;
+  }
+  function openAskLine() {
+    try { var I = root.BAIN_I18N; if (I && I.lang === 'he') return 'סליחה — מה אתם מחפשים?'; } catch (e) {}
+    return OPEN_ASK_LINE;
   }
   function repeatLine(text) {
     var seen = {}, words = [];
@@ -1980,7 +2074,7 @@
     if (pendingRepeat) return 'repeat';
     if (pendingClarify) return 'clarify';
     if (pendingFeedback) return 'feedback';
-    if (session && session.expectingName) return 'name';
+    if (session && (session.expectingName || session.pendingName)) return 'name';
     try { var c = CONVO(); if (c) { var p = c.pending && c.pending(); if (p && Date.now() - p.at < 120000) return 'convo'; var pa = c.pendingAsk && c.pendingAsk(); if (pa && Date.now() - pa.at < 120000) return 'convo-ask'; } } catch (e) {}
     try { var LG = root.AIN_LEGAL; if (LG && LG.pending && LG.pending()) return 'legal'; } catch (e) {}
     try { var G = root.BAIN_STOREGATE; if (G && G.pending && G.pending()) return 'store'; } catch (e) {}
@@ -2126,7 +2220,7 @@
     // "skip", so a one-word "skip" looks like echo — but it is the
     // answer. A real echo (the whole line heard back) classifies as
     // 'none' and handleNameAnswer refuses it without marking the ask.
-    if (root.BAIN_NAME && (session.expectingName || root.BAIN_NAME.classify(text, { expecting: false, has: root.BAIN_NAME.has() }).kind !== 'none')) {
+    if (root.BAIN_NAME && (session.expectingName || session.pendingName || root.BAIN_NAME.classify(text, { expecting: false, has: root.BAIN_NAME.has() }).kind !== 'none')) {
       if (handleNameAnswer(text)) return;
     }
     // Dec 20, 2026: the 12 s cap path is echo-checked too (it used to
@@ -2292,6 +2386,11 @@
       session.sysLine = hu.line;
       var huMine = pendingRepeat;
       speakWhenQuiet(function () { speak(hu.line); }, 5000, function () { return pendingRepeat === huMine; });
+      return;
+    }
+    if (!(opts && opts.fromCap) && !clarifyFresh && singleWordAsk(text)) {
+      var oq = openAskLine(); session.sysLine = oq;
+      speakWhenQuiet(function () { speak(oq); }, 5000);
       return;
     }
     if (!(opts && opts.fromCap) && !clarifyFresh && needsRepeatBack(text)) {
@@ -2675,7 +2774,7 @@
   function speakChecked(text) {
     if (!text) return;
     status(text);
-    setCard('Speaking');
+    if (!nativeBridge()) setCard('Speaking');   // test 136 (4A): with the wrapper, Speaking comes with the real 'started'
     if (!nativeBridge()) root.setTimeout(function () {
       if (session && !session.stopping) setCard(hunt.active ? 'Searching' : 'Listening');
       lastAnswerEndedAt = Date.now(); armAfterAnswerPrompt();   // build 123
@@ -2689,7 +2788,8 @@
       if (!session || session.stopping) return;
       if (nativeBridge()) {
         if (nativeSpeech.id !== myId || nativeSpeech.started) return;
-        if (!nativeSpeech.speaking) return;   // cancelled / barged: his words win
+        if (!nativeSpeech.speaking && startFailed.id !== myId) return;   // cancelled / barged: his words win (test 136: a line that never STARTED is retried once)
+        if (userMidSentence()) return;
         traceRetry(text);
         speak(text, { kind: 'answer' });
       } else {
@@ -3148,7 +3248,8 @@
     _lastNativeError: function () { return lastNativeError; },
     _lastDiag: function () { return lastDiag; },
     _speakSystem: speakSystem,
-    _nativeSpeech: function () { return { speaking: nativeSpeech.speaking, text: nativeSpeech.text, id: nativeSpeech.id }; },
+    // test 136 (4A): speaking = the line is REALLY sounding (the wrapper said started); pending = sent, not started yet
+    _nativeSpeech: function () { return { speaking: nativeSpeech.speaking && nativeSpeech.started, pending: nativeSpeech.speaking && !nativeSpeech.started, started: nativeSpeech.started, text: nativeSpeech.text, id: nativeSpeech.id }; },
     _nativeDiagnostic: nativeDiagnostic,
     _watchdogMs: WATCHDOG_MS,
     _tapWatchdogMs: TAP_WATCHDOG_MS, _tapFallbackLine: TAP_FALLBACK_LINE, _tapWaitLine: TAP_WAIT_LINE,
@@ -3171,6 +3272,8 @@
     _huntStart: huntStart, _huntPartial: huntPartial, _huntStop: huntStop,
     _huntState: function () { return { active: hunt.active, timers: hunt.timers.length, partial: !!hunt.partial }; },
     _needsRepeatBack: needsRepeatBack, _repeatLine: repeatLine,
+    _resolveRepeatAnswer: resolveRepeatAnswer, _singleWordAsk: singleWordAsk, _openAskLine: openAskLine,   // test 136
+    _pendingName: function () { return session ? session.pendingName || null : null; },
     _resultsSpeech: resultsSpeech, _speakChecked: speakChecked, _setCard: setCard,
     _userMidSentence: userMidSentence, _noteUserSpeech: noteUserSpeech,
     _heldFinal: function () { return heldFinal; },

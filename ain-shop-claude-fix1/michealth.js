@@ -20,6 +20,14 @@
    - Level unknown (the browser gives no level): only when NOTHING at all was ever
      heard in this call, BLIND_MS of listening -> 'restart', then BLIND_RECHECK_MS
      -> 'fallback'. A quiet person with a working mic (level known) never trips it.
+   Test 136 (Nati's Dec 27 videos 1 + 4: the mic died while she was speaking
+   and nothing counted it): a track the SYSTEM muted or ended is hard evidence
+   whoever is talking, so it counts as dead even while she speaks or a search
+   runs (x.listening false). Only the soft signal — no sound level — is
+   skipped while she talks (her own voice / echo cancelling can make it read
+   low). x.hold (a phone-call pause, the page hidden) still stops ALL counting:
+   the app itself may have closed the mic then. A switched-off track
+   (enabled false) is the app's own choice and is never counted while she talks.
    status: 'ok' | 'suspect' (dead < SHOW_MS) | 'dead' (show it: never "Listening")
            | 'restarting' | 'fallback'.
    window.BAIN_MICHEALTH (module.exports in node). */
@@ -37,7 +45,7 @@
 
   function num(x) { return typeof x === 'number' && isFinite(x) ? x : null; }
 
-  // One sample. x = { t, listening, heard, muted, ended, enabled, level }
+  // One sample. x = { t, listening, hold, heard, muted, ended, enabled, level }
   // (level null/undefined = unknown). Returns { status, action, reason }.
   function step(s, x) {
     x = x || {};
@@ -46,9 +54,12 @@
     s.lastT = t;
     if (s.fellBack) return { status: 'fallback', action: null, reason: s.reason };
     if (x.heard) { s.heardEver = true; s.deadMs = 0; s.blindMs = 0; s.restarting = false; s.reason = ''; }
-    if (!x.listening) return { status: s.restarting ? 'restarting' : (s.deadMs >= SHOW_MS ? 'dead' : 'ok'), action: null, reason: s.reason };
+    // test 136: while she talks only a system-muted / ended track counts (hard evidence); a hold counts nothing
+    var sysHard = x.ended === true ? 'ended' : x.muted === true ? 'muted' : '';
+    if (!x.listening && (x.hold || !sysHard)) return { status: s.restarting ? 'restarting' : (s.deadMs >= SHOW_MS ? 'dead' : 'ok'), action: null, reason: s.reason };
     var level = num(x.level);
     var hard = x.ended === true ? 'ended' : x.muted === true ? 'muted' : x.enabled === false ? 'disabled' : '';
+    if (!x.listening) hard = sysHard;
     var silent = !hard && level !== null && level <= SILENT_LEVEL;
     var alive = !hard && level !== null && level > SILENT_LEVEL;
     if (alive) { s.deadMs = 0; s.blindMs = 0; s.restarting = false; s.reason = ''; return { status: 'ok', action: null, reason: '' }; }
@@ -69,6 +80,18 @@
     if ((hard || silent) && s.deadMs >= SHOW_MS) return { status: 'dead', action: null, reason: s.reason };
     if (hard || silent) return { status: 'suspect', action: null, reason: s.reason };
     return { status: 'ok', action: null, reason: s.reason };
+  }
+
+  // Test 136 (Swift option 1B): the iPhone wrapper watches WKWebView's own
+  // microphoneCaptureState and tells the page the moment iOS stops capturing.
+  // That is the hardest evidence there is: the ONE restart happens now
+  // (~1 s after the report, the caller debounces), not after DEAD_MS. After
+  // the restart the normal rule decides (still dead RECHECK_MS later ->
+  // fallback). A second report after the restart changes nothing here.
+  function nativeStopped(s, reason) {
+    if (s.fellBack || s.restarts >= 1) return { status: s.fellBack ? 'fallback' : (s.restarting ? 'restarting' : 'ok'), action: null, reason: s.reason };
+    s.restarts = 1; s.deadMs = 0; s.blindMs = 0; s.restarting = true; s.reason = reason || 'native';
+    return { status: 'restarting', action: 'restart', reason: s.reason };
   }
 
   // The microphone's level from a WebRTC stats list (pc.getStats() values):
@@ -113,7 +136,7 @@
   function line(key, lang) { var l = String(lang || 'en').slice(0, 2) === 'he' ? 'he' : 'en'; return LINES[l][key] || LINES.en[key]; }
 
   var api = { SILENT_LEVEL: SILENT_LEVEL, DEAD_MS: DEAD_MS, RECHECK_MS: RECHECK_MS, BLIND_MS: BLIND_MS, BLIND_RECHECK_MS: BLIND_RECHECK_MS, SHOW_MS: SHOW_MS, MAX_DT: MAX_DT,
-    create: create, step: step, levelFromStats: levelFromStats, line: line, LINES: LINES };
+    create: create, step: step, nativeStopped: nativeStopped, levelFromStats: levelFromStats, line: line, LINES: LINES };
   root.BAIN_MICHEALTH = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

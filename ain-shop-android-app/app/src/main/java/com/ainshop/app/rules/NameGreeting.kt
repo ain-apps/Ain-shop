@@ -1,9 +1,9 @@
 package com.ainshop.app.rules
 
 // AIN Shop — greeting by name, the name saved on this phone only (port of
-// name.js, build 130). Known name: "Hi <name>, what are you looking for
-// today?". No name: she asks once ("What's your name? You can say skip"),
-// at most twice in total over later opens; "skip" is respected forever.
+// name.js, build 130; test 133). Known name: "Hello, <name>. What are you looking
+// for today?". No name: she asks ("What's your name? You can say skip") on
+// every open until a name is saved; "skip" is respected forever.
 // A shopping request said instead of a name is a search, not a name.
 // The name is never sent to the server. Parity fixture: parity/name.json.
 
@@ -11,7 +11,8 @@ data class NameClass(val kind: String, val name: String? = null)
 
 object NameGreeting {
     private val STOP = setOf(
-        "skip", "name", "shop", "ain", "hello", "hi", "yes", "no", "please", "thanks", "thank", "you", "me", "my", "the", "a", "an",
+        // test 136 (= name.js): + the common bare acks ("yeah" was taken as the name "Yeah")
+        "skip", "name", "shop", "ain", "hello", "hi", "yes", "no", "yeah", "yep", "yup", "ok", "okay", "sure", "right", "correct", "nope", "nah", "hey", "please", "thanks", "thank", "you", "me", "my", "the", "a", "an",
         "it", "is", "am", "call", "buy", "search", "find", "want", "need", "like", "would", "looking",
     )
     private val DEFLECT = listOf(
@@ -68,10 +69,14 @@ object NameGreeting {
         }
         if (Regex("change my name|change the name|שנה את השם שלי|לשנות את השם").containsMatchIn(t)) return NameClass("change")
         if (isSkip(t)) return NameClass("skip")
-        if (Regex("^(my name is|my name s|name is|call me|i m |i am |it is |it s |this is|שמי|קוראים לי|קורא לי)").containsMatchIn(t)) {
+        // test 136 (option 7A, = name.js): an explicit lead-in counts any time; "I'm / it's / this is …"
+        // count ONLY right after the name question ("it's black" about an item is not a name)
+        val everyday = Regex("^(i m |i am |it is |it s |this is)")
+        if (Regex("^(my name is|my name s|name is|call me|שמי|קוראים לי|קורא לי)").containsMatchIn(t) || (expecting && everyday.containsMatchIn(t))) {
             val n2 = parseName(raw)
             return if (n2 != null) NameClass("set", n2) else NameClass("none")
         }
+        if (everyday.containsMatchIn(t)) return NameClass("none")
         if (expecting) {
             if (isDeflect(raw)) return NameClass("none")
             val stripped = raw.trim().replace(LEAD_EN, "").replace(LEAD_HE, "")
@@ -84,10 +89,49 @@ object NameGreeting {
 
     private fun he(lang: String) = lang.lowercase().startsWith("he")
 
+    // ---- test 136 (option 7B, = name.js): the heard name is read back; saved only after his yes ----
+    fun confirmLine(lang: String, nm: String): String =
+        if (he(lang)) "הבנתי נכון — $nm? אמרו כן כדי לשמור, או אמרו את השם שוב." else "Did I get that right — $nm? Say yes to save it, or say your name again."
+    fun confirmScreenLine(lang: String, nm: String): String =
+        if (he(lang)) "לשמור את השם $nm? אמרו כן או לא." else "Save the name $nm? Say yes or no."
+    fun confirmLineNoName(lang: String): String =
+        if (he(lang)) "כתבתי על המסך את השם ששמעתי. זה נכון? אמרו כן כדי לשמור, או אמרו את השם שוב."
+        else "I've put the name I heard on the screen. Is that right? Say yes to save it, or say your name again."
+    private val CONFIRM_NO = Regex("^(no|nope|nah|wrong|not right|that s wrong|that's wrong|thats wrong|no that s wrong|no that's wrong|לא|לא נכון)$")
+    /** "yes" | "no" | null (anything else). Whole utterance only (= name.js answerConfirm):
+     *  the no words, then a yes / no in ANY of the 54 app languages (YesNoAny = vcmd.js yesNoAny), then a bare yes. */
+    fun answerConfirm(text: String?): String? {
+        // only a truly empty answer stops here: norm() drops non-Latin scripts ("はい", "да" must still reach YesNoAny)
+        val t = norm(text ?: ""); if ((text ?: "").isBlank()) return null
+        if (CONFIRM_NO.matches(t)) return "no"
+        YesNoAny.answer(text)?.let { return it }
+        if (EchoGuard.bareAck(text)) return "yes"
+        return null
+    }
+
+    // ---- test 136 (option 7B) turn-by-turn, = turntalk.js nameConfirmAnswer ----
+    const val CONFIRM_MS = 60_000L
+    /** kind: save (his yes: save [name]) | again (his no: ask the name again) | reask (another name: read [name] back)
+     *  | echo (her own read-back heard back: ignore, keep waiting) | drop (not an answer: nothing saved, his words run as usual). */
+    data class ConfirmStep(val kind: String, val name: String? = null)
+    fun confirmStep(text: String?, pendingName: String, pendingAt: Long, now: Long, echo: Boolean = false): ConfirmStep {
+        if (now - pendingAt > CONFIRM_MS) return ConfirmStep("drop")
+        val a = answerConfirm(text)
+        // the read-back itself offers "say yes", so a short yes / no is the answer, never echo; the whole line heard back is echo
+        val shortAns = (text ?: "").trim().split(Regex("\\s+")).size <= 4
+        if (!(a != null && shortAns) && echo) return ConfirmStep("echo")
+        if (a == "yes") return ConfirmStep("save", pendingName)
+        if (a == "no") return ConfirmStep("again")
+        val c2 = classify(text, expecting = true)
+        if (c2.kind == "set") return ConfirmStep("reask", c2.name)
+        return ConfirmStep("drop")
+    }
+
     fun greetLine(lang: String, name: String?): String {
         val nm = name?.takeIf { it.isNotBlank() }
         if (he(lang)) return if (nm != null) "שלום $nm, מה אתם מחפשים היום?" else "שלום, ברוכים הבאים ל־AIN Shop. מה תרצו לקנות היום?"
-        return if (nm != null) "Hi $nm, what are you looking for today?" else "Hi, welcome to AIN Shop. What would you like to buy today?"
+        // test 133 (Nati, Dec 24; name.js): a saved name is greeted "Hello, <name>." first
+        return if (nm != null) "Hello, $nm. What are you looking for today?" else "Hi, welcome to AIN Shop. What would you like to buy today?"
     }
 
     fun askLine(lang: String): String =
@@ -108,6 +152,9 @@ object NameGreeting {
         return if (he(lang)) "השם שלך הוא $name." else "Your name is $name."
     }
 
-    /** Ask at most twice in total, never after an explicit skip. */
-    fun shouldAsk(name: String?, skipped: Boolean, asks: Int): Boolean = name.isNullOrBlank() && !skipped && asks < 2
+    /** Test 133 (Nati, Dec 24; name.js): with no saved name the name question is ALWAYS asked
+     *  (the old cap of two asks left a new phone nameless for good); an explicit skip is still respected forever.
+     *  [asks] is kept for callers / storage but no longer limits the question. */
+    @Suppress("UNUSED_PARAMETER")
+    fun shouldAsk(name: String?, skipped: Boolean, asks: Int): Boolean = name.isNullOrBlank() && !skipped
 }

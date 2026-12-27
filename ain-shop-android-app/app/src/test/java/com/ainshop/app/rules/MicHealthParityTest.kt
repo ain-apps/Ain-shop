@@ -45,7 +45,8 @@ class MicHealthParityTest {
                 steps++
                 val got = MicHealth.step(s, MicHealth.Sample(
                     t = x.get("t").asLong, listening = x.optBool("listening") == true, heard = x.optBool("heard") == true,
-                    muted = x.optBool("muted"), ended = x.optBool("ended"), enabled = x.optBool("enabled"), level = x.optDouble("level")))
+                    muted = x.optBool("muted"), ended = x.optBool("ended"), enabled = x.optBool("enabled"), level = x.optDouble("level"),
+                    hold = x.optBool("hold") == true))
                 val w = outs[k]
                 val wa = w.get("action").optString()
                 if (got.status != w.get("status").asString || got.action != wa || got.reason != w.get("reason").asString)
@@ -55,6 +56,13 @@ class MicHealthParityTest {
         println("parity michealth: ${steps - fails.size}/$steps steps in ${list.size} sequences")
         assertTrue(fails.take(5).joinToString("\n"), fails.isEmpty())
         assertTrue(list.size >= 12)
+    }
+
+    // Test 136 (web nativeStopped): the platform reports the mic stopped -> ONE restart, never a second.
+    @Test fun nativeStoppedOnce() {
+        val s = MicHealth.State()
+        assertEquals("restart", MicHealth.nativeStopped(s, "native-none").action)
+        assertNull(MicHealth.nativeStopped(s, "native-none").action)
     }
 
     @Test fun lines() {

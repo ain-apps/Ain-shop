@@ -13,7 +13,7 @@
    never reuse a 129 cache name.
    Test 134 (Dec 25, 2026): bumped again (microphone health in the live call,
    michealth.js added to the shell) — never reuse a 133 cache name. */
-var V = 'ainshop-v40-test135';
+var V = 'ainshop-v40-test136';
 var SHELL = ['./', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/logo-512.png', 'icons/splash.png',
   'boot.js', 'home.js', 'i18n.js', 'textkit.js', 'feature-gate.js', 'featuregate.js', 'freshness.js', 'voiceprefs.js', 'voicelines.js', 'helpersend.js', 'storegate.js',
   'app.js', 'checkout.js', 'intent.js', 'stores.js', 'history.js', 'watchlist.js', 'conversation.js', 'name.js', 'favorites.js', 'excludedstores.js', 'voicechoice.js',

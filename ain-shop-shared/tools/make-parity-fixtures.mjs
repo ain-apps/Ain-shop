@@ -33,6 +33,9 @@
 //   hearing.js numbers + personalFix, profilememory.js (Dec 24 memory: parse, yes/no, corrections, soft rank, AI rule, read-back) → rules/Hearing.kt + rules/ProfileMemory.kt
 //   noisegate.js (Dec 24 noise clean) → rules/NoiseGate.kt
 //   michealth.js (test 134, Dec 25: dead-mic detection, restart once, fallback once, lines) → rules/MicHealth.kt
+//   vcmd.js yesNoAny (54 languages), intent.js bareAck with it, name.js answerConfirm, turntalk.js
+//     singleWordAsk / needsRepeatBack / repeatLine / resolveRepeatAnswer, ai.js echoTag (test 136)
+//     → rules/YesNoAny.kt, rules/RepeatBack.kt, rules/NameGreeting.kt (words: TurnVocab.kt, make-turn-vocab.mjs)
 //
 // No network, no keys, no deploy. Reads the web copy, writes JSON only.
 import fs from 'node:fs';
@@ -193,7 +196,9 @@ const firstsentence = FS.map((s) => ({ text: s, out: RV.firstSentence(s) }));
 // ---------------- name ----------------
 const NAMES = [['my name is Nati', false], ['Nati', true], ['Nati', false], ['red shoes', true], ['I want milk', true], ['skip', true], ["I'd rather not say", true],
   ['forget my name', false], ["what's my name", false], ['change my name to Dana', false], ['change my name', false], ['call me Sam', false], ["I'm Rivka", false],
-  ['milk', true], ['hello', true], ['שמי נתי', false], ['דלג', true], ['my name is 123', false], ['it is Avi', false], ['looking for shoes', true], ['Jean-Luc', true], ["O'Brien", true]];
+  ['milk', true], ['hello', true], ['שמי נתי', false], ['דלג', true], ['my name is 123', false], ['it is Avi', false], ['looking for shoes', true], ['Jean-Luc', true], ["O'Brien", true],
+  // test 136 (7A): everyday lead-ins only right after the name question; a bare ack is never a name
+  ["I'm Charlie", false], ["I'm Charlie", true], ["it's black", false], ['this is Dana', true], ['this is Dana', false], ['call me Dana', false], ['my name is Charlie', false], ['yeah', true], ['okay', true], ['sure', true]];
 const name = NAMES.map(([t, e]) => ({ text: t, expecting: e, out: plain(NM.classify(t, { expecting: e, has: false })) }));
 const greet = [['en', 'Nati'], ['en', null], ['he', 'נתי'], ['he', null]].map(([l, n]) => ({ lang: l, name: n, out: NM.greetLine(l, n === null ? '' : n) }));
 
@@ -482,6 +487,11 @@ const MIC_SEQS = [
   [{ listening: true, heard: true }].concat(MS(40, { listening: true })),
   MS(11, { listening: true, muted: true }).concat(MS(10, { listening: true, level: 0.01 }), MS(10, { listening: true, muted: true })),
   MS(4, { listening: true, muted: true }).concat(MS(3, { listening: false, muted: true }), MS(2, { listening: true, level: 0.02 })),
+  // test 136 (option 3A): a muted track counts even while she talks; quiet-but-live does not; a hold (call paused / app hidden) counts nothing
+  MS(20, { listening: false, muted: true, level: 0 }),
+  MS(20, { listening: false, hold: true, muted: true }),
+  MS(20, { listening: false, level: 0 }),
+  MS(6, { listening: true, muted: true }).concat(MS(20, { listening: false, muted: true })),
 ];
 const micCases = MIC_SEQS.map((seq, i) => {
   const s = MHW.create();
@@ -493,8 +503,68 @@ const micLines = [];
 for (const lang of ['en', 'he', 'fr', 'he-IL', null]) for (const key of Object.keys(MHW.LINES.en)) micLines.push({ kind: 'line', key, lang, out: MHW.line(key, lang) });
 const michealth = [{ kind: 'consts', SILENT_LEVEL: MHW.SILENT_LEVEL, DEAD_MS: MHW.DEAD_MS, RECHECK_MS: MHW.RECHECK_MS, BLIND_MS: MHW.BLIND_MS, BLIND_RECHECK_MS: MHW.BLIND_RECHECK_MS, SHOW_MS: MHW.SHOW_MS, MAX_DT: MHW.MAX_DT }].concat(micCases, micLines);
 
+// ---------------- test 136: yes / no in 54 languages, one word, read-back, name read-back (→ rules/YesNoAny.kt, RepeatBack.kt, NameGreeting.kt) ----------------
+// The whole web set the real app has loaded (vcmd.js needs a document stub; a fake clock for the 30 s one-word memory).
+let yFake = 1_800_000_000_000;
+class YDate extends Date { static now() { return yFake; } }
+const cY = ctx({ Date: YDate, document: { addEventListener() {}, removeEventListener() {}, getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return { style: {}, setAttribute() {}, appendChild() {} }; }, body: null, documentElement: { lang: 'en' } } });
+for (const f of ['i18n.js', 'vcmd-i18n.js', 'intent.js', 'smalltalk.js', 'wholeitem.js', 'hearvocab.js', 'hearing.js', 'vcmd.js', 'name.js', 'turntalk.js']) load(cY, f);
+const YI = cY.BAIN_I18N, YV = cY.AIN_VCMD, YT = cY.BAIN_TURNTALK, YN = cY.BAIN_NAME, YINT = cY.BAIN_INTENT, YST = cY.BAIN_SMALLTALK;
+if (!YV || !YV.yesNoAny || !YT._singleWordAsk || !YT._needsRepeatBack || !YN.answerConfirm) { console.error('test-136 web functions missing (vcmd.js yesNoAny / turntalk.js _singleWordAsk, _needsRepeatBack / name.js answerConfirm)'); process.exit(2); }
+// ai.js echoTag is private: its own source text, run as-is
+const aiSrc = fs.readFileSync(path.join(WEB, 'ai.js'), 'utf8');
+const etM = /function echoTag\(s\) \{[\s\S]*?\n  \}/.exec(aiSrc);
+if (!etM) { console.error('ai.js echoTag not found'); process.exit(2); }
+const echoTag = vm.runInNewContext('(' + etM[0] + ')');
+const yesNoIn = (text, lang) => { const was = YI.lang; YI.set(lang); try { return YV.yesNoAny(text); } finally { YI.set(was); } };
+// every language: its first yes / no phrases as written, alone and wrapped in its own first filler
+const YN_ANY_TEXTS = [];
+for (const code of Object.keys(YI.LANGS)) {
+  const v = YI.LANGS[code].v; if (!v) continue;
+  const f0 = (v.fill || [])[0] || '';
+  for (const id of ['yes', 'no']) (v.w[id] || []).slice(0, 3).forEach((ph, i) => { YN_ANY_TEXTS.push(ph); if (i === 0 && f0) YN_ANY_TEXTS.push(ph + ' ' + f0, f0 + ' ' + ph); });
+}
+YN_ANY_TEXTS.push('Ja.', 'JA!', 'oui merci', 'ja bitte', 'yes yes', 'no no', 'ok', 'OK.', 'okay sure', 'yeah', 'yup', 'that\'s right', 'ja milk', 'da nike', 'si quiero zapatos', 'tee', 'milk', 'kayak', 'nike',
+  '2', 'number 2', 'stop', 'cancel', 'next', 'hello', '', '   ', 'yes please find me red running shoes under fifty dollars right now', 'nein danke', 'sí', 'да', 'כן', 'לא', 'נכון', 'יאָ', 'はい', '是', '네', 'نعم',
+  'ano', 'igen', 'kyllä', 'ναι', 'हाँ', 'ndiyo', 'evet', 'tak', 'sim', 'jo', 'oke', 'the yes', 'yes the', 'sure thing', 'please yes', 'yes thanks', 'no thank you', 'never mind', 'nope', 'zorbo');
+const yesnoCases = [];
+for (const t of YN_ANY_TEXTS) yesnoCases.push({ kind: 'yesno', text: t, lang: 'en', out: yesNoIn(t, 'en') });
+for (const lang of ['de', 'he', 'fr', 'ja', 'es']) for (const t of ['ja', 'oui', 'si', 'no', 'nein', 'non', 'כן', 'לא', 'はい', 'いいえ', 'sí', 'stop', 'ok', 'da', 'tee', 'milk', 'bitte ja', 'oui s il vous plait', 'yes please'])
+  yesnoCases.push({ kind: 'yesno', text: t, lang, out: yesNoIn(t, lang) });
+// bare yes / small talk with the whole app loaded (intent.js bareAck uses yesNoAny)
+const ACK_ANY = ACKS.concat(['ja', 'Ja.', 'oui', 'da', 'sí', 'はい', 'ja milk', 'tee', 'stop', 'nein', 'hello ja', 'hi oui']);
+for (const t of ACK_ANY) yesnoCases.push({ kind: 'ack', text: t, bare: !!YINT.bareAck(t), smalltalk: YST.kind(t) || null });
+// the name read-back answer (name.js answerConfirm)
+for (const t of ['yes', 'Yes.', 'yeah', 'ja', 'oui', 'sí', 'da', 'はい', 'כן', 'נכון', 'no', 'nope', 'nein', 'לא', 'that\'s right', 'thats right', 'right', 'correct', 'yes it is', 'yes please', 'ok', 'sure', 'wrong', 'not right',
+  'that\'s wrong', 'no that s wrong', 'no that\'s wrong', 'Charlie', 'my name is Charlie', 'red shoes', 'tee', '', '  ', 'yes yes', 'ndiyo', 'kyllä', 'evet', 'stop',
+  'да', 'Нет', 'ναι', 'はい。', 'いいえ', '是的', '네', 'نعم', 'हाँ', 'ใช่', 'Дана'])
+  yesnoCases.push({ kind: 'confirm', text: t, out: YN.answerConfirm(t) });
+// one word (turntalk.js singleWordAsk with its 30 s memory; sequences 100 s apart never share it)
+const SW_SEQS = [[['zorbo', 0], ['zorbo', 5000]], [['zorbo', 0], ['zorbo', 31000]], [['zorbo', 0], ['glorp', 2000], ['zorbo', 4000]], [['kayak', 0]], [['nike', 0]], [['42', 0]], [['yes', 0]], [['shoes', 0]],
+  [['red shoes', 0]], [['find me zorbo', 0], ['zorbo', 3000]], [['ja', 0]], [['hello', 0]], [['Zorbo.', 0], ['zorbo!', 1000]], [['the zorbo please', 0]], [['blarf wibble', 0]], [['milk', 0]], [['tee', 0]], [['stop', 0]]];
+for (const seq of SW_SEQS) {
+  yFake += 100000;
+  const t0 = yFake;
+  const steps = seq.map(([text, at]) => { yFake = t0 + at; return { text, at, out: !!YT._singleWordAsk(text) }; });
+  yesnoCases.push({ kind: 'single', steps });
+}
+// read-back (turntalk.js needsRepeatBack / repeatLine / specCleanQuery / specContentWords)
+const RB_TEXTS = ['black skinny', 'Black skinny slim skinny slim', 'skinny skinny', 'home 100 cut in minutes', 'red shoes', 'kitchen faucet', 'I want red shoes', 'zorbo', 'zorbo blarf', 'zorbo blarf wibble',
+  'size 44', 'shoes size 10', 'cotton linens 100 percent', 'black leather jacket under 100', 'nike air max', 'yes', 'stop', 'find me a', '', 'the blue one', 'something for 20 minutes', 'glorp 5 hours',
+  'find me sam edelman', 'please', 'ja', 'blue blue', 'wireless doorbell', 'Steve Madden boots size 8', 'um uh', 'trek 3 bike', 'black nike', 'zorbo shoes'];
+for (const t of RB_TEXTS) yesnoCases.push({ kind: 'repeat', text: t, needs: !!YT._needsRepeatBack(t), line: YT._repeatLine(t), clean: YT._specCleanQuery(t), content: plain(YT._specContentWords(t)) });
+const RA = [['yes', 'black skinny'], ['Yeah.', 'black skinny'], ['that\'s right', 'black skinny'], ['no', 'black skinny'], ['wrong', 'black skinny'], ['tie', 'black skinny'], ['skinny tie', 'black skinny'],
+  ['find me a red dress under 40 dollars', 'black skinny'], ['red cotton dress shirt', 'black skinny'], ['um', 'black skinny'], ['ja', 'black skinny'], ['yes please', 'black skinny'], ['okay', 'zorbo blarf'],
+  ['nope', 'zorbo blarf'], ['the blue one', 'zorbo blarf'], ['', 'zorbo blarf'], ['shoes', 'zorbo']];
+for (const [t, p] of RA) yesnoCases.push({ kind: 'resolve', text: t, pending: p, out: plain(YT._resolveRepeatAnswer(t, { text: p })) });
+// her line: echo tag or a real question (ai.js echoTag)
+for (const s of ['Zorbo shoes — right?', 'Yes. Right?', 'Right?', 'okay?', 'Black skinny - right?', 'Black skinny, right?', 'Red shoes – correct?', 'Do you want the first one?', 'Should I open Walmart?',
+  'I found 3. Is this right?', 'Is that right?', 'Nike — right? Or Adidas?', '', 'Hello there.', 'This is a very long sentence that goes on and on and on for sure — right?', 'Sure, right?', 'Shall I add it, right?'])
+  yesnoCases.push({ kind: 'echotag', text: s, out: !!echoTag(s) });
+const yesno = yesnoCases;
+
 const files = { 'michealth.json': michealth, 'noisegate.json': noisegate, 'extras.json': extras, 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
-  'buyfacts.json': buyfacts, 'reviews.json': reviews, 'firstsentence.json': firstsentence, 'name.json': name, 'greet.json': greet, 'runninglow.json': runninglow, 'memory.json': memory };
+  'buyfacts.json': buyfacts, 'reviews.json': reviews, 'firstsentence.json': firstsentence, 'name.json': name, 'greet.json': greet, 'runninglow.json': runninglow, 'memory.json': memory, 'yesno.json': yesno };
 
 let stale = [];
 if (!CHECK) fs.mkdirSync(OUT, { recursive: true });

@@ -3,8 +3,10 @@ package com.ainshop.app.live
 import com.ainshop.app.rules.ClarifyResolver
 import com.ainshop.app.rules.EchoGuard
 import com.ainshop.app.rules.NameGreeting
+import com.ainshop.app.rules.RepeatBack
 import com.ainshop.app.rules.StoreGate
 import com.ainshop.app.rules.WholeItem
+import com.ainshop.app.rules.YesNoAny
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import kotlinx.coroutines.CoroutineScope
@@ -238,12 +240,13 @@ class LiveCall(
     }
 
     private fun greet() {
-        greetHeard = false; greetRetried = false; expectingName = false; localGreet = null
+        greetHeard = false; greetRetried = false; expectingName = false; localGreet = null; greetNameless = false
         val name = host.userName()
         if (!name.isNullOrBlank()) {
-            // name known: the PHONE greets by name (the name never goes to the server); the model is not asked to greet
-            localSay(NameGreeting.greetLine(host.appLang(), name))
-            greetHeard = true
+            // test 136 (option 1D/4B, = web ai.js greetNameless): during a live call the LIVE voice greets —
+            // without the name (it never goes to the server); never the phone's own voice over the call's mic
+            greetNameless = true
+            send(LiveMessages.responseCreate(namelessGreeting()))
         } else {
             val ask = host.shouldAskName()
             if (ask) { expectingName = true; host.noteNameAsk() }
@@ -258,12 +261,21 @@ class LiveCall(
         if (state != State.ON || speaking || greetHeard) return
         if (!greetRetried) {
             greetRetried = true
-            send(LiveMessages.responseCreate(cfg.greeting(expectingName, host.langName())))
+            send(LiveMessages.responseCreate(if (greetNameless) namelessGreeting() else cfg.greeting(expectingName, host.langName())))
             greetJob = scope.launch { delay(GREET_WATCHDOG_MS); greetWatchdog() }
             return
         }
         greetHeard = true
-        localSay(NameGreeting.greetLine(host.appLang(), host.userName()))
+        // test 136 (option 1D, = web greet:screen-only): the last resort is the screen / TalkBack caption,
+        // never the phone voice on top of the live call's microphone
+        host.onHeard(NameGreeting.greetLine(host.appLang(), host.userName()))
+    }
+
+    private var greetNameless = false
+    /** = web namelessLine + greetNameless (the running-low line is web-only). */
+    private fun namelessGreeting(): String {
+        val line = if (host.appLang().lowercase().startsWith("he")) "שלום, מה אתם מחפשים היום?" else "Hello. What are you looking for today?"
+        return "Greet the person with exactly this one short line, warmly, in the language of the app, and nothing else; then stop and listen: \"$line\" Do not mention running low, anything being due, or how many days since anything was bought. "
     }
 
     private fun startTimers() {
@@ -295,6 +307,7 @@ class LiveCall(
     fun presenceTick() {
         if (state != State.ON) return
         card()
+        userSpeakingCheck()   // test 136 (2B)
         if (speaking || responding || toolBusy || userSpeaking || host.localSpeaking()) { silentSince = 0; return }
         if (silentSince == 0L) { silentSince = clock(); return }
         if (micStatus != "ok") return
@@ -306,13 +319,23 @@ class LiveCall(
 
     private fun noteActivity() { silentSince = 0; lastAct = clock() }
 
+    // test 136 (option 2B, = web ai.js userSpeakingCheck): speech_started with no speech_stopped
+    // for USER_SPEAKING_MAX_MS is a stuck flag — cleared, so "I'm here" and the mic check run again
+    private fun userSpeakingCheck() {
+        val s = sp
+        if (userSpeaking && s != null && s.end == null && clock() - s.at > USER_SPEAKING_MAX_MS) { userSpeaking = false; silentSince = 0 }
+    }
+
     // ---- test 134: microphone health (= web ai.js micTick / restartMic / micFallback) ----
     /** One check (every second in a call; tests call it directly). */
     fun micTick() {
         if (state != State.ON) return
         val probe = transport?.mic() ?: return
+        userSpeakingCheck()
         val listening = !speaking && !responding && !toolBusy && !host.localSpeaking()
-        val heard = micHeard || userSpeaking
+        // test 136 (option 2A, = web): only real proof he was heard (speech STOPPED, or words) — a
+        // userSpeaking flag stuck on (speech_started with no stopped) no longer hides a dead mic
+        val heard = micHeard
         micHeard = false
         val r = com.ainshop.app.rules.MicHealth.step(mic, com.ainshop.app.rules.MicHealth.Sample(clock(), listening, heard, probe.muted, probe.ended, probe.enabled, probe.level))
         if (r.status != micStatus) {
@@ -342,12 +365,12 @@ class LiveCall(
                 lastAct = now; userSpeaking = true; noteActivity()
                 val phoneVoice = localGreet != null && host.localSpeaking()   // test 133 (web ai.js): the phone's own greeting sounding counts as her voice
                 sp = Speech(ev.itemId, now, herVoice = speaking || phoneVoice || now - spokeEnd < 600, herTight = speaking || now - spokeEnd < 250, busy = speaking || responding || phoneVoice || now - spokeEnd < 2500)
-                micHeard = true                                  // test 134: the server heard sound — the mic works
+                // test 136 (option 2A): speech STARTED is not proof the mic works (micHeard moves to speech stopped)
                 if (sp?.herVoice != true) presenceSaid = false   // test 134: only HIS voice re-arms "I'm here"
                 // talking over the phone's name greeting stops it at once — except a "speech" that begins
                 // within 0.7 s of the greeting itself (that is the greeting's own sound through the speaker;
-                // its words are then dropped as GreetEcho)
-                if (localGreet != null && now - localGreetAt > LOCAL_ECHO_ONSET_MS) host.stopLocal()
+                // its words are then dropped as GreetEcho). test 136 (2C): only while it is really sounding.
+                if (localGreet != null && phoneVoice && now - localGreetAt > LOCAL_ECHO_ONSET_MS) host.stopLocal()
                 // apply-five item 2: on a headset (echo-cancelled line) his voice cuts her at once;
                 // on the loudspeaker wait for his first words (her own sound could start this)
                 if (speaking) {
@@ -356,7 +379,7 @@ class LiveCall(
                 }
                 card()
             }
-            is RealtimeEvent.SpeechStopped -> { userSpeaking = false; silentSince = 0; sp?.takeIf { it.item == ev.itemId }?.end = clock() }
+            is RealtimeEvent.SpeechStopped -> { userSpeaking = false; silentSince = 0; micHeard = true; sp?.takeIf { it.item == ev.itemId }?.end = clock() }   // test 136 (2A): a whole stretch of speech = the mic works
             is RealtimeEvent.Committed -> {
                 val id = ev.itemId
                 gateJudge(id)   // Dec 24 (= web gateJudge on input_audio_buffer.committed)
@@ -430,6 +453,8 @@ class LiveCall(
         // Dec 24 noise clean (= web gateDrop, the part for a stretch NOT under her voice; under her voice the
         // test-133 BargeIn / holdTurn rules run as before): a cough + a word or two is dropped, a TV-like
         // stretch is answered with the "maybe a TV" caution so the AI can call ignore_sound.
+        // test 136 (7B): his answer to the name read-back — before the noise gate (a lone "yes" is never noise here, = web exemption)
+        if (pendingName != null && !speaking && nameConfirmTurn(itemId, text)) return
         if (!speaking) {
             when (gateTurn(itemId, text)) {
                 "drop" -> { gateMap.remove(itemId); send(LiveMessages.itemDelete(itemId)); return }
@@ -437,8 +462,77 @@ class LiveCall(
             }
         }
         val d0 = LiveTurns.route(turnCtx(itemId, text, now), host.voiceMode)
+        // test 136 (5B, = web heldRepeatTurn): his answer to the phone's own "X — right?" — resolved on the phone
+        // (after the name / buy / which-kind answers, the voice commands and "stop", like the web order)
+        if (heldRepeat != null && (d0 is TurnDecision.ToModel || d0 is TurnDecision.SmallTalk) && heldRepeatTurn(text)) return
         if (d0 is TurnDecision.ToModel && WholeItem.isFragment(text)) { holdFragment(itemId, text); return }
         routeAndAct(itemId, text, now, d0)
+    }
+
+    // ---- test 136 (option 5B, = web ai.js repeatTurn / heldRepeatTurn) ----
+    private data class HeldRepeat(val text: String, val at: Long)
+    private var heldRepeat: HeldRepeat? = null
+    /** Tests / diagnostics: the words the phone read back and waits on (null = none). */
+    val heldRepeatText: String? get() = heldRepeat?.text
+    /** A short / garbled sentence: the PHONE reads it back and holds it (like turn-by-turn); she does not search yet. */
+    private fun repeatTurn(text: String): Boolean {
+        if (!RepeatBack.needsRepeatBack(text)) return false
+        val line = RepeatBack.repeatLine(text)
+        hush()
+        heldRepeat = HeldRepeat(text.trim(), clock())
+        sysSay("[The words came through garbled or cut off. Say only this, in the language of the voice: \"" + line.replace("\"", "'") +
+            "\" Then stop and wait. The app itself takes their yes or no; do not search yet.]")
+        return true
+    }
+    /** yes = search the held words (tool_choice search_products), no = "say it again", a missing word merges in, anything else = a fresh request. */
+    private fun heldRepeatTurn(text: String): Boolean {
+        val h = heldRepeat ?: return false
+        if (clock() - h.at > HELD_REPEAT_MS) { heldRepeat = null; return false }
+        val yn = YesNoAny.answer(text, host.appLang())
+        val rr = when {
+            yn == "yes" || EchoGuard.bareAck(text) -> RepeatBack.Answer(search = h.text)
+            yn == "no" -> RepeatBack.Answer(again = true)
+            else -> RepeatBack.resolveRepeatAnswer(text, h.text)
+        }
+        if (rr == null) { heldRepeat = null; return false }   // a fresh request: the normal path
+        heldRepeat = null
+        host.onHeard(text.trim().take(60))
+        hush()
+        if (rr.again) { sysSay("[Say only this, in the language of the voice: \"Okay, say it again.\" Nothing else, no question.]"); return true }
+        val q = rr.search.orEmpty().replace("\"", "'").take(200)
+        noteTurn(q)
+        send(LiveMessages.systemText("[The person confirmed the words \"$q\". Search for them now: call search_products with that query. Do not ask anything first and do not repeat it back.]"))
+        send(LiveMessages.responseTool("search_products"))
+        return true
+    }
+    /** His words for her: the phone's read-back first when they came through garbled (= web onTranscript order), else to her. */
+    private fun answerTurn(text: String) { if (!repeatTurn(text)) toModel(text) }
+
+    // ---- test 136 (option 7B, = web ai.js askNameBack / nameConfirmTurn) ----
+    private data class PendingName(val name: String, val at: Long)
+    private var pendingName: PendingName? = null
+    /** The heard name is put on the screen (TalkBack reads it) and she asks, without the name, whether it is right. */
+    private fun askNameBack(nm: String) {
+        expectingName = false
+        pendingName = PendingName(nm, clock())
+        val lang = host.appLang()
+        host.onHeard(NameGreeting.confirmScreenLine(lang, nm))
+        sysSay(LiveMessages.sayOnly(NameGreeting.confirmLineNoName(lang)))
+    }
+    private fun nameConfirmTurn(itemId: String, text: String): Boolean {
+        val p = pendingName ?: return false
+        if (clock() - p.at > NAME_CONFIRM_MS) { pendingName = null; return false }
+        val a = NameGreeting.answerConfirm(text)
+        val c2 = if (a == null) NameGreeting.classify(text, expecting = true) else null
+        if (a == null && c2?.kind != "set") { pendingName = null; return false }   // not an answer: nothing saved, his words run as usual
+        send(LiveMessages.itemDelete(itemId))   // the name words never stay with the model
+        hush(); host.onHeard(text.trim().take(80))
+        when {
+            a == "yes" -> { pendingName = null; host.saveName(p.name); sysSay("[The person confirmed their name. It is saved on this phone only — never repeat it, never send it anywhere. Say only this, in the language of the voice: \"Thanks — got it.\" Nothing else, no question.]") }
+            a == "no" -> { pendingName = null; expectingName = true; sysSay("[The name was wrong and is not saved. Ask, in one short sentence in the language of the voice, what name to use. Nothing else.]") }
+            else -> askNameBack(c2?.name.orEmpty())
+        }
+        return true
     }
 
     // ---- phase 2: the whole sentence (WholeItem = web wholeitem.js) ----
@@ -472,9 +566,12 @@ class LiveCall(
             localGreet = localGreet?.takeIf { now - localGreetAt < 15_000 },
             expectingName = expectingName, pendingBuy = host.pendingBuy, pendingClarify = host.pendingClarify,
             herBusy = (s?.busy ?: false) || speaking || responding,
-            herAskedYesNo = LiveTurns.isQuestion(lastSaid) && now - spokeEnd < 20_000,
+            // test 136 (5B, = web herYesNo): "X — right?" / "Yes. Right?" is an echo tag, not a yes/no
+            // question — a bare yes to it is small talk, never forwarded to her
+            herAskedYesNo = LiveTurns.isQuestion(lastSaid) && !RepeatBack.echoTag(lastSaid) && now - spokeEnd < 20_000,
             resultCount = host.results().size, currentIndex = host.currentIndex(),
             sttPrompt = cfg.sttPrompt, appLang = host.appLang(), liveOn = true,
+            heldRepeat = heldRepeat != null,
         )
     }
 
@@ -520,11 +617,17 @@ class LiveCall(
                 send(LiveMessages.itemDelete(itemId))   // the name words never stay with the model
                 hush(); host.stopLocal()
                 when (d.kind) {
-                    "set" -> { expectingName = false; host.saveName(d.name.orEmpty()); sysSay("[The person just told you their name. It is saved on this phone only — never repeat it, never send it anywhere, never write it down in any note. Say only this, in the language of the voice: \"Thanks — got it.\" Nothing else, no question.]") }
+                    // test 136 (option 7B, = web askNameBack): read back first, saved only after his yes
+                    "set" -> askNameBack(d.name.orEmpty())
                     "skip" -> { expectingName = false; host.skipName(); sysSay("[The person would rather not say their name. Say only this, in the language of the voice: \"No problem.\" Nothing else, no question.]") }
                     "clear" -> { host.clearName(); sysSay("[The person asked you to forget their name. It is forgotten on this phone. Say only this, in the language of the voice: \"Done — I forgot your name.\" Nothing else, no question.]") }
                     "change" -> { expectingName = true; sysSay("[The person wants to change the name you call them. Ask, in one short sentence in the language of the voice, what name to use now. Nothing else.]") }
-                    "ask" -> localSay(NameGreeting.whatIsLine(lang, host.userName()))   // answered by the phone: the model never gets the name
+                    // test 136 (1D, = web): no phone voice in a call — the name goes to the screen / TalkBack, the live voice says where
+                    "ask" -> {
+                        val nm = host.userName()
+                        if (nm.isNullOrBlank()) sysSay(LiveMessages.sayOnly(NameGreeting.whatIsLine(lang, null)))
+                        else { host.onHeard(NameGreeting.whatIsLine(lang, nm)); sysSay(LiveMessages.sayOnly(if (lang.lowercase().startsWith("he")) "זה על המסך." else "It's on the screen.")) }
+                    }
                 }
             }
             is TurnDecision.Buy -> {
@@ -571,8 +674,8 @@ class LiveCall(
                 if (clock() - smallAt < 6_000) return   // never nag: heard, nothing said
                 smallAt = clock()
                 val name = host.userName()
-                val reply = EchoGuard.smallTalkReply(d.kind, host.results().isNotEmpty(), name, lang)
-                if (!name.isNullOrBlank()) localSay(reply)   // a named reply is the phone's voice: the name never goes to the server
+                // test 136 (1D, = web smallTalkTurn): never the phone's voice in a call — the live voice, WITHOUT the name
+                if (!name.isNullOrBlank()) sysSay("[The person only said hello / yes, with no request. Say only this, in the language of the voice: \"" + EchoGuard.smallTalkReply(d.kind, host.results().isNotEmpty(), null, lang).replace("\"", "'") + "\" Nothing else, call no tool.]")
                 else sysSay("[The person only said hello / yes, with no request. Say only this, in the language of the voice: \"" + EchoGuard.smallTalkReply(d.kind, host.results().isNotEmpty(), null, "en").replace("\"", "'") + "\" Nothing else, call no tool.]")
             }
             is TurnDecision.ToModel -> {
@@ -585,7 +688,7 @@ class LiveCall(
                     if (dw.action == "cut") cutHer("far-words")
                     else { holdTurn(itemId, text); return }
                 }
-                toModel(text)
+                answerTurn(text)   // test 136 (5B): a garbled sentence is read back by the phone first
             }
         }
     }
@@ -617,7 +720,7 @@ class LiveCall(
         if (state != State.ON) return false
         if (speaking && why != "timeout") return false
         heldTurn = null; heldJob?.cancel()
-        toModel(h.text)
+        answerTurn(h.text)   // test 136 (5B): = web (a held turn replays the whole order, read-back included)
         return true
     }
 
@@ -746,7 +849,9 @@ class LiveCall(
             delay(RESULTS_WATCHDOG_MS)
             if (state != State.ON || speaking || userSpeaking || audioStartedAt != armed) return@launch
             if (responding) send(LiveMessages.RESPONSE_CANCEL)
-            localSay(line)
+            // test 136 (1D, = web resultsWatchdog): the live voice is asked once more to say it exactly — never the phone voice over the call's mic
+            host.onHeard(line.take(200))
+            sysSay(LiveMessages.sayOnly(line))
             noteActivity()
         }
     }
@@ -801,6 +906,7 @@ class LiveCall(
         state = State.OFF
         speaking = false; responding = false; toolBusy = false; userSpeaking = false; dcOpen = false
         expectingName = false; localGreet = null; answered.clear(); reconnects = 0
+        pendingName = null; greetNameless = false; heldRepeat = null   // test 136
         micStatus = "ok"; micHeard = false; presenceSaid = false; silentSince = 0   // test 134: the next call starts fresh
         if (wasOn) host.cue(Cue.LISTEN_STOP)   // low beep + buzz: not listening any more
         card()
@@ -853,6 +959,9 @@ class LiveCall(
         const val MIC_TICK_MS = 1_000L
         const val LATE_TRANSCRIPT_MS = 2_500L
         const val LOCAL_ECHO_ONSET_MS = 700L
+        const val USER_SPEAKING_MAX_MS = 15_000L   // test 136 (2B, = web ai.js)
+        const val NAME_CONFIRM_MS = 60_000L        // test 136 (7B, = web ai.js)
+        const val HELD_REPEAT_MS = 30_000L         // test 136 (5B, = web ai.js): the phone's own "X — right?" waits this long
         /** test 133 (web ai.js HOLD_MAX_MS): words held while she talks wait at most this long, then she is cut. */
         const val HOLD_MAX_MS = 8_000L
     }

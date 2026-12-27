@@ -947,6 +947,34 @@ export function productKinds(p) {
 // The item word of the query (its head noun), for the piece-of-set rule.
 export function queryHeadWord(query) { try { return parseQueryAttrs(String(query || '')).head || ''; } catch (e) { return ''; } }
 export function queryBrand(query) { const w = WI(); return w ? w.brandIn(query) : ''; }
+// Test 136 (option 6D, Nati's Dec 27 video 3: "black Nike" alone brought sunglasses):
+// a request that is ONLY a brand plus a colour and/or who it is for ("black Nike",
+// "red Adidas for men") names no item, so ONE short type question is asked before
+// any search (a real doubt — the person can say "any" to search it as said). A
+// brand alone ("Nike"), a brand + model ("Nike Air Max") or any item word searches
+// at once. Pure; -> {item, options, question} | null.
+const BO_GENDER = new Set(['men', 'mens', 'man', 'male', 'women', 'womens', 'woman', 'female', 'ladies', 'lady', 'kids', 'kid', 'boys', 'boy', 'girls', 'girl', 'unisex', 'for', 's']);
+const BO_FILLER = new Set(['i', 'need', 'want', 'am', 'looking', 'find', 'me', 'search', 'show', 'get', 'buy', 'some', 'a', 'an', 'the', 'please', 'something', 'in', 'color', 'colour', 'dark', 'light', 'bright']);
+export function brandOnlyClarify(query) {
+  const raw = String(query || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!raw || /\b(any|all|options?|whatever|anything)\b/.test(raw)) return null;
+  const brand = queryBrand(raw); if (!brand) return null;
+  const bwl = rawWords(brand);
+  // a brand that is itself an item word ("apple watch", "apple") names the item: search as said
+  try { const H = globalThis.BAIN_HEARING; if (H && H.isItem && H.isItem(bwl[bwl.length - 1])) return null; } catch (e) {}
+  const bw = new Set(bwl);
+  let color = false, gender = false;
+  for (const w of raw.split(' ')) {
+    if (bw.has(w) || BO_FILLER.has(w)) continue;
+    if (COLOR_BASE && Object.prototype.hasOwnProperty.call(COLOR_BASE, w)) { color = true; continue; }
+    if (BO_GENDER.has(w)) { if (w !== 'for' && w !== 's') gender = true; continue; }
+    return null;   // any other word (an item, a model, a size) = search as said
+  }
+  if (!color && !gender) return null;   // the brand alone searches
+  const item = raw.replace(/\b(i|need|want|am|looking|find|me|search|show|get|buy|some|please|something)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const options = [item + ' shoes', item + ' clothing', item + ' accessories'];
+  return { item, options, question: 'What kind of ' + item + ' — shoes, clothing, or accessories?' };
+}
 export function productHasBrand(p, brand) {
   if (!brand) return true;
   const text = ' ' + rawWords([p.title, p.name, p.brand, p.store, p.seller, p.short_name, p.description, p.snippet].filter((x) => typeof x === 'string').join(' ')).join(' ') + ' ';

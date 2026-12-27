@@ -241,6 +241,9 @@
   function bareAck(text) {
     var t = normalize(text).replace(/\buh huh\b/g, 'uhhuh').replace(/\bmm hmm\b/g, 'mmhm').replace(/\bmm hm\b/g, 'mmhm');
     if (!t || t.length > 40) return false;
+    // Test 136 (Nati's Dec 27 video 3: "Ja" became "Ja — right?"): a bare yes in ANY of the
+    // 54 app languages (vcmd.js yesNoAny — the WHOLE utterance only, never a word inside a request).
+    try { var VC = root.AIN_VCMD; if (VC && VC.yesNoAny && VC.yesNoAny(text) === 'yes') return true; } catch (eY) {}
     var w = t.split(' ').filter(Boolean), ack = 0;
     for (var i = 0; i < w.length; i++) {
       if (ACK_WORDS[w[i]]) { ack++; continue; }

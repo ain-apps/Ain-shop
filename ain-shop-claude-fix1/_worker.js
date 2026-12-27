@@ -11,8 +11,8 @@ import { searchIndex } from './feedindex.js'; // CJ feed index (Job 10): free pr
 import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandidates, verdictFor, searchFeedCandidates } from './searchcore.js'; // D.1 step 1: new search core
 import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize, normalizeSpokenQuery, relaxedSearchQueries } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
 import { planForCountry, PRESERVE_PARAMS, resolveQueryNode, nodeVocabTokens } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
-import { labelsCandidates, labelSearchMode, typeGuardProducts } from './labelsearch.js'; // Dec 23 catalog labels: TEST label search (BAIN_DB_LABELS), undo = SEARCH_MODE 'old'
-import { routeIntent, recipeIntro, departmentGuard, relevanceFloor, queryDepartment, nothingFoundSay, typoClose, DEPARTMENTS, wholeItemGate, nothingFoundBrandSay, synonymWords, synonymQueries, typoFixQuery, presentInProducts, soundFixQuery } from './searchrouter.js'; // apply-five item 1 (Dec 22): intent router, department guard, relevance floor
+import { labelsCandidates, labelSearchMode, typeGuardProducts, typeRankProducts } from './labelsearch.js'; // Dec 23 catalog labels: TEST label search (BAIN_DB_LABELS), undo = SEARCH_MODE 'old'
+import { routeIntent, recipeIntro, departmentGuard, relevanceFloor, queryDepartment, nothingFoundSay, typoClose, DEPARTMENTS, wholeItemGate, nothingFoundBrandSay, synonymWords, synonymQueries, typoFixQuery, presentInProducts, soundFixQuery, brandOnlyClarify } from './searchrouter.js'; // apply-five item 1 (Dec 22): intent router, department guard, relevance floor
 export { relaxedSearchQueries, correctionText }; // build 123: tested directly
 import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
 const MODEL = 'gpt-realtime-2.1-mini';
@@ -477,7 +477,11 @@ async function openSession(req, env, ctx, url) {
     type: 'realtime', model: MODEL, output_modalities: ['audio'], max_output_tokens: 1500,
     instructions: sessionInstructions(lang),
     audio: {
-      input: { noise_reduction: { type: 'far_field' }, transcription: { model: 'gpt-4o-mini-transcribe' }, turn_detection: { type: 'semantic_vad', eagerness: 'medium', create_response: true, interrupt_response: true } },
+      // Test 136 (Nati's Dec 27 video 1: she spoke unasked at the start of the call): automatic replies OFF from the
+      // first moment. Every app already turns them off with its first session.update (ai.js setVAD, Android
+      // realtime-config create_response false) and asks for each answer itself (response.create) — the greeting too —
+      // so this only closes the gap before that first update lands.
+      input: { noise_reduction: { type: 'far_field' }, transcription: { model: 'gpt-4o-mini-transcribe' }, turn_detection: { type: 'semantic_vad', eagerness: 'medium', create_response: false, interrupt_response: true } },
       output: { voice: realtimeVoice(url.searchParams.get('voice')) }   // build 120: the person's saved voice choice, allowlisted, marin by default
     }
   };
@@ -3192,7 +3196,7 @@ export function guardAnswer(j, query, department) {
     // Label answers (TEST, BAIN_DB_LABELS) already passed the label gates (type,
     // department, gender, brand, set vs piece); the older word guard must not
     // re-judge them by title words (it cut "Pajama Pants" from "women's pajamas").
-    if (j.products[0] && j.products[0].label) { try { j.department = queryDepartment(query, { department: department && DEPARTMENTS[department] ? department : undefined }).dept || null; } catch (e) {} return j; }
+    if (j.products[0] && j.products[0].label) { try { j.department = queryDepartment(query, { department: department && DEPARTMENTS[department] ? department : undefined }).dept || null; } catch (e) {} typeRankInto(j, query); return j; }
     // Free order item 1 (Dec 23): a typo word the answer's own titles never
     // use ("soks") is judged as its one close shopping word ("socks"), so the
     // floor does not drop the real socks. A word the titles DO use is real
@@ -3222,8 +3226,25 @@ export function guardAnswer(j, query, department) {
         if (!j.partial) { j.nothing_found = true; j.say = wg.brand && wg.dropped.length ? nothingFoundBrandSay(said) : nothingFoundSay(said); }
       }
     }
+    typeRankInto(j, query);   // test 136 (6B): confirmed type first; 3+ confirmed = unknown / other kinds dropped
     return j;
   } catch (e) { return j; }
+}
+// Test 136 (option 6B): the request names a type -> confirmed items first; with 3+
+// confirmed, the unknown / other-type ones go (labelsearch.js typeRankProducts).
+// Never empties a list, never touches an answer whose request names no type.
+export function typeRankInto(j, query) {
+  try {
+    if (!j || !Array.isArray(j.products) || j.products.length < 2) return j;
+    const r = typeRankProducts(j.products, query);
+    if (!r || !Array.isArray(r.products) || !r.products.length) return j;
+    if (r.dropped.length) {
+      j.products = r.products;
+      if (typeof j.total === 'number') j.total = Math.max(r.products.length, j.total - r.dropped.length);
+      j.type_dropped = (j.type_dropped || 0) + r.dropped.length;
+    } else j.products = r.products;
+  } catch (e) {}
+  return j;
 }
 async function shopSearch(req, env, ctx, url) {
   let b = {};
@@ -3360,7 +3381,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   // matches the turn clarify ({command, clarify:{item,options}, say})
   // so the phone's pending-clarify handling can hold it as-is.
   if (!speculative && !fresh && b.broad_ok !== true) {
-    const bc = broadItemClarify(q.query);
+    const bc = broadItemClarify(q.query) || brandOnlyClarify(q.query);   // test 136 (6D): "black Nike" alone = one type question first
     if (bc) return J({ query: q, products: [], total: 0, command: 'clarify', needs_type: true, clarify: { item: bc.item, options: bc.options }, say: bc.question, cents: 0 });
   }
   if (offTopicQuery(q.query)) {

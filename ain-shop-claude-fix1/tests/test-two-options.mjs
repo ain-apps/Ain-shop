@@ -65,12 +65,12 @@ console.log('\nA. Wiring and version 129');
   check('A3 service worker SHELL lists exactly the scripts index.html loads (same set)', JSON.stringify([...shellJs].sort()) === JSON.stringify([...s].sort()),
     { missing: s.filter((f) => !shellJs.includes(f)), extra: shellJs.filter((f) => !s.includes(f)) });
   // Build 130: version checks moved from 129 to 130 (intentional bump).
-  check('A4 service worker cache renamed for 135 (the phone drops the 129 shell)', /var V = 'ainshop-v40-test135';/.test(sw) && !/var V = '[^']*test129'/.test(sw));
-  check('A5 spoken + Menu version marker is "test 135"', /var BUILD = 'test 135';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 135</.test(html) && !/AIN Shop test 129/.test(html));
-  check('A6 wrapper CURRENT_PROJECT_VERSION 135 in Debug and Release, no 129 left (Dec 25: pin 133 → 134 → 135, full-pipeline audit)', (pbx.match(/CURRENT_PROJECT_VERSION = 135;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 129;/.test(pbx));
+  check('A4 service worker cache renamed for 136 (the phone drops the 129 shell)', /var V = 'ainshop-v40-test136';/.test(sw) && !/var V = '[^']*test129'/.test(sw));
+  check('A5 spoken + Menu version marker is "test 136"', /var BUILD = 'test 136';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 136</.test(html) && !/AIN Shop test 129/.test(html));
+  check('A6 wrapper CURRENT_PROJECT_VERSION 136 in Debug and Release, no 129 left (Dec 25: pin 133 → 134 → 135, full-pipeline audit)', (pbx.match(/CURRENT_PROJECT_VERSION = 136;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 129;/.test(pbx));
   const app = makeApp({ inApp: true, webSpeech: true });
   check('A7 the whole app loads in the sandbox: all ' + s.length + ' scripts, no script error', app.failed.length === 0 && app.loaded.length === s.length, app.failed);
-  check('A8 the version question answers 130 by voice', /test 135/.test(app.ctx.BAIN_VOICEMODE.versionLine('en')));
+  check('A8 the version question answers 130 by voice', /test 136/.test(app.ctx.BAIN_VOICEMODE.versionLine('en')));
 }
 
 // =====================================================================
@@ -282,8 +282,9 @@ function convo(store) {
     ['hello', 'hi there', 'hey AIN Shop', 'good evening', 'שלום'].every((t) => ST.kind(t) === 'greet') && ['yeah', 'okay sure', 'yes please'].every((t) => ST.kind(t) === 'ack') &&
     ['hi I need milk', 'yeah, milk', 'hello kitty backpack', 'milk'].every((t) => ST.kind(t) === null), ['hi I need milk', 'yeah, milk', 'hello kitty backpack'].map((t) => ST.kind(t)));
   const ai = read('ai.js'), tt = read('turntalk.js');
-  check('H9 live call uses the SAME path (smalltalk.js kind + reply), exempt from the noise drop, named reply in the phone voice',
-    /var k = ST\.kind\(text\); if \(!k\) return false;/.test(ai) && /localGreet\(ST\.reply\(k, L\)\)/.test(ai) && /smallTalkTurn\((?:ev\.item_id, ev\.transcript|id, text)\)/.test(ai));
+  // test 136 (Dec 27 option 1D, intentional): in a live call the reply is the LIVE voice without the name (never the phone voice, never the name to the server)
+  check('H9 live call uses the SAME path (smalltalk.js kind + reply), exempt from the noise drop, nameless reply in the live voice (test 136)',
+    /var k = ST\.kind\(text\); if \(!k\) return false;/.test(ai) && /sysSay\([^\n]*ST\.reply\(k, L, ''\)/.test(ai) && !/localGreet\(ST\.reply\(k, L\)\)/.test(ai) && /smallTalkTurn\((?:ev\.item_id, ev\.transcript|id, text)\)/.test(ai));
   check('H10 live call instructions + bare-yes refusal say the same line ("Hi, what are you looking for today?")',
     /BARE_YES_RULE = '[^']*"Hi, what are you looking for today\?"/.test(ai) && /BARE_YES_NOTE = '[^']*"Hi, what are you looking for today\?"/.test(ai));
   check('H11 turn path: no second small-talk line of its own (only the old-page fallback, same words)', /var ASK_WHAT_LINE = 'Hi, what are you looking for today\?';/.test(tt) && (tt.match(/what are you looking for today/g) || []).length <= 3);

@@ -371,7 +371,8 @@
       var a = say(p.text), b = say(r.text);
       return { ask: true, kind: 'choose', line: 'Did you say ' + a + ', or ' + b + '?', options: [p.text, r.text] };
     }
-    if (p.confidence != null && p.confidence < CONF_LOW && p.ratio < 1) {
+    // test 136 (option 5A): never "X — right?" on ONE word (video 3: "Ja — right?") — a lone word is asked about / searched instead
+    if (p.confidence != null && p.confidence < CONF_LOW && p.ratio < 1 && contentOf(p.text).length > 1) {
       return { ask: true, kind: 'readback', line: capFirst(say(p.text)) + ' \u2014 right?', options: [p.text] };
     }
     return { ask: false };

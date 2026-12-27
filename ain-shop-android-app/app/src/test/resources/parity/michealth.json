@@ -1825,154 +1825,154 @@
    ],
    "out": [
     {
-     "status": "ok",
+     "status": "suspect",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "suspect",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "suspect",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "dead",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "dead",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "dead",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "dead",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "dead",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "dead",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "dead",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
-     "action": null,
-     "reason": ""
+     "status": "restarting",
+     "action": "restart",
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "restarting",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "restarting",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "restarting",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "restarting",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "restarting",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
-     "action": null,
-     "reason": ""
+     "status": "fallback",
+     "action": "fallback",
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "fallback",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "fallback",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "fallback",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "fallback",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "fallback",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "fallback",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "fallback",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "fallback",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "fallback",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "fallback",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "fallback",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "fallback",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     },
     {
-     "status": "ok",
+     "status": "fallback",
      "action": null,
-     "reason": ""
+     "reason": "muted"
     }
    ]
   },
@@ -2202,106 +2202,6 @@
      "reason": "muted"
     },
     {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
-     "status": "dead",
-     "action": null,
-     "reason": "muted"
-    },
-    {
      "status": "restarting",
      "action": "restart",
      "reason": "muted"
@@ -2318,6 +2218,106 @@
     },
     {
      "status": "restarting",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "restarting",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "restarting",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": "fallback",
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
      "action": null,
      "reason": "muted"
     }
@@ -3651,6 +3651,934 @@
      "status": "ok",
      "action": null,
      "reason": ""
+    }
+   ]
+  },
+  {
+   "kind": "seq",
+   "samples": [
+    {
+     "t": 1000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 2000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 3000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 4000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 5000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 6000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 7000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 8000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 9000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 10000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 11000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 12000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 13000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 14000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 15000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 16000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 17000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 18000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 19000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    },
+    {
+     "t": 20000,
+     "listening": false,
+     "muted": true,
+     "level": 0
+    }
+   ],
+   "out": [
+    {
+     "status": "suspect",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "suspect",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "suspect",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "dead",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "dead",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "dead",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "dead",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "dead",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "dead",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "dead",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "restarting",
+     "action": "restart",
+     "reason": "muted"
+    },
+    {
+     "status": "restarting",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "restarting",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "restarting",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "restarting",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "restarting",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": "fallback",
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    }
+   ]
+  },
+  {
+   "kind": "seq",
+   "samples": [
+    {
+     "t": 1000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 2000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 3000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 4000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 5000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 6000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 7000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 8000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 9000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 10000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 11000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 12000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 13000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 14000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 15000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 16000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 17000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 18000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 19000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    },
+    {
+     "t": 20000,
+     "listening": false,
+     "hold": true,
+     "muted": true
+    }
+   ],
+   "out": [
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    }
+   ]
+  },
+  {
+   "kind": "seq",
+   "samples": [
+    {
+     "t": 1000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 2000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 3000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 4000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 5000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 6000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 7000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 8000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 9000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 10000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 11000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 12000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 13000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 14000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 15000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 16000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 17000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 18000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 19000,
+     "listening": false,
+     "level": 0
+    },
+    {
+     "t": 20000,
+     "listening": false,
+     "level": 0
+    }
+   ],
+   "out": [
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "action": null,
+     "reason": ""
+    }
+   ]
+  },
+  {
+   "kind": "seq",
+   "samples": [
+    {
+     "t": 1000,
+     "listening": true,
+     "muted": true
+    },
+    {
+     "t": 2000,
+     "listening": true,
+     "muted": true
+    },
+    {
+     "t": 3000,
+     "listening": true,
+     "muted": true
+    },
+    {
+     "t": 4000,
+     "listening": true,
+     "muted": true
+    },
+    {
+     "t": 5000,
+     "listening": true,
+     "muted": true
+    },
+    {
+     "t": 6000,
+     "listening": true,
+     "muted": true
+    },
+    {
+     "t": 7000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 8000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 9000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 10000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 11000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 12000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 13000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 14000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 15000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 16000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 17000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 18000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 19000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 20000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 21000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 22000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 23000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 24000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 25000,
+     "listening": false,
+     "muted": true
+    },
+    {
+     "t": 26000,
+     "listening": false,
+     "muted": true
+    }
+   ],
+   "out": [
+    {
+     "status": "suspect",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "suspect",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "suspect",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "dead",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "dead",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "dead",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "dead",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "dead",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "dead",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "dead",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "restarting",
+     "action": "restart",
+     "reason": "muted"
+    },
+    {
+     "status": "restarting",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "restarting",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "restarting",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "restarting",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "restarting",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": "fallback",
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
+    },
+    {
+     "status": "fallback",
+     "action": null,
+     "reason": "muted"
     }
    ]
   },

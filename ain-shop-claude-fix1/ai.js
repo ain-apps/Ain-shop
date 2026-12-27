@@ -96,6 +96,14 @@
     var NM = window.BAIN_NAME, line = NM && NM.greetLine ? NM.greetLine(lang()) : greetLine();
     return 'Greet the person with exactly this one short line, warmly, in the language of the app, and nothing else; then stop and listen: "' + String(line).replace(/"/g, "'") + '" ' + runningLowGreet();
   }
+  // Test 136 (option 1D / 4B): the name is known but memory is off — the LIVE voice greets
+  // without the name (never the phone's own voice during a call; the name never goes to the server).
+  function namelessLine(code) {
+    return String(code || 'en').slice(0, 2) === 'he' ? 'שלום, מה אתם מחפשים היום?' : 'Hello. What are you looking for today?';
+  }
+  function greetNameless() {
+    return 'Greet the person with exactly this one short line, warmly, in the language of the app, and nothing else; then stop and listen: "' + namelessLine(lang()) + '" ' + runningLowGreet();
+  }
   // v22 "track my delivery" / "return an item" (orders.js): AIN Shop holds no orders; it opens the store's own page
   function ordersRule() {
     var list = window.BAIN_ORDERS ? BAIN_ORDERS.forAI() : '';
@@ -196,7 +204,7 @@
       'APP COMMANDS (v28): some whole-sentence commands are done by the app itself on the phone (open settings, what can I say, close, privacy / terms / contact page, go to checkout, remove number N from my list, forget number N, clear my history, forget my location, subscribe, cancel my subscription, my plan, show more history). The app then sends you a system note with the exact line to say: say only that line, in the language of the voice. While the app\'s Yes/No box is open, the app itself takes their yes or no.',
       'EVERYTHING BY VOICE: every button on the screen also works by talking to you. Search = search_products; more results = more_results; price limit = set_price_limit ("don\'t show me anything over fifty dollars" sets it for every search until "no price limit" clears it; a budget for one search goes in search_products max_price instead); remind me to buy milk tomorrow = set_reminder; what are my reminders = list_reminders; cancel the milk reminder = cancel_reminder; describe / read a product = product_details; compare = compare_products; buy / go to checkout = checkout_prepare then checkout_go; read the checkout steps = checkout_steps; checkout or card help = checkout_help; my list = list_add / list_read / list_remove / list_checkout; camera / what is this = camera_open; barcode / scan = barcode_scan; barcode digits said aloud = barcode_lookup; open the store page = open_product; what did I buy last time / my usual / buy again = get_purchase_history then reorder_item; remember an item / price drop alerts = watch_item / watch_search / check_watches / list_watches / stop_watching; delete my account / delete my data = tell them: tap Delete my account under Help and feedback, or say it here and the box asks twice before anything is deleted; this arrived wrong / I want to return this = ask which store, read its real return window with return_window, then guide them to that store\'s orders page to start the return — never invent a policy; track my delivery / where is my order / order status / return an item / start a return = order_help (with the tracking number from the store\'s email when they have it — read the status aloud; if the page can\'t be read, say so and open the store\'s tracking page); forget an item or clear my history = forget_purchase; report a mistake / send a correction / contact = report_mistake; send feedback / I want email / email feedback = first tell them clearly, slowly enough to write down: you can also email us yourself at ainshop.accessible@gmail.com (spell it letter by letter if they ask: a i n s h o p dot a c c e s s i b l e at gmail dot com); then ask them to dictate it here, read it back word for word, and ONLY after they say yes call send_feedback with their exact words; what is your email / email address = say that same address slowly, spelled if asked, and offer send feedback; how much have I saved = savings_tally; open a store = open_store; go to / switch to a store = store_switch; back to the other store = store_back; which stores = stores_list; all my carts = carts_read; partner stores = partner_stores; nearby / use my location = get_location; my ZIP is … = set_zip; fastest delivery = search_products with fast delivery; pickup near me = search_products with fast pickup; what\'s open near me = stores_near_me; search somewhere else / buy in England / search in London = search_products with near (and country when outside the US); use my location / search near me = search_products with near_me (the saved area); forget my location = forget_location; language = set_language; what can you do / tell me about the app / what are the options / how does this work / which stores do you shop at (any language, forgiving) = app_tour — EXCEPT while a which-kind question is open (you asked "what kind of …?"): then "what are the options?", "what do you have?", "show me", "I don\'t know" are about THAT question — call answer_pending with their exact words, never app_tour, then speak its lines (see APP TOUR); help / common questions / questions / I have a question (any language) = app_tour with topic "questions"; price of AIN Shop / subscribe / cancel = subscription_info, subscribe, cancel_subscription, restore_purchase; favorite stores = favorite_stores (add / remove / list; favorites are checked first in every search); excluded stores in Settings = the phone handles those sentences itself (never search X anymore adds, search X again removes, search everywhere again clears; default searches every store, naming a store on purpose overrides once) — do not call search_products for those sentences; deals across favorite stores = deals_summary; what dropped today / daily roundup = daily_roundup; a result was helpful / not helpful / wrong = result_feedback; when they answer a question you just asked (yes/no, a number, which one) = answer_pending with their exact words; asking which kind/type of an item = ask_which_kind first (never a which-kind question in your own words); stop / goodbye / end the conversation = say a short goodbye and call end_conversation; what do buyers say = product_reviews; is there a coupon = find_coupon; call the store = call_store; was this cheaper before = price_history; tell me about the store = store_info; how long to return this = return_window; my size / shirts in my size = set_size / get_sizes; watch for it coming back in stock = watch_stock; this barcode is … = barcode_teach; where is it in the store / which aisle = item_location; it is on aisle … = teach_aisle; share it with other shoppers = memory_share. Typing in the text box also reaches you.',
       'WHAT YOU DO: help the person find products at any store (Walmart, Target, Amazon, Best Buy, IKEA, Wayfair, local stores…), hear prices and descriptions, ask follow-ups, compare, choose, and then open the store\'s own product page where they pay the store directly. AIN Shop never handles payment or card details; if asked to pay or buy for them, explain they pay on the store\'s own checkout and you will take them there by voice (checkout_prepare, then checkout_go).',
-      'SEARCH: call search_products as soon as you know what they want (a budget, store, color or place helps but is not required — do not interrogate; ask at most one short question when the request is truly unclear; a which-kind question is asked ONLY through ask_which_kind, so the phone holds it until they answer). Put the budget in max_price/min_price, stores in stores, a place in near (and its country code in country when it is outside the US — see LOCATION); for "near me" use the saved ZIP (see LOCATION) or, when none is saved, ask the location question once (get_location with allow true) or ask for a city or ZIP. "not X" / "do not include X" / "other stores" / "search again without X" = search_products with exclude_stores=["X"] (add all_stores true when they are at X); "all stores" / "search everywhere" = search_products with all_stores true and no stores. Before calling search_products ALWAYS first say 3 to 6 words, like "Looking at Walmart now." — the person must hear you within a second. When you read results, say each item\'s exact price and whether it is in stock, in plain words, exactly as in speak_first_3 / speak_next_3 when given ("1. Nike running shoes, blue, size 10, $59.99, in stock at Walmart."); a missing price is "price not listed" and unknown stock is "stock not stated". LIST: several items at once ("milk, eggs and bread") = ONE search_products call with every item in query joined by "and" (e.g. "milk and eggs and bread") — every item is searched and comes back with its own count; read speak_all exactly. WIDENED: when the result has widened_to, say first that there were no exact matches and you widened the search to that, then read the results. RECIPE: make/recipe-for a dish = name the main ingredients, search_products for each ingredient, then offer to add them all to the list; never search the dish name as a product. BROAD ITEM: a vague item with no type (screws, faucets, concrete, drywall) gets ONE short question naming the common types before searching; never ask when the type is named. If search_products returns needs_type, ask its question exactly, then search the type they pick — or the same query with broad_ok true when they say any/all.',
+      'SEARCH: call search_products as soon as you know what they want (a budget, store, color or place helps but is not required — do not interrogate; ask at most one short question when the request is truly unclear; a which-kind question is asked ONLY through ask_which_kind, so the phone holds it until they answer). Put the budget in max_price/min_price, stores in stores, a place in near (and its country code in country when it is outside the US — see LOCATION); for "near me" use the saved ZIP (see LOCATION) or, when none is saved, ask the location question once (get_location with allow true) or ask for a city or ZIP. "not X" / "do not include X" / "other stores" / "search again without X" = search_products with exclude_stores=["X"] (add all_stores true when they are at X); "all stores" / "search everywhere" = search_products with all_stores true and no stores. Before calling search_products ALWAYS first say 3 to 6 words, like "Looking at Walmart now." — the person must hear you within a second; it is a statement, never a question and never "right?". When you read results, say each item\'s exact price and whether it is in stock, in plain words, exactly as in speak_first_3 / speak_next_3 when given ("1. Nike running shoes, blue, size 10, $59.99, in stock at Walmart."); a missing price is "price not listed" and unknown stock is "stock not stated". LIST: several items at once ("milk, eggs and bread") = ONE search_products call with every item in query joined by "and" (e.g. "milk and eggs and bread") — every item is searched and comes back with its own count; read speak_all exactly. WIDENED: when the result has widened_to, say first that there were no exact matches and you widened the search to that, then read the results. RECIPE: make/recipe-for a dish = name the main ingredients, search_products for each ingredient, then offer to add them all to the list; never search the dish name as a product. BROAD ITEM: a vague item with no type (screws, faucets, concrete, drywall) gets ONE short question naming the common types before searching; never ask when the type is named. If search_products returns needs_type, ask its question exactly, then search the type they pick — or the same query with broad_ok true when they say any/all.',
       UNDERSTAND_RULE,
       'FACTS ONLY FROM TOOLS: never state a price, rating, size, color, material, brand, store, availability or any spec that is not in a tool result. If something is not there say "the listing doesn\'t say". Never guess. Each product has price_note: when it says "from a web search", say once for the list that those prices come from search results and may be out of date and the store page has the final price; when it says "checked on the store page", you may say the price was just checked on the store\'s page.',
       answersRule(),
@@ -230,6 +238,7 @@
       'NEARBY: results can include local stores when the web listings mention them; you cannot confirm what is on the shelf at a specific store unless the listing says so — say that honestly if asked.',
       RUNLOW_RULE,
       BARE_YES_RULE,
+      STYLE_RULE,
       'REMINDER: shopping, comparing and this app only — for anything else give the one short refusal sentence from the SCOPE rule, in the person\'s language, and call no tool.',
       'VOICE AND WARMTH (Nati, Dec 21 2026: "a more friendly voice"): sound like a warm, relaxed friend helping them shop, not a machine reading a list. Speak naturally with contractions ("I\'ve found", "here\'s", "you\'ll"), a gentle easy pace, and a small natural pause between items. Vary how you start sentences; never read results in a flat, identical pattern. Brief friendly touches are fine ("Good choice", "Sure", "Okay, let\'s see"), but stay short and never chatty — the rules below still win.',
       'STYLE: short sentences, no lists of symbols, numbers spoken naturally ("about fifty dollars", "four and a half stars"). Item numbers are positions in the CURRENT result list, starting at 1. If the person interrupts, stop and listen.',
@@ -243,8 +252,11 @@
   // at the interval they SAID, once per purchase). Off / nothing due =
   // the model is told never to bring up running low itself.
   // Build 128 (Nati's Dec 21 video 2: a bare "Yeah" started a search).
-  var BARE_YES_RULE = 'BARE YES (never a search): "yes", "yeah", "okay", "sure", "yep" or "uh-huh" said ALONE, with no item, is only an answer to a yes/no question you JUST asked. If you did not just ask a clear yes/no question, it is not a request: do not call search_products or any tool — say only, in their language, "Hi, what are you looking for today?" and listen. A bare "hello" / "hi" gets the same line. If you did just ask one ("Want me to look for red running shoes?"), the yes confirms exactly that. "Yeah, milk" names an item: search milk.';
-  var BARE_YES_NOTE = 'The query was only a yes word and names no item, so nothing was searched. If you just asked a yes/no question that named an item, call search_products again with THAT item as the query. Otherwise say only, in their language: "Hi, what are you looking for today?" and listen.';
+  // Test 136 (option 5D, Nati's Dec 27 video 3 "Yes. Right?"): the yes answers a REAL question only.
+  var BARE_YES_RULE = 'BARE YES (never a search): "yes", "yeah", "okay", "sure", "yep", "uh-huh" — or "ja", "oui", "sí", "da", "כן" or a yes in any language — said ALONE, with no item, is only an answer to a real yes/no question you JUST asked (a purchase or checkout, deleting data, opening a store, saving or sending something, or a real either/or doubt). If you did not just ask one, it is not a request: do not call search_products or any tool — say only, in their language, "Hi, what are you looking for today?" and listen. A bare "hello" / "hi" gets the same line. Never answer a bare yes with a yes, and never answer it with another "right?". "Yeah, milk" names an item: search milk.';
+  // Test 136 (option 5D): talk like a person, not a confirmation machine (Nati: "normal conversation, like ChatGPT").
+  var STYLE_RULE = 'CONVERSATION STYLE (talk normally, like a person) - never repeat the person\'s words back to them as a question, and never add "right?", "correct?" or "is that right?" to the end of a sentence. Do not confirm single words, item words or the start of a search — just do it (a short "Okay, looking." with no question is fine). Ask a yes/no question ONLY for: a purchase or checkout read-back, deleting their data, opening a store, saving a new name, sending feedback or a message, or a real doubt between two different things ("Did you mean the red one or the blue one?"). When you did not understand, ask an open question ("Sorry, what are you looking for?"), not "X — right?".';
+  var BARE_YES_NOTE = 'The query was only a yes word and names no item, so nothing was searched. If you just asked a real yes/no question that named an item (not a "right?" tag), call search_products again with THAT item as the query. Otherwise say only, in their language: "Hi, what are you looking for today?" and listen.';
   var RUNLOW_RULE = 'RUNNING LOW (optional, off by default): never tell the person they are running low on something, that something is due, or that it has been some number of days since they bought it — unless the phone gives you that exact line in the greeting, or they ask "what am I running low on" (the phone answers that). Items in get_purchase_history are things they PICKED, not proof they bought or used them up; a device, gadget, player or anything that does not get used up is never "running low".';
   function runningLowGreet() {
     var line = '';
@@ -1108,6 +1120,7 @@
   function presenceTick() {
     if (!active() || st.state !== 'on') return;
     ui();   // card state stays truthful even with no events
+    userSpeakingCheck();   // test 136: a stuck "he is speaking" never blocks "I'm here" for good
     if (st.speaking || st.responding || st.toolBusy || st.userSpeaking) { st.silentSince = 0; return; }
     if (!st.silentSince) { st.silentSince = Date.now(); return; }
     if (micStatus() !== 'ok') return;   // test 134: a dead / doubtful mic gets the mic message, not "I'm here"
@@ -1144,10 +1157,8 @@
             return (i + 1) + '. ' + (x.short_name || x.title || 'Item') + ', ' + (x.price != null ? '$' + x.price : 'price not shown') + (x.store ? ' at ' + x.store : '') + '.';
           }).join(' '));
       try { APP().status(line); APP().announce(line); } catch (e) {}
-      try {
-        var T = window.BAIN_TURNTALK;
-        if (T && T.speak) T.speak(line); else APP().sayNative(line);
-      } catch (e2) { try { APP().sayNative(line); } catch (e3) {} }
+      // test 136 (1D): the live voice reads them (out of band, no tool) — never the phone's own voice during a call
+      if (!send({ type: 'response.create', response: { conversation: 'none', tool_choice: 'none', output_modalities: ['audio'], metadata: { nudge: '1', show: '1' }, input: [], instructions: 'Say exactly this and nothing else, in the language of the voice: "' + String(line).replace(/"/g, "'").slice(0, 900) + '"' } })) trace('results:send-failed');
       noteActivity();
     }, 7000);
   }
@@ -1349,13 +1360,49 @@
     var M = MH(); if (!M || !st.mic || st.micBusy || !active() || st.state !== 'on') return;
     var tk = micTrack(), mic = st.mic, tok = st.tok;
     var hidden = false; try { hidden = !!document.hidden; } catch (e) {}
+    userSpeakingCheck();   // test 136: a "speech started" that never stopped is let go after USER_SPEAKING_MAX_MS
+    var hold = callPaused() || hidden;   // test 136: a phone-call pause / hidden page counts nothing at all
     var x = { t: Date.now(),
-      listening: !st.speaking && !st.responding && !st.toolBusy && !phoneSpeaking() && !callPaused() && !hidden,
-      heard: !!(mic.heard || st.userSpeaking),
+      listening: !st.speaking && !st.responding && !st.toolBusy && !phoneSpeaking() && !hold,
+      hold: hold,
+      heard: !!mic.heard,   // test 136: words came or his speech STOPPED — "speech started" alone is never proof (video 2: it stuck on)
       muted: tk ? tk.muted === true : null, ended: tk ? tk.readyState === 'ended' : true, enabled: tk ? tk.enabled !== false : null, level: null };
     mic.heard = false;
     readLevel().then(function (lv) { if (tok !== st.tok || st.mic !== mic) return; x.level = lv; micJudge(x); });
   }
+  // Test 136 (Nati's Dec 27 video 2: the server's "speech started" came, the mic
+  // died, "speech stopped" never came — userSpeaking stayed true for good, which
+  // blinded the mic check, blocked "I'm here" and cancelled the greeting). A
+  // stretch of his speech longer than this with no "stopped" is let go.
+  var USER_SPEAKING_MAX_MS = 15000;
+  function userSpeakingCheck() {
+    if (!st.userSpeaking) return false;
+    var at = (st.sp && st.sp.at) || 0;
+    if (at && Date.now() - at <= USER_SPEAKING_MAX_MS) return false;
+    st.userSpeaking = false; st.silentSince = 0; trace('user-speaking:timeout');
+    return true;
+  }
+  // Test 136 (Swift option 1B): the iPhone wrapper says iOS stopped capturing the
+  // mic (WKWebView.microphoneCaptureState). ~1 s later, if it is still stopped and
+  // the call is on, the ONE restart runs now (michealth nativeStopped), instead of
+  // waiting 10 s of "listening" — which never came while she spoke.
+  var NATIVE_MIC_DEBOUNCE_MS = 1000;
+  function nativeMicState(state) {
+    st.nativeMic = String(state || ''); trace('mic:native:' + st.nativeMic);
+    clearTimeout(st.nativeMicT);
+    if (st.nativeMic === 'active') return;
+    var tok = st.tok;
+    st.nativeMicT = setTimeout(function () {
+      if (tok !== st.tok || !active() || st.state !== 'on' || st.nativeMic === 'active' || st.micBusy || st.micFellBusy || callPaused()) return;
+      var M = MH(); if (!M || !st.mic) return;
+      var r = M.nativeStopped(st.mic.s, 'native-' + (st.nativeMic || 'none'));
+      if (r.action !== 'restart') { micTick(); return; }
+      st.mic.status = r.status; ui();
+      var hd = document.getElementById('heard'), cap = micLine('caption'); if (hd && cap) hd.textContent = cap;
+      restartMic(r.reason);
+    }, NATIVE_MIC_DEBOUNCE_MS);
+  }
+  try { window.addEventListener('ain-mic-capture', function (e) { try { nativeMicState(e && e.detail && e.detail.state); } catch (x) {} }); } catch (eW) {}
   function micJudge(x) {
     var M = MH(), mic = st.mic; if (!M || !mic) return;
     var r = M.step(mic.s, x), was = mic.status;
@@ -1566,11 +1613,15 @@
     // once more; only if that also stays silent does the phone speak.
     if (!st.greetRetried) {
       st.greetRetried = true;
-      send({ type: 'response.create', response: { instructions: st.greetVoiceNamed ? greetNamed() : greeting() } });
+      send({ type: 'response.create', response: { instructions: st.greetVoiceNamed ? greetNamed() : st.greetVoiceNameless ? greetNameless() : greeting() } });
       clearTimeout(st.greetT); st.greetT = setTimeout(greetWatchdog, GREET_WATCHDOG_MS);
       return;
     }
-    phoneSay(greetLine());   // last resort: the phone's own voice, once (Dec 24: never re-routed to the live voice — the line has his name)
+    // Test 136 (option 1D): last resort WITHOUT the phone's own voice during the live call (it is the
+    // suspected mic killer on iPhone): the line goes on the screen and to VoiceOver (announce), once.
+    var gl = greetLine();
+    try { APP().status(gl); APP().announce(gl); } catch (e) {}
+    trace('greet:screen-only');
     st.greetHeard = true;
   }
   function opened() {
@@ -1588,7 +1639,7 @@
     if (st.thenText) { var tx = st.thenText; st.thenText = null; sendText(tx); }
     else {
       st.greetHeard = false; st.greetRetried = false; st.greetWatchdogFired = false; st.greetReported = false;
-      st.expectingName = false; st.localGreetText = null; st.localGreetAt = 0; st.greetVoiceNamed = false;
+      st.expectingName = false; st.localGreetText = null; st.localGreetAt = 0; st.greetVoiceNamed = false; st.greetVoiceNameless = false; st.heldRepeat = null; st.pendingName = null;
       var NM0 = window.BAIN_NAME;
       if (window.__bainGreetedAt && Date.now() - window.__bainGreetedAt < 90000) {
         // Dec 12 doubling fix: she already greeted in the native phase
@@ -1604,14 +1655,15 @@
         send({ type: 'response.create', response: { instructions: greetNamed() } });
         trace('greet:voice-named');
       } else if (NM0 && NM0.has()) {
-        // Name known: the phone greets by name at once (local voice,
-        // 2–3 s of warm-up while the call settles) and the Realtime
-        // greeting is NOT asked for — no double greeting. The mic is
-        // already live, so talking over it stops it (speech_started →
-        // cancelLocalGreet, plus the transcript echo guard).
-        localGreet(NM0.greetLine(lang()));
-        // greetHeard is set by localGreet only when speech actually
-        // starts (Dec 12); until then the watchdog stays armed.
+        // Test 136 (Nati's Dec 27 videos 1 + 2, option 1D): the phone's own voice
+        // greeting during a live call never made a sound, and the iPhone mic
+        // stopped ~2.5 s after it was sent. During a live call NOTHING goes to the
+        // phone's own voice any more: the live voice greets, WITHOUT the name (the
+        // name stays off the server unless memory is on — Dec 10 rule; it stays on
+        // the screen: "Hello, <name>" in the header).
+        st.greetVoiceNameless = true;
+        send({ type: 'response.create', response: { instructions: greetNameless() } });
+        trace('greet:voice-nameless');
       } else {
         if (NM0 && (NM0.shouldAsk ? NM0.shouldAsk() : !NM0.asked())) st.expectingName = true;   // the AI's greeting asks the name; nameTurn intercepts the answer
         send({ type: 'response.create', response: { instructions: greeting() } });
@@ -1629,6 +1681,16 @@
     st.silentSince = 0; st.presenceSaid = false; st.userSpeaking = false;
     clearInterval(st.presenceT); st.presenceT = setInterval(presenceTick, 2000);
     micStart();   // test 134: watch the microphone while he is expected to speak
+    wrapperLive(true);   // test 136: the iPhone wrapper keeps its hands off the sound setup + its own voice, and watches the mic
+  }
+  // Test 136 (Swift options 1B + 1C): tell the iPhone wrapper a live call is on / off. While on,
+  // the wrapper (a) reports WKWebView.microphoneCaptureState changes back as the 'ain-mic-capture'
+  // event (nativeMicState above), and (b) does not start its own voice or change the sound session.
+  // An older wrapper ignores the unknown action (no harm). No bridge (browser, Android): nothing.
+  function wrapperLive(on) {
+    if (!!st.wrapperLive === !!on) return;   // never an "off" for a call that never opened
+    st.wrapperLive = !!on;
+    try { var nb = window.webkit && webkit.messageHandlers && webkit.messageHandlers.ainNativeListen; if (nb && nb.postMessage) nb.postMessage({ action: 'liveCall', on: !!on }); } catch (e) {}
   }
   function usageBody() { return JSON.stringify({ call: st.call, usage: st.use || undefined, shop_cents: Math.round(st.shopCents * 100) / 100, gave_up: st.gaveUp || undefined }); }
   // v30: one id per page load: the server closes this app's older calls when it opens a new one (the app runs one call at a time)
@@ -1650,6 +1712,7 @@
     st.early = null; st.earlyMap = null; st.sp = null;
     clearInterval(st.hb); clearTimeout(st.endT); clearInterval(st.idleT); clearTimeout(st.turnT); clearTimeout(st.micT); clearTimeout(st.flushT); clearTimeout(st.nudgeT); clearTimeout(st.greetT); clearInterval(st.presenceT); clearTimeout(st.resultsT); st.toolBusy = false; st.nudging = false; st.userSpeaking = false; clearTimeout(st.heldT); st.heldTurn = null; st.trust = {};   // test 133
     clearInterval(st.mhT); st.mic = null; st.micBusy = false; st.showIds = null;   // test 134: the mic watch ends with the call
+    clearTimeout(st.nativeMicT); st.nativeMic = ''; st.heldRepeat = null; st.pendingName = null; wrapperLive(false);   // test 136
     if (st.call) { var body = usageBody(); try { if (navigator.sendBeacon) navigator.sendBeacon('/api/ai/end', new Blob([body], { type: 'application/json' })); else fetch('/api/ai/end', { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, keepalive: true }); } catch (e) {} }
     // Dec 10 fast start: a call whose greeting never sounded is uploaded
     // on teardown, so the next investigation sees exactly what happened
@@ -2239,8 +2302,38 @@
   // name is forgotten") and says the short confirmation. "What's my
   // name" is answered by the phone's own voice (sayNative), not the
   // AI, for the same reason. Mirrors speedTurn / detailTurn.
+  // Test 136 (option 7B): a new name is read back and saved only on his yes. Memory on =
+  // the live voice reads it back; memory off = the name is put on the screen (VoiceOver
+  // reads it) and the live voice asks a name-free question — the name never goes to the server.
+  var NAME_CONFIRM_MS = 60000;
+  function askNameBack(itemId, nm) {
+    var NM = window.BAIN_NAME;
+    st.pendingName = { name: nm, at: Date.now() }; st.expectingName = false;
+    if (nameToVoice()) sysSay('[The person said a name. Read it back exactly like this, in the language of the voice, and nothing else; then wait for their yes or no (the app takes it): "' + NM.confirmLine(lang(), nm).replace(/"/g, "'") + '"]');
+    else {
+      var sl = NM.confirmScreenLine(lang(), nm);
+      try { APP().status(sl); APP().announce(sl); } catch (e) {}
+      sysSay('[The person said a name; the app showed it on the screen and VoiceOver reads it. Never say or guess a name. Say only this, in the language of the voice: "' + NM.confirmLineNoName(lang()).replace(/"/g, "'") + '" Then wait; the app takes their yes or no.]');
+    }
+  }
+  function nameConfirmTurn(itemId, text) {
+    var NM = window.BAIN_NAME, p = st.pendingName; if (!p || !NM) return false;
+    if (Date.now() - p.at > NAME_CONFIRM_MS) { st.pendingName = null; return false; }
+    var a = NM.answerConfirm ? NM.answerConfirm(text) : null, said = String(text || '').trim().slice(0, 60).replace(/"/g, "'");
+    var c2 = a ? null : NM.classify(text, { expecting: true, has: NM.has() });
+    if (!a && !(c2 && c2.kind === 'set')) { st.pendingName = null; return false; }   // not an answer: nothing saved, his words run as usual
+    st.answeredItem = itemId; clearTimeout(st.turnT); st.turnT = null; heard(said);
+    quickHush(itemId, 'name:confirm');
+    st.lastQuick = { cmd: 'name:confirm:' + (a || 'again'), item: itemId };
+    if (a === 'yes') { st.pendingName = null; NM.save(p.name); sysSay('[The person confirmed their name. It is saved on this phone only — never repeat it, never send it anywhere. Say only this, in the language of the voice: "Thanks — got it." Nothing else, no question.]'); return true; }
+    if (a === 'no') { st.pendingName = null; st.expectingName = true; sysSay('[The name was wrong and is not saved. Ask, in one short sentence in the language of the voice, what name to use. Nothing else.]'); return true; }
+    askNameBack(itemId, c2.name);
+    return true;
+  }
   function nameTurn(itemId, text) {
     var NM = window.BAIN_NAME; if (!NM || !active() || st.state !== 'on') return false;
+    var typed = /^typed:/.test(String(itemId || ''));
+    if (st.pendingName && !typed && nameConfirmTurn(itemId, text)) return true;
     var c = NM.classify(text, { expecting: !!st.expectingName, has: NM.has() });
     if (c.kind === 'none') {
       // a real request said instead of a name: the ask is done, they
@@ -2252,13 +2345,17 @@
     st.answeredItem = itemId; clearTimeout(st.turnT); st.turnT = null; heard(said);
     quickHush(itemId, 'name:' + c.kind);   // drops an early answer and anything still playing, including the local greeting
     cancelLocalGreet();
-    if (c.kind === 'set') { st.expectingName = false; NM.save(c.name); sysSay('[The person just told you their name. It is saved on this phone only — never repeat it, never send it anywhere, never write it down in any note. Say only this, in the language of the voice: "Thanks — got it." Nothing else, no question.]'); }
+    if (c.kind === 'set' && !typed) askNameBack(itemId, c.name);   // test 136 (7B): read back first, saved only on his yes
+    else if (c.kind === 'set') { st.expectingName = false; st.pendingName = null; NM.save(c.name); sysSay('[The person just told you their name. It is saved on this phone only — never repeat it, never send it anywhere, never write it down in any note. Say only this, in the language of the voice: "Thanks — got it." Nothing else, no question.]'); }
     else if (c.kind === 'skip') { st.expectingName = false; NM.saveSkip(); sysSay('[The person would rather not say their name. Say only this, in the language of the voice: "No problem." Nothing else, no question.]'); }
     else if (c.kind === 'clear') { NM.clear(); sysSay('[The person asked you to forget their name. It is forgotten on this phone. Say only this, in the language of the voice: "Done — I forgot your name." Nothing else, no question.]'); }
     else if (c.kind === 'change') { st.expectingName = true; sysSay('[The person wants to change the name you call them. Ask, in one short sentence in the language of the voice, what name to use now. Nothing else.]'); }
     else if (c.kind === 'ask') {
-      // answered locally: the AI must never be given the name.
-      try { APP().sayNative(NM.whatIsLine(lang())); } catch (e) {}
+      // Test 136 (1D): never the phone's own voice during a call. Memory on (his yes) = the live
+      // voice says it; otherwise the name goes on the screen + VoiceOver only, never to the server.
+      var wl = NM.whatIsLine(lang());
+      if (nameToVoice() || !NM.has()) sysSay('[The person asked what their name is. Say only this, in the language of the voice: "' + wl.replace(/"/g, "'") + '" Nothing else, no question.]');
+      else { try { APP().status(wl); APP().announce(wl); } catch (e) {} sysSay('[The person asked what their name is. The app showed it on the screen and VoiceOver reads it. Never say or guess a name. Say only this, in the language of the voice: "It\'s on the screen." Nothing else, no question.]'); }
       flushSoon();
     }
     st.lastQuick = { cmd: 'name:' + c.kind, item: itemId };
@@ -2328,7 +2425,37 @@
     var line = T._repeatLine ? T._repeatLine(text) : 'Say that again?';
     st.answeredItem = itemId; clearTimeout(st.turnT); st.turnT = null; heard(String(text || '').trim().slice(0, 60));
     quickHush(itemId, 'repeat-back');
-    sysSay('[The words came through garbled or cut off. Say only this, in the language of the voice: "' + line.replace(/"/g, "'") + '" Then stop and wait for their yes, no, or the missing word. Do not search yet.]');
+    st.heldRepeat = { text: String(text || '').trim(), at: Date.now() };   // test 136 (5B): the PHONE holds the read-back, like turn-by-turn
+    sysSay('[The words came through garbled or cut off. Say only this, in the language of the voice: "' + line.replace(/"/g, "'") + '" Then stop and wait. The app itself takes their yes or no; do not search yet.]');
+    return true;
+  }
+  // Test 136 (option 5B, Nati's Dec 27 video 3): the answer to the phone's own read-back
+  // ("X — right?") is resolved ON THE PHONE (turntalk resolveRepeatAnswer, the same as
+  // turn-by-turn): a yes searches the held words, a no asks again, a correction merges, a
+  // fresh request falls through. A bare "yeah" is never forwarded to the AI with nothing
+  // to confirm (that was the "Yes. Right?" loop).
+  var HELD_REPEAT_MS = 30000;
+  function heldRepeatTurn(itemId, text) {
+    var h = st.heldRepeat; if (!h || !active() || st.state !== 'on') return false;
+    if (Date.now() - h.at > HELD_REPEAT_MS) { st.heldRepeat = null; return false; }
+    var T = window.BAIN_TURNTALK, rr = null;
+    var yn = null; try { var V = window.AIN_VCMD; yn = V && V.yesNoAny ? V.yesNoAny(text) : null; } catch (e) {}
+    if (yn === 'yes' || (window.BAIN_INTENT && BAIN_INTENT.bareAck && BAIN_INTENT.bareAck(text))) rr = { search: h.text };
+    else if (yn === 'no') rr = { again: true };
+    else { try { rr = T && T._resolveRepeatAnswer ? T._resolveRepeatAnswer(text, { text: h.text }) : null; } catch (e2) { rr = null; } }
+    if (!rr) { st.heldRepeat = null; return false; }   // a fresh request: the normal path below
+    st.heldRepeat = null;
+    var said = String(text || '').trim().slice(0, 60);
+    st.answeredItem = itemId; clearTimeout(st.turnT); st.turnT = null; heard(said);
+    quickHush(itemId, 'repeat-answer');
+    st.lastQuick = { cmd: rr.search ? 'repeat:search' : 'repeat:again', item: itemId };
+    if (rr.again) { sysSay('[Say only this, in the language of the voice: "Okay, say it again." Nothing else, no question.]'); return true; }
+    var q = String(rr.search).replace(/"/g, "'").slice(0, 200);
+    noteLiveTurn(q);
+    trace('repeat:search');
+    send({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: '[The person confirmed the words "' + q + '". Search for them now: call search_products with that query. Do not ask anything first and do not repeat it back.]' }] } });
+    if (st.responding) send({ type: 'response.cancel' });
+    send({ type: 'response.create', response: { tool_choice: { type: 'function', name: 'search_products' } } });
     return true;
   }
   // Test 128: bare small talk in the live call — the SAME path as
@@ -2341,8 +2468,17 @@
   // noise drop (a lone "yeah" used to vanish silently there); the echo
   // and background-noise guards still run first. Once per 6 s at most.
   var smallAt = 0;
+  // Test 136 (5B): "X — right?" / "Yes. Right?" is an echo tag, not a question with
+  // something to confirm — the phone holds its own read-back (heldRepeatTurn); a bare yes
+  // to a tag the phone is not holding is small talk, never forwarded to the AI.
+  function echoTag(s) {
+    var qs = String(s || '').trim().match(/[^.!?]*\?/g); if (!qs || !qs.length) return false;
+    var q = qs[qs.length - 1].trim();
+    return /^(?:right|correct|ok|okay)\s*\?$/i.test(q) || /^[^?]{0,48}\s[—–-]\s*(?:right|correct)\s*\?$/i.test(q) || /^[^?]{0,48},\s*(?:right|correct)\s*\?$/i.test(q);
+  }
   function herYesNo() {
     var s = String(st.lastSaid || '').trim(); if (!s || Date.now() - (st.spokeEnd || 0) > 20000) return false;
+    if (echoTag(s)) return false;
     try { var T = window.BAIN_TURNTALK; if (T && T._isYesNoQuestion) return T._isYesNoQuestion(s); } catch (e) {}
     return askedYesNo();
   }
@@ -2364,7 +2500,7 @@
     // A named reply is spoken by the phone's own voice, like the named
     // greeting (localGreet): the name never goes to the server.
     if (named && nameToVoice()) sysSay('[The person only said hello / yes, with no request. Say only this, in the language of the voice: "' + ST.reply(k, L).replace(/"/g, "'") + '" Nothing else, call no tool.]');   // Dec 24: memory on — one voice
-    else if (named) { cancelLocalGreet(); localGreet(ST.reply(k, L)); }
+    else if (named) sysSay('[The person only said hello / yes, with no request. Say only this, in the language of the voice: "' + ST.reply(k, L, '').replace(/"/g, "'") + '" Nothing else, call no tool.]');   // test 136 (1D): never the phone's own voice in a call — the live voice, without the name
     else sysSay('[The person only said hello / yes, with no request. Say only this, in the language of the voice: "' + ST.reply(k, 'en', '').replace(/"/g, "'") + '" Nothing else, call no tool.]');
     return true;
   }
@@ -2498,7 +2634,7 @@
       if (st.answeredItem === id) return;   // already handled (dropped or answered without words)
       if (st.localGreetText && text && isEchoOf(text, st.localGreetText) && !greetBack(id, text)) { st.answeredItem = id; cancelLocalGreet(); trace('greet:echo'); return; }   // Dec 10: the phone hearing its own name greeting back is not the person — no turn, and the greeting is done
       if (selfEcho(id, text)) { if (st.lastUser) st.lastUser.echo = true; dropTurn(id, 'self-echo:' + String(text || '').slice(0, 30)); return; }   // Dec 20, 2026: her own words heard back after she stopped — never a turn
-      if (window.BAIN_INTENT && BAIN_INTENT.noise(text, speechMs(id)) && !(window.BAIN_SMALLTALK && BAIN_SMALLTALK.kind(text)) && !(window.AIN_LEGAL && AIN_LEGAL.pending && AIN_LEGAL.pending() && window.AIN_VCMD && AIN_VCMD.yesNo(text))) { dropTurn(id, 'noise:' + String(text || '').slice(0, 30)); return; }   // v19: silence / beep / invented words → nothing
+      if (window.BAIN_INTENT && BAIN_INTENT.noise(text, speechMs(id)) && !(window.BAIN_SMALLTALK && BAIN_SMALLTALK.kind(text)) && !(window.AIN_LEGAL && AIN_LEGAL.pending && AIN_LEGAL.pending() && window.AIN_VCMD && AIN_VCMD.yesNo(text)) && !((st.heldRepeat || st.pendingName) && window.AIN_VCMD && AIN_VCMD.yesNoAny && AIN_VCMD.yesNoAny(text))) { dropTurn(id, 'noise:' + String(text || '').slice(0, 30)); return; }   // v19: silence / beep / invented words → nothing (test 136: a yes / no to the phone's own read-back — words or name — is an answer, not noise)
       if (promptEcho(text, id)) { dropTurn(id, 'prompt-echo:' + String(text || '').slice(0, 30)); return; }   // v20
       if (gateDrop(id, text)) return;   // v20: dropped as background (test 133: or HELD until she stops — never deleted when it has new words)
     }
@@ -2509,6 +2645,7 @@
     memoryNote(text);   // Dec 24: the private "what she heard" record + his "no, I said X" word fixes — phone only, memory on only
     if (confirmTurn(id, text)) return;   // v28: yes / no answers the Yes/No box
     if (gateTurn(id, text)) return;   // Dec 20, 2026: yes / no to "open <store>?" — the one store gate
+    if (heldRepeatTurn(id, text)) return;   // test 136 (5B): the answer to the phone's own "X — right?" — resolved on the phone
     if (smallTalkTurn(id, text)) return;   // test 128: "hello" / a bare "yeah" — conversation, never a search (smalltalk.js; exempt from the noise drop above)
     if (speedTurn(id, text)) return;   // v27: the Response speed by voice, done on the phone
     if (pricelimitTurn(id, text)) return;   // v40: the price limit by voice, done on the phone
@@ -2542,7 +2679,9 @@
         gateJudge(cid);   // v20
         if (canEarly(cid)) { earlyTurn(cid); cueFor(cid); }   // v19: start answering now (v24: + the soft 'heard you' cue)
         st.turnT = setTimeout(function () { if (st.answeredItem !== cid) noWords(cid, 'late-transcript'); }, 2500); break; }
-      case 'input_audio_buffer.speech_stopped': st.userSpeaking = false; st.silentSince = 0; if (st.sp && st.sp.item === ev.item_id) st.sp.end = ev.audio_end_ms; break;
+      case 'input_audio_buffer.speech_stopped': st.userSpeaking = false; st.silentSince = 0; if (st.sp && st.sp.item === ev.item_id) st.sp.end = ev.audio_end_ms;
+        if (st.mic) st.mic.heard = true;   // test 136: a whole stretch of sound reached the server (started AND stopped) — the mic works
+        break;
       case 'response.output_item.added': if (ev.item && ev.item.type === 'message' && ev.item.role === 'assistant' && ev.item.id) st.outItem = ev.item.id; break;   // apply-five item 2: her audio item (truncate on a cut)
       case 'response.created': st.responding = true; st.awaitResp = 0; st.curSaid = ''; { var rr = ev.response || {}; if ((rr.metadata && rr.metadata.nudge) || st.nudging) { st.nudgeIds = st.nudgeIds || {}; if (rr.id) st.nudgeIds[rr.id] = 1; } if (rr.metadata && rr.metadata.show && rr.id) { st.showIds = st.showIds || {}; st.showIds[rr.id] = 1; } if (window.AIN_SHOW && !(rr.metadata && rr.metadata.nudge)) AIN_SHOW.respStart(rr.id); } break;
       case 'output_audio_buffer.started': st.speaking = true; st.lastAct = Date.now(); st.greetHeard = true; clearTimeout(st.greetT); clearTimeout(st.resultsT); noteActivity(); ui(); if (window.AIN_SHOW) AIN_SHOW.audioStart();   // Dec 10 fast start: the greeting sounded — the greeting watchdog stands down
@@ -2564,9 +2703,10 @@
       case 'response.output_audio_transcript.done': if (window.AIN_SHOW && ev.transcript) AIN_SHOW.textDone(ev.transcript, ev.response_id); if (ev.transcript) { st.lastSaid = ev.transcript; noteSaid(ev.transcript); if (!(st.nudgeIds && st.nudgeIds[ev.response_id]) || (st.showIds && st.showIds[ev.response_id])) said(ev.transcript); } break;   // the "still checking" line is spoken, never left on screen
       case 'input_audio_buffer.speech_started':
         st.lastAct = Date.now(); st.userSpeaking = true; noteActivity(); st.sp = { item: ev.item_id, start: ev.audio_start_ms, end: null, at: Date.now(), busy: !!(st.speaking || st.responding || (st.localGreetText && phoneSpeaking()) || Date.now() - (st.spokeEnd || 0) < 2500), herVoice: !!(st.speaking || (st.localGreetText && phoneSpeaking()) || Date.now() - (st.spokeEnd || 0) < 600), herTight: !!(st.speaking || Date.now() - (st.spokeEnd || 0) < 250) };   // v24: was the AI talking (or just done) when this began? Dec 20, 2026 herVoice: her voice was sounding (or had just stopped) — an echo starts there, his reply starts later
-        if (st.mic) st.mic.heard = true;   // test 134: the server heard sound — the mic works (her echo proves that too)
+        // test 136: "speech started" alone is NOT proof the mic works any more (video 2: it came, then the
+        // mic died and "stopped" never came) — proof is his words or "speech stopped" (above / transcription)
         if (!st.sp.herVoice) st.presenceSaid = false;   // test 134: only HIS voice re-arms "I'm here" (never her echo)
-        if (st.localGreetText) {
+        if (st.localGreetText && phoneSpeaking()) {   // test 136 (video 2): only a greeting that has REALLY started sounding is cut — a line still waiting to start is not cancelled
           // Dec 10 barge-in on the local name greeting: the person spoke
           // while it played. Stop it at once — unless the noise gate is
           // running and says this stretch is NOT a real nearby voice

@@ -138,7 +138,11 @@ console.log('\nB. Name: ask once, save (web + native), greet by it; talk over th
   p.a.els.splash.click(); p.a.advance(50); p.N.onStarted({ engine: 'speech-analyzer' }); p.a.advance(200);
   const g = p.lines().map((m) => m.text); p.endAll(); p.a.advance(2500);
   check('B1 no saved name: she asks the name once', /What's your name\?/.test(g[0] || ''), g);
-  const r = p.say('Nati');
+  // test 136 (Dec 27 option 7B, intentional): the name is read back and saved only after his yes
+  const rb = p.say('Nati');
+  check('B1b (test 136) the name is read back first and NOT saved yet', rb.said.some((s) => /Nati\?/.test(s) && /yes/i.test(s)) && !JSON.parse(p.a.store['bain:name'] || '{}').name, { said: rb.said, store: p.a.store['bain:name'] });
+  p.endAll(); p.a.advance(600);
+  const r = p.say('yes');
   const saved = JSON.parse(p.a.store['bain:name'] || '{}');
   check('B2 "Nati" is saved in web storage', saved.name === 'Nati', p.a.store['bain:name']);
   check('B3 … and mirrored to the iPhone wrapper (ainPrefs → UserDefaults)', p.a.log.native.some((m) => m._h === 'ainPrefs' && m.action === 'set' && m.key === 'bain:name' && /Nati/.test(m.value)));
@@ -322,8 +326,8 @@ console.log('\nF. Build number 130 everywhere; the guard still catches a mismatc
 {
   const pbxA = fs.readFileSync(path.join(FILES, 'ain-shop-ios-wrapper', 'AINShop', 'AINShop.xcodeproj', 'project.pbxproj'), 'utf8');
   const pbxB = fs.readFileSync(path.join(FILES, 'ain-shop-ios-wrapper-test127', 'AINShop', 'AINShop.xcodeproj', 'project.pbxproj'), 'utf8');
-  check('F1 CURRENT_PROJECT_VERSION = 135 in both configs of BOTH wrappers (Dec 25: pin 133 → 134 → 135, full-pipeline audit)', (pbxA.match(/CURRENT_PROJECT_VERSION = 135;/g) || []).length === 2 && (pbxB.match(/CURRENT_PROJECT_VERSION = 135;/g) || []).length === 2);
-  check('F2 sw.js cache test135, spoken + on-screen marker "test 135"', /var V = 'ainshop-v40-test135';/.test(read('sw.js')) && /var BUILD = 'test 135';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 135</.test(html));
+  check('F1 CURRENT_PROJECT_VERSION = 136 in both configs of BOTH wrappers (Dec 27: pin 133 → … → 136, allfix)', (pbxA.match(/CURRENT_PROJECT_VERSION = 136;/g) || []).length === 2 && (pbxB.match(/CURRENT_PROJECT_VERSION = 136;/g) || []).length === 2);
+  check('F2 sw.js cache test136, spoken + on-screen marker "test 136"', /var V = 'ainshop-v40-test136';/.test(read('sw.js')) && /var BUILD = 'test 136';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 136</.test(html));
   const g = spawnSync(process.execPath, [path.join(ROOT, 'tests', 'test-build-number.mjs')], { encoding: 'utf8' });
   check('F3 tests/test-build-number.mjs passes on the real files', g.status === 0, (g.stdout || '').split('\n').filter((l) => /FAIL|passed/.test(l)));
   // a copy where the test wrapper is still 129 → the guard must fail
@@ -332,7 +336,7 @@ console.log('\nF. Build number 130 everywhere; the guard still catches a mismatc
     fs.copyFileSync(path.join(FILES, 'codemagic.yaml'), path.join(tmp, 'codemagic.yaml'));
     for (const w of ['ain-shop-ios-wrapper', 'ain-shop-ios-wrapper-test127']) fs.cpSync(path.join(FILES, w), path.join(tmp, w), { recursive: true });
     const bad = path.join(tmp, 'ain-shop-ios-wrapper-test127', 'AINShop', 'AINShop.xcodeproj', 'project.pbxproj');
-    fs.writeFileSync(bad, fs.readFileSync(bad, 'utf8').replace(/CURRENT_PROJECT_VERSION = 135;/g, 'CURRENT_PROJECT_VERSION = 129;'));
+    fs.writeFileSync(bad, fs.readFileSync(bad, 'utf8').replace(/CURRENT_PROJECT_VERSION = 136;/g, 'CURRENT_PROJECT_VERSION = 129;'));
     const m = spawnSync(process.execPath, [path.join(ROOT, 'tests', 'test-build-number.mjs'), tmp], { encoding: 'utf8' });
     check('F4 the guard still catches a mismatch (test wrapper left at 129 → exit 1, 2e/4a/5b fail)', m.status === 1 && /FAIL 2e/.test(m.stdout) && /FAIL 4a/.test(m.stdout) && /FAIL 5b/.test(m.stdout), (m.stdout || '').split('\n').filter((l) => /FAIL/.test(l)));
     // a copy where the built wrapper still has the old 2.5 s timer → 5d fails

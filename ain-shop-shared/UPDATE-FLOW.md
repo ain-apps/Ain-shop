@@ -22,12 +22,14 @@ reads the web copy through `config.json` → `web_source_dir`.
 | Addresses (live + test site) | `config.json` | `tools/generate-android-api.mjs` writes `ApiEndpoints.kt`; both wrappers checked. |
 | Build number | `config.json` → `test_build` (130) | web `voicemode.js BUILD`, `sw.js`, both wrapper pbxproj, Android `versionCode 1000+N`, `versionName`, Settings marker — all checked. |
 | Voice rules (clarify, never-search-on-echo/bare-yes, buy read-back gate, names, reviews, running-low) | the web JS files | `tools/make-parity-fixtures.mjs` runs the REAL web JS and writes JSON answers into the Android tests. If the web rule changes, `--check` says which fixture is stale, and the Android tests fail until the Kotlin port matches. |
+| Yes / no in all 54 languages + read-back word lists (test 136) | `vcmd-i18n.js`, `vcmd.js`, `turntalk.js` | `tools/make-turn-vocab.mjs` writes Android `rules/TurnVocab.kt` (read by `YesNoAny.kt`, `RepeatBack.kt`); `verify-shared` fails while it is stale. The answers are parity-checked in `parity/yesno.json`. |
 | Feature list | `features.json` | Each entry lists the web file and the Android file. |
 
 ## Doing an update
 
 1. Change the web copy (`ain-shop-claude-fix1`), like now.
-2. If a voice rule changed: `node tools/make-parity-fixtures.mjs`, then
+2. If a voice rule changed: `node tools/make-parity-fixtures.mjs` (and
+   `node tools/make-turn-vocab.mjs` when the command words or turntalk word lists changed), then
    change the matching Kotlin file in `app/src/main/java/com/ainshop/app/rules/`
    (`features.json` names it) until the Android tests pass.
 3. If the build number changes: bump `config.json` `test_build`, the web

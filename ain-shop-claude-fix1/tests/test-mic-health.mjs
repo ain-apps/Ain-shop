@@ -60,10 +60,20 @@ const rep = (n, x) => Array.from({ length: n }, () => Object.assign({}, x));
   check('A9 just above SILENT_LEVEL is alive', q.every((x) => x.status === 'ok' && !x.action));
 }
 {
+  // test 136 (Dec 27 option 3A, INTENTIONAL change): a muted / ended track is dead even while she speaks
+  // (old A10/A11 paused the clock for it). Quiet-but-live while she talks and a hold (call pause / hidden) still count nothing.
   const r = run(rep(60, { listening: false, muted: true, level: 0 }));
-  check('A10 only listening time counts: 60 s muted while she talks -> no action', r.every((x) => !x.action));
+  const acts10 = r.map((x, i) => x.action ? i + ':' + x.action : null).filter(Boolean);
+  check('A10 (test 136) muted while she talks counts: restart at 10 s, fallback 6 s later', JSON.stringify(acts10) === JSON.stringify(['10:restart', '16:fallback']), acts10);
   const mix = run([].concat(rep(6, { listening: true, muted: true }), rep(20, { listening: false, muted: true }), rep(5, { listening: true, muted: true })));
-  check('A11 her talking pauses the clock (6 s + 5 s dead listening -> restart only at 10 s of listening)', mix.findIndex((x) => x.action === 'restart') === 30, mix.findIndex((x) => x.action === 'restart'));
+  check('A11 (test 136) her talking no longer pauses the clock for a muted track (restart at 10 s)', mix.findIndex((x) => x.action === 'restart') === 10, mix.findIndex((x) => x.action === 'restart'));
+  const quiet = run(rep(60, { listening: false, level: 0 }));
+  check('A11b quiet (not muted) while she talks -> no action (only a muted / ended track counts)', quiet.every((x) => !x.action));
+  const held = run(rep(60, { listening: false, hold: true, muted: true }));
+  check('A11c a hold (phone call pause / app hidden) counts nothing, even muted', held.every((x) => !x.action));
+  const ns = MH.create();
+  const n1 = MH.nativeStopped(ns, 'native-none'), n2 = MH.nativeStopped(ns, 'native-none');
+  check('A11d iPhone says the page mic stopped -> one restart, never a second', n1.action === 'restart' && !n2.action, [n1.action, n2.action]);
 }
 {
   const r = run([].concat(rep(8, { listening: true, muted: true }), [{ listening: true, muted: true, heard: true }], rep(9, { listening: true, muted: true }), rep(3, { listening: true, muted: true })));
@@ -190,7 +200,8 @@ console.log('\nB. The real app: a dead microphone');
   // she is speaking the whole time: the mic check must not count it
   sc.A._event({ type: 'output_audio_buffer.started' });
   await sc.tick(30);
-  check('B19 while she speaks nothing is counted (no restart in 30 s of her talking)', sc.gum.length === 0 && sc.st.state === 'on');
+  // test 136 (Dec 27 option 3A, INTENTIONAL change): old B19 said "no restart in 30 s of her talking" — a muted track is dead now
+  check('B19 (test 136) a muted track while she speaks IS dead: the mic restarts within the 30 s', sc.gum.length >= 1, { gum: sc.gum.length, state: sc.st.state });
   check('B20 ...and the card says Speaking (truthful)', /^Speaking/.test(sc.label()), sc.label());
 }
 {

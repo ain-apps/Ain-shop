@@ -150,8 +150,8 @@
    "text": "it is Avi",
    "expecting": false,
    "out": {
-    "kind": "set",
-    "name": "Avi"
+    "kind": "none",
+    "name": null
    }
   },
   {
@@ -176,6 +176,86 @@
    "out": {
     "kind": "set",
     "name": "O'Brien"
+   }
+  },
+  {
+   "text": "I'm Charlie",
+   "expecting": false,
+   "out": {
+    "kind": "none",
+    "name": null
+   }
+  },
+  {
+   "text": "I'm Charlie",
+   "expecting": true,
+   "out": {
+    "kind": "set",
+    "name": "Charlie"
+   }
+  },
+  {
+   "text": "it's black",
+   "expecting": false,
+   "out": {
+    "kind": "none",
+    "name": null
+   }
+  },
+  {
+   "text": "this is Dana",
+   "expecting": true,
+   "out": {
+    "kind": "set",
+    "name": "Dana"
+   }
+  },
+  {
+   "text": "this is Dana",
+   "expecting": false,
+   "out": {
+    "kind": "none",
+    "name": null
+   }
+  },
+  {
+   "text": "call me Dana",
+   "expecting": false,
+   "out": {
+    "kind": "set",
+    "name": "Dana"
+   }
+  },
+  {
+   "text": "my name is Charlie",
+   "expecting": false,
+   "out": {
+    "kind": "set",
+    "name": "Charlie"
+   }
+  },
+  {
+   "text": "yeah",
+   "expecting": true,
+   "out": {
+    "kind": "none",
+    "name": null
+   }
+  },
+  {
+   "text": "okay",
+   "expecting": true,
+   "out": {
+    "kind": "none",
+    "name": null
+   }
+  },
+  {
+   "text": "sure",
+   "expecting": true,
+   "out": {
+    "kind": "none",
+    "name": null
    }
   }
  ]

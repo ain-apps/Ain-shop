@@ -319,7 +319,8 @@ object Hearing {
         if (r != null && r.hasItem && p.hasItem && p.score - r.score < CLOSE && differs(p.text, r.text)) {
             return Ask(true, "choose", "Did you say " + say(p.text) + ", or " + say(r.text) + "?", listOf(p.text, r.text))
         }
-        if (p.confidence != null && p.confidence < CONF_LOW && p.ratio < 1) {
+        // test 136 (option 5A, = hearing.js): never "X — right?" on ONE word (Dec 27 video 3: "Ja — right?")
+        if (p.confidence != null && p.confidence < CONF_LOW && p.ratio < 1 && contentOf(p.text).size > 1) {
             return Ask(true, "readback", say(p.text).replaceFirstChar { it.uppercaseChar() } + " \u2014 right?", listOf(p.text))
         }
         return Ask(false)

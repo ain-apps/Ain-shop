@@ -324,7 +324,7 @@ console.log('\nF. Native wrapper (test copy)');
   // Build 130 (Dec 21): native wrapper changed again → 130; 128 and 129 are on TestFlight and are never reused.
   // Dec 23 2026: one build number for all three platforms is now 132 (130/131 already used) — pin moved 130 → 132.
   // Dec 25 2026 (mic-silence fix): Android native changed → 134 on every platform; 133 is never reused.
-  check('F3 build number 135 in both configurations (never 127-134 again)', (pbx.match(/CURRENT_PROJECT_VERSION = 135;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 1(2[789]|3[01234]);/.test(pbx));
+  check('F3 build number 136 in both configurations (never 127-135 again)', (pbx.match(/CURRENT_PROJECT_VERSION = 136;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 1(2[789]|3[012345]);/.test(pbx));
   check('F4 still the TEST site (test-ain-shop)', /static let siteHost = "test-ain-shop\.natimedwed\.workers\.dev"/.test(wv));
 }
 

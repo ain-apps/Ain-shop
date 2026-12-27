@@ -28,7 +28,8 @@
   function norm(s) {
     var t = String(s == null ? '' : s).toLowerCase();
     try { t = t.normalize('NFKD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
-    return t.replace(/[^a-z0-9\u05d0-\u05ea\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    // test 136: every script survives ("да", "はい", "نعم" used to normalise to nothing, so kind() gave up before bareAck)
+    try { return t.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim(); } catch (e2) { return t.replace(/[^a-z0-9\u05d0-\u05ea\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
   }
   function bareAck(text) { try { var I = root.BAIN_INTENT; return !!(I && I.bareAck && I.bareAck(text)); } catch (e) { return false; } }
   function kind(text) {

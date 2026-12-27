@@ -156,6 +156,12 @@ object LiveMessages {
         if (instructions != null) add("response", JsonObject().apply { addProperty("instructions", instructions) })
     })
 
+    /** test 136 (5B, = web): she must call this tool now (the phone already has his confirmed words). */
+    fun responseTool(name: String): String = gson.toJson(JsonObject().apply {
+        addProperty("type", "response.create")
+        add("response", JsonObject().apply { add("tool_choice", JsonObject().apply { addProperty("type", "function"); addProperty("name", name) }) })
+    })
+
     /** A line said outside the conversation (no tools): "still checking", "I'm here". */
     fun nudge(line: String): String = gson.toJson(JsonObject().apply {
         addProperty("type", "response.create")

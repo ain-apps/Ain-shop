@@ -634,7 +634,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val now = System.currentTimeMillis()
         // 1. echo guard — on the words actually heard first (never-search-on-echo)
         val (onHer, tight) = speech.lastUtteranceOnHer()
-        if (EchoGuard.isEchoFinal(heard, speech.recentLines(), now, onHer, tight)) {
+        // test 136 (7B): the name read-back offers "say yes", so a short yes / no to it is his answer, never her echo
+        val nameAnswer = pendingName != null && NameGreeting.answerConfirm(heard) != null && heard.split(Regex("\\s+")).size <= 4
+        if (!nameAnswer && EchoGuard.isEchoFinal(heard, speech.recentLines(), now, onHer, tight)) {
             if (listeningLoopActive && !_state.value.inCall) listenOnce()
             return
         }
@@ -650,12 +652,30 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val s = _state.value
         val lang = s.language
         val ack = EchoGuard.bareAck(heard)
-        val anyOpen = profile.askPending() || profile.wipePending() || expectingName || pendingBuy != null || pendingClarify != null || pendingOpenPage != null || conversation.hasConfirm()
-        if (VoiceCommands.isNoise(heard) && !(ack && anyOpen)) {
+        val anyOpen = profile.askPending() || profile.wipePending() || expectingName || pendingName != null || pendingBuy != null || pendingClarify != null || pendingOpenPage != null || conversation.hasConfirm()
+        if (VoiceCommands.isNoise(heard) && !(ack && anyOpen) && !nameAnswer) {
             if (listeningLoopActive && !s.inCall) listenOnce()
             return
         }
         hearFails = 0
+        // test 136 (option 7B, = web turntalk nameConfirmAnswer): his answer to the name read-back.
+        // yes = saved; no = asked again; another name = read back again; anything else = nothing
+        // saved and his words run as usual (not taken as a name).
+        var nameDropped = false
+        pendingName?.let { (pn, at) ->
+            val step = NameGreeting.confirmStep(heard, pn, at, now)
+            when (step.kind) {
+                "save" -> {
+                    pendingName = null; expectingName = false
+                    viewModelScope.launch { store.saveName(pn) }
+                    speak(NameGreeting.greetLine(lang, pn), thenListen = true); return
+                }
+                "again" -> { pendingName = null; expectingName = true; speak(NameGreeting.askAgainLine(lang), thenListen = true); return }
+                "reask" -> { askNameConfirm(step.name.orEmpty(), lang); return }
+                "echo" -> { if (listeningLoopActive && !s.inCall) listenOnce(); return }
+                else -> { pendingName = null; nameDropped = true }
+            }
+        }
         // Dec 24: "no, I said X" (= web turntalk correctionText) — searches X only, and with memory on
         // saves the sound-alike word to his own word list (never shared; teaching.js still asks per correction).
         if (!fromHold && !expectingName) correctionText(heard)?.let { corr ->
@@ -690,13 +710,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         // Dec 24: his yes / no to the open memory question (or "delete my memory?") comes first
         profile.answerOnly(heard)?.let { line -> speak(line, thenListen = true); return }
         // 2. name
-        val nc = NameGreeting.classify(heard, expectingName)
+        // (a read-back his words did not answer is dropped, and those words are not a name either — = web)
+        val nc = if (nameDropped) NameClass("none") else NameGreeting.classify(heard, expectingName)
         when (nc.kind) {
-            "set" -> {
-                expectingName = false
-                viewModelScope.launch { store.saveName(nc.name!!) }
-                speak(NameGreeting.greetLine(lang, nc.name), thenListen = true); return
-            }
+            // test 136 (option 7B): a name heard by voice is read back first, saved only on his yes
+            "set" -> { askNameConfirm(nc.name!!, lang); return }
             "skip" -> if (expectingName) {
                 expectingName = false
                 viewModelScope.launch { store.skipName() }
@@ -805,7 +823,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val u = Hearing.unsure(hearing)
             if (u.ask && u.line != null) { pendingHearing = u to now; speak(u.line, thenListen = true); return }
         }
+        // test 136 (option 5A, = web turntalk singleWordAsk): one lone word that is not a yes, a
+        // greeting, a command, a number or a known item / brand gets an OPEN question once — never
+        // "X — right?". The same word again within 30 s is searched as it is.
+        if (action is VoiceAction.Search && !fromHold && openAsk.ask(heard, now)) {
+            speak(RepeatBack.openAskLine(lang), thenListen = true); return
+        }
         dispatch(action, heard)
+    }
+    private val openAsk = RepeatBack.OpenAsk()
+    // test 136 (option 7B): the name heard by voice, waiting for his yes (60 s at most)
+    private var pendingName: Pair<String, Long>? = null
+    private fun askNameConfirm(nm: String, lang: String) {
+        pendingName = nm to System.currentTimeMillis()
+        expectingName = false
+        _state.update { it.copy(statusText = NameGreeting.confirmScreenLine(lang, nm)) }   // on the screen too (TalkBack)
+        speak(NameGreeting.confirmLine(lang, nm), thenListen = true)
     }
     private var pendingHearing: Pair<Hearing.Ask, Long>? = null
     private var lastTurnText: String? = null

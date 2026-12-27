@@ -110,6 +110,10 @@ class LiveCallTest {
         c.onEvent(ev("{\"type\":\"input_audio_buffer.committed\",\"item_id\":\"$item\"}"))
         c.onEvent(RealtimeEvent.TranscriptDone(item, text))
     }
+    /** test 136 (5B, INTENTIONAL change): his words reach her — as his latest words, or as the phone's own read-back
+     *  "… — right?" (= web ai.js repeatTurn: a short sentence with no known shopping noun, e.g. "flip flops", is read
+     *  back first, exactly as on the website / iPhone). Either way they are never dropped or lost. */
+    private fun reachedHer(m: String, words: String) = (m.contains("latest words") || m.contains("— right?")) && m.contains(words, ignoreCase = true)
     private fun gate(v: String) = com.ainshop.app.rules.NoiseGate.Result(v, if (v == "voice") 600 else 60, if (v == "voice") 400 else 40, if (v == "far") 10.0 else 30.0, 50)
 
     // ---- Dec 24 noise clean: the noise gate on Android (= web gateDrop / noWords / BG_NOTE) ----
@@ -139,8 +143,8 @@ class LiveCallTest {
         val t = transports.last(); t.gateResult = gate("voice")
         val n = t.sent.size
         saidGated(c, "flip flops", "v1")
-        val lw = t.sent.drop(n).single { it.contains("latest words") }
-        assertTrue(lw.contains("flip flops")); assertFalse(lw.contains("CAUTION"))
+        val lw = t.sent.drop(n).single { reachedHer(it, "flip flops") }   // test 136: reachedHer (was: latest words only)
+        assertFalse(lw.contains("CAUTION"))
     }
     @Test fun hisNewWordsOnNoiseAreNeverDroppedOnlyCautioned() {
         val h = Host(); h.name = "Dana"
@@ -148,14 +152,25 @@ class LiveCallTest {
         val t = transports.last(); t.gateResult = gate("noise")
         val n = t.sent.size
         saidGated(c, "flip flops", "f2")
-        assertTrue("2 new words are never dropped by the gate", t.sent.drop(n).any { it.contains("latest words") && it.contains("flip flops") })
+        assertTrue("2 new words are never dropped by the gate", t.sent.drop(n).any { reachedHer(it, "flip flops") })
     }
     @Test fun hisNewWordsBegunOverHerVoiceAreTrustedNoCaution() {
         val h = Host(); h.name = "Dana"
-        val c = open(h); now += 8000   // the phone greeting is still sounding: his "far" reading came from her own voice (test 133)
+        // test 136 (option 1D, INTENTIONAL update): in a call the LIVE voice greets (no phone voice any more), so "her
+        // greeting" is now her live greeting. He begins right as it ends (inside the 2.5 s busy window, = web sp.busy),
+        // so the noise gate still judges the stretch — and his "far" reading came from her own loud voice: his new
+        // words are trusted, no caution (same protection as test 133; begun in a quiet room the caution stays,
+        // see aTvLikeStretchReachesHerWithTheMaybeATvCaution)
+        val c = open(h); now += 500
+        c.onEvent(ev("{\"type\":\"response.created\",\"response\":{\"id\":\"rg\"}}"))
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.started\"}"))
+        now += 3000
+        herStops(c)
+        now += 800
         val t = transports.last(); t.gateResult = gate("far")
         val n = t.sent.size
         saidGated(c, "flip flops size ten", "b1")
+        assertEquals("the gate did judge it far (the trust rule is what keeps the caution off)", "far", c.gateOf("b1")?.verdict)
         val lw = t.sent.drop(n).single { it.contains("latest words") }
         assertFalse(lw.contains("CAUTION"))
     }
@@ -217,25 +232,52 @@ class LiveCallTest {
         assertTrue(h.json.any { it.startsWith("/api/ai/end") && it.contains("rtc_1") })
     }
 
-    @Test fun aKnownNameIsGreetedByThePhoneAndTalkingOverItStopsIt() {
+    // test 136 (Dec 27 option 1D/4B, INTENTIONAL change): in a live call the LIVE voice greets, without the
+    // name; the phone's own voice never plays over the call's microphone (it was "the phone greets by name").
+    @Test fun aKnownNameIsGreetedByTheLiveVoiceWithoutTheName() {
         val h = Host(); h.name = "Dana"
         val c = open(h)
-        assertEquals("Hello, Dana. What are you looking for today?", h.spoken.single())
-        assertFalse("the model is not asked to greet (the name never goes to the server)", transports.last().sent.any { it.contains("Greet the person") })
-        assertFalse(transports.last().sent.any { it.contains("Dana") })
+        assertTrue("no phone voice in the call", h.spoken.isEmpty())
+        val t = transports.last()
+        val greet = t.sent.map { JsonParser.parseString(it).asJsonObject }.firstOrNull { it.get("type").asString == "response.create" && (it.getAsJsonObject("response")?.get("instructions")?.asString ?: "").contains("Greet the person") }
+        assertTrue("the live voice greets", greet != null)
+        assertTrue(greet!!.getAsJsonObject("response").get("instructions").asString.contains("Hello. What are you looking for today?"))
+        assertFalse("the name never goes to the server", t.sent.any { it.contains("Dana") })
         now += 2000
         c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_started\",\"item_id\":\"x1\"}"))
-        assertEquals("talk-over stops the greeting", 1, h.stopped)
+        assertEquals("nothing of the phone's to stop", 0, h.stopped)
     }
 
-    @Test fun theNameAnswerIsSavedOnThePhoneAndRemovedFromTheModel() {
+    // test 136 (option 7B, INTENTIONAL change): the heard name is read back (screen + a nameless question) and saved only after his yes
+    @Test fun theNameAnswerIsReadBackThenSavedOnHisYesAndRemovedFromTheModel() {
         val h = Host()
         val c = open(h)
         said(c, "my name is Dana", "n1")
-        assertEquals("Dana", h.name)
+        assertEquals("not saved before his yes", null, h.name)
+        assertTrue("the screen / TalkBack shows the name", h.heardLines.any { it.contains("Save the name Dana?") })
         val t = transports.last()
+        assertTrue(t.sent.any { it.contains("put the name I heard on the screen") })
+        said(c, "yes", "n2")
+        assertEquals("Dana", h.name)
         assertTrue(t.sent.any { it.contains("conversation.item.delete") && it.contains("n1") })
+        assertTrue(t.sent.any { it.contains("conversation.item.delete") && it.contains("n2") })
         assertFalse("the name is never written to the model", t.sent.any { it.contains("Dana") })
+    }
+
+    @Test fun aNoToTheNameReadBackSavesNothingAndAsksAgain() {
+        val h = Host()
+        val c = open(h)
+        said(c, "my name is Dana", "n1")
+        said(c, "no", "n2")
+        assertEquals(null, h.name)
+        assertTrue(transports.last().sent.any { it.contains("what name to use") })
+    }
+
+    // test 136 (option 7A): "it's black" is not a name when no name question is open
+    @Test fun everydayLeadInsAreNotANameOutsideTheNameQuestion() {
+        assertEquals("none", com.ainshop.app.rules.NameGreeting.classify("it's black", expecting = false).kind)
+        assertEquals("set", com.ainshop.app.rules.NameGreeting.classify("I'm Charlie", expecting = true).kind)
+        assertEquals("set", com.ainshop.app.rules.NameGreeting.classify("call me Dana", expecting = false).kind)
     }
 
     @Test fun echoesNoiseAndABareYeahNeverReachTheModelAsARequest() {
@@ -471,10 +513,21 @@ class LiveCallTest {
         assertTrue("his answer joins the piece", t.sent.any { it.contains("latest words") && it.contains("steve madden boots size 8") })
     }
 
+    // test 136 (option 7B, INTENTIONAL update): "Sam" is still taken as his NAME (never held as a piece, never sent
+    // to the model, never searched) — but now it is read back first and saved only on his yes (= web ai.js askNameBack)
     @Test fun rightAfterTheNameQuestionSamIsHisNameNotAPiece() {
         val h = Host()   // no name: she asks "What's your name?"
         val c = open(h)
-        said(c, "Sam")
+        val t = transports.last()
+        val n = t.sent.size   // the session's own instructions mention "Sam" — only what his answer causes counts
+        said(c, "Sam", "s1")
+        assertEquals("not saved before his yes", null, h.name)
+        assertTrue("read back as a name", h.heardLines.any { it.contains("Save the name Sam?") })
+        assertNull("not held as a piece of a sentence", c.heldText)
+        assertFalse("never reaches the model as words", t.sent.drop(n).any { it.contains("latest words") || it.contains("Sam") })
+        assertTrue("his name words are removed from the model", t.sent.drop(n).any { it.contains("conversation.item.delete") && it.contains("s1") })
+        assertTrue("never searched", h.searches.isEmpty())
+        said(c, "yes", "s2")
         assertEquals("Sam", h.name)
     }
 
@@ -492,7 +545,7 @@ class LiveCallTest {
         said(c, "flip flops", "ff1")
         val after = types(t).drop(n)
         assertTrue(after.toString(), after.contains("output_audio_buffer.clear"))
-        assertTrue("the request reaches her", t.sent.drop(n).any { it.contains("latest words") && it.contains("flip flops") })
+        assertTrue("the request reaches her", t.sent.drop(n).any { reachedHer(it, "flip flops") })
         assertEquals("response.create", after.last())
         assertEquals(null, c.heldText)
     }
@@ -532,14 +585,15 @@ class LiveCallTest {
         assertFalse(t.sent.drop(n).any { it.contains("latest words") })
     }
 
-    @Test fun realWordsOverThePhoneGreetingStopIt() {
+    // test 136 (1D, INTENTIONAL change): there is no phone greeting in a call any more — his words right
+    // after the open still reach her (was: "real words over the phone greeting stop it")
+    @Test fun realWordsRightAfterTheOpenReachHer() {
         val h = Host(); h.name = "Dana"
         val c = open(h)
-        assertTrue(h.localTalking)
-        now += 300   // inside the greeting's own-sound window: speech start alone does not stop it
+        assertFalse(h.localTalking)
+        now += 300
         said(c, "flip flops", "ff5")
-        assertFalse("his new words stop the greeting", h.localTalking)
-        assertTrue(transports.last().sent.any { it.contains("latest words") && it.contains("flip flops") })
+        assertTrue(transports.last().sent.any { reachedHer(it, "flip flops") })
     }
 
     @Test fun withNoSavedNameTheNameIsAskedOnEveryOpen() {
@@ -619,13 +673,40 @@ class LiveCallTest {
         assertTrue(c.active && h.ended.isEmpty())
     }
 
-    @Test fun whileSheSpeaksNothingIsCounted() {
+    // test 136 (Dec 27 option 3A, INTENTIONAL change; = web B19): a MUTED track is dead even while she speaks
+    @Test fun whileSheSpeaksAMutedMicIsStillDead() {
         val (_, c, t) = quietCall()
-        t.micProbe = deadMic
+        t.micProbe = deadMic; t.afterRestart = goodMic
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.started\"}"))
+        secs(c, 30, presence = false)
+        assertEquals(1, t.restarts)
+        assertTrue(c.active)
+    }
+
+    @Test fun whileSheSpeaksAQuietLiveMicCountsNothing() {
+        val (_, c, t) = quietCall()
+        t.micProbe = MicProbe(muted = false, ended = false, enabled = true, level = 0.0)
         c.onEvent(ev("{\"type\":\"output_audio_buffer.started\"}"))
         secs(c, 30, presence = false)
         assertEquals(0, t.restarts)
-        assertTrue(c.active)
+    }
+
+    // test 136 (option 2A): speech STARTED alone is not proof the mic works (only stopped / words are)
+    @Test fun speechStartedWithNoStopIsNotProofTheMicWorks() {
+        val (_, c, t) = quietCall()
+        t.micProbe = MicProbe(muted = false, ended = false, enabled = true, level = null); t.afterRestart = goodMic
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_started\",\"item_id\":\"st1\"}"))
+        secs(c, 25, presence = false)
+        assertEquals("blind 20 s -> the one restart (it used to be blocked forever)", 1, t.restarts)
+    }
+
+    // test 136 (option 2B): a stuck "he is speaking" flag clears after 15 s — "I'm here" is no longer blocked forever
+    @Test fun aStuckUserSpeakingFlagClearsAfter15s() {
+        val (_, c, t) = quietCall()
+        t.micProbe = goodMic
+        c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_started\",\"item_id\":\"st2\"}"))
+        secs(c, 40)
+        assertEquals(1, imHere(t))
     }
 
     @Test fun speechThatReachesTheServerRestartsTheMicClock() {
@@ -676,5 +757,102 @@ class LiveCallTest {
         assertEquals(com.ainshop.app.rules.MicHealth.line("card", "en"), m)
         assertFalse(m.contains("Listening") || r.contains("Listening"))
         assertEquals(null, com.ainshop.app.ui.components.Wave.stateFor("mic", false, false, false))
+    }
+
+    // ---- test 136 (option 5B, = web ai.js repeatTurn / heldRepeatTurn / echoTag) ----
+    private fun herLine(c: LiveCall, line: String) {
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.started\"}"))
+        c.onEvent(RealtimeEvent.SaidDone(line))
+        c.onEvent(ev("{\"type\":\"output_audio_buffer.stopped\"}"))
+        now += 3000   // his next words start well after her voice
+    }
+    private fun readBackOpen(): Triple<Host, LiveCall, FakeTransport> {
+        val h = Host(); h.name = "Dana"
+        val c = open(h); now += 8000
+        val t = transports.last()
+        val n = t.sent.size
+        said(c, "black skinny", "rb1")
+        assertEquals("the phone holds its own read-back", "black skinny", c.heldRepeatText)
+        assertTrue(t.sent.drop(n).any { it.contains("Black skinny — right?") && it.contains("The app itself takes their yes or no") })
+        assertFalse("nothing is searched or forwarded yet", t.sent.drop(n).any { it.contains("latest words") })
+        return Triple(h, c, t)
+    }
+
+    @Test fun aGarbledPieceIsReadBackByThePhoneAndHisYesSearchesItWithNoSecondQuestion() = runBlocking {
+        val (h, c, t) = readBackOpen()
+        val m = t.sent.size
+        said(c, "yeah", "rb2")
+        assertNull(c.heldRepeatText)
+        val after = t.sent.drop(m)
+        assertTrue(after.any { it.contains("confirmed the words") && it.contains("black skinny") })
+        val last = JsonParser.parseString(after.last()).asJsonObject
+        assertEquals("response.create", last.get("type").asString)
+        assertEquals("search_products", last.getAsJsonObject("response").getAsJsonObject("tool_choice").get("name").asString)
+        assertFalse("a bare yes is never forwarded to her as his words", after.any { it.contains("latest words") })
+        // her forced search is allowed by the search guard (the confirmed words are his)
+        c.onEvent(ev("{\"type\":\"response.done\",\"response\":{\"status\":\"completed\",\"output\":[{\"type\":\"function_call\",\"name\":\"search_products\",\"call_id\":\"cr1\",\"arguments\":\"{\\\"query\\\":\\\"black skinny\\\"}\"}]}}"))
+        assertEquals("black skinny", h.searches.single().first)
+    }
+
+    @Test fun aYesInAnotherAppLanguageAnswersTheReadBack() {
+        val (_, c, t) = readBackOpen()
+        val m = t.sent.size
+        said(c, "ja", "rb3")
+        assertNull(c.heldRepeatText)
+        assertTrue(t.sent.drop(m).any { it.contains("confirmed the words") && it.contains("black skinny") })
+    }
+
+    @Test fun aNoToTheReadBackAsksAgainAndSearchesNothing() {
+        val (h, c, t) = readBackOpen()
+        val m = t.sent.size
+        said(c, "no", "rb4")
+        assertNull(c.heldRepeatText)
+        assertTrue(t.sent.drop(m).any { it.contains("Okay, say it again.") })
+        assertFalse(t.sent.drop(m).any { it.contains("confirmed the words") || it.contains("latest words") })
+        assertTrue(h.searches.isEmpty())
+    }
+
+    @Test fun theMissingWordMergesIntoTheReadBack() {
+        val (_, c, t) = readBackOpen()
+        val m = t.sent.size
+        said(c, "tie", "rb5")
+        assertTrue(t.sent.drop(m).any { it.contains("confirmed the words") && it.contains("black skinny tie") })
+    }
+
+    @Test fun aFreshRequestDropsTheReadBackAndGoesToHer() {
+        val (_, c, t) = readBackOpen()
+        val m = t.sent.size
+        said(c, "find me red running shoes under fifty dollars", "rb6")
+        assertNull(c.heldRepeatText)
+        assertTrue(t.sent.drop(m).any { it.contains("latest words") && it.contains("red running shoes") })
+        assertFalse(t.sent.drop(m).any { it.contains("confirmed the words") })
+    }
+
+    @Test fun oneWordIsNeverReadBack() {
+        val h = Host(); h.name = "Dana"
+        val c = open(h); now += 8000
+        val t = transports.last()
+        val n = t.sent.size
+        said(c, "zorbo", "rb7")
+        assertNull(c.heldRepeatText)
+        assertFalse(t.sent.drop(n).any { it.contains("— right?") })
+    }
+
+    @Test fun herEchoTagIsNotAYesNoQuestionSoABareYeahIsSmallTalk() {
+        val h = Host(); h.name = "Dana"
+        val c = open(h); now += 8000
+        val t = transports.last()
+        herLine(c, "Zorbo shoes — right?")
+        val n = t.sent.size
+        said(c, "yeah", "et1")
+        assertTrue("${c.lastDecision}", c.lastDecision is TurnDecision.SmallTalk)
+        assertFalse("never forwarded to her (that was the 'Yes. Right?' loop)", t.sent.drop(n).any { it.contains("latest words") })
+        // a real yes/no question from her still gets his yes
+        now += 7000
+        herLine(c, "Should I open Walmart?")
+        val m = t.sent.size
+        said(c, "yeah", "et2")
+        assertTrue("${c.lastDecision}", c.lastDecision is TurnDecision.ToModel)
+        assertTrue(t.sent.drop(m).any { it.contains("latest words") && it.contains("yeah") })
     }
 }

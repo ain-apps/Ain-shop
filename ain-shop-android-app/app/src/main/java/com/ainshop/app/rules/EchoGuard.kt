@@ -131,6 +131,7 @@ object EchoGuard {
         t = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFKD)
         t = t.replace(Regex("[\\u0300-\\u036f]"), "")
             .replace(Regex("[\\u0591-\\u05c7]"), "")
+            .replace("\u05f0", "\u05d5\u05d5").replace("\u05f1", "\u05d5\u05d9").replace("\u05f2", "\u05d9\u05d9")   // Yiddish ligatures → two letters (= intent.js)
             .replace(Regex("[\\u064b-\\u065f\\u0670]"), "")
             .replace(Regex("[\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069]"), "")
             .replace(Regex("[’'`´]"), "")
@@ -141,6 +142,8 @@ object EchoGuard {
     fun bareAck(text: String?): Boolean {
         val t = intentNorm(text).replace(Regex("\\buh huh\\b"), "uhhuh").replace(Regex("\\bmm hmm\\b"), "mmhm").replace(Regex("\\bmm hm\\b"), "mmhm")
         if (t.isEmpty() || t.length > 40) return false
+        // test 136 (option 5C, = intent.js): a bare yes in ANY of the 54 app languages (whole utterance only)
+        if (YesNoAny.answer(text) == "yes") return true
         var ack = 0
         for (w in t.split(" ").filter { it.isNotEmpty() }) {
             if (w in ACK_WORDS) { ack++; continue }
@@ -160,7 +163,9 @@ object EchoGuard {
     private fun stNorm(s: String?): String {
         var t = (s ?: "").lowercase()
         t = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFKD).replace(Regex("[\\u0300-\\u036f]"), "")
-        return t.replace(Regex("[^a-z0-9\\u05d0-\\u05ea\\s]"), " ").replace(Regex("\\s+"), " ").trim()
+        // test 136 (= smalltalk.js norm): every script survives — "да", "はい", "نعم" used to normalise
+        // to nothing, so smallTalkKind gave up before bareAck ever saw them
+        return t.replace(Regex("[^\\p{L}\\p{N}\\s]"), " ").replace(Regex("\\s+"), " ").trim()
     }
 
     /** "greet" | "ack" | null */
