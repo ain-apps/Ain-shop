@@ -1,4 +1,7 @@
 // AIN Shop — test 137 round 2 (Nati, Dec 27 2026): SYNTHETIC imperfect-English TEXT pairs, $0.
+// TEST 138 ROUND 2 LABEL (Nati: accent training must be ACTUAL VOICE, not text only): these pairs are
+// WORD/GRAMMAR TEXT TEST DATA, NOT accent training. No audio or voice is involved, so they say nothing
+// about how a real accent is heard by a real microphone + transcriber. `not_accent_training: true`.
 // No audio, no TTS, no paid service: a program rewrites the app's OWN words (the item vocabulary
 // hearvocab.js and the ONE brand list wholeitem.js) the way an accent or a weak transcript does:
 //   v/w swap · th -> d / t / s / z / f · r/l swap · dropped final consonant · final devoicing
@@ -101,7 +104,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   if (show) { console.log('wrong samples:'); r.wrongs.slice(0, show).forEach((w) => console.log('   ' + w.heard + ' -> ' + w.out + '  (meant ' + w.meant + ', ' + w.pattern + ')')); }
   const out = arg('--write', null);
   if (out) {
-    const doc = { format: 'ain-learning/synthetic-pairs@1', synthetic: true, never_apply: true, made: '2026-12-27', made_by: 'tools/synth-accent.mjs (no audio, no paid service)', note: 'TEST DATA ONLY: heard -> meant text pairs made by rewriting the app\'s own words the way accents / weak transcripts do. Never load these into a word list, a shared fix, or a search; they only measure general rules.', patterns: Object.keys(PATTERNS).concat(['word-order']), counts: Object.fromEntries(Object.entries(r.byPattern).map(([k, b]) => [k, b.n])), pairs: pairs.map((p) => [p.heard, p.meant, p.pattern, p.kind]) };
+    const doc = { format: 'ain-learning/synthetic-pairs@1', synthetic: true, never_apply: true, not_accent_training: true, data_kind: "word/grammar TEXT test data (spelling and word-order rewrites of the app's own words) — NOT accent or voice training: no audio, no voices, no real speakers", made: '2026-12-27', made_by: 'tools/synth-accent.mjs (no audio, no paid service)', note: 'TEST DATA ONLY: heard -> meant text pairs made by rewriting the app\'s own words the way accents / weak transcripts do. Never load these into a word list, a shared fix, or a search; they only measure general rules.', patterns: Object.keys(PATTERNS).concat(['word-order']), counts: Object.fromEntries(Object.entries(r.byPattern).map(([k, b]) => [k, b.n])), pairs: pairs.map((p) => [p.heard, p.meant, p.pattern, p.kind]) };
     fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
     fs.writeFileSync(path.resolve(out), JSON.stringify(doc) + '\n');
     console.log('wrote ' + out + ' (' + pairs.length + ' pairs)');

@@ -1,4 +1,14 @@
-// AIN Shop — shared word fixes on the server (test 137, Dec 27 2026; TEST ONLY).
+// AIN Shop — shared word fixes on the server (test 137, Dec 27 2026; test 138 round 2: live + test).
+//
+// TEST 138 ROUND 2 (Nati, Dec 27 2026: "Make everything on, memory not only test, live too." + "yes shared
+// phrases memory"): the switch is now the plain-text env HEARING_SHARE = "1", set by BOTH the test and the
+// live upload scripts (HEARING_SHARE_TEST = "1" from test 137 uploads is still honoured). Unchanged:
+//  - phones send only after their owner said yes (hearlearn.js shareOn, OFF by default);
+//  - text pairs only; extra fields (audio, name, email, address, order, …) make the whole post refused;
+//  - never BAIN_DB or any product database: only a SEPARATE D1 bound as HEARING_DB, and that database
+//    is refused at run time if it holds any table that is not ours (a product DB bound by mistake);
+//  - without HEARING_DB: this worker's memory only, and every answer says persistent:false (no fake saving).
+// The test 137 notes below still describe the rules; read "HEARING_SHARE" where they say HEARING_SHARE_TEST.
 // Phones whose owner turned on "Help AIN Shop understand accents" send text pairs
 // { heard, meant, ok, lang }. Nothing else: no audio, no names, emails, addresses or orders;
 // the phone's random id is kept only as a salted SHA-256 hash, to count DIFFERENT people and to
@@ -19,7 +29,10 @@
 
 export const HF = { MIN_USERS: 5, OK_RATE: 0.7, DAILY_MAX: 20, PER_POST: 20, MAX_LEN: 30, LIST_MAX: 300, SERVE_MAX: 200 };
 
-export function hfEnabled(env) { return String((env && env.HEARING_SHARE_TEST) || '') === '1'; }
+export function hfEnabled(env) { return String((env && env.HEARING_SHARE) || '') === '1' || String((env && env.HEARING_SHARE_TEST) || '') === '1'; }
+// the ONLY fields a phone may send; anything else (audio, name, email, address, order, …) refuses the whole post
+export const BODY_FIELDS = ['device', 'pairs'], PAIR_FIELDS = ['heard', 'meant', 'ok', 'lang'];
+function onlyFields(o, allowed) { return !!o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).every((k) => allowed.includes(k)); }
 
 function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/[\u2019\u2018`]/g, "'").replace(/'/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
 
@@ -34,6 +47,8 @@ export function cleanPair(p) {
   return { heard: h, meant: m, ok: p.ok !== false, lang };
 }
 export function cleanBody(body) {
+  if (!onlyFields(body, BODY_FIELDS)) return null;
+  if (body.pairs != null && (!Array.isArray(body.pairs) || !body.pairs.every((p) => onlyFields(p, PAIR_FIELDS)))) return null;
   const dev = String((body && body.device) || '');
   if (!/^[a-f0-9]{32}$/.test(dev)) return null;
   const seen = new Set(), pairs = [];
@@ -78,10 +93,18 @@ export class MemStore {
 function rank(f) { return { review: 0, collecting: 1, approved: 2, rejected: 3 }[f.status] ?? 4; }
 
 // D1 store: ONLY a dedicated database (env.HEARING_DB), created here if missing
+export const OWN_TABLES = ['hearing_fixes', 'hearing_fix_users', 'hearing_fix_daily'];
 export class D1Store {
-  constructor(db) { this.kind = 'd1'; this.db = db; this.ok = false; }
+  constructor(db) { this.kind = 'd1'; this.db = db; this.ok = false; this.refused = false; }
+  // a database holding ANY table that is not ours is not a dedicated hearing database: refuse it, write nothing
+  async dedicated() {
+    const r = await this.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all();
+    const names = ((r && r.results) || []).map((x) => String(x.name)).filter((n) => !n.startsWith('sqlite_') && !n.startsWith('_cf_') && !n.startsWith('d1_'));   // engine-internal tables
+    return names.every((n) => OWN_TABLES.includes(n));
+  }
   async ready() {
     if (this.ok) return;
+    if (this.refused || !(await this.dedicated())) { this.refused = true; throw new HearingDbRefused(); }
     await this.db.prepare("CREATE TABLE IF NOT EXISTS hearing_fixes (heard TEXT NOT NULL, meant TEXT NOT NULL, lang TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'collecting', users INTEGER NOT NULL DEFAULT 0, ok INTEGER NOT NULL DEFAULT 0, first_at INTEGER, last_at INTEGER, decided_at INTEGER, off INTEGER NOT NULL DEFAULT 0, clear INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (heard, meant))").run();
     await this.db.prepare('CREATE TABLE IF NOT EXISTS hearing_fix_users (heard TEXT NOT NULL, meant TEXT NOT NULL, dev TEXT NOT NULL, ok INTEGER NOT NULL, at INTEGER, PRIMARY KEY (heard, meant, dev))').run();
     await this.db.prepare('CREATE TABLE IF NOT EXISTS hearing_fix_daily (day TEXT NOT NULL, dev TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, dev))').run();
@@ -120,6 +143,7 @@ export class D1Store {
   }
 }
 
+export class HearingDbRefused extends Error { constructor() { super('HEARING_DB is not a dedicated hearing database (it has other tables); nothing written'); this.code = 'hearing_db_not_dedicated'; } }
 let memStore = null;
 // the store for this request, or null when shared learning is off (live: always null)
 export function hfStore(env) {
@@ -136,40 +160,46 @@ function cfg(env) {
 
 // ---------------------------------------------------------------- handlers (no Request objects: easy to test)
 // POST /api/hearing-fixes  body { device, pairs }  -> { ok, stored, dropped } | { ok:false, off:true }
+// where pairs go, said truthfully: 'd1' = the dedicated HEARING_DB (kept), 'memory' = this worker only (lost on restart)
+function where(st) { return { store: st.kind, persistent: st.kind === 'd1' }; }
+async function readyOr(st) {
+  try { await st.ready(); return null; }
+  catch (e) { if (e && e.code === 'hearing_db_not_dedicated') return { ok: false, error: e.code, store: 'refused', persistent: false }; throw e; }
+}
 export async function receive(env, body, hashFn, now = Date.now()) {
   const st = hfStore(env);
   if (!st) return { ok: false, off: true };
   const c = cleanBody(body);
   if (!c) return { ok: false, error: 'bad_request' };
-  if (!c.pairs.length) return { ok: true, stored: 0, dropped: 0 };
-  await st.ready();
+  if (!c.pairs.length) return Object.assign({ ok: true, stored: 0, dropped: 0 }, where(st));
+  { const bad = await readyOr(st); if (bad) return bad; }
   const dev = await hashFn('bain-hf:' + c.dev);
   const dayStr = new Date(now).toISOString().slice(0, 10);
   const allowed = await st.dailyAdd(dayStr, dev, c.pairs.length);
   const { minUsers, okRate } = cfg(env);
   for (const p of c.pairs.slice(0, allowed)) await st.record(dev, p, now, minUsers, okRate);
-  return { ok: true, stored: allowed, dropped: c.pairs.length - allowed };
+  return Object.assign({ ok: true, stored: allowed, dropped: c.pairs.length - allowed }, where(st));
 }
 // GET /api/hearing-fixes.json -> only what the owner approved and did not switch off
 export async function served(env) {
   const st = hfStore(env);
   if (!st) return { v: 1, fixes: [] };
-  await st.ready();
+  if (await readyOr(st)) return { v: 1, fixes: [] };
   const rows = await st.approved();
   return { v: 1, fixes: rows.map((r) => ({ id: r.heard + '>' + r.meant, heard: r.heard, meant: r.meant, clear: !!Number(r.clear) })) };
 }
 // owner (PIN) view
 export async function ownerList(env) {
   const st = hfStore(env), { minUsers, okRate } = cfg(env);
-  if (!st) return { enabled: false, store: 'none', min_users: minUsers, ok_rate: okRate, fixes: [] };
-  await st.ready();
-  return { enabled: true, store: st.kind, min_users: minUsers, ok_rate: okRate, fixes: await st.list() };
+  if (!st) return { enabled: false, store: 'none', persistent: false, min_users: minUsers, ok_rate: okRate, fixes: [] };
+  { const bad = await readyOr(st); if (bad) return { enabled: false, store: 'refused', persistent: false, error: bad.error, min_users: minUsers, ok_rate: okRate, fixes: [] }; }
+  return Object.assign({ enabled: true, min_users: minUsers, ok_rate: okRate, fixes: await st.list() }, where(st));
 }
 // owner decision: approve | reject | off | on | clear | unclear. Approve only from the review list.
 export async function ownerDecide(env, body, now = Date.now()) {
   const st = hfStore(env);
   if (!st) return { ok: false, off: true };
-  await st.ready();
+  { const bad = await readyOr(st); if (bad) return bad; }
   const heard = norm(body && body.heard), meant = norm(body && body.meant), act = String((body && body.action) || '');
   const f = heard && meant ? await st.get(heard, meant) : null;
   if (!f) return { ok: false, error: 'not_found' };

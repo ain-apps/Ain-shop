@@ -69,7 +69,7 @@ if (HAS_AND) {
 console.log('C. one build number on all three');
 const cfg = JSON.parse(read(path.join(FILES, 'ain-shop-shared/config.json')) || '{}');
 const n = cfg.test_build;
-const webN = [(/var BUILD = 'test (\d+)'/.exec(read(path.join(WEB, 'voicemode.js'))) || [])[1], (/AIN Shop test (\d+)</.exec(html) || [])[1], (/ainshop-v40-test(\d+)'/.exec(read(path.join(WEB, 'sw.js'))) || [])[1]].map(Number);
+const webN = [(/var BUILD = 'test (\d+)'/.exec(read(path.join(WEB, 'voicemode.js'))) || [])[1], (/AIN Shop test (\d+)</.exec(html) || [])[1], (/ainshop-v\d+-test(\d+)'/.exec(read(path.join(WEB, 'sw.js'))) || [])[1]].map(Number);
 if (cfg.test_build) check('C1 web marker + cache = config test_build ' + n, webN.every((x) => x === n), webN); else skipped('C1');
 if (HAS_IOS && n) {
   const vs = IOS.flatMap((d) => [...read(path.join(d, 'AINShop/AINShop.xcodeproj/project.pbxproj')).matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => Number(m[1])));

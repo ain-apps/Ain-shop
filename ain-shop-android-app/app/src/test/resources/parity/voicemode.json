@@ -7,7 +7,7 @@
   "WARN_MIN": 25,
   "KEY": "bain:voicemode",
   "USE_KEY": "bain:bettermin",
-  "BUILD": "test 137",
+  "BUILD": "test 138",
   "chosen": "better",
   "effective": "better",
   "today": "2026-12-22"
@@ -169,7 +169,7 @@
    "start": "better",
    "text": "what version is this",
    "result": "version",
-   "said": "This is AIN Shop test 137.",
+   "said": "This is AIN Shop test 138.",
    "chosen_after": "better",
    "effective_after": "better"
   },
@@ -177,7 +177,7 @@
    "start": "better",
    "text": "version",
    "result": "version",
-   "said": "This is AIN Shop test 137.",
+   "said": "This is AIN Shop test 138.",
    "chosen_after": "better",
    "effective_after": "better"
   },
@@ -185,7 +185,7 @@
    "start": "better",
    "text": "tell me the version",
    "result": "version",
-   "said": "This is AIN Shop test 137.",
+   "said": "This is AIN Shop test 138.",
    "chosen_after": "better",
    "effective_after": "better"
   },
@@ -433,7 +433,7 @@
    "start": "cheaper",
    "text": "what version is this",
    "result": "version",
-   "said": "This is AIN Shop test 137.",
+   "said": "This is AIN Shop test 138.",
    "chosen_after": "better",
    "effective_after": "better"
   },
@@ -441,7 +441,7 @@
    "start": "cheaper",
    "text": "version",
    "result": "version",
-   "said": "This is AIN Shop test 137.",
+   "said": "This is AIN Shop test 138.",
    "chosen_after": "better",
    "effective_after": "better"
   },
@@ -449,7 +449,7 @@
    "start": "cheaper",
    "text": "tell me the version",
    "result": "version",
-   "said": "This is AIN Shop test 137.",
+   "said": "This is AIN Shop test 138.",
    "chosen_after": "better",
    "effective_after": "better"
   },
@@ -697,7 +697,7 @@
    "start": "better-over",
    "text": "what version is this",
    "result": "version",
-   "said": "This is AIN Shop test 137.",
+   "said": "This is AIN Shop test 138.",
    "chosen_after": "better",
    "effective_after": "cheaper"
   },
@@ -705,7 +705,7 @@
    "start": "better-over",
    "text": "version",
    "result": "version",
-   "said": "This is AIN Shop test 137.",
+   "said": "This is AIN Shop test 138.",
    "chosen_after": "better",
    "effective_after": "cheaper"
   },
@@ -713,7 +713,7 @@
    "start": "better-over",
    "text": "tell me the version",
    "result": "version",
-   "said": "This is AIN Shop test 137.",
+   "said": "This is AIN Shop test 138.",
    "chosen_after": "better",
    "effective_after": "cheaper"
   },
@@ -933,7 +933,7 @@
   "minutes_left": 30
  },
  "on_limit": {
-  "line": "The live voice can't start right now, so I'll answer in the phone's own voice. Tap Talk to keep going.",
+  "line": "The live voice can't start right now — the server said no, your minutes are not used up. For the next few minutes I'll answer in the phone's own voice, then I'll try the live voice again. Tap Talk to keep going.",
   "effective_after": "cheaper",
   "second": null
  },

@@ -399,6 +399,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch { store.whisperAsked.collect { _state.update { s -> s.copy(whisperAsked = it) } } }
         viewModelScope.launch { store.userName.collect { _state.update { s -> s.copy(userName = it) } } }
+        viewModelScope.launch { store.nameNeedsRecheck.collect { nameRecheck = it } }   // test 138 (Rule 5)
         refreshVoiceMode()
         viewModelScope.launch { store.nameSkipped.collect { nameSkippedNow = it } }
         viewModelScope.launch { store.nameAsks.collect { nameAsksNow = it } }
@@ -516,6 +517,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---- phase 2: never a silent start (same lines as the iPhone, turntalk.js) ----
     @Volatile private var lastSpokeAt = 0L
+    @Volatile private var nameRecheck = false   // test 138 (Rule 5): an old saved name is checked once
     private var hearFails = 0
     private var micAsked = false
     private fun micAllowed(): Boolean = androidx.core.content.ContextCompat.checkSelfPermission(getApplication(), android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -980,6 +982,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         override fun shouldAskName() = NameGreeting.shouldAsk(_state.value.userName, nameSkippedNow, nameAsksNow)
         override fun noteNameAsk() { nameAsksNow++; viewModelScope.launch { store.noteNameAsk() } }
         override fun saveName(name: String) { if (name.isNotBlank()) viewModelScope.launch { store.saveName(name) } }
+        // test 138 (Rule 5 + Rule 1, = web name.js / ai.js)
+        override fun nameNeedsRecheck(): Boolean = nameRecheck
+        override fun noteNameRecheck() { nameRecheck = false; viewModelScope.launch { store.noteNameRecheck() } }
+        override fun confirmName() { nameRecheck = false; viewModelScope.launch { store.confirmName() } }
+        override fun clearCaption() { _state.update { it.copy(lastSpoken = "") } }
         override fun skipName() { viewModelScope.launch { store.skipName() } }
         override fun clearName() { viewModelScope.launch { store.clearName() } }
         override fun speakLocal(text: String) { lastSpokeAt = System.currentTimeMillis(); _state.update { it.copy(lastSpoken = text, statusText = text) }; speech.speak(text) }
@@ -1097,6 +1104,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             country = str("country") ?: s.place?.country ?: "US", currency = str("currency") ?: "USD",
             fast = str("fast")?.takeIf { it == "delivery" || it == "pickup" }, zip = s.place?.zip ?: "",
             recipe = str("recipe")?.trim()?.take(60)?.takeIf { it.isNotEmpty() },
+            symbolReport = if (args.get("symbol_report")?.let { runCatching { it.asBoolean }.getOrNull() } == true) true else null,   // test 138
         )
         // Test 137 (= web app.js search): the old list is hidden at once while the new search runs, and comes back as it was on an error.
         val before = s.results

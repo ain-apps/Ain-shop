@@ -52,6 +52,10 @@ class LiveCallTest {
         override val baseUrl = "https://test-ain-shop.natimedwed.workers.dev"
         var name: String? = null
         var asks = 0
+        var recheck = false   // test 138
+        var rechecks = 0
+        override fun nameNeedsRecheck() = recheck
+        override fun noteNameRecheck() { recheck = false; rechecks++ }
         val spoken = ArrayList<String>()
         var stopped = 0
         val cues = ArrayList<Cue>()
@@ -241,8 +245,9 @@ class LiveCallTest {
         val t = transports.last()
         val greet = t.sent.map { JsonParser.parseString(it).asJsonObject }.firstOrNull { it.get("type").asString == "response.create" && (it.getAsJsonObject("response")?.get("instructions")?.asString ?: "").contains("Greet the person") }
         assertTrue("the live voice greets", greet != null)
-        assertTrue(greet!!.getAsJsonObject("response").get("instructions").asString.contains("Hello. What are you looking for today?"))
-        assertFalse("the name never goes to the server", t.sent.any { it.contains("Dana") })
+        // test 138 (Rule 5, Nati decision 1, INTENTIONAL change): the FIRST NAME goes to the live voice for the greeting
+        // (screen = spoken = saved); still never the phone's own voice over the call's mic.
+        assertTrue(greet!!.getAsJsonObject("response").get("instructions").asString.contains("Hello, Dana. What are you looking for today?"))
         now += 2000
         c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_started\",\"item_id\":\"x1\"}"))
         assertEquals("nothing of the phone's to stop", 0, h.stopped)
@@ -390,8 +395,19 @@ class LiveCallTest {
         val c = call(h); c.start()
         assertEquals(LiveCall.State.OFF, c.state)
         assertEquals("fail:limit", h.ended.single().first)
-        assertEquals("The live voice can't start right now, so I'll answer in the phone's own voice. Tap Talk to keep going.", h.ended.single().second)
-        assertEquals("the silent safety net for today", "cheaper", h.voiceMode.effective())
+        // test 138 (Rules 1 + 6, INTENTIONAL change): a server refusal is said truthfully and holds the phone voice only a short while
+        assertEquals("The live voice can't start right now — the server said no, your minutes are not used up. For the next few minutes I'll answer in the phone's own voice, then I'll try the live voice again. Tap Talk to keep going.", h.ended.single().second)
+        assertEquals("the silent safety net for a few minutes", "cheaper", h.voiceMode.effective())
+        assertTrue(h.voiceMode.refusedNow())
+        assertFalse("not the whole day", h.voiceMode.overToday())
+    }
+
+    @Test fun test138AnOldSavedNameIsCheckedOnceByTheLiveVoice() {
+        val h = Host(); h.name = "Charlie"; h.recheck = true
+        open(h)
+        val t = transports.last()
+        assertTrue(t.sent.any { it.contains("Is your name still Charlie?") })
+        assertEquals(1, h.rechecks)
     }
 
     @Test fun offlineMicAndServerErrorsNeverHang() {

@@ -1,0 +1,534 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "kind": "audience",
+   "text": "Snoopy backpack for my five-year-old",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": 5
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "Bluey water bottle for my 4 year old",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": 4
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "Paw Patrol sneakers for a six-year-old boy",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": true,
+    "age": 6
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "backpack for my seven-year-old daughter",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": true,
+    "boy": false,
+    "age": 7
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "Marvel pajamas 5T",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": 5
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "yellow toddler rain boots",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": null
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "gift for my grandfather",
+   "out": {
+    "child": false,
+    "teen": false,
+    "men": true,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": null
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "men's leather wallet",
+   "out": {
+    "child": false,
+    "teen": false,
+    "men": true,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": null
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "shoes for my 16 year old son",
+   "out": {
+    "child": false,
+    "teen": true,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": true,
+    "age": 16
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "onesie for 18 months",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": 1
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "for my son",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": true,
+    "age": null
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "4yo bike",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": 4
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "kids backpack",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": null
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "lunchbox for a girl",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": true,
+    "boy": false,
+    "age": null
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "men's suit",
+   "out": {
+    "child": false,
+    "teen": false,
+    "men": true,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": null
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "perfume for my wife",
+   "out": {
+    "child": false,
+    "teen": false,
+    "men": false,
+    "women": true,
+    "girl": false,
+    "boy": false,
+    "age": null
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "Nike running shoes size 10",
+   "out": {
+    "child": false,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": null
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "age 5 puzzle",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": 5
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "5 year old",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": 5
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "a 2-year-old",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": 2
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "twelve year old girl",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": true,
+    "boy": false,
+    "age": 12
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "thirteen year old boy",
+   "out": {
+    "child": false,
+    "teen": true,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": true,
+    "age": 13
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "women's boots",
+   "out": {
+    "child": false,
+    "teen": false,
+    "men": false,
+    "women": true,
+    "girl": false,
+    "boy": false,
+    "age": null
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "teen hoodie",
+   "out": {
+    "child": false,
+    "teen": true,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": null
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "baby bottle",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": null
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "Hello Kitty lunchbox",
+   "out": {
+    "child": false,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": null
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "shirt for my husband",
+   "out": {
+    "child": false,
+    "teen": false,
+    "men": true,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": null
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "6 months old onesie",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": 0
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "boys' sneakers 3T",
+   "out": {
+    "child": true,
+    "teen": false,
+    "men": false,
+    "women": false,
+    "girl": false,
+    "boy": false,
+    "age": 3
+   }
+  },
+  {
+   "kind": "audience",
+   "text": "my 30 year old wife",
+   "out": {
+    "child": false,
+    "teen": false,
+    "men": false,
+    "women": true,
+    "girl": false,
+    "boy": false,
+    "age": 30
+   }
+  },
+  {
+   "kind": "symbol",
+   "text": "gum with a kosher symbol",
+   "asked": true,
+   "stripped": "gum"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher gum",
+   "asked": true,
+   "stripped": "gum"
+  },
+  {
+   "kind": "symbol",
+   "text": "crackers with an OU symbol",
+   "asked": true,
+   "stripped": "crackers"
+  },
+  {
+   "kind": "symbol",
+   "text": "chocolate with a kosher symbol",
+   "asked": true,
+   "stripped": "chocolate"
+  },
+  {
+   "kind": "symbol",
+   "text": "certified kosher chocolate",
+   "asked": true,
+   "stripped": "chocolate"
+  },
+  {
+   "kind": "symbol",
+   "text": "peace symbol necklace",
+   "asked": false,
+   "stripped": "peace necklace"
+  },
+  {
+   "kind": "symbol",
+   "text": "matzah",
+   "asked": false,
+   "stripped": "matzah"
+  },
+  {
+   "kind": "symbol",
+   "text": "hechsher wine",
+   "asked": true,
+   "stripped": "wine"
+  },
+  {
+   "kind": "symbol",
+   "text": "cheese that is kosher",
+   "asked": true,
+   "stripped": "cheese"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher salt",
+   "asked": true,
+   "stripped": "salt"
+  },
+  {
+   "kind": "symbol",
+   "text": "olive oil with OU-D symbol",
+   "asked": true,
+   "stripped": "olive oil"
+  },
+  {
+   "kind": "symbol",
+   "text": "cereal with a symbol on it",
+   "asked": true,
+   "stripped": "cereal"
+  },
+  {
+   "kind": "symbol",
+   "text": "Star-K certified vinegar",
+   "asked": true,
+   "stripped": "vinegar"
+  },
+  {
+   "kind": "symbol",
+   "text": "milk",
+   "asked": false,
+   "stripped": "milk"
+  },
+  {
+   "kind": "symbol",
+   "text": "OK kosher cookies",
+   "asked": true,
+   "stripped": "OK cookies"
+  },
+  {
+   "kind": "symbol",
+   "text": "symbol",
+   "asked": false,
+   "stripped": "symbol"
+  },
+  {
+   "kind": "symbol",
+   "text": "shoes",
+   "asked": false,
+   "stripped": "shoes"
+  },
+  {
+   "kind": "symbol",
+   "text": "crackers with OU",
+   "asked": true,
+   "stripped": "crackers"
+  },
+  {
+   "kind": "symbol",
+   "text": "Star-K gum",
+   "asked": true,
+   "stripped": "gum"
+  },
+  {
+   "kind": "symbol",
+   "text": "OU-D cookies",
+   "asked": true,
+   "stripped": "cookies"
+  },
+  {
+   "kind": "symbol",
+   "text": "gum that has CRC",
+   "asked": true,
+   "stripped": "gum"
+  },
+  {
+   "kind": "symbol",
+   "text": "phone case with ok grip",
+   "asked": false,
+   "stripped": "phone case with ok grip"
+  },
+  {
+   "kind": "symbol",
+   "text": "OU crackers",
+   "asked": false,
+   "stripped": "OU crackers"
+  }
+ ]
+}

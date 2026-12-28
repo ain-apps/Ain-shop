@@ -33,6 +33,8 @@ data class SearchRequest(
     /** Test 137: RECIPE — the dish they want to make; query then holds its
      *  ingredients joined by "and" (all searched at once, grocery stores). null = not sent. */
     @SerializedName("recipe") val recipe: String? = null,
+    /** Test 138 (Rule 4, kosher): a symbol was asked — the query holds the item only; every result comes back with symbol_line. null = not sent. */
+    @SerializedName("symbol_report") val symbolReport: Boolean? = null,
 )
 
 /** The server's "which kind?" question for a vague item. */
@@ -55,6 +57,10 @@ data class LocPayload(
 )
 
 data class Product(
+    /** Test 138: "shows OU" / "no symbol listed" — from the listing only, never a verdict (symbol_report searches). */
+    @SerializedName("symbol_line") val symbolLine: String? = null,
+    /** Test 138: labelled closest — the asked word this item does NOT have ("Snoopy"). */
+    @SerializedName("closest_missing") val closestMissing: String? = null,
     val title: String = "",
     val price: Double? = null,
     val currency: String = "USD",
@@ -140,6 +146,11 @@ data class SearchResponse(
     val results: List<SearchGroup>? = null,
     /** Test 137 round 2: the server's search-limit facts on every answer (left, limit, warn_at, reset_at…). */
     val limits: com.google.gson.JsonObject? = null,
+    /** Test 138 (Rule 3): {missing:[...], what} when only labelled closest items came back; say then holds the closest line. */
+    val closest: com.google.gson.JsonObject? = null,
+    /** Test 138 (Rule 3): nothing kept every must (kind / audience / colour); say holds the honest line. */
+    @SerializedName("must_missing") val mustMissing: Boolean? = null,
+    @SerializedName("symbol_report") val symbolReport: Boolean? = null,
 )
 
 data class RecipeInfo(val dish: String = "", val ingredients: List<String> = emptyList())

@@ -44,7 +44,7 @@
    window.BAIN_VOICEMODE */
 (function (root) {
   'use strict';
-  var BUILD = 'test 137';           // the spoken / Menu version marker (build 130, Dec 21)
+  var BUILD = 'test 138';           // the spoken / Menu version marker (build 130, Dec 21)
   var KEY = 'bain:voicemode';        // 'better' | 'cheaper'
   var USE_KEY = 'bain:bettermin';    // { day, ms, warned, over }
   var TURN_KEY = 'bain:turnvoice';   // turntalk.js: 'off' = live call, 'on' = turn-by-turn
@@ -74,9 +74,15 @@
   function minutesUsed() { return use().ms / 60000; }
   function minutesLeft() { return Math.max(0, Math.floor(LIMIT_MIN - minutesUsed())); }
   function overToday() { var u = use(); return !!u.over || u.ms >= LIMIT_MIN * 60000; }
+  // Test 138 (Rule 6): a SERVER refusal is not "today's minutes used up". It holds the phone's own
+  // voice only for a short while (REFUSE_HOLD_MS); then the next tap tries the live voice again, and a
+  // successful live start clears it at once (liveStarted, called by ai.js opened()). Minutes are untouched.
+  var REFUSE_HOLD_MS = 10 * 60000;
+  function refusedNow() { var u = use(); return !!(u.refusedAt && Date.now() - u.refusedAt < REFUSE_HOLD_MS); }
+  function liveStarted() { var u = use(); if (u.refusedAt) { u.refusedAt = 0; saveUse(u); sync(); texts(); } return true; }
   // What a tap starts right now: the chosen voice, except Better after
   // today's minutes are used up (then Cheaper until tomorrow).
-  function effective() { return chosen() === 'better' && !overToday() ? 'better' : 'cheaper'; }
+  function effective() { return chosen() === 'better' && !overToday() && !refusedNow() ? 'better' : 'cheaper'; }
   function sync() { put(TURN_KEY, effective() === 'better' ? 'off' : 'on'); return effective(); }
   function set(mode) {
     if (mode !== 'better' && mode !== 'cheaper') return null;
@@ -108,9 +114,10 @@
       whichCheaper: function (rec) { return 'You\'re using the cheaper voice: ' + (rec ? 'recorded lines and the phone\'s own voice' : 'the phone\'s own voice') + '. To change it, just ask me to switch.'; },
       whichOver: 'Today\'s ' + LIMIT_MIN + ' minutes of live talking are used up, so until tomorrow I\'m answering in the phone\'s own voice. The live voice comes back tomorrow.',
       betterUsedUp: 'Today\'s ' + LIMIT_MIN + ' minutes of live talking are used up, so until tomorrow I\'m answering in the phone\'s own voice.',
+      whichRefused: 'The live voice couldn\'t start a moment ago — the server said no, your minutes are not used up. For the next few minutes I\'m answering in the phone\'s own voice, then I\'ll try the live voice again.',   // test 138 (Rule 1): the short server-refusal hold, said truthfully
       warn: function (left) { return 'Just so you know: about ' + left + ' minutes of live talking are left today. After that I\'ll answer in the phone\'s own voice until tomorrow.'; },
       fellBack: 'That\'s today\'s ' + LIMIT_MIN + ' minutes of live talking. Until tomorrow I\'ll answer in the phone\'s own voice. Tap Talk to keep going.',
-      serverLimit: 'The live voice can\'t start right now, so I\'ll answer in the phone\'s own voice. Tap Talk to keep going.',
+      serverLimit: 'The live voice can\'t start right now — the server said no, your minutes are not used up. For the next few minutes I\'ll answer in the phone\'s own voice, then I\'ll try the live voice again. Tap Talk to keep going.',
       one: 'There\'s just one voice now, the live one, and it stays on. To change how I sound, ask me for a man or a woman.',
       whichOne: function (left) { return 'You\'re on the live voice. You have about ' + left + ' minute' + (left === 1 ? '' : 's') + ' of it left today.'; },
       version: 'This is AIN Shop ' + BUILD + '.'
@@ -126,9 +133,10 @@
       whichCheaper: function (rec) { return 'עכשיו זה הקול החסכוני: ' + (rec ? 'משפטים מוקלטים והקול של הטלפון' : 'הקול של הטלפון') + '. כדי לשנות, פשוט בקשו ממני להחליף.'; },
       whichOver: LIMIT_MIN + ' הדקות של הקול החי נגמרו להיום, אז עד מחר אני עונה בקול של הטלפון. הקול החי יחזור מחר.',
       betterUsedUp: LIMIT_MIN + ' הדקות של הקול החי נגמרו להיום, אז עד מחר אני עונה בקול של הטלפון.',
+      whichRefused: 'הקול החי לא הצליח להתחיל לפני רגע — השרת סירב, הדקות שלכם לא נגמרו. בדקות הקרובות אני עונה בקול של הטלפון, ואז אנסה שוב את הקול החי.',
       warn: function (left) { return 'לידיעתך: נשארו בערך ' + left + ' דקות של הקול החי היום. אחר כך אענה בקול של הטלפון עד מחר.'; },
       fellBack: 'אלה ' + LIMIT_MIN + ' הדקות של הקול החי להיום. עד מחר אענה בקול של הטלפון. לחצו על דברו כדי להמשיך.',
-      serverLimit: 'הקול החי לא זמין כרגע, אז אענה בקול של הטלפון. לחצו על דברו כדי להמשיך.',
+      serverLimit: 'הקול החי לא זמין כרגע — השרת סירב, הדקות שלכם לא נגמרו. בדקות הקרובות אענה בקול של הטלפון, ואז אנסה שוב את הקול החי. לחצו על דברו כדי להמשיך.',
       one: 'יש עכשיו קול אחד בלבד, הקול החי, והוא נשאר. כדי לשנות איך אני נשמעת, בקשו קול של גבר או של אישה.',
       whichOne: function (left) { return 'זה הקול החי. נשארו בערך ' + left + ' דקות שלו היום.'; },
       version: 'זו גרסת ' + BUILD + ' של AIN Shop.'
@@ -139,6 +147,7 @@
   function whichLine(lang) {
     var t = T(lang);
     if (chosen() === 'better' && overToday()) return t.whichOver;
+    if (chosen() === 'better' && refusedNow()) return t.whichRefused;   // test 138: never "you're on the live voice" while the phone voice answers
     if (ONE_MODE) return t.whichOne(minutesLeft()) + voiceName(lang);
     return effective() === 'better' ? t.whichBetter(minutesLeft()) : t.whichCheaper(recorded(lang));
   }
@@ -172,7 +181,7 @@
     if (ONE_MODE) {
       // one mode: nothing is switched; one plain line (the used-up line when today's live minutes are gone)
       set('better');
-      var o0 = overToday() ? t.betterUsedUp : t.one;
+      var o0 = overToday() ? t.betterUsedUp : refusedNow() ? t.whichRefused : t.one;   // test 138
       say(o0, speakFn); return o0;
     }
     if (mode === 'better' && overToday()) { set('better'); var u0 = t.betterUsedUp; say(u0, speakFn); return u0; }
@@ -248,7 +257,7 @@
     if (!u.over && used >= LIMIT_MIN) {
       u.over = true; saveUse(u); sync(); texts();
       say(T().fellBack);
-      later(function () { try { if (A.active && A.active()) A.stop('user'); } catch (e) {} }, 9000);
+      later(function () { try { if (A.active && A.active()) { if (A._stopAfterSentence) A._stopAfterSentence('time'); else A.stop('user'); } } catch (e) {} }, 9000);   // test 138: her current sentence finishes first; unread results are handed to the phone voice
       out = 'over';
     } else {
       if (!u.warned && used >= WARN_MIN) { u.warned = true; say(T().warn(Math.max(1, Math.ceil(LIMIT_MIN - used)))); out = 'warned'; }
@@ -261,7 +270,7 @@
   // ai.js speaks instead of its own; otherwise null (nothing changes).
   function onLimit(detail) {
     if (effective() !== 'better') return null;
-    var u = use(); u.over = true; saveUse(u); sync(); texts();
+    var u = use(); u.refusedAt = Date.now(); saveUse(u); sync(); texts();   // test 138: a short hold, never the whole day
     return T().serverLimit;
   }
 
@@ -281,6 +290,7 @@
   }
   function curLine(lang) {
     if (chosen() === 'better' && overToday()) return T(lang).whichOver;
+    if (chosen() === 'better' && refusedNow()) return T(lang).whichRefused;   // test 138
     if (ONE_MODE) return T(lang).whichOne(minutesLeft());
     var cut = / To change it.*$| כדי לשנות.*$/;
     return effective() === 'better' ? T(lang).whichBetter(minutesLeft()).replace(cut, '') : T(lang).whichCheaper(recorded(lang)).replace(cut, '');
@@ -316,7 +326,7 @@
     try { var iv = root.setInterval(function () { tick(); }, TICK_MS); if (iv && iv.unref) iv.unref(); } catch (e2) {}
   }
 
-  var api = { BUILD: BUILD, ONE_MODE: ONE_MODE, LIMIT_MIN: LIMIT_MIN, WARN_MIN: WARN_MIN, CENTS_PER_MIN: CENTS_PER_MIN, DEFAULT_MODE: DEFAULT_MODE, KEY: KEY, USE_KEY: USE_KEY,
+  var api = { liveStarted: liveStarted, refusedNow: refusedNow, REFUSE_HOLD_MS: REFUSE_HOLD_MS, BUILD: BUILD, ONE_MODE: ONE_MODE, LIMIT_MIN: LIMIT_MIN, WARN_MIN: WARN_MIN, CENTS_PER_MIN: CENTS_PER_MIN, DEFAULT_MODE: DEFAULT_MODE, KEY: KEY, USE_KEY: USE_KEY,
     chosen: chosen, effective: effective, mode: effective, set: set, choose: choose, sync: sync, command: command,
     minutesUsed: minutesUsed, minutesLeft: minutesLeft, overToday: overToday, onLimit: onLimit, tick: tick,
     whichLine: whichLine, versionLine: versionLine, texts: texts, _bind: bind, _lines: L, _today: today,

@@ -46,9 +46,9 @@
   function loadFixes() {
     api('hearing-fixes').then(function (j) {
       if (!j || j._s === 401) return;
-      if (!j.enabled) { $('hfState').textContent = 'Off on this site (shared word fixes are switched on only on the test site).'; $('hfList').innerHTML = ''; return; }
+      if (!j.enabled) { $('hfState').textContent = j.store === 'refused' ? 'Off: the database bound as HEARING_DB has other tables, so it is not a dedicated word-fix database. Nothing was written.' : 'Off on this site (HEARING_SHARE is not set).'; $('hfList').innerHTML = ''; return; }
       var f = j.fixes || [], rv = f.filter(function (x) { return x.status === 'review'; }).length;
-      $('hfState').textContent = f.length + ' word fixes, ' + rv + ' waiting for you · a fix needs ' + j.min_users + ' different people and ' + Math.round(j.ok_rate * 100) + '% working searches · stored: ' + (j.store === 'd1' ? 'its own test database' : 'this server\'s memory only (lost on restart)');
+      $('hfState').textContent = f.length + ' word fixes, ' + rv + ' waiting for you · a fix needs ' + j.min_users + ' different people and ' + Math.round(j.ok_rate * 100) + '% working searches · stored: ' + (j.store === 'd1' ? 'its own word-fix database (HEARING_DB)' : 'this server\'s memory only — NOT saved, lost on restart');
       $('hfList').innerHTML = f.length ? f.map(function (x) {
         return '<div class="store"><h3>"' + esc(x.heard) + '" → "' + esc(x.meant) + '"</h3><div>' + esc(HF_ST[x.status] || x.status) + (Number(x.off) ? ' · switched off' : '') + (Number(x.clear) ? ' · clear-cut' : '') + ' · ' + x.users + ' people · ' + x.ok + ' said it worked' + (x.lang ? ' · ' + esc(x.lang) : '') + '</div><div class="row">' + hfButtons(x) + '</div></div>';
       }).join('') : '<p>No word fixes yet.</p>';

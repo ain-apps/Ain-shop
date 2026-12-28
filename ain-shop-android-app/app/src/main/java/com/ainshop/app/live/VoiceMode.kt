@@ -35,7 +35,7 @@ class MapKeyValue(val map: MutableMap<String, String> = HashMap()) : KeyValue {
 
 class VoiceMode(private val kv: KeyValue, private val clock: () -> Long = { System.currentTimeMillis() }) {
 
-    data class Use(var day: String = "", var ms: Double = 0.0, var warned: Boolean = false, var over: Boolean = false)
+    data class Use(var day: String = "", var ms: Double = 0.0, var warned: Boolean = false, var over: Boolean = false, var refusedAt: Long = 0L)
 
     /** What a command / choice did, and what the phone must do next. */
     data class Said(
@@ -72,7 +72,7 @@ class VoiceMode(private val kv: KeyValue, private val clock: () -> Long = { Syst
     private fun saveUse(u: Use) {
         // Whole milliseconds, like the web (JSON numbers without a ".0").
         val ms = if (u.ms == floor(u.ms)) u.ms.toLong().toString() else u.ms.toString()
-        kv.put(USE_KEY, "{\"day\":\"${u.day}\",\"ms\":$ms,\"warned\":${u.warned},\"over\":${u.over}}")
+        kv.put(USE_KEY, "{\"day\":\"${u.day}\",\"ms\":$ms,\"warned\":${u.warned},\"over\":${u.over}" + (if (u.refusedAt > 0) ",\"refusedAt\":${u.refusedAt}" else "") + "}")
     }
 
     fun minutesUsed(): Double = use().ms / 60000.0
@@ -80,7 +80,10 @@ class VoiceMode(private val kv: KeyValue, private val clock: () -> Long = { Syst
     fun overToday(): Boolean { val u = use(); return u.over || u.ms >= LIMIT_MIN * 60000.0 }
 
     /** What a tap starts right now: the chosen voice, except Better after today's minutes are used up. */
-    fun effective(): String = if (chosen() == "better" && !overToday()) "better" else "cheaper"
+    fun effective(): String = if (chosen() == "better" && !overToday() && !refusedNow()) "better" else "cheaper"
+    /** Test 138 (Rule 6, = web refusedNow / liveStarted): a SERVER refusal holds the phone's voice only for REFUSE_HOLD_MS, never the whole day. */
+    fun refusedNow(): Boolean { val u = use(); return u.refusedAt > 0 && clock() - u.refusedAt < REFUSE_HOLD_MS }
+    fun liveStarted(): Boolean { val u = use(); if (u.refusedAt > 0) { u.refusedAt = 0; saveUse(u) }; return true }
 
     fun set(mode: String): String? {
         if (mode != "better" && mode != "cheaper") return null
@@ -116,8 +119,9 @@ class VoiceMode(private val kv: KeyValue, private val clock: () -> Long = { Syst
         else "Just so you know: about $left minutes of live talking are left today. After that I'll answer in the phone's own voice until tomorrow."
     fun fellBackLine(lang: String? = "en") = if (he(lang)) "אלה $LIMIT_MIN הדקות של הקול החי להיום. עד מחר אענה בקול של הטלפון. לחצו על דברו כדי להמשיך."
         else "That's today's $LIMIT_MIN minutes of live talking. Until tomorrow I'll answer in the phone's own voice. Tap Talk to keep going."
-    fun serverLimitLine(lang: String? = "en") = if (he(lang)) "הקול החי לא זמין כרגע, אז אענה בקול של הטלפון. לחצו על דברו כדי להמשיך."
-        else "The live voice can't start right now, so I'll answer in the phone's own voice. Tap Talk to keep going."
+    // test 138 (Rule 1 truthful, = web serverLimit): the server said no — the minutes are not used up
+    fun serverLimitLine(lang: String? = "en") = if (he(lang)) "הקול החי לא זמין כרגע — השרת סירב, הדקות שלכם לא נגמרו. בדקות הקרובות אענה בקול של הטלפון, ואז אנסה שוב את הקול החי. לחצו על דברו כדי להמשיך."
+        else "The live voice can't start right now — the server said no, your minutes are not used up. For the next few minutes I'll answer in the phone's own voice, then I'll try the live voice again. Tap Talk to keep going."
     fun oneLine(lang: String?) = if (he(lang)) "יש עכשיו קול אחד בלבד, הקול החי, והוא נשאר. כדי לשנות איך אני נשמעת, בקשו קול של גבר או של אישה."
         else "There's just one voice now, the live one, and it stays on. To change how I sound, ask me for a man or a woman."
     private fun whichOne(left: Int, lang: String?) = if (he(lang)) "זה הקול החי. נשארו בערך $left דקות שלו היום."
@@ -126,20 +130,24 @@ class VoiceMode(private val kv: KeyValue, private val clock: () -> Long = { Syst
     var voiceName: (lang: String?) -> String = { "" }
     fun versionLine(lang: String?) = if (he(lang)) "זו גרסת $BUILD של AIN Shop." else "This is AIN Shop $BUILD."
 
+    /** test 138 (Rule 1, = web whichRefused): the short server-refusal hold, said truthfully. */
+    fun whichRefused(lang: String?) = if (he(lang)) "הקול החי לא הצליח להתחיל לפני רגע — השרת סירב, הדקות שלכם לא נגמרו. בדקות הקרובות אני עונה בקול של הטלפון, ואז אנסה שוב את הקול החי."
+        else "The live voice couldn't start a moment ago — the server said no, your minutes are not used up. For the next few minutes I'm answering in the phone's own voice, then I'll try the live voice again."
     fun whichLine(lang: String?): String {
         if (chosen() == "better" && overToday()) return whichOver(lang)
+        if (chosen() == "better" && refusedNow()) return whichRefused(lang)   // test 138
         if (ONE_MODE) return whichOne(minutesLeft(), lang) + voiceName(lang)
         return if (effective() == "better") whichBetter(minutesLeft(), lang) else whichCheaper(lang)
     }
 
     /** The Settings line under the two buttons (whichLine without "To change it…"). */
     fun settingsLine(lang: String?): String =
-        if (ONE_MODE) { if (overToday()) whichOver(lang) else whichOne(minutesLeft(), lang) } else whichLine(lang).replace(Regex(" To change it.*$| כדי לשנות.*$"), "")
+        if (ONE_MODE) { if (overToday()) whichOver(lang) else if (refusedNow()) whichRefused(lang) else whichOne(minutesLeft(), lang) } else whichLine(lang).replace(Regex(" To change it.*$| כדי לשנות.*$"), "")
 
     /** The one place a choice is made (voice + Settings). */
     fun choose(mode: String, lang: String?, liveOn: Boolean, turnOn: Boolean): Said {
         val before = effective()
-        if (ONE_MODE) { set("better"); return Said("one", if (overToday()) betterUsedUp(lang) else oneLine(lang)) }
+        if (ONE_MODE) { set("better"); return Said("one", if (overToday()) betterUsedUp(lang) else if (refusedNow()) whichRefused(lang) else oneLine(lang)) }   // test 138
         if (mode == "better" && overToday()) { set("better"); return Said("better", betterUsedUp(lang)) }
         if (chosen() == mode && before == mode) return Said(mode, already(mode, lang))
         set(mode)
@@ -203,13 +211,14 @@ class VoiceMode(private val kv: KeyValue, private val clock: () -> Long = { Syst
     fun onLimit(lang: String? = "en"): String? {
         if (effective() != "better") return null
         val u = use()
-        u.over = true
+        u.refusedAt = clock()   // test 138: a short hold, never the whole day
         saveUse(u)
         return serverLimitLine(lang)
     }
 
     companion object {
-        const val BUILD = "test 137"
+        const val BUILD = "test 138"
+        const val REFUSE_HOLD_MS = 10 * 60_000L
         const val KEY = "bain:voicemode"
         const val USE_KEY = "bain:bettermin"
         const val DEFAULT_MODE = "better"

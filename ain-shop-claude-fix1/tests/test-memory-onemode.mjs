@@ -81,12 +81,14 @@ async function openCall(store, prep) {
   return { a, sent, dc };
 }
 {
-  const named = { 'bain:name': JSON.stringify({ name: 'Nati', asked: true, skipped: false, asks: 1 }) };
+  const named = { 'bain:name': JSON.stringify({ name: 'Nati', asked: true, skipped: false, asks: 1, confirmed: true }) };   // test 138: a confirmed name (no one-time re-check)
   const off = await openCall(named);
   const allOff = JSON.stringify(off.sent);
   // test 136 (Dec 27 option 1D, intentional change): no phone voice in a live call — the LIVE voice greets, without the name
-  const nameless = off.sent.find((m) => m.type === 'response.create' && m.response && /What are you looking for today/.test(m.response.instructions || ''));
-  check('G1 memory not on: the name never goes to the live voice; the live voice greets WITHOUT the name, no phone voice (test 136)', !/Hello, Nati|\bNati\b/.test(allOff.replace(/Nati, Dec 21 2026/g, '')) && !off.a.ctx.BAIN_AI._state.localGreetText && !!nameless && off.a.ctx.BAIN_AI._state.greetVoiceNameless === true, nameless && nameless.response.instructions);
+  // test 138 (Nati decision 1, Dec 27, intentional change): memory off — the live voice greets with the FIRST NAME only (the name on
+  // the screen is the name she says); no phone voice; nothing else personal is shared (G4 below). A confirmed name: no re-check.
+  const named138 = off.sent.find((m) => m.type === 'response.create' && m.response && /Greet the person/.test(m.response.instructions || ''));
+  check('G1 (test 138) memory not on: the live voice greets with the first name, no phone voice, no re-check for a confirmed name', !!named138 && /Hello, Nati\. What are you looking for today\?/.test(named138.response.instructions) && !/still Nati/.test(named138.response.instructions) && !off.a.ctx.BAIN_AI._state.localGreetText && off.a.ctx.BAIN_AI._state.greetVoiceNamed === true, named138 && named138.response.instructions);
   off.a.ctx.BAIN_AI.stop('user');
   const on = await openCall(Object.assign({ 'bain:profile': JSON.stringify({ v: 1, consent: 'yes', brands: [], avoid: [], words: [], buys: [], notes: [], heard: [] }) }, named));
   const greet = on.sent.find((m) => m.type === 'response.create' && m.response && /Greet the person/.test(m.response.instructions || ''));
@@ -94,21 +96,28 @@ async function openCall(store, prep) {
   const ses = on.sent.find((m) => m.type === 'session.update' && m.session && m.session.instructions);
   check('G3 memory on: the call instructions carry the MEMORY section (soft preference, never hide results)', !!ses && /MEMORY \(the person said yes/.test(ses.session.instructions) && /NEVER hide/.test(ses.session.instructions));
   const sesOff = off.sent.find((m) => m.type === 'session.update' && m.session && m.session.instructions);
-  check('G4 memory not on: the instructions say nothing personal is shared', !!sesOff && /nothing personal from this phone is shared/.test(sesOff.session.instructions));
+  // test 138 round 2 (Nati, Dec 27: "Make everything on, memory not only test, live too.", intentional change): never answered = memory ON
+  check('G4 (round 2) memory never answered = ON by default: the instructions carry the MEMORY section', !!sesOff && /MEMORY \(the person said yes/.test(sesOff.session.instructions) && !/nothing personal from this phone is shared/.test(sesOff.session.instructions));
+  const offNo = await openCall(Object.assign({ 'bain:profile': JSON.stringify({ v: 1, consent: 'no', brands: [], avoid: [], words: [], buys: [], notes: [], heard: [] }) }, named));
+  const sesNo = offNo.sent.find((m) => m.type === 'session.update' && m.session && m.session.instructions);
+  check('G4b memory turned OFF by him: the instructions say nothing personal is shared', !!sesNo && /nothing personal from this phone is shared/.test(sesNo.session.instructions));
+  offNo.a.ctx.BAIN_AI.stop('user');
   check('G5 the greeting never blocks listening: the mic opens with the call (no wait for the greeting)', on.a.ctx.BAIN_AI._state.state === 'on');
   on.a.ctx.BAIN_AI.stop('user');
 }
 
-console.log('== memory: ask once, on the phone ==');
+console.log('== memory: ON by default (test 138 round 2), on the phone ==');
 {
   const a = app({ 'bain:name': JSON.stringify({ name: 'Nati', asked: true, skipped: false, asks: 1 }) });
   const P = a.ctx.BAIN_PROFILE;
-  check('M0 nothing asked yet: memory is neither on nor off', P.consent() === null);
+  // test 138 round 2 (intentional change, Nati Dec 27 "Make everything on"): never answered = ON; nothing stored as his answer
+  check('M0 (round 2) never answered: memory is ON by default, and no answer is stored for him', P.consent() === 'yes' && P.on() && P.byDefault() && P.rawConsent() === null);
   const r1 = say(a, 'remember I like Nike');
-  check('M1 "remember I like Nike" before any yes → the ONE plain question, nothing saved', r1.id === 'profile' && /May I remember things about you/.test(r1.said) && !(PROFILE(a).brands || []).length, r1);
-  const r2 = say(a, 'yes', 'turn');
-  check('M2 his "yes" answers it (first in the command table, every mode) → memory on + Nike saved', r2.id === 'profileask' && P.consent() === 'yes' && PROFILE(a).brands.some((b) => b.name === 'nike' && b.like), [r2, PROFILE(a)]);
-  check('M2b … and she says it plainly', /I'll remember things on this phone/.test(r2.said) && /you like Nike/.test(r2.said), r2.said);
+  check('M1 (round 2) "remember I like Nike" → saved at once, no question', r1.id === 'profile' && !/May I remember things about you/.test(r1.said) && PROFILE(a).brands.some((b) => b.name === 'nike' && b.like), r1);
+  check('M2 (round 2) the first save under the default says ONCE that memory is on and how to stop it', /Memory is on, on this phone only\. Say "memory off" any time to stop\./.test(r1.said) && PROFILE(a).consent === null, [r1, PROFILE(a)]);
+  const r2 = say(a, 'remember I like Adidas');
+  check('M2b … and never again', /you like Adidas/.test(r2.said) && !/Say "memory off"/.test(r2.said), r2.said);
+  say(a, 'forget Adidas');
   say(a, 'remember my shoe size is ten');
   check('M3 "remember my shoe size is ten" → sizes.js (one copy of sizes), number rule: 10', a.ctx.BAIN_SIZES.get('shoes') === '10', a.ctx.BAIN_SIZES.all());
   say(a, "remember I don't like Walmart");
@@ -159,8 +168,8 @@ console.log('== memory: ask once, on the phone ==');
 }
 {
   const a = app();
-  say(a, 'remember I like Nike'); say(a, 'no', 'call');
-  check('M22 his "no" → memory off, nothing saved, not asked again', a.ctx.BAIN_PROFILE.consent() === 'no' && !(PROFILE(a).brands || []).length);
+  const offr = say(a, 'turn off memory');
+  check('M22 (round 2) "turn off memory" → memory off, stored as HIS answer, nothing saved', a.ctx.BAIN_PROFILE.consent() === 'no' && PROFILE(a).consent === 'no' && /memory is off/i.test(offr.said) && !(PROFILE(a).brands || []).length, offr);
   const r = say(a, 'remember I like Adidas');
   check('M23 memory off: "remember …" saves nothing and says so plainly (no question again)', /Memory is off/.test(r.said) && !(PROFILE(a).brands || []).length, r);
   check('M24 memory off: "I bought milk" goes on exactly as before (memory does not take it)', a.ctx.BAIN_PROFILE.command('I bought milk') === null);
@@ -172,12 +181,15 @@ console.log('== memory: ask once, on the phone ==');
   check('M28 memory off: his word list is not applied (and nothing was learned)', a.ctx.BAIN_PROFILE.fixHeard('edleman shoes').text === 'edleman shoes' && a.ctx.BAIN_PROFILE.noteCorrection('sam edleman', 'sam edelman') === null);
   const on = say(a, 'turn on memory');
   check('M29 "turn on memory" by voice → on', a.ctx.BAIN_PROFILE.consent() === 'yes' && /memory is on/i.test(on.said), on);
+  say(a, 'turn off memory'); a.ctx.BAIN_PROFILE.noteHeard('red ties');
+  const o2 = PROFILE(a);
+  check('M29b (round 2) off stays off across other saves (a plain save never turns the default back on)', a.ctx.BAIN_PROFILE.consent() === 'no' && o2.consent === 'no');
 }
 {
   const a = app();
   const s1 = say(a, 'my shoe size is 10');
   const spoke = a.log.spoken.join(' | ') + ' ' + (a.els.announce ? a.els.announce.textContent : '');
-  check('M30 saving a size the old way asks the memory question once (never asked before)', s1.id === 'sizes' && a.ctx.BAIN_PROFILE.askPending(), spoke);
+  check('M30 (round 2) saving a size the old way asks NO memory question (memory is already on by default)', s1.id === 'sizes' && !a.ctx.BAIN_PROFILE.askPending() && !/May I remember things about you/.test(spoke), spoke);
   a.ctx.AIN_LEGAL.clearAll();
   check('M31 "delete my data" (clearAll) erases memory with everything else', !a.store['bain:profile'] && Object.keys(a.store).length === 0, Object.keys(a.store));
 }

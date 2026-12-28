@@ -263,7 +263,8 @@ feature = null;
   const bw = read('buywalk.js');
   check('7c no hard-coded "Nati shared his" / "Only Nati can" left', !/Nati shared his|Only Nati can|return 'Nati'/.test(bw) && !/OWNER_NAME = 'Nati'/.test(read('sharelist.js')));
   const pv = read('pages/privacy.html');
-  check('7d privacy: dated Dec 21 2026, says the phone turns words into text', /Last updated: December 21, 2026/.test(pv) && /phone’s own speech recognition/.test(pv));
+  // test 138 round 2: the page was updated Dec 28 2026 (memory on by default, shared word fixes) — date pin moved, like a build pin
+  check('7d privacy: dated Dec 28 2026, says the phone turns words into text', /Last updated: December 28, 2026/.test(pv) && /phone’s own speech recognition/.test(pv));
   check('7e privacy: no more "kept for a few hours" — states one-year search memory', !/kept for a few hours/.test(pv) && /up to one year/.test(pv));
   check('7f privacy: names feedback, error reports, push token, shared list, tracking, helper', ['Feedback you send by voice', 'Error reports', 'Price-drop alerts', 'Family shared list', 'Order tracking', 'Send this to my helper'].every((s) => pv.indexOf(s) >= 0));
   check('7g privacy: no longer claims "We do not ask for your name"', !/We do not ask for your name/.test(pv));

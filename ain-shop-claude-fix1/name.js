@@ -46,9 +46,9 @@
     var ls = store(); if (!ls) return { name: null, asked: false, skipped: false, asks: 0 };
     try {
       var o = JSON.parse(ls.getItem(KEY) || 'null');
-      if (o && typeof o === 'object') return { name: typeof o.name === 'string' ? o.name : null, asked: !!o.asked, skipped: !!o.skipped, asks: typeof o.asks === 'number' ? o.asks : (o.asked ? 1 : 0) };
+      if (o && typeof o === 'object') return { name: typeof o.name === 'string' ? o.name : null, asked: !!o.asked, skipped: !!o.skipped, asks: typeof o.asks === 'number' ? o.asks : (o.asked ? 1 : 0), confirmed: !!o.confirmed, recheck: !!o.recheck };
     } catch (e) {}
-    return { name: null, asked: false, skipped: false, asks: 0 };
+    return { name: null, asked: false, skipped: false, asks: 0, confirmed: false, recheck: false };
   }
   // Build 128: tell the page the saved name changed, so the on-screen
   // "Hello, <name>" updates at once (menu.js). Stays on this phone: a
@@ -63,6 +63,19 @@
   function write(o) { var ls = store(); if (!ls) return false; try { ls.setItem(KEY, JSON.stringify(o)); changed(); return true; } catch (e) { return false; } }
   function get() { return read(); }
   function name() { return read().name; }
+  // Test 138 (Rule 5, Nati decision 1): ONE name source. The header, the greeting, "what's my
+  // name" and the saved value all read currentName() — first name only (cleanName keeps one word).
+  function currentName() { var n = read().name; return n ? (cleanName(n) || null) : null; }
+  // A name saved before test 138 (never read back + confirmed) is checked ONCE: "Is your name
+  // still Charlie?". Asked once only — answered or not, it is never asked again.
+  function needsRecheck() { var o = read(); return !!o.name && !o.confirmed && !o.recheck; }
+  function noteRecheck() { var o = read(); if (!o.name) return false; o.recheck = true; return write(o); }
+  function markConfirmed() { var o = read(); if (!o.name) return false; o.confirmed = true; o.recheck = true; return write(o); }
+  function recheckLine(lang, nm) {
+    nm = nm == null ? currentName() : nm;
+    return lang2(lang) === 'he' ? 'שלום ' + nm + '. השם שלך עדיין ' + nm + '? אמרו כן, או אמרו את השם שלכם.'
+      : 'Hello, ' + nm + '. Is your name still ' + nm + '? Say yes, or tell me your name.';
+  }
   function has() { return !!read().name; }
   function asked() { return read().asked; }
   function skipped() { return !!read().skipped; }
@@ -75,14 +88,14 @@
   // asked (the old cap of two asks left a new phone / the test site nameless
   // for good). An explicit "skip" is still respected: never asked again.
   function shouldAsk() { var o = read(); return !o.name && !o.skipped; }
-  function noteAsk() { var o = read(); write({ name: o.name || null, asked: true, skipped: !!o.skipped, asks: (o.asks || 0) + 1, at: o.at || Date.now() }); return true; }
+  function noteAsk() { var o = read(); write({ name: o.name || null, asked: true, skipped: !!o.skipped, asks: (o.asks || 0) + 1, at: o.at || Date.now(), confirmed: !!o.confirmed, recheck: !!o.recheck }); return true; }
   function save(n) {
     var c = cleanName(n); if (!c) return null;
-    write({ name: c, asked: true, skipped: false, asks: read().asks || 0, at: Date.now() });
+    write({ name: c, asked: true, skipped: false, asks: read().asks || 0, at: Date.now(), confirmed: true, recheck: true });   // test 138: a name saved now was read back + confirmed (or typed in Settings)
     return c;
   }
   function saveSkip() { write({ name: null, asked: true, skipped: true, asks: read().asks || 0, at: Date.now() }); return true; }
-  function markAsked() { var o = read(); write({ name: o.name || null, asked: true, skipped: !!o.skipped, asks: o.asks || 0, at: o.at || Date.now() }); return true; }
+  function markAsked() { var o = read(); write({ name: o.name || null, asked: true, skipped: !!o.skipped, asks: o.asks || 0, at: o.at || Date.now(), confirmed: !!o.confirmed, recheck: !!o.recheck }); return true; }
   function clear() { var ls = store(); if (!ls) return false; try { ls.removeItem(KEY); changed(); return true; } catch (e) { return false; } }
 
   // ---- the name itself: first name only ----
@@ -163,7 +176,7 @@
   // ---- the words (English + Hebrew; every other language hears English) ----
   function lang2(lang) { return String(lang || 'en').slice(0, 2) === 'he' ? 'he' : 'en'; }
   function greetLine(lang, nm) {
-    nm = nm == null ? name() : nm;
+    nm = nm == null ? currentName() : nm;
     // Build 130 (Nati's words): a known name is greeted short and warm —
     // "Hi <name>, what are you looking for today?". The nameless line is
     // unchanged (it is a recorded clip, voicelines.js 'greet').
@@ -192,7 +205,7 @@
     return lang2(lang) === 'he' ? 'בסדר, מה השם החדש?' : 'Sure — what name should I use now?';
   }
   function whatIsLine(lang, nm) {
-    nm = nm == null ? name() : nm;
+    nm = nm == null ? currentName() : nm;
     if (!nm) return lang2(lang) === 'he' ? 'עוד לא אמרת לי את השם שלך.' : "You haven't told me your name yet.";
     return lang2(lang) === 'he' ? 'השם שלך הוא ' + nm + '.' : 'Your name is ' + nm + '.';
   }
@@ -288,7 +301,7 @@
   }
   function bind() { bindSettings(); }
 
-  var api = { get: get, name: name, has: has, asked: asked, skipped: skipped, shouldAsk: shouldAsk, noteAsk: noteAsk, save: save, saveSkip: saveSkip,
+  var api = { get: get, name: name, currentName: currentName, needsRecheck: needsRecheck, noteRecheck: noteRecheck, markConfirmed: markConfirmed, recheckLine: recheckLine, has: has, asked: asked, skipped: skipped, shouldAsk: shouldAsk, noteAsk: noteAsk, save: save, saveSkip: saveSkip,
     markAsked: markAsked, clear: clear, cleanName: cleanName, parseName: parseName,
     isSkip: isSkip, isDeflect: isDeflect, classify: classify,
     greetLine: greetLine, askLine: askLine, skipLine: skipLine, clearedLine: clearedLine,

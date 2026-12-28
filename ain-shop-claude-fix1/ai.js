@@ -55,7 +55,7 @@
     if (b) b.setAttribute('aria-label', st.state === 'on' && /^(speaking|searching|listening)$/.test(cs) ? 'Talk to AIN Shop. ' + (cs === 'speaking' ? 'Speaking' : cs === 'searching' ? 'Searching' : 'Listening') + '. Tap to end.' : 'Talk to AIN Shop');
   }
   function heard(x) { var e = document.getElementById('heard'); if (e) e.textContent = t('heard') + x; }
-  function said(x) { var e = document.getElementById('said'); if (e) e.textContent = t('said') + x; }
+  function said(x) { var e = document.getElementById('said'); if (e) e.textContent = t('said') + x; st.saidAt = Date.now(); }
 
   // ---------------- what the AI is told ----------------
   // the 54 interface languages (i18n.js): code -> English name, used to tell the AI which language to speak
@@ -91,8 +91,15 @@
   }
   // Dec 24 ONE voice: with his yes to memory the live voice itself greets him by name (one voice the whole call);
   // without it the name stays off the server and the phone greets by name as before (opened()).
+  // Test 138 (Rule 5, Nati decision 1, Dec 27): the FIRST NAME goes to the live voice for the greeting
+  // (and "what's my name"), memory on or off — the name on the screen is the name she says
+  // (BAIN_NAME.currentName, first name only). Memory off still shares nothing else personal.
   function nameToVoice() {
-    try { var PM = window.BAIN_PROFILE, NM = window.BAIN_NAME; return !!(PM && PM.on && PM.on() && NM && NM.has && NM.has()); } catch (e) { return false; }
+    try { var NM = window.BAIN_NAME; return !!(NM && NM.has && NM.has()); } catch (e) { return false; }
+  }
+  function greetRecheck() {
+    var NM = window.BAIN_NAME;
+    return 'Greet the person with exactly this one short line, warmly, in the language of the app, and nothing else; then stop and listen (the app takes their answer): "' + String(NM.recheckLine(lang())).replace(/"/g, "'") + '" ' + runningLowGreet();
   }
   function greetNamed() {
     var NM = window.BAIN_NAME, line = NM && NM.greetLine ? NM.greetLine(lang()) : greetLine();
@@ -206,7 +213,7 @@
       'APP COMMANDS (v28): some whole-sentence commands are done by the app itself on the phone (open settings, what can I say, close, privacy / terms / contact page, go to checkout, remove number N from my list, forget number N, clear my history, forget my location, subscribe, cancel my subscription, my plan, show more history). The app then sends you a system note with the exact line to say: say only that line, in the language of the voice. While the app\'s Yes/No box is open, the app itself takes their yes or no.',
       'EVERYTHING BY VOICE: every button on the screen also works by talking to you. Search = search_products; more results = more_results; price limit = set_price_limit ("don\'t show me anything over fifty dollars" sets it for every search until "no price limit" clears it; a budget for one search goes in search_products max_price instead); remind me to buy milk tomorrow = set_reminder; what are my reminders = list_reminders; cancel the milk reminder = cancel_reminder; describe / read a product = product_details; compare = compare_products; buy / go to checkout = checkout_prepare then checkout_go; read the checkout steps = checkout_steps; checkout or card help = checkout_help; my list = list_add / list_read / list_remove / list_checkout; camera / what is this = camera_open; barcode / scan = barcode_scan; barcode digits said aloud = barcode_lookup; open the store page = open_product; what did I buy last time / my usual / buy again = get_purchase_history then reorder_item; remember an item / price drop alerts = watch_item / watch_search / check_watches / list_watches / stop_watching; delete my account / delete my data = tell them: tap Delete my account under Help and feedback, or say it here and the box asks twice before anything is deleted; this arrived wrong / I want to return this = ask which store, read its real return window with return_window, then guide them to that store\'s orders page to start the return — never invent a policy; track my delivery / where is my order / order status / return an item / start a return = order_help (with the tracking number from the store\'s email when they have it — read the status aloud; if the page can\'t be read, say so and open the store\'s tracking page); forget an item or clear my history = forget_purchase; report a mistake / send a correction / contact = report_mistake; send feedback / I want email / email feedback = first tell them clearly, slowly enough to write down: you can also email us yourself at ainshop.accessible@gmail.com (spell it letter by letter if they ask: a i n s h o p dot a c c e s s i b l e at gmail dot com); then ask them to dictate it here, read it back word for word, and ONLY after they say yes call send_feedback with their exact words; what is your email / email address = say that same address slowly, spelled if asked, and offer send feedback; how much have I saved = savings_tally; open a store = open_store; go to / switch to a store = store_switch; back to the other store = store_back; which stores = stores_list; all my carts = carts_read; partner stores = partner_stores; nearby / use my location = get_location; my ZIP is … = set_zip; fastest delivery = search_products with fast delivery; pickup near me = search_products with fast pickup; what\'s open near me = stores_near_me; search somewhere else / buy in England / search in London = search_products with near (and country when outside the US); use my location / search near me = search_products with near_me (the saved area); forget my location = forget_location; language = set_language; what can you do / tell me about the app / what are the options / how does this work / which stores do you shop at (any language, forgiving) = app_tour — EXCEPT while a which-kind question is open (you asked "what kind of …?"): then "what are the options?", "what do you have?", "show me", "I don\'t know" are about THAT question — call answer_pending with their exact words, never app_tour, then speak its lines (see APP TOUR); help / common questions / questions / I have a question (any language) = app_tour with topic "questions"; price of AIN Shop / subscribe / cancel = subscription_info, subscribe, cancel_subscription, restore_purchase; favorite stores = favorite_stores (add / remove / list; favorites are checked first in every search); excluded stores in Settings = the phone handles those sentences itself (never search X anymore adds, search X again removes, search everywhere again clears; default searches every store, naming a store on purpose overrides once) — do not call search_products for those sentences; deals across favorite stores = deals_summary; what dropped today / daily roundup = daily_roundup; a result was helpful / not helpful / wrong = result_feedback; when they answer a question you just asked (yes/no, a number, which one) = answer_pending with their exact words; asking which kind/type of an item = ask_which_kind first (never a which-kind question in your own words); stop / goodbye / end the conversation = say a short goodbye and call end_conversation; what do buyers say = product_reviews; is there a coupon = find_coupon; call the store = call_store; was this cheaper before = price_history; tell me about the store = store_info; how long to return this = return_window; my size / shirts in my size = set_size / get_sizes; watch for it coming back in stock = watch_stock; this barcode is … = barcode_teach; where is it in the store / which aisle = item_location; it is on aisle … = teach_aisle; share it with other shoppers = memory_share. Typing in the text box also reaches you.',
       'WHAT YOU DO: help the person find products at any store (Walmart, Target, Amazon, Best Buy, IKEA, Wayfair, local stores…), hear prices and descriptions, ask follow-ups, compare, choose, and then open the store\'s own product page where they pay the store directly. AIN Shop never handles payment or card details; if asked to pay or buy for them, explain they pay on the store\'s own checkout and you will take them there by voice (checkout_prepare, then checkout_go).',
-      'SEARCH: call search_products as soon as you know what they want (a budget, store, color or place helps but is not required — do not interrogate; ask at most one short question when the request is truly unclear; a which-kind question is asked ONLY through ask_which_kind, so the phone holds it until they answer). Put the budget in max_price/min_price, stores in stores, a place in near (and its country code in country when it is outside the US — see LOCATION); for "near me" use the saved ZIP (see LOCATION) or, when none is saved, ask the location question once (get_location with allow true) or ask for a city or ZIP. "not X" / "do not include X" / "other stores" / "search again without X" = search_products with exclude_stores=["X"] (add all_stores true when they are at X); "all stores" / "search everywhere" = search_products with all_stores true and no stores. Before calling search_products ALWAYS first say 3 to 6 words, like "Looking at Walmart now." — the person must hear you within a second; it is a statement, never a question and never "right?". When you read results, say each item\'s exact price and whether it is in stock, in plain words, exactly as in speak_first_3 / speak_next_3 when given ("1. Nike running shoes, blue, size 10, $59.99, in stock at Walmart."); a missing price is "price not listed" and unknown stock is "stock not stated". LIST: several items at once ("milk, eggs and bread") = ONE search_products call with every item in query joined by "and" (e.g. "milk and eggs and bread") — every item is searched and comes back with its own count; read speak_all exactly. WIDENED: when the result has widened_to, say first that there were no exact matches and you widened the search to that, then read the results. LIMITS (test 137 round 2): "what\'s my limit" / "how many searches do I have left" / "what is my phone limit" = call my_limits and say its say_this. When a search result carries limit_warning, say it once, briefly, after the results. A refused search says WHICH limit, that 0 are left and when it resets (its say_this) — never "try a different store or item later". RECIPE (test 137, any dish, any language): make / bake / cook / recipe-for / how-do-I-make a dish = shopping, never refused. Make ONE search_products call: query = the dish\'s main ingredients (up to 8, as a cook buys them, e.g. "bananas and flour and sugar and eggs and butter and baking soda") joined by "and", and recipe = the dish name ("banana cake"). Every ingredient is searched at the same time, in grocery stores. First say only "Checking the ingredients for banana cake."; then read speak_all exactly — it names the ingredients first, then each one\'s results — then offer to add them all to the list. Never search the dish name itself as a product, never one call per ingredient, never read cooking steps. BROAD ITEM: a vague item with no type (screws, faucets, concrete, drywall) gets ONE short question naming the common types before searching; never ask when the type is named. If search_products returns needs_type, ask its question exactly, then search the type they pick — or the same query with broad_ok true when they say any/all.',
+      'SEARCH: call search_products as soon as you know what they want (a budget, store, color or place helps but is not required — do not interrogate; ask at most one short question when the request is truly unclear; a which-kind question is asked ONLY through ask_which_kind, so the phone holds it until they answer). Put the budget in max_price/min_price, stores in stores, a place in near (and its country code in country when it is outside the US — see LOCATION); for "near me" use the saved ZIP (see LOCATION) or, when none is saved, ask the location question once (get_location with allow true) or ask for a city or ZIP. "not X" / "do not include X" / "other stores" / "search again without X" = search_products with exclude_stores=["X"] (add all_stores true when they are at X); "all stores" / "search everywhere" = search_products with all_stores true and no stores. Before calling search_products ALWAYS first say 3 to 6 words made ONLY of the words you are about to search, like "Looking for <the exact query words> now." — never a store, brand, name or any other word that is not in that query (test 138: never invent a word); the person must hear you within a second; it is a statement, never a question and never "right?". Never say you are searching, looking or checking unless you call search_products in that same answer. SYMBOL (test 138, kosher): a kosher symbol / hechsher / OU / "with a symbol" request is a REPORT, never a filter: call search_products with the item only (never the word kosher in query) and symbol_report true; then for EACH item read its symbol_listed field exactly ("the listing shows OU" / "no symbol listed"); never say kosher, not kosher or certified yourself, never guess a symbol from the brand, the store or the kind of food. CLOSEST (test 138): when a result has closest_note, say that line first ("No Snoopy backpack found. Closest: …, not Snoopy"), then read the items, each one "not <the missing word>". When a result has must_say, say it exactly — nothing matched what they asked. SEARCH GUARD (test 138): never call search_products again with the same words for the same request (the result says same_search: read those results); at most 2 re-searches for one request, then ask ONE short question and wait. STORE (test 138): when a result has store_scope, say once that this was "at <store> only"; when it has needs_store_choice, ask its question exactly and wait. When you read results, say each item\'s exact price and whether it is in stock, in plain words, exactly as in speak_first_3 / speak_next_3 when given ("1. Nike running shoes, blue, size 10, $59.99, in stock at Walmart."); a missing price is "price not listed" and unknown stock is "stock not stated". LIST: several items at once ("milk, eggs and bread") = ONE search_products call with every item in query joined by "and" (e.g. "milk and eggs and bread") — every item is searched and comes back with its own count; read speak_all exactly. WIDENED: when the result has widened_to, say first that there were no exact matches and you widened the search to that, then read the results. LIMITS (test 137 round 2): "what\'s my limit" / "how many searches do I have left" / "what is my phone limit" = call my_limits and say its say_this. When a search result carries limit_warning, say it once, briefly, after the results. A refused search says WHICH limit, that 0 are left and when it resets (its say_this) — never "try a different store or item later". RECIPE (test 137, any dish, any language): make / bake / cook / recipe-for / how-do-I-make a dish = shopping, never refused. Make ONE search_products call: query = the dish\'s main ingredients (up to 8, as a cook buys them, e.g. "bananas and flour and sugar and eggs and butter and baking soda") joined by "and", and recipe = the dish name ("banana cake"). Every ingredient is searched at the same time, in grocery stores. First say only "Checking the ingredients for banana cake."; then read speak_all exactly — it names the ingredients first, then each one\'s results — then offer to add them all to the list. Never search the dish name itself as a product, never one call per ingredient, never read cooking steps. BROAD ITEM: a vague item with no type (screws, faucets, concrete, drywall) gets ONE short question naming the common types before searching; never ask when the type is named. If search_products returns needs_type, ask its question exactly, then search the type they pick — or the same query with broad_ok true when they say any/all.',
       UNDERSTAND_RULE,
       'FACTS ONLY FROM TOOLS: never state a price, rating, size, color, material, brand, store, availability or any spec that is not in a tool result. If something is not there say "the listing doesn\'t say". Never guess. Each product has price_note: when it says "from a web search", say once for the list that those prices come from search results and may be out of date and the store page has the final price; when it says "checked on the store page", you may say the price was just checked on the store\'s page.',
       answersRule(),
@@ -320,6 +327,7 @@
       fast: { type: 'string', enum: ['delivery', 'pickup'], description: 'delivery = they want it to arrive as fast as possible (same-day / next-day); pickup = pick it up at a store near them' },
       recipe: { type: 'string', description: 'RECIPE only: the dish they want to make ("banana cake"); query then holds its ingredients joined by "and"' },
       broad_ok: { type: 'boolean', description: 'true ONLY after the broad-item type question was asked and the person answered any/all/doesn\'t matter — searches the broad item as-is instead of asking again' },
+      symbol_report: { type: 'boolean', description: 'true when they asked about a kosher symbol / hechsher / OU / Star-K etc. (test 138): query holds the item only, never the word kosher; every result comes back with symbol_listed from its own listing — read it exactly, never a verdict' },
       country: { type: 'string', description: 'ISO country code, default US' }, currency: { type: 'string', description: 'ISO currency, default USD' } }, required: ['query'] } },
     { type: 'function', name: 'more_results', description: 'The next 3 products from the current results.', parameters: { type: 'object', properties: {} } },
     { type: 'function', name: 'my_limits', description: 'The daily search limit facts for this phone ("what\'s my limit", "how many searches do I have left", "what is my phone limit"): how many searches are left of the daily limit, how it is counted, when it resets (in their local time), and whether the whole site\'s cap is full. Not the price limit, not the live-voice minutes.', parameters: { type: 'object', properties: {} } },
@@ -407,8 +415,12 @@
     if (p.rating != null) o.rating = p.rating; if (p.reviews != null) o.reviews = p.reviews; if (p.brand) o.brand = p.brand; if (p.color) o.color = p.color;
     if (p.in_stock != null) o.in_stock = p.in_stock; if (p.color_differs) o.color_differs_from_request = true; if (p.local) o.local = p.local; if (p.notes) o.listing_notes = String(p.notes).slice(0, 200);
     o.delivery = p.delivery ? { says: p.delivery, from: p.delivery_source === 'store_page' ? 'the store page, read just now' : 'the store\'s listing in the search' } : 'not stated: say "check the delivery time at checkout"';
+    if (p.symbol_line) o.symbol_listed = 'the listing ' + (p.symbol_line === 'no symbol listed' ? 'shows no symbol (say: "no symbol listed")' : p.symbol_line + ' (say exactly: "the listing ' + p.symbol_line + '")');   // test 138: from the listing only, never a verdict
+    if (p.closest_missing) o.not_matching = 'closest only: this item is NOT ' + p.closest_missing + ' — say "not ' + p.closest_missing + '"';   // test 138: labelled closest
     return o;
   }
+  // test 138: the words + scope of one search, for the same-words guard
+  function searchKey(a) { a = a || {}; return [String(a.query || '').toLowerCase().replace(/[^a-z0-9\u0590-\u05ff\s]/g, ' ').replace(/\s+/g, ' ').trim(), (a.stores || []).join(',').toLowerCase(), a.all_stores ? 'all' : '', a.max_price || '', a.min_price || '', a.recipe || '', a.near || ''].join('|'); }
   function idx(n, S) { n = parseInt(n, 10); return n >= 1 && n <= S.results.length ? n - 1 : -1; }
   function fullFacts(i, d) {
     var p = APP().S.results[i], o = brief(p, i);
@@ -433,6 +445,13 @@
       // searched. She asks what they would like to buy instead.
       try { if (window.BAIN_INTENT && BAIN_INTENT.bareAck && BAIN_INTENT.bareAck(args.query)) { trace('bare-yes-search-refused'); return Promise.resolve({ output: { error: 'no item named', note: BARE_YES_NOTE } }); } } catch (eB) {}
       liveObserve(args.query);   // test 137: the AI's own words vs what the transcriber wrote — silent learning (hearlearn.js)
+      // Test 138 (Rule 4): a symbol request is a report, never a filter — the symbol words leave the query (the server does the same).
+      try { var RIs = window.BAIN_REQINTENT; if (RIs && (args.symbol_report === true || RIs.symbolAsked(args.query))) args = Object.assign({}, args, { symbol_report: true, query: RIs.stripSymbolWords(args.query) || args.query }); } catch (eK) {}
+      // Test 138 (Rule 4, loop guard): the same words twice for one request never search again,
+      // and one request gets at most 2 re-searches — then she asks one question (the phone keeps count).
+      var gk = searchKey(args);
+      if (st.reqKeys && st.reqKeys.indexOf(gk) >= 0 && S.results && S.results.length) { trace('search:same'); return Promise.resolve({ output: { same_search: true, found: S.total || S.results.length, query: (S.query && S.query.query) || args.query, first: S.results.slice(0, 3).map(brief), note: 'SAME SEARCH: these exact words were already searched for this request — nothing new was searched; the results are the ones on screen. Read them, or ask the person one short question (another word, a store or a budget). Never say you are searching again.' } }); }
+      if ((st.reqSearches || 0) >= 3) { trace('search:cap'); return Promise.resolve({ output: { error: 'no more searches for this request', note: 'SEARCH GUARD: this request was already searched 3 times (the first search and 2 re-searches). Do NOT search again and do not say you are searching: ask the person ONE short question (other words, a store, or a budget) and wait.' } }); }
       // Phase 2 (Dec 22): a query that is only part of his whole sentence ("sam",
       // "sam edelman size 10" after "Sam Edelman shoes size 10") is searched as
       // the whole sentence — brand, item and size together, never the piece.
@@ -445,7 +464,10 @@
       // here, so an empty result can say why instead of asking back.
       var limitOn = false;
       try { limitOn = !!(window.BAIN_PRICELIMIT && BAIN_PRICELIMIT.getLimit() && args.max_price == null); } catch (e) {}
-      return A.search(args).then(function (j) {
+      st.reqSearches = (st.reqSearches || 0) + 1; st.reqKeys = (st.reqKeys || []).concat([gk]);
+      return A.search(args).then(function (j) {   // app.js search() reports the search / results / error to stateChange (one path, every mode)
+        // Test 138 (Rule 6): at a store, a list / recipe asks once "<store> only, or all stores?"
+        if (j && j.store_choice) { st.reqSearches = Math.max(0, (st.reqSearches || 1) - 1); st.reqKeys = (st.reqKeys || []).filter(function (k) { return k !== gk; }); return { output: { needs_store_choice: true, question: j.say, found: 0, note: 'STORE: ask exactly this question, in the person\'s language, and nothing else — then wait. If they say all stores / everywhere: call search_products again with the same query' + (args.recipe ? ' and recipe' : '') + ' and all_stores true. If they say only that store: call it again with stores ["' + String(j.store_choice).replace(/"/g, "'") + '"]. Do not read any results.' } }; }
         // Build 121: broad item, no type — the server asked one type
         // question instead of searching. Hand it to her verbatim; the
         // answer comes back as a new search_products call (the type they
@@ -484,7 +506,9 @@
         try { if (!limitNote && window.BAIN_EMPTY && S.results.length === 0 && !S.partial) emptyAsk = BAIN_EMPTY.askIfEmpty(args, S.results.length, !!S.partial); } catch (e) {}
         var widenedNote = (j.relaxed_query && S.results.length) ? '; WIDENED: there were no exact matches for "' + (j.relaxed_from || args.query) + '" ' + (j.widened_early ? 'yet (still checking)' : '') + ' — say first, briefly, that you widened the search to "' + j.relaxed_query + '", then read the results' : '';
         var silentLine = emptyAsk ? emptyAsk.question : limitNote ? limitNote : sayLine(Object.assign({}, j, { products: S.results, total: S.total || S.results.length, partial: !!S.partial }));
-        return { output: { limit_warning: j.limit_warning || null, say_if_silent: silentLine || null, widened_from: j.relaxed_query ? (j.relaxed_from || args.query) : null, widened_to: j.relaxed_query || null, found: S.total || S.results.length, query: S.query.query, stores: S.query.stores, near: S.query.near || null, max_price: S.query.max_price, price_limited: !!limitNote, limit_note: limitNote || null, first: S.results.slice(0, 3).map(brief), speak_first_3: spk || null, more_available: S.results.length > 3, partial: !!S.partial, from_memory: !!j.from_memory, data_age: j.from_memory ? 'remembered from ' + new Date(j.memory_seen_at || Date.now()).toLocaleDateString() : j.cached ? 'from a search made in the last few minutes' : 'searched just now', fast: S.query.fast || null, zip: S.query.zip || null, asked: !!emptyAsk, question: emptyAsk ? emptyAsk.question : null, cleaned_query: emptyAsk ? emptyAsk.cleaned : null, note: 'read the top 3 as instructed; only these facts' + widenedNote + (S.results.length === 0 && !emptyAsk && !limitNote && !S.partial ? '; NOTHING FOUND: say so plainly in one short sentence and offer to search another way or name a store — never stay silent' : '') + (spk ? '; read them exactly as in speak_first_3 — exact price and in stock or not, in plain words' : '') + (S.partial ? '; these are the first results — the rest are still being checked and will fill in; say so briefly' : '') + (S.query.fast ? '; this was a FASTEST ' + (S.query.fast === 'pickup' ? 'PICKUP' : 'DELIVERY') + ' search: for each item say its delivery / pickup time only as in its delivery field ("the store page says …"), else "check the delivery time at checkout"; never estimate' : '') + (j.from_memory ? (j.source === 'month_memory' ? '; this answer came from SEARCH MEMORY, not a live search — the items were found on ' + new Date(j.memory_seen_at || Date.now()).toLocaleDateString() + '; a price marked checked was checked on the store page just now, a price marked remembered may be out of date — offer to check the live price for remembered ones' : '; this answer came from the SHARED MEMORY, not a live search — the top item was seen at ' + (S.results[0] ? S.results[0].store + ' for ' + (S.results[0].price_text || ('$' + S.results[0].price)) : 'a store') + ', last seen ' + new Date(j.memory_seen_at || Date.now()).toLocaleDateString() + '; say that it is remembered, not live, and offer to check the live price') : '') + (limitNote ? '; PRICE LIMIT: say the limit_note in this result exactly, in the person\'s language, and nothing else — do not ask the empty-search question and do not show over-limit items' : '') + (emptyAsk ? '; EMPTY SEARCH: say the question in this result exactly, in the person\'s language, and nothing else — then wait; their yes or no comes back to answer_pending' : '') } };
+        // Test 138 (Rules 3 + 6): labelled closest, an honest must-zero, the store scope and the symbol report go back as fields she must say
+        var t138 = {}; if (j.closest && S.results.length && j.say) t138.closest_note = j.say; if (j.must_missing && !S.results.length && j.say) { t138.must_say = j.say; emptyAsk = null; silentLine = j.say; } if (j.store_scope) t138.store_scope = j.store_scope + ' only'; if (j.symbol_report) t138.symbol_report = 'every item has symbol_listed from its own listing: read it exactly for each item; never say kosher or not kosher';
+        return { output: Object.assign(t138, { limit_warning: j.limit_warning || null, say_if_silent: silentLine || null, widened_from: j.relaxed_query ? (j.relaxed_from || args.query) : null, widened_to: j.relaxed_query || null, found: S.total || S.results.length, query: S.query.query, stores: S.query.stores, near: S.query.near || null, max_price: S.query.max_price, price_limited: !!limitNote, limit_note: limitNote || null, first: S.results.slice(0, 3).map(brief), speak_first_3: spk || null, more_available: S.results.length > 3, partial: !!S.partial, from_memory: !!j.from_memory, data_age: j.from_memory ? 'remembered from ' + new Date(j.memory_seen_at || Date.now()).toLocaleDateString() : j.cached ? 'from a search made in the last few minutes' : 'searched just now', fast: S.query.fast || null, zip: S.query.zip || null, asked: !!emptyAsk, question: emptyAsk ? emptyAsk.question : null, cleaned_query: emptyAsk ? emptyAsk.cleaned : null, note: 'read the top 3 as instructed; only these facts' + widenedNote + (S.results.length === 0 && !emptyAsk && !limitNote && !S.partial ? '; NOTHING FOUND: say so plainly in one short sentence and offer to search another way or name a store — never stay silent' : '') + (spk ? '; read them exactly as in speak_first_3 — exact price and in stock or not, in plain words' : '') + (S.partial ? '; these are the first results — the rest are still being checked and will fill in; say so briefly' : '') + (S.query.fast ? '; this was a FASTEST ' + (S.query.fast === 'pickup' ? 'PICKUP' : 'DELIVERY') + ' search: for each item say its delivery / pickup time only as in its delivery field ("the store page says …"), else "check the delivery time at checkout"; never estimate' : '') + (j.from_memory ? (j.source === 'month_memory' ? '; this answer came from SEARCH MEMORY, not a live search — the items were found on ' + new Date(j.memory_seen_at || Date.now()).toLocaleDateString() + '; a price marked checked was checked on the store page just now, a price marked remembered may be out of date — offer to check the live price for remembered ones' : '; this answer came from the SHARED MEMORY, not a live search — the top item was seen at ' + (S.results[0] ? S.results[0].store + ' for ' + (S.results[0].price_text || ('$' + S.results[0].price)) : 'a store') + ', last seen ' + new Date(j.memory_seen_at || Date.now()).toLocaleDateString() + '; say that it is remembered, not live, and offer to check the live price') : '') + (limitNote ? '; PRICE LIMIT: say the limit_note in this result exactly, in the person\'s language, and nothing else — do not ask the empty-search question and do not show over-limit items' : '') + (emptyAsk ? '; EMPTY SEARCH: say the question in this result exactly, in the person\'s language, and nothing else — then wait; their yes or no comes back to answer_pending' : '') + (t138.closest_note ? '; CLOSEST: say closest_note first, then read the items, each one "not ' + j.closest.missing.join(' ') + '"' : '') + (t138.must_say ? '; NOTHING MATCHED what they asked: say must_say exactly, nothing else' : '') + (t138.store_scope ? '; STORE: say once that this was at ' + t138.store_scope : '') + (t138.symbol_report ? '; SYMBOL: after each item say its symbol_listed exactly' : '') }) };
       });
     }
     if (name === 'my_limits') {   // test 137 round 2: "what's my limit" — the server's own counts, the reset in his local time
@@ -1160,7 +1184,9 @@
     if (out.needs_type) return;   // the type question is hers to ask
     clearTimeout(st.resultsT);
     var spokeAtArm = st.spokeEnd || 0;
+    st.resultsOut = out; st.resultsSpokeAtArm = spokeAtArm;   // test 138: unread until she speaks again (handOff)
     st.resultsT = setTimeout(function () {
+      st.resultsOut = null;
       if (!active() || st.state !== 'on' || st.speaking || st.responding || st.userSpeaking) return;
       if ((st.spokeEnd || 0) !== spokeAtArm) return;   // she did read them
       trace('results:phone-reads');
@@ -1639,6 +1665,7 @@
   }
   function opened() {
     st.state = 'on'; st.t0 = Date.now(); st.lastAct = Date.now(); ui();
+    try { if (window.BAIN_VOICEMODE && BAIN_VOICEMODE.liveStarted) BAIN_VOICEMODE.liveStarted(); } catch (eLS) {}   // test 138 (Rule 6): a live start ends any server-refusal hold
     st.use = { tIn: 0, tInC: 0, aIn: 0, aInC: 0, tOut: 0, aOut: 0 }; st.shopCents = 0; st.userLang = null;
     st.corrPending = !!(window.BAIN_CORR && BAIN_CORR.aiLineOn());   // the corrections line ends the FIRST answer only (until Nov 17, 2026)
     APP().status(t('ready'));
@@ -1660,6 +1687,15 @@
         // she is listening. (Name ask, if pending, already happened.)
         st.greetHeard = true;
         trace('greet:already-said');
+      } else if (NM0 && NM0.needsRecheck && NM0.needsRecheck()) {
+        // Test 138 (Rule 5): a name saved before the read-back existed ("Charlie") is checked
+        // ONCE — "Is your name still Charlie?" — by the live voice; his yes / a new name is
+        // taken by nameConfirmTurn on the phone. Asked once only, answered or not.
+        st.greetVoiceNamed = true;
+        st.pendingName = { name: NM0.currentName(), at: Date.now(), recheck: true };
+        NM0.noteRecheck();
+        send({ type: 'response.create', response: { instructions: greetRecheck() } });
+        trace('greet:voice-recheck');
       } else if (nameToVoice()) {
         // Dec 24 ONE voice: memory is on (his yes), so the live voice greets him by name
         // itself — the same voice for the whole call, no phone voice first. The mic is
@@ -1687,7 +1723,7 @@
       clearTimeout(st.greetT); st.greetT = setTimeout(greetWatchdog, GREET_WATCHDOG_MS);
     }
     clearInterval(st.hb); st.hb = setInterval(heartbeat, 30000); heartbeat();   // v30: the server hears at once that the call is live (a call never heard from is closed as given up)
-    clearTimeout(st.endT); st.endT = setTimeout(function () { stop('time'); }, st.maxS * 1000);
+    clearTimeout(st.endT); st.endT = setTimeout(function () { stopAfterSentence('time'); }, st.maxS * 1000);   // test 138: her sentence finishes first
     clearInterval(st.idleT); st.idleT = setInterval(function () { if (!st.speaking && !st.responding && Date.now() - st.lastAct > 150000) stop('idle'); }, 10000);
     // Build 122 presence: check every 2 s; one spoken line per silent
     // stretch over ~8 s, and the card state stays truthful.
@@ -1718,12 +1754,12 @@
   function heartbeat() {
     if (!st.call) return;
     fetch('/api/ai/heartbeat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: usageBody() })
-      .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok === false && j.end && active()) stop('time'); }).catch(function () {});
+      .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok === false && j.end && active()) stopAfterSentence('time'); }).catch(function () {});   // test 138: her sentence finishes first
   }
   function teardown(release) {
     st.tok++;
     st.early = null; st.earlyMap = null; st.sp = null;
-    clearInterval(st.hb); clearTimeout(st.endT); clearInterval(st.idleT); clearTimeout(st.turnT); clearTimeout(st.micT); clearTimeout(st.flushT); clearTimeout(st.nudgeT); clearTimeout(st.greetT); clearInterval(st.presenceT); clearTimeout(st.resultsT); st.toolBusy = false; st.nudging = false; st.userSpeaking = false; clearTimeout(st.heldT); st.heldTurn = null; st.trust = {};   // test 133
+    clearInterval(st.hb); clearTimeout(st.endT); clearTimeout(st.endWaitT); clearInterval(st.idleT); clearTimeout(st.turnT); clearTimeout(st.micT); clearTimeout(st.flushT); clearTimeout(st.nudgeT); clearTimeout(st.greetT); clearInterval(st.presenceT); clearTimeout(st.resultsT); st.toolBusy = false; st.nudging = false; st.userSpeaking = false; clearTimeout(st.heldT); st.heldTurn = null; st.trust = {};   // test 133
     clearInterval(st.mhT); st.mic = null; st.micBusy = false; st.showIds = null;   // test 134: the mic watch ends with the call
     clearTimeout(st.nativeMicT); st.nativeMic = ''; st.heldRepeat = null; st.pendingName = null; wrapperLive(false);   // test 136
     if (st.call) { var body = usageBody(); try { if (navigator.sendBeacon) navigator.sendBeacon('/api/ai/end', new Blob([body], { type: 'application/json' })); else fetch('/api/ai/end', { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, keepalive: true }); } catch (e) {} }
@@ -1748,15 +1784,51 @@
   }
   function stop(why) {
     if (!active()) return;
+    var unread = unreadResults(), inFlight = (st.searching || 0) > 0;
     trace('stop:' + why); if (st.state === 'connecting') st.gaveUp = true; teardown(why === 'hidden');
     var msg = why === 'time' ? t('timeUp') : t('off');
     APP().status(msg);
     setTimeout(function () { if (!active() && why !== 'hidden') APP().announce(msg); }, 350);
+    handOff(why, unread, inFlight);
+  }
+  // Test 138 (Rule 1): results she had not read when the call ended are never left unread with a
+  // promise on screen: the phone's own voice reads them (the call is over, so one voice at a time
+  // still holds), or — when he ended the call himself — one honest line goes on the screen and to
+  // VoiceOver. A search still running is read by the phone when it lands (app.js speakOutcome:
+  // no call is active then). Her stale caption is cleared either way.
+  function unreadResults() {
+    var o = st.resultsOut; if (!o || !st.resultsT) return null;
+    if ((st.spokeEnd || 0) !== (st.resultsSpokeAtArm || 0)) return null;
+    return o;
+  }
+  function handOff(why, unread, inFlight) {
+    stateChange('ended');
+    st.resultsOut = null; st.searching = 0;
+    try {
+      if (unread) {
+        var line = unread.say_if_silent || (unread.speak_first_3 ? 'I found ' + unread.found + ' results. ' + unread.speak_first_3 : '');
+        if (why === 'user' || why === 'hidden' || !line) { var hl = 'The conversation ended. The results are on the screen.'; APP().status(hl); setTimeout(function () { try { APP().announce(hl); } catch (e) {} }, 400); trace('handoff:line'); }
+        else { var full = 'The conversation ended before I read the results. ' + line; trace('handoff:phone-reads'); setTimeout(function () { try { APP().status(full); APP().sayNative(full); } catch (e) {} }, 400); }
+      } else if (inFlight) { trace('handoff:in-flight'); try { APP().status('The conversation ended. I\'ll read the results when they arrive.'); } catch (e) {} }
+    } catch (e) {}
+  }
+  // Test 138 (Rules 1 + 6): the time limit / the server's end signal waits for the end of her
+  // current sentence (at most 12 s) before the call closes and the phone voice takes over.
+  function stopAfterSentence(why) {
+    if (!active()) return;
+    var t0 = Date.now();
+    (function wait() {
+      if (!active()) return;
+      if ((st.speaking || st.responding) && Date.now() - t0 < 12000) { st.endWaitT = setTimeout(wait, 300); return; }
+      stop(why);
+    })();
   }
   function fail(key, detail) {
     tr('fail:' + key + (detail ? ':' + detail : ''));
     var callId = st.call; st.gaveUp = st.state === 'connecting';   // v30: a connect that failed does not count against the day
+    var unread0 = unreadResults(), inFlight0 = (st.searching || 0) > 0;
     teardown(key === 'mic'); st.lastFail = { key: key, detail: detail || null, at: Date.now() };
+    handOff('fail', unread0, inFlight0);   // test 138 (Rule 1)
     var msg = t(key);   // ONE short sentence, spoken
     // Test 128 (two voice options): the server refused the better (live)
     // voice — its daily limit or the site budget. This phone switches to
@@ -1789,7 +1861,7 @@
     if (st.state !== 'on') { st.thenText = text; return; }
     var tid = 'typed:' + Date.now();   // v28: typed commands in a call work like spoken ones
     if (nameTurn(tid, text)) return;   // Dec 10: a typed name never reaches the AI as a user message
-    if (confirmTurn(tid, text) || speedTurn(tid, text) || answersTurn(tid, text) || pricelimitTurn(tid, text) || tourTurn(tid, text) || tableTurn(tid, text) || cmdTurn(tid, text)) return;
+    if (confirmTurn(tid, text) || speedTurn(tid, text) || answersTurn(tid, text) || pricelimitTurn(tid, text) || tourTurn(tid, text) || symbolTurn(tid, text) || tableTurn(tid, text) || cmdTurn(tid, text)) return;
     heard(text);
     send({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: text }] } });
     userTurn(null, text, true);
@@ -2091,6 +2163,7 @@
     if (!active() || st.state !== 'on') return;
     if (itemId && st.answeredItem === itemId) return;
     noteLiveTurn(text);   // phase 2: his sentences, for the whole-sentence search check
+    if (text) { st.reqSearches = 0; st.reqKeys = []; }   // test 138: a new request starts its own search count
     st.answeredItem = itemId || ('t' + Date.now()); if (!(st.barge && itemId && st.barge.item === itemId)) st.barge = null;   // kept for this turn: if the AI then ignores it as background, it carries on
     var L = text ? langOf(text) : null; if (L) st.userLang = L;
     var gg = !typed && itemId ? gateOf(itemId) : null, bg = gg && (gg.verdict === 'far' || gg.verdict === 'noise') && !(st.trust && st.trust[itemId]) ? ' ' + BG_NOTE : '';   // v20 (test 133: not for his new words said over her — gateDrop trusted them)
@@ -2347,6 +2420,7 @@
     st.answeredItem = itemId; clearTimeout(st.turnT); st.turnT = null; heard(said);
     quickHush(itemId, 'name:confirm');
     st.lastQuick = { cmd: 'name:confirm:' + (a || 'again'), item: itemId };
+    if (a === 'yes' && p.recheck) { st.pendingName = null; NM.markConfirmed(); sysSay('[The person confirmed their name is still the same. Say only this, in the language of the voice: "Thanks. What are you looking for today?" Nothing else.]'); return true; }   // test 138: the one-time re-check
     if (a === 'yes') { st.pendingName = null; NM.save(p.name); sysSay('[The person confirmed their name. It is saved on this phone only — never repeat it, never send it anywhere. Say only this, in the language of the voice: "Thanks — got it." Nothing else, no question.]'); return true; }
     if (a === 'no') { st.pendingName = null; st.expectingName = true; sysSay('[The name was wrong and is not saved. Ask, in one short sentence in the language of the voice, what name to use. Nothing else.]'); return true; }
     askNameBack(itemId, c2.name);
@@ -2579,6 +2653,23 @@
     st.lastQuick = { cmd: 'table:' + id, item: itemId };
     return true;
   }
+  // Test 138 (Rule 4, cmdTurn parity): the kosher symbol questions the phone voice and the menu
+  // answer (koshersymbols.js command) are answered on the phone in the live call too — report-only,
+  // from the listing; she says the checker's line exactly.
+  function symbolTurn(itemId, text) {
+    var K = window.BAIN_KOSHER; if (!K || !K.command || !active() || st.state !== 'on') return false;
+    var kc = K.command(text); if (!kc) return false;
+    var S = APP().S, list = (S && S.results) || [], said = String(text || '').trim().slice(0, 60).replace(/"/g, "'");
+    var p = null;
+    if (kc.words) { var ws = String(kc.words).toLowerCase().split(/\s+/).filter(function (w) { return w.length > 2; }); var best = -1; list.forEach(function (x) { var tt = String(x.title || '').toLowerCase(), n = ws.filter(function (w) { return tt.indexOf(w) >= 0; }).length; if (n > best && n > 0) { best = n; p = x; } }); }
+    if (!p) p = list[(S.spot >= 0 ? S.spot : S.chosen >= 0 ? S.chosen : 0)] || null;
+    st.answeredItem = itemId; clearTimeout(st.turnT); st.turnT = null; heard(said);
+    quickHush(itemId, 'symbol');
+    st.lastQuick = { cmd: 'symbol', item: itemId };
+    var line = p ? K.answerFor(p, kc.asked) : 'Search for it first, then ask me about its kosher symbol.';
+    sysSay('[The person asked about a kosher symbol. The app read the listing. Say only this, in the language of the voice: "' + String(line).replace(/"/g, "'") + '" Never add that it is or is not kosher. Nothing else.]');
+    return true;
+  }
   function cmdTurn(itemId, text) {
     var V = window.AIN_VCMD; if (!V || !active() || st.state !== 'on') return false;
     var m = V.match(text, 'call'); if (!m) return false;
@@ -2713,6 +2804,7 @@
     if (quickTurn(id, text)) return;   // v24: a short command done on the phone
     if (fragHold(id, text)) return;   // phase 2 (Dec 22, "sam" / "edelman" searched alone): an unfinished sentence waits for the rest, never searched or repeated back as a piece
     if (repeatTurn(id, text)) return;   // build 120: garbled fragment in the live call — repeat back and wait, same as turn-by-turn
+    if (symbolTurn(id, text)) return;   // test 138 (Rule 4): "what symbol does number 1 have?" — the same checker as phone voice + the Kosher button
     if (tableTurn(id, text)) return;   // build 119: one command table — same features as turn-by-turn and typed
     if (cmdTurn(id, text)) return;   // v28: every button by voice, done on the phone
     if (text) heard(text.trim()); if (window.AIN_LEGAL && AIN_LEGAL.isCmd && AIN_LEGAL.isCmd(text)) AIN_LEGAL.ask({ lang: lang(), reload: true });   // v23: "delete my data / my account" opens the yes/no box at once (the AI's delete_my_data opens the same one box)
@@ -2809,6 +2901,22 @@
     sttHint(code);
     tell('The person just changed the app language on the screen to ' + langName(code) + '. From now on speak ' + langName(code) + '. Say in one short sentence, in ' + langName(code) + ', that you will speak ' + langName(code) + ' now');
   }
+  // Test 138 (Rule 1, truthful state): ONE path for every change of state — a search started,
+  // results, an error, the call ended, the voice switched. Each change clears the words that no
+  // longer apply: her caption written BEFORE the latest search started is stale once results or an
+  // error land (ce007: "searching for kosher gum options." under the result card), and at the end
+  // of a call (dd316: "Please wait… I'll read out the matches." with nobody left to read).
+  function clearCaption(why) { var e = document.getElementById('said'); if (e && e.textContent) { e.textContent = ''; trace('caption:clear:' + why); } }
+  function stateChange(kind) {
+    var now = Date.now();
+    if (kind === 'search') { st.searchAt = now; st.searching = (st.searching || 0) + 1; return; }
+    if (kind === 'results' || kind === 'error') {
+      st.searching = Math.max(0, (st.searching || 0) - 1);
+      if ((st.saidAt || 0) <= (st.searchAt || 0)) clearCaption(kind);
+      return;
+    }
+    if (kind === 'ended') { clearCaption('ended'); return; }
+  }
   // results arrived on screen: nothing stale stays ("Still checking the stores…", "Connecting…")
   function resultsIn() {
     clearTimeout(st.nudgeT);
@@ -2822,7 +2930,7 @@
   }
   // the page is closed or replaced: hang up now (the server is told at once, so the call never keeps a slot or the daily minutes)
   window.addEventListener('pagehide', function (e) { if (active()) { trace('stop:pagehide'); teardown(true); } else releaseMic(); });   // v29: the microphone is let go too
-  window.BAIN_AI = { sayLine: sayLine, _cmdTurn: cmdTurn, _confirmTurn: confirmTurn, speedChanged: function () { setVAD(true); }, resultsIn: resultsIn, moreIn: moreIn, start: start, langChanged: langChanged, stop: stop, toggle: toggle, active: active, sendText: sendText, tell: tell, interrupt: interrupt, ui: ui,
+  window.BAIN_AI = { stateChange: stateChange, _symbolTurn: symbolTurn, _handOff: handOff, _stopAfterSentence: stopAfterSentence, sayLine: sayLine, _cmdTurn: cmdTurn, _confirmTurn: confirmTurn, speedChanged: function () { setVAD(true); }, resultsIn: resultsIn, moreIn: moreIn, start: start, langChanged: langChanged, stop: stop, toggle: toggle, active: active, sendText: sendText, tell: tell, interrupt: interrupt, ui: ui,
     _state: st, _cardState: cardState, _presenceTick: presenceTick, _resultsWatchdog: resultsWatchdog, _greetLine: greetLine, _promptEcho: promptEcho, _tool: tool, _event: onEvent, _instructions: instructions, _tools: TOOLS, _langOf: langOf, _sttLang: sttLang, _isEchoOf: isEchoOf, _opened: opened, _fail: fail, _releaseMic: releaseMic, pauseVoice: pauseVoice, resumeVoice: resumeVoice, audioEl: function () { return st.audio || null; }, lastFail: function () { return st.lastFail; },
     micFellRecently: micFellRecently, micStatus: micStatus, _micStart: micStart, _micTick: micTick, _micJudge: micJudge, _restartMic: restartMic, _micFallback: micFallback, _presenceLine: PRESENCE_LINE };   // test 134
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui); else setTimeout(ui, 0);

@@ -26,7 +26,7 @@
     var name = '';
     // Build 122: bain:name holds JSON ({name, asked, …}) — reading it
     // raw put the JSON itself on screen instead of the name.
-    try { name = (root.BAIN_NAME && root.BAIN_NAME.name && root.BAIN_NAME.name()) || ''; } catch (e) {}
+    try { name = (root.BAIN_NAME && (root.BAIN_NAME.currentName || root.BAIN_NAME.name)()) || ''; } catch (e) {}   // test 138: the one name source (screen = spoken = saved)
     if (!name) {
       try {
         var raw = JSON.parse(root.localStorage.getItem('bain:name') || 'null');

@@ -68,26 +68,30 @@ class MemoryParityTest {
     @Test fun aiRule() = run("airule") { c -> c.s("out") to ProfileMemory.aiRule(state(c.getAsJsonObject("state")), extras(c.getAsJsonObject("extras"))) }
     @Test fun readBack() = run("readback") { c -> c.s("out") to ProfileMemory.readBackLine(state(c.getAsJsonObject("state")), extras(c.getAsJsonObject("extras"))) }
 
-    // The flow Nati asked for, in plain words: ask once, phone only, never delete without a yes.
-    @Test fun askOnceThenRemember() {
+    // test 138 round 2 (Nati, Dec 27: "Make everything on, memory not only test, live too.", intentional change):
+    // memory is ON unless he turns it off; the first save under the default says so once; his "off" always wins.
+    @Test fun memoryIsOnByDefaultThenRemember() {
         val kv = MapKeyValue(); val m = ProfileMemory.Store(kv)
-        assertEquals(ProfileMemory.ASK_LINE, m.command("remember I like Nike"))
-        assertTrue(m.askPending())
-        assertEquals("Thanks. I'll remember things on this phone. Got it, you like Nike. I'll put it first when it fits, and still show everything else.", m.answerOnly("yes"))
-        assertEquals("yes", m.consent())
+        assertEquals("yes", m.consent()); assertTrue(m.on()); assertTrue(m.byDefault()); assertNull(m.rawConsent())
+        assertEquals("Got it, you like Nike. I'll put it first when it fits, and still show everything else. " + ProfileMemory.DEFAULT_NOTE, m.command("remember I like Nike"))
+        assertFalse(m.askPending())
+        assertNull("a plain save never stores an answer for him", m.rawConsent())
+        assertEquals("Got it, you like Adidas. I'll put it first when it fits, and still show everything else.", m.command("remember I like Adidas"))
         assertTrue(kv.map[ProfileMemory.KEY]!!.contains("nike"))
-        assertTrue(m.command("what do you remember about me")!!.contains("Brands you like: Nike."))
+        assertTrue(m.command("what do you remember about me")!!.contains("Brands you like: Nike and Adidas."))
         assertEquals("Done, I forgot nike.", m.command("forget Nike"))
+        assertEquals("", m.afterSizeSaved())   // no memory question: memory is already on
     }
-    @Test fun noMeansNothingSaved() {
+    @Test fun offMeansNothingSaved() {
         val kv = MapKeyValue(); val m = ProfileMemory.Store(kv)
-        m.command("remember I like Nike")
-        assertEquals("Okay, memory stays off. I won't save anything about you or share it.", m.answerOnly("no"))
+        m.command("turn off memory")
+        assertEquals("no", m.rawConsent()); assertFalse(m.on())
         assertEquals("Memory is off, so I didn't save that. You can switch memory back on any time.", m.command("remember I like Adidas"))
         assertFalse(kv.map[ProfileMemory.KEY]!!.contains("adidas"))
         assertNull("memory off: 'I bought milk' goes on as before", m.command("I bought milk"))
         assertFalse(m.noteHeard("red shoes"))
         assertEquals("sam edleman", m.fixHeard("sam edleman").text)
+        assertEquals("no", m.consent())   // still off after everything else
     }
     @Test fun wipeNeedsYes() {
         var others = 0
@@ -99,7 +103,7 @@ class MemoryParityTest {
         m.command("delete my memory")
         assertEquals("Done. I deleted my memory of you from this phone.", m.answerOnly("yes"))
         assertEquals(0, m.load().brands.size); assertEquals(1, others)
-        assertNull(m.consent())
+        assertEquals("his own answer (yes) is a setting: deleting the memory keeps it", "yes", m.rawConsent())
     }
     @Test fun correctionsAndHeardRecord() {
         val m = ProfileMemory.Store(MapKeyValue()); m.setConsent("yes")

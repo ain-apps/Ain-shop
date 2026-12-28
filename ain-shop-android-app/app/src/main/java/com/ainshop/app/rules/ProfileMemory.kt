@@ -19,6 +19,10 @@ import com.google.gson.JsonParser
  */
 object ProfileMemory {
     const val KEY = "bain:profile"
+    /** test 138 round 2: memory is on unless he said no (web profilememory.js DEFAULT_CONSENT). */
+    const val DEFAULT_CONSENT = "yes"
+    const val TOLD_KEY = "bain:profile:told"
+    const val DEFAULT_NOTE = "Memory is on, on this phone only. Say \"memory off\" any time to stop."
     const val ASK_LINE = "May I remember things about you, like your sizes, brands and stores, and words I get wrong? It stays on this phone, and I'd use it to help your searches. Yes or no?"
     const val MAX_BRANDS = 20; const val MAX_AVOID = 20; const val MAX_WORDS = 40; const val MAX_BUYS = 50; const val MAX_NOTES = 30; const val MAX_HEARD = 50
     const val ASK_MS = 120_000L
@@ -263,11 +267,21 @@ object ProfileMemory {
         private var lastSaved: Pair<String, String>? = null
         private var lastUse: List<Used>? = null
 
-        fun load(): State = fromJson(kv.get(KEY))
-        private fun save(s: State) = kv.put(KEY, toJson(s))
+        // test 138 round 2 (Nati, Dec 27: "Make everything on, memory not only test, live too."): memory is ON unless
+        // he turned it off — same as web profilememory.js. The stored consent keeps only HIS answer (null = never
+        // answered); load() reports the effective value; only setConsent() writes his answer, so "memory off" stays off.
+        fun rawConsent(): String? = fromJson(kv.get(KEY)).consent
+        fun byDefault(): Boolean = rawConsent() == null
+        fun load(): State { val s = fromJson(kv.get(KEY)); return if (s.consent == null) s.copy(consent = DEFAULT_CONSENT) else s }
+        private fun save(s: State, explicit: Boolean = false) = kv.put(KEY, toJson(if (explicit) s else s.copy(consent = rawConsent())))
         fun consent(): String? = load().consent
         fun on(): Boolean = consent() == "yes"
-        fun setConsent(v: String?): String? { val c = if (v == "yes" || v == "no") v else null; save(load().copy(consent = c, at = hooks.now())); hooks.changed(); return c }
+        fun setConsent(v: String?): String? { val c = if (v == "yes" || v == "no") v else null; save(load().copy(consent = c, at = hooks.now()), explicit = true); hooks.changed(); return consent() }
+        /** One short line, once per phone, the first time memory saves something while it is on by default. */
+        fun defaultNote(): String {
+            if (!byDefault() || kv.get(TOLD_KEY) != null) return ""
+            kv.put(TOLD_KEY, "1"); return DEFAULT_NOTE
+        }
 
         private fun <T> upsert(list: List<T>, key: (T) -> String, entry: T, max: Int): List<T> {
             val k = norm(key(entry)); val out = list.filter { norm(key(it)) != k }.toMutableList(); out.add(entry)
@@ -385,7 +399,7 @@ object ProfileMemory {
             setConsent("no"); return "Okay, memory stays off. I won't save anything about you or share it."
         }
         private fun withConsent(cmd: Map<String, String>): String = when (consent()) {
-            "yes" -> apply(cmd)
+            "yes" -> apply(cmd).let { l -> val dn = if (l.isNotEmpty()) defaultNote() else ""; if (dn.isNotEmpty()) "$l $dn" else l }
             "no" -> "Memory is off, so I didn't save that. You can switch memory back on any time."
             else -> askConsent(cmd)
         }

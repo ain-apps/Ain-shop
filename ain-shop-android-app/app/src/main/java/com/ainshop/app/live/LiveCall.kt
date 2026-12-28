@@ -42,6 +42,12 @@ interface LiveCallHost : LiveToolHost {
     fun appLang(): String
     fun langName(): String
     fun userName(): String?
+    /** Test 138 (Rule 5, = web name.js): an old saved name is checked once ("Is your name still X?"). */
+    fun nameNeedsRecheck(): Boolean = false
+    fun noteNameRecheck() {}
+    fun confirmName() {}
+    /** Test 138 (Rule 1, = web ai.js clearCaption): her stale caption goes when results / an error land after it, and when the call ends. */
+    fun clearCaption() {}
     fun shouldAskName(): Boolean
     fun noteNameAsk()
     fun saveName(name: String)
@@ -232,7 +238,7 @@ class LiveCall(
         dcOpen = true
         mic = com.ainshop.app.rules.MicHealth.State(); micStatus = "ok"; micHeard = false   // test 134: a fresh watch for this pipe
         val wasOn = state == State.ON
-        state = State.ON; lastAct = clock(); card()
+        state = State.ON; lastAct = clock(); card(); runCatching { host.voiceMode.liveStarted() }   // test 138 (= web opened → liveStarted)
         send(LiveMessages.sessionFull(withMemory(cfg.instructions(host.langName()), host.memoryRule()), cfg.tools))
         send(LiveMessages.sessionAudioInput("transcription", cfg.transcription(host.appLang()).also { tr ->
             // Dec 24 (= web ai.js sttHint): + " Their own words: …" (240 chars max), memory on only
@@ -257,11 +263,16 @@ class LiveCall(
     private fun greet() {
         greetHeard = false; greetRetried = false; expectingName = false; localGreet = null; greetNameless = false
         val name = host.userName()
-        if (!name.isNullOrBlank()) {
-            // test 136 (option 1D/4B, = web ai.js greetNameless): during a live call the LIVE voice greets —
-            // without the name (it never goes to the server); never the phone's own voice over the call's mic
-            greetNameless = true
-            send(LiveMessages.responseCreate(namelessGreeting()))
+        if (!name.isNullOrBlank() && host.nameNeedsRecheck()) {
+            // test 138 (Rule 5, = web greet:voice-recheck): a name saved before test 138 is checked ONCE by the live voice
+            val nm = NameGreeting.cleanName(name) ?: name
+            pendingName = PendingName(nm, clock(), recheck = true)
+            host.noteNameRecheck()
+            send(LiveMessages.responseCreate(namedGreeting(NameGreeting.recheckLine(host.appLang(), nm))))
+        } else if (!name.isNullOrBlank()) {
+            // test 138 (Rule 5, Nati decision 1, = web nameToVoice): the FIRST NAME goes to the live voice for the greeting,
+            // memory on or off — the name on the screen is the name she says. Never the phone's own voice over the call's mic.
+            send(LiveMessages.responseCreate(namedGreeting(NameGreeting.greetLine(host.appLang(), NameGreeting.cleanName(name) ?: name))))
         } else {
             val ask = host.shouldAskName()
             if (ask) { expectingName = true; host.noteNameAsk() }
@@ -287,6 +298,9 @@ class LiveCall(
     }
 
     private var greetNameless = false
+    /** test 138 (= web greetNamed / greetRecheck): the live voice says this exact line with the first name. */
+    private fun namedGreeting(line: String): String =
+        "Greet the person with exactly this one short line, warmly, in the language of the app, and nothing else; then stop and listen (the app takes their answer): \"" + line.replace("\"", "'") + "\" Do not mention running low, anything being due, or how many days since anything was bought. "
     /** = web namelessLine + greetNameless (the running-low line is web-only). */
     private fun namelessGreeting(): String {
         val line = if (host.appLang().lowercase().startsWith("he")) "שלום, מה אתם מחפשים היום?" else "Hello. What are you looking for today?"
@@ -296,14 +310,14 @@ class LiveCall(
     private fun startTimers() {
         // heartbeat: the server hears the call is alive (and can end it at its own cap)
         jobs.add(scope.launch { while (isActive && state == State.ON) { callId?.let { host.postJson(cfg.heartbeatPath, LiveSession.heartbeatBody(it)) }; delay(30_000) } })
-        jobs.add(scope.launch { delay(maxS * 1000L); if (state == State.ON) stop("time") })
+        jobs.add(scope.launch { delay(maxS * 1000L); if (state == State.ON) stopAfterSentence("time") })   // test 138: her sentence finishes first
         // the live-minutes guard (VoiceMode, the iPhone rules): 25 min warning, 30 min → cheaper
         host.voiceMode.resetTick()
         jobs.add(scope.launch {
             while (isActive && state == State.ON) {
                 host.voiceMode.tick(clock(), live = true, lang = host.appLang())?.let { t ->
                     sayLine(t.line)
-                    if (t.kind == "over") scope.launch { delay(9_000); if (state == State.ON) stop("limit-day") }
+                    if (t.kind == "over") scope.launch { delay(9_000); if (state == State.ON) stopAfterSentence("limit-day") }   // test 138: her sentence finishes first
                 }
                 delay(VoiceMode.TICK_MS)
             }
@@ -429,7 +443,7 @@ class LiveCall(
             }
             is RealtimeEvent.SaidDelta -> curSaid += ev.delta
             is RealtimeEvent.SaidDone -> if (ev.text.isNotBlank()) {
-                lastSaid = ev.text
+                lastSaid = ev.text; saidAt = clock()
                 herLines.add(EchoGuard.SpokenLine(ev.text, clock())); while (herLines.size > 8) herLines.removeAt(0)
                 host.onSaid(ev.text)
             }
@@ -494,6 +508,7 @@ class LiveCall(
         // (after the name / buy / which-kind answers, the voice commands and "stop", like the web order)
         if (heldRepeat != null && (d0 is TurnDecision.ToModel || d0 is TurnDecision.SmallTalk) && heldRepeatTurn(text)) return
         if (d0 is TurnDecision.ToModel && WholeItem.isFragment(text)) { holdFragment(itemId, text); return }
+        if (d0 is TurnDecision.ToModel) tools.newRequest()   // test 138 (Rule 4, = web userTurn): a new request starts its own search count
         routeAndAct(itemId, text, now, d0)
     }
 
@@ -562,7 +577,7 @@ class LiveCall(
     private fun answerTurn(text: String) { if (!repeatTurn(text)) toModel(text) }
 
     // ---- test 136 (option 7B, = web ai.js askNameBack / nameConfirmTurn) ----
-    private data class PendingName(val name: String, val at: Long)
+    private data class PendingName(val name: String, val at: Long, val recheck: Boolean = false)
     private var pendingName: PendingName? = null
     /** The heard name is put on the screen (TalkBack reads it) and she asks, without the name, whether it is right. */
     private fun askNameBack(nm: String) {
@@ -581,6 +596,7 @@ class LiveCall(
         send(LiveMessages.itemDelete(itemId))   // the name words never stay with the model
         hush(); host.onHeard(text.trim().take(80))
         when {
+            a == "yes" && p.recheck -> { pendingName = null; host.confirmName(); sysSay("[The person confirmed their name is still the same. Say only this, in the language of the voice: \"Thanks. What are you looking for today?\" Nothing else.]") }   // test 138
             a == "yes" -> { pendingName = null; host.saveName(p.name); sysSay("[The person confirmed their name. It is saved on this phone only — never repeat it, never send it anywhere. Say only this, in the language of the voice: \"Thanks — got it.\" Nothing else, no question.]") }
             a == "no" -> { pendingName = null; expectingName = true; sysSay("[The name was wrong and is not saved. Ask, in one short sentence in the language of the voice, what name to use. Nothing else.]") }
             else -> askNameBack(c2?.name.orEmpty())
@@ -676,10 +692,11 @@ class LiveCall(
                     "clear" -> { host.clearName(); sysSay("[The person asked you to forget their name. It is forgotten on this phone. Say only this, in the language of the voice: \"Done — I forgot your name.\" Nothing else, no question.]") }
                     "change" -> { expectingName = true; sysSay("[The person wants to change the name you call them. Ask, in one short sentence in the language of the voice, what name to use now. Nothing else.]") }
                     // test 136 (1D, = web): no phone voice in a call — the name goes to the screen / TalkBack, the live voice says where
+                    // test 138 (Rule 5, = web): one name source — the name on the screen is the name she says
                     "ask" -> {
-                        val nm = host.userName()
-                        if (nm.isNullOrBlank()) sysSay(LiveMessages.sayOnly(NameGreeting.whatIsLine(lang, null)))
-                        else { host.onHeard(NameGreeting.whatIsLine(lang, nm)); sysSay(LiveMessages.sayOnly(if (lang.lowercase().startsWith("he")) "זה על המסך." else "It's on the screen.")) }
+                        val nm = host.userName()?.let { NameGreeting.cleanName(it) ?: it }
+                        if (!nm.isNullOrBlank()) host.onHeard(NameGreeting.whatIsLine(lang, nm))
+                        sysSay(LiveMessages.sayOnly(NameGreeting.whatIsLine(lang, nm)))
                     }
                 }
             }
@@ -866,10 +883,11 @@ class LiveCall(
             var silentLine: String? = null
             var results = false
             for (c in calls) {
-                if (c.name == "search_products") liveObserve(runCatching { c.args().str("query").orEmpty() }.getOrDefault(""))   // test 137 silent learning
+                if (c.name == "search_products") { liveObserve(runCatching { c.args().str("query").orEmpty() }.getOrDefault("")); searchAt = clock(); searching++ }   // test 137 silent learning; test 138 (Rule 1)
                 val r = try { tools.run(c.name, c.args()) } catch (e: Exception) {
                     ToolResult(JsonObject().apply { addProperty("error", "failed"); if (c.name == "search_products") addProperty("say_if_silent", "The search didn't work right now. Please try again.") })
                 }
+                if (c.name == "search_products") { searching = maxOf(0, searching - 1); if (saidAt <= searchAt) host.clearCaption() }   // test 138 (Rule 1): her line from before the search is stale now
                 if (state != State.ON) return@launch
                 send(LiveMessages.functionOutput(c.callId, r.output))
                 if (r.endCall) end = true
@@ -901,12 +919,28 @@ class LiveCall(
     }
 
     /** 6-second fallback: if her voice does not start after a search answer, the phone says it itself (never invented — composed from the answer). */
+    // test 138 (Rule 1, = web ai.js unreadResults / handOff)
+    private var searchAt = 0L
+    private var saidAt = 0L
+    private var searching = 0
+    private var unreadLine: String? = null
+    private var unreadArmedAt = 0L
+    private fun unreadResults(): String? = unreadLine?.takeIf { resultsJob?.isActive == true && audioStartedAt == unreadArmedAt }
+    /** The line the phone speaks when the call ends: unread results are read by the phone (the call is over — one voice at a time still holds), or one honest line when he ended it himself. */
+    private fun handOffLine(why: String, unread: String?, inFlight: Boolean): String? = when {
+        unread != null && (why == "user" || why == "hidden") -> "The conversation ended. The results are on the screen."
+        unread != null -> "The conversation ended before I read the results. $unread"
+        inFlight -> "The conversation ended. I'll read the results when they arrive."
+        else -> null
+    }
     private fun resultsWatchdog(line: String) {
         resultsJob?.cancel()
         val armed = audioStartedAt
+        unreadLine = line; unreadArmedAt = armed
         resultsJob = scope.launch {
             delay(RESULTS_WATCHDOG_MS)
             if (state != State.ON || speaking || userSpeaking || audioStartedAt != armed) return@launch
+            unreadLine = null
             if (responding) send(LiveMessages.RESPONSE_CANCEL)
             // test 136 (1D, = web resultsWatchdog): the live voice is asked once more to say it exactly — never the phone voice over the call's mic
             host.onHeard(line.take(200))
@@ -976,21 +1010,37 @@ class LiveCall(
     fun stop(why: String) {
         if (!active) return
         val gaveUp = state == State.CONNECTING
+        val unread = unreadResults(); val inFlight = searching > 0   // test 138 (Rule 1)
         pendingAfterSpeech = null
         teardown(gaveUp)
-        val line = when (why) {
+        host.clearCaption()
+        val base = when (why) {
             "time" -> "The conversation reached its time limit. Tap to talk again."
             "idle" -> "I stopped listening because it was quiet. Tap Talk when you need me."
             "limit-day" -> null   // the fall-back line was already said by her
             else -> null
         }
-        host.onEnded(why, line)
+        val hand = handOffLine(why, unread, inFlight)
+        unreadLine = null; searching = 0
+        host.onEnded(why, listOfNotNull(hand, base).joinToString(" ").ifBlank { null })
+    }
+    /** Test 138 (Rules 1 + 6, = web stopAfterSentence): the time limit waits for the end of her sentence (at most 12 s). */
+    fun stopAfterSentence(why: String) {
+        if (!active) return
+        val t0 = clock()
+        scope.launch {
+            while (isActive && state == State.ON && (speaking || responding) && clock() - t0 < 12_000) delay(300)
+            if (state == State.ON) stop(why)
+        }
     }
 
     /** Any failure: one plain spoken line, then the cheaper voice. Never a crash, never silence. */
     fun fail(key: String, detail: String) {
         lastFail = "$key:$detail"
+        val unread0 = unreadResults(); val inFlight0 = searching > 0   // test 138 (Rule 1)
         teardown(gaveUp = state == State.CONNECTING)
+        host.clearCaption()
+        val hand0 = handOffLine("fail", unread0, inFlight0); unreadLine = null; searching = 0
         val lang = host.appLang()
         var msg = when (key) {
             "offline" -> "No internet connection."
@@ -1003,7 +1053,7 @@ class LiveCall(
         }
         if (key == "limit" || key == "noCredit") host.voiceMode.onLimit(lang)?.let { msg = it }
         else if (key != "mic" && key != "timeUp") msg += " I'll answer in the phone's own voice for now."   // Dec 24 ONE mode wording (the safety net)
-        host.onEnded("fail:$key", msg)
+        host.onEnded("fail:$key", if (hand0 != null) "$hand0 $msg" else msg)
     }
 
     var lastFail: String? = null; private set

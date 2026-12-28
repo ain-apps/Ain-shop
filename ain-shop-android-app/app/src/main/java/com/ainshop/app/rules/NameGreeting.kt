@@ -134,6 +134,11 @@ object NameGreeting {
         return if (nm != null) "Hello, $nm. What are you looking for today?" else "Hi, welcome to AIN Shop. What would you like to buy today?"
     }
 
+    /** Test 138 (Rule 5, = web name.js recheckLine): the one-time check of a name saved before test 138. */
+    fun recheckLine(lang: String, name: String): String =
+        if (he(lang)) "שלום $name. השם שלך עדיין $name? אמרו כן, או אמרו את השם שלכם."
+        else "Hello, $name. Is your name still $name? Say yes, or tell me your name."
+
     fun askLine(lang: String): String =
         if (he(lang)) "ברוכים הבאים ל־AIN Shop. מה שמך? אפשר לומר דלג אם לא רוצים לומר."
         else "Welcome to AIN Shop. What's your name? You can say skip if you'd rather not say."

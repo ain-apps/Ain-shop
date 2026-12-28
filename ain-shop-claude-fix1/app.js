@@ -211,7 +211,7 @@
     sec.hidden = !S.results.length && !S.query;
     var qx = S.query ? '\u2068' + S.query.query + '\u2069' : '';   // the search words keep their own direction inside a Hebrew/Arabic sentence
     var atStore = window.BAIN_STORES && BAIN_STORES.active();   // v18: the heading says which store this list belongs to
-    $('resultsH').textContent = S.query ? (atStore ? '\u2068' + atStore.name + '\u2069 · ' : '') + t('results', { q: qx }) + ' · ' + t('resultsCount', { n: S.total || S.results.length }) : '';   // v34: the heading says how many good results were found in total, not just how many are on this page
+    $('resultsH').textContent = S.query ? (S.stale ? 'Earlier results (the last search did not work) · ' : '') + (atStore ? '\u2068' + atStore.name + '\u2069 · ' : '') + t('results', { q: qx }) + ' · ' + t('resultsCount', { n: S.total || S.results.length }) : '';   // test 138: an old list shown after an error says so   // v34: the heading says how many good results were found in total, not just how many are on this page
     var sk = document.querySelector('a.skip');   // the skip link exists only once there are results to skip to (never "Results for “”")
     if (sk) { sk.hidden = !S.query; sk.textContent = S.query ? t('results', { q: qx }) : ''; }
     $('where').textContent = S.query && S.query.near ? t('where', { place: S.query.near }) : '';
@@ -348,7 +348,35 @@
   function waitStop(why) { try { return (!inTurn() && window.BAIN_WAITSOUND) ? (BAIN_WAITSOUND.stop(why) || 0) : 0; } catch (e) { return 0; } }
   function cue(kind) { try { if (!inTurn() && window.BAIN_CUES) BAIN_CUES.fire(kind); } catch (e) {} }
   function gapThen(gap, fn) { if (gap > 0) setTimeout(fn, gap); else fn(); }
+  // Test 138 (Rule 6, Nati decision 4): at a store (store mode), a list or a recipe asks ONCE
+  // "<store> only, or all stores?" before searching — the lock never silently narrows a grocery
+  // list (dd316: four vegetables searched at Amazon only). Every locked search carries
+  // store_scope so each voice mode says "at <store> only". Same path for the live call, the
+  // phone voice and the typed box (they all search through here).
+  function isListArgs(a) {
+    if (a && typeof a.recipe === 'string' && a.recipe.trim()) return true;
+    var parts = String((a && a.query) || '').split(/\s*(?:,|\band\b|&|\+)\s*/i).filter(function (x) { return x && x.trim().length > 1; });
+    return parts.length >= 2;
+  }
+  function lockedStore(a) {
+    try {
+      var SS = window.BAIN_STORES; if (!SS || !SS.active) return null;
+      var act = SS.active(); if (!act || !act.name) return null;
+      if (a.all_stores || (a.stores || []).filter(Boolean).length) return null;
+      if ((a.exclude_stores || []).some(function (x) { return SS.same(act.name, x); })) return null;
+      return act.name;
+    } catch (e) { return null; }
+  }
   function search(args) {
+    var lock = lockedStore(args || {});
+    if (lock && isListArgs(args) && !args.store_choice_done && S.storeAsked !== lock + '|' + String(args.query || '').toLowerCase()) {
+      S.storeAsked = lock + '|' + String(args.query || '').toLowerCase();
+      S.pendingStoreChoice = Object.assign({}, args);
+      var q138 = lock + ' only, or all stores?';
+      status(q138);
+      return Promise.resolve({ store_choice: lock, say: q138, products: [], total: 0 });
+    }
+    S.pendingStoreChoice = null;
     status(t('searching'));
     var body = searchBody(args);
     // Test 137 (gift video: the old card stayed on screen while she said she
@@ -360,8 +388,12 @@
     try { render(); } catch (eR) {}
     try { if (window.BAIN_MINI) BAIN_MINI.update(); } catch (eM) {}
     waitStart();
+    try { if (window.BAIN_AI && BAIN_AI.stateChange) BAIN_AI.stateChange('search'); } catch (eSC) {}   // test 138 (Rule 1): one state-change path
     return postJSON('/api/shop/search', body, 50000).then(function (j) {
       S.pendingQ = null;
+      try { if (window.BAIN_AI && BAIN_AI.stateChange) BAIN_AI.stateChange(j && j.error ? 'error' : 'results'); } catch (eSC2) {}
+      if (j && !j.error && lock) j.store_scope = lock;   // test 138 (Rule 6): said as "at <store> only" in every mode
+      S.stale = !!(j && j.error && S.results && S.results.length);   // test 138 (Rule 1): an error brings the old list back MARKED as old
       try { if (j && !j.error && j.limits && window.BAIN_LIMITS) { var lw = BAIN_LIMITS.warnLine(j.limits); if (lw) j.limit_warning = lw; } } catch (eL) {}   // test 137 round 2: warn once near the daily search limit
       if (j && (j.error || j.clarify)) { try { render(); } catch (eR2) {} }
       var gap = waitStop(j && j.error ? 'error' : 'results');
@@ -383,6 +415,7 @@
         } catch (eS) {}
         return j;
       }
+      S.stale = false;
       S.results = j.products || []; S.total = (typeof j.total === 'number' && j.total >= 0) ? j.total : S.results.length; S.partial = !!j.partial;   // v34: the server's true count of good matches (before the top-3 cut); old answers without it fall back to the list length
       // Phase 2 (feature 72): a list of items comes back with each item's
       // own list — shown under its own heading; a single search clears it.
@@ -444,10 +477,12 @@
     // always taken (cleared) here, so a search naming its own place does not
     // leave a stale place behind for the search after it.
     if (window.BAIN_LOC && BAIN_LOC.takePendingPlace) { var pp = BAIN_LOC.takePendingPlace(); if (pp && !args.near) args.near = pp; }
+    var sca = storeChoiceAnswer(v); if (sca) return sca;   // test 138 (Rule 6): his answer to "<store> only, or all stores?"
     announce(t('searching'));
     var sp = window.BAIN_STORES && BAIN_STORES.active();   // v18: at a store read from its own site, a typed search looks inside that store
     var run = sp && sp.site && !(args.stores && args.stores.length) ? storeOpen({ site: sp.site, query: args.query }) : search(args);
     return run.then(function (j) {
+      if (j && j.store_choice) { announce(j.say); try { var TTq = window.BAIN_TURNTALK; if (TTq && TTq.active && TTq.active() && TTq.speak) TTq.speak(j.say); else if (!(window.BAIN_AI && BAIN_AI.active())) sayNative(j.say); } catch (eQ) {} return j; }   // test 138: asked once, the answer comes back through storeChoiceAnswer
       if (j && j.clarify) return j;   // build 121: the type question was asked — no empty-search ask, no 0-results focus
       if (j && j.error) { var m = j.error === 'off_topic' ? t('offTopic') : j.error === 'rate_limited' ? ((window.BAIN_LIMITS && BAIN_LIMITS.refusedLine(j)) || t('limit')) : j.error === 'offline' ? t('offline') : t('noResults'); status(m); announce(m); return j; }
       // v38: an empty typed search asks back once — "Do you mean you're looking for X?" — the phone
@@ -642,7 +677,16 @@
       } catch (e) {}
     }, 6000);
   }
-  window.BAIN_APP = { S: S, t: t, shortName: shortName, typedSearch: typedSearch, status: status, announce: announce, search: search, searchRaw: searchRaw, noticeSeen: noticeSeen, markNotice: markNotice, storeOpen: storeOpen, partners: partners, details: details, open: open, where: where, render: render, setLang: setLang, langOrder: langOrder, openLang: openLang, closeLang: closeLang, langOpen: langOpen, sayNative: sayNative, setSpeed: setSpeed, speedOf: speedOf, speedCmd: speedCmd, money: money, srcLine: srcLine, ago: ago };
+  // Test 138 (Rule 6): his answer to "<store> only, or all stores?" (typed box / phone voice; the
+  // live call's AI answers it with a new search_products call). Returns the search promise or null.
+  function storeChoiceAnswer(text) {
+    var p = S.pendingStoreChoice; if (!p) return null;
+    var tx = String(text || '').toLowerCase().trim(), SS = window.BAIN_STORES, act = SS && SS.active ? SS.active() : null;
+    if (/\b(all|every|everywhere|all the stores|other stores|grocery stores)\b/.test(tx)) { S.pendingStoreChoice = null; return search(Object.assign({}, p, { all_stores: true, stores: [], store_choice_done: true })); }
+    if (act && (/\b(only|just)\b/.test(tx) || (SS.same && SS.same(tx.replace(/\b(only|just|please)\b/g, '').trim(), act.name)))) { S.pendingStoreChoice = null; return search(Object.assign({}, p, { stores: [act.name], store_choice_done: true })); }
+    return null;
+  }
+  window.BAIN_APP = { storeChoiceAnswer: storeChoiceAnswer, isListArgs: isListArgs, lockedStore: lockedStore, S: S, t: t, shortName: shortName, typedSearch: typedSearch, status: status, announce: announce, search: search, searchRaw: searchRaw, noticeSeen: noticeSeen, markNotice: markNotice, storeOpen: storeOpen, partners: partners, details: details, open: open, where: where, render: render, setLang: setLang, langOrder: langOrder, openLang: openLang, closeLang: closeLang, langOpen: langOpen, sayNative: sayNative, setSpeed: setSpeed, speedOf: speedOf, speedCmd: speedCmd, money: money, srcLine: srcLine, ago: ago };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 

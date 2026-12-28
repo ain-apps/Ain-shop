@@ -604,7 +604,20 @@ const learn = [
   ...L_SOUND.map(([h, g]) => ({ kind: 'sound', h, g, out: HLW.soundClose(h, g) })),
 ];
 
-const files = { 'michealth.json': michealth, 'noisegate.json': noisegate, 'extras.json': extras, 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
+// Test 138 (Rule 2): who a request is for + the symbol report (requestintent.js -> rules/RequestIntent.kt)
+const cRI = ctx(); load(cRI, 'requestintent.js'); const RIW = cRI.BAIN_REQINTENT;
+const RI_AUD = ['Snoopy backpack for my five-year-old', 'Bluey water bottle for my 4 year old', 'Paw Patrol sneakers for a six-year-old boy', 'backpack for my seven-year-old daughter',
+  'Marvel pajamas 5T', 'yellow toddler rain boots', 'gift for my grandfather', "men's leather wallet", 'shoes for my 16 year old son', 'onesie for 18 months', 'for my son', '4yo bike',
+  'kids backpack', 'lunchbox for a girl', "men's suit", 'perfume for my wife', 'Nike running shoes size 10', 'age 5 puzzle', '5 year old', 'a 2-year-old', 'twelve year old girl',
+  'thirteen year old boy', "women's boots", 'teen hoodie', 'baby bottle', 'Hello Kitty lunchbox', 'shirt for my husband', '6 months old onesie', "boys' sneakers 3T", 'my 30 year old wife'];
+const RI_SYM = ['gum with a kosher symbol', 'kosher gum', 'crackers with an OU symbol', 'chocolate with a kosher symbol', 'certified kosher chocolate', 'peace symbol necklace', 'matzah',
+  'hechsher wine', 'cheese that is kosher', 'kosher salt', 'olive oil with OU-D symbol', 'cereal with a symbol on it', 'Star-K certified vinegar', 'milk', 'OK kosher cookies', 'symbol', 'shoes', 'crackers with OU', 'Star-K gum', 'OU-D cookies', 'gum that has CRC', 'phone case with ok grip', 'OU crackers'];
+const requestintent = [
+  ...RI_AUD.map((t) => ({ kind: 'audience', text: t, out: plain(RIW.audienceOf(t)) })),
+  ...RI_SYM.map((t) => ({ kind: 'symbol', text: t, asked: !!RIW.symbolAsked(t), stripped: RIW.stripSymbolWords(t) })),
+];
+
+const files = { 'requestintent.json': requestintent, 'michealth.json': michealth, 'noisegate.json': noisegate, 'extras.json': extras, 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
   'buyfacts.json': buyfacts, 'reviews.json': reviews, 'firstsentence.json': firstsentence, 'name.json': name, 'greet.json': greet, 'runninglow.json': runninglow, 'memory.json': memory, 'yesno.json': yesno, 'learn.json': learn };
 
 let stale = [];

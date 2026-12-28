@@ -66,6 +66,8 @@ class LocalStore(private val context: Context) {
         private val USER_NAME = stringPreferencesKey("user_name")
         private val NAME_SKIPPED = booleanPreferencesKey("name_skipped")
         private val NAME_ASKS = intPreferencesKey("name_asks")
+        private val NAME_CONFIRMED = booleanPreferencesKey("name_confirmed_138")   // test 138 (Rule 5): read back + confirmed (or typed in Settings)
+        private val NAME_RECHECKED = booleanPreferencesKey("name_rechecked_138")   // test 138: the one-time "Is your name still X?" was asked
         private val VOICE_MODE = stringPreferencesKey("voice_mode")
         private val RUNNING_LOW_ON = booleanPreferencesKey("running_low_on")
         private val RUNNING_LOW_KINDS = stringPreferencesKey("running_low_kinds")
@@ -110,7 +112,11 @@ class LocalStore(private val context: Context) {
     val userName: Flow<String?> = context.dataStore.data.map { it[USER_NAME] }
     val nameSkipped: Flow<Boolean> = context.dataStore.data.map { it[NAME_SKIPPED] ?: false }
     val nameAsks: Flow<Int> = context.dataStore.data.map { it[NAME_ASKS] ?: 0 }
-    suspend fun saveName(name: String) = context.dataStore.edit { it[USER_NAME] = name; it[NAME_SKIPPED] = false }
+    suspend fun saveName(name: String) = context.dataStore.edit { it[USER_NAME] = name; it[NAME_SKIPPED] = false; it[NAME_CONFIRMED] = true; it[NAME_RECHECKED] = true }
+    /** Test 138 (Rule 5, = web name.js needsRecheck): a name saved before test 138 is checked once. */
+    val nameNeedsRecheck: Flow<Boolean> = context.dataStore.data.map { !it[USER_NAME].isNullOrBlank() && it[NAME_CONFIRMED] != true && it[NAME_RECHECKED] != true }
+    suspend fun noteNameRecheck() = context.dataStore.edit { it[NAME_RECHECKED] = true }
+    suspend fun confirmName() = context.dataStore.edit { it[NAME_CONFIRMED] = true; it[NAME_RECHECKED] = true }
     suspend fun skipName() = context.dataStore.edit { it.remove(USER_NAME); it[NAME_SKIPPED] = true }
     suspend fun clearName() = context.dataStore.edit { it.remove(USER_NAME); it.remove(NAME_SKIPPED); it.remove(NAME_ASKS) }
     suspend fun noteNameAsk() = context.dataStore.edit { it[NAME_ASKS] = (it[NAME_ASKS] ?: 0) + 1 }

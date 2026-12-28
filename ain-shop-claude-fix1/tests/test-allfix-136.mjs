@@ -106,7 +106,10 @@ console.log('\nBug 1D / 4B: the live voice greets (never the phone voice in a ca
   const speaks = sc.app.log.native.filter((m) => m.action === 'speak' || m.action === 'playClip');
   const greet = sc.sent.find((m) => m.type === 'response.create' && /What are you looking for today/.test((m.response && m.response.instructions) || ''));
   check('1D named, memory off: no native speak/playClip in the call', speaks.length === 0, speaks);
-  check('1D the live voice greets without the name', !!greet && !/Dana/.test(JSON.stringify(sc.sent)), greet && greet.response.instructions);
+  // Test 138 (Nati decision 1, Dec 27, intentional change): the FIRST NAME goes to the live voice for the greeting even with
+  // memory off; a name saved before test 138 is re-checked once ("Is your name still Dana?"). Still never the phone voice in a call.
+  const greet138 = sc.sent.find((m) => m.type === 'response.create' && /Greet the person/.test((m.response && m.response.instructions) || ''));
+  check('1D (test 138) the live voice greets WITH the first name — an old saved name is re-checked once', !!greet138 && /Hello, Dana\. Is your name still Dana\?/.test(greet138.response.instructions), greet138 && greet138.response.instructions);
 }
 {
   const sc = scene();
@@ -230,7 +233,7 @@ console.log('\niPhone wrapper (both copies, identical)');
   check('W3 1C: liveCall flag; speak / playClip refused (cancelled) and prepare / unprepare / wakeStart held during a live call', /case "liveCall":/.test(a) && /case "speak" where liveCallOn, "playClip" where liveCallOn:/.test(a) && /case "prepare" where liveCallOn, "unprepare" where liveCallOn:/.test(a) && /case "wakeStart" where liveCallOn:/.test(a));
   check('W4 build 114/115 paths untouched outside a live call (speakNativeLine / route guard still there)', /private func speakNativeLine\(text: String, lang: String, id: String\)/.test(a) && /guard !AINNativeListener\.micIsOwned else \{ return \}/.test(a));
   const pbx = fs.readFileSync(path.join(FILES, 'ain-shop-ios-wrapper', 'AINShop', 'AINShop.xcodeproj', 'project.pbxproj'), 'utf8');
-  check('W5 build 137 in both configurations (Dec 27: pin 136 → 137, learn slowly)', (pbx.match(/CURRENT_PROJECT_VERSION = 137;/g) || []).length === 2);
+  check('W5 build 138 in both configurations (Dec 27: pin 136 → 137 → 138 (test 138), learn slowly)', (pbx.match(/CURRENT_PROJECT_VERSION = 138;/g) || []).length === 2);
 }
 
 console.log(`\nallfix-136: ${pass} passed, ${fail} failed`);

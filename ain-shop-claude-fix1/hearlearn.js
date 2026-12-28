@@ -24,7 +24,7 @@
       a learned word never pushes out a word he said or taught). Only with his yes to memory.
       He hears / removes them by voice: "what words have you learned", "forget the word X".
 
-   4. SHARED (test only, OFF until he says yes, separate from memory): "Help AIN Shop understand
+   4. SHARED (test 138 round 2: live + test when the server has HEARING_SHARE=1; OFF on the phone until he says yes, separate from memory): "Help AIN Shop understand
       accents — send anonymous word fixes, no voice, no personal info." Sends ONLY text pairs
       { heard, meant, ok, lang } — never audio, names, emails, addresses, orders or the device's own
       id (a random number; the server keeps only its hash). At most DAILY_MAX pairs a day, each pair

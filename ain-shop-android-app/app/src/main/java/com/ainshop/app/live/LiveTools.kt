@@ -7,6 +7,7 @@ import com.ainshop.app.rules.BuyItem
 import com.ainshop.app.rules.ClarifyResolver
 import com.ainshop.app.rules.PendingBuy
 import com.ainshop.app.rules.PendingClarify
+import com.ainshop.app.rules.RequestIntent
 import com.ainshop.app.rules.StoreGate
 import com.ainshop.app.util.Money
 import com.google.gson.JsonArray
@@ -65,7 +66,7 @@ class LiveTools(
 ) {
 
     suspend fun run(name: String, args: JsonObject): ToolResult = when (name) {
-        "search_products" -> search(whole(args.str("query").orEmpty()), args, if (args.get("broad_ok")?.asBooleanOrNull() == true) true else null, guarded = true)
+        "search_products" -> guardedSearch(args)
         "more_results" -> ToolResult(more())
         "product_details" -> ToolResult(details(args))
         "open_product", "checkout_prepare" -> ToolResult(readBackOutput(args.int("item") ?: (host.currentIndex() + 1)))
@@ -78,6 +79,35 @@ class LiveTools(
         "end_conversation" -> ToolResult(JsonObject().apply { addProperty("ok", true); addProperty("note", "say a very short goodbye in the person's language; the conversation ends when you finish") }, endCall = true)
         else -> host.extraTool(name, args)?.let { line -> ToolResult(JsonObject().apply { addProperty("ok", true); addProperty("say", line); addProperty("note", "say this to the person in their language, briefly") }) }
             ?: ToolResult(JsonObject().apply { addProperty("error", "unknown tool"); addProperty("note", "that is not available on Android yet; say so in one short sentence") })
+    }
+
+    // ---------------- test 138 (Rule 4, = web ai.js tool('search_products')) ----------------
+    private var reqSearches = 0
+    private val reqKeys = mutableListOf<String>()
+    /** A new request from the person starts its own search count (= web userTurn). */
+    fun newRequest() { reqSearches = 0; reqKeys.clear() }
+    private suspend fun guardedSearch(args: JsonObject): ToolResult {
+        var q = args.str("query").orEmpty()
+        if (RequestIntent.symbolAsked(q) || args.get("symbol_report")?.asBooleanOrNull() == true) {
+            // a symbol is a REPORT, never a filter: search the item only
+            q = RequestIntent.stripSymbolWords(q).ifBlank { q }
+            args.addProperty("query", q); args.addProperty("symbol_report", true)
+        }
+        val key = searchKey(args)
+        if (key in reqKeys && host.results().isNotEmpty()) {
+            val res = host.results()
+            return ToolResult(JsonObject().apply {
+                addProperty("same_search", true); addProperty("found", host.totalResults().takeIf { it > 0 } ?: res.size)
+                add("first", JsonArray().apply { res.take(3).forEachIndexed { i, p -> add(brief(p, i)) } })
+                addProperty("note", "SAME SEARCH: these exact words were already searched for this request — nothing new was searched; the results are the ones on screen. Read them, or ask the person one short question (another word, a store or a budget). Never say you are searching again.")
+            })
+        }
+        if (reqSearches >= 3) return ToolResult(JsonObject().apply {
+            addProperty("error", "no more searches for this request")
+            addProperty("note", "SEARCH GUARD: this request was already searched 3 times (the first search and 2 re-searches). Do NOT search again and do not say you are searching: ask the person ONE short question (other words, a store, or a budget) and wait.")
+        })
+        reqSearches++; reqKeys.add(key)
+        return search(whole(q), args, if (args.get("broad_ok")?.asBooleanOrNull() == true) true else null, guarded = true)
     }
 
     // ---------------- search ----------------
@@ -130,7 +160,17 @@ class LiveTools(
             addProperty("more_available", res.size > 3); addProperty("partial", j.partial)
             addProperty("say_if_silent", silent)
             host.limitWarning(j)?.let { addProperty("limit_warning", it) }   // test 137 round 2 (= web): say it once, briefly, after the results
-            addProperty("note", "read the top 3 as instructed; only these facts" +
+            // test 138 (Rules 3 + 4, = web t138 fields)
+            val closestNote = if (j.closest != null && res.isNotEmpty()) j.say?.takeIf { it.isNotBlank() } else null
+            val mustSay = if (j.mustMissing == true && res.isEmpty()) j.say?.takeIf { it.isNotBlank() } else null
+            closestNote?.let { addProperty("closest_note", it) }
+            mustSay?.let { addProperty("must_say", it); addProperty("say_if_silent", it) }
+            if (j.symbolReport == true) addProperty("symbol_report", "every item has symbol_listed from its own listing: read it exactly for each item; never say kosher or not kosher")
+            val missing = runCatching { j.closest?.getAsJsonArray("missing")?.joinToString(" ") { it.asString } }.getOrNull().orEmpty()
+            addProperty("note", (if (closestNote != null) "CLOSEST: say closest_note first, then read the items, each one \"not $missing\"; " else "") +
+                (if (mustSay != null) "NOTHING MATCHED what they asked: say must_say exactly, nothing else; " else "") +
+                (if (j.symbolReport == true) "SYMBOL: after each item say its symbol_listed exactly; " else "") +
+                "read the top 3 as instructed; only these facts" +
                 (if (res.isEmpty() && !j.partial) "; NOTHING FOUND: say so plainly in one short sentence and offer to search another way or name a store — never stay silent" else "") +
                 (if (speak.isNotEmpty()) "; read them exactly as in speak_first_3 — exact price and in stock or not, in plain words" else ""))
         }, resultsReady = res.isNotEmpty())
@@ -285,6 +325,17 @@ class LiveTools(
             p.brand?.let { addProperty("brand", it) }; p.inStock?.let { addProperty("in_stock", it) }
             if (p.delivery.isNullOrBlank()) addProperty("delivery", "not stated: say \"check the delivery time at checkout\"")
             else addProperty("delivery", p.delivery)
+            // test 138 (= web brief): symbol from the listing only, never a verdict; labelled closest
+            p.symbolLine?.let { sl -> addProperty("symbol_listed", "the listing " + if (sl == "no symbol listed") "shows no symbol (say: \"no symbol listed\")" else "$sl (say exactly: \"the listing $sl\")") }
+            p.closestMissing?.let { addProperty("not_matching", "closest only: this item is NOT $it — say \"not $it\"") }
+        }
+
+        /** = web ai.js searchKey: the same words + stores + budget + place = the same search. */
+        fun searchKey(a: JsonObject): String {
+            fun s(k: String) = a.get(k)?.let { runCatching { if (it.isJsonPrimitive) it.asString else null }.getOrNull() }.orEmpty()
+            val stores = (a.get("stores")?.takeIf { it.isJsonArray }?.asJsonArray)?.mapNotNull { runCatching { it.asString }.getOrNull() }?.joinToString(",")?.lowercase().orEmpty()
+            val q = s("query").lowercase().replace(Regex("[^a-z0-9\u0590-\u05ff\\s]"), " ").replace(Regex("\\s+"), " ").trim()
+            return listOf(q, stores, if (a.get("all_stores")?.asBooleanOrNull() == true) "all" else "", s("max_price"), s("min_price"), s("recipe"), s("near")).joinToString("|")
         }
 
         /** "1. Name, 12 dollars and 49 cents at Walmart, in stock." — the exact words, numbers kept across pages. */

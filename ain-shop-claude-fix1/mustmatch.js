@@ -1,0 +1,324 @@
+// AIN Shop — test 138, Rules 2 + 3 on the server (Nati approved Dec 27 2026:
+// "apply the rules"). ONE intent object per request (intentOf) and ONE
+// must-match pass (applyMusts) that finalize() in _worker.js runs on EVERY
+// answer — catalog labels, the D1 index, the whole web, a widened search —
+// after the older guards (audience order, department, junk floor, brand/kind,
+// colour). General rules only: no item, character or brand table anywhere.
+//
+// MUSTS (hard, every source):
+//   kind      — an item CONFIRMED to be another kind is always dropped (the
+//               stricter typeGuardProducts rule); an item whose kind cannot be
+//               told stays, ranked after the confirmed ones. A title that says
+//               the asked kind's own word is never dropped as "another kind".
+//   audience  — BOTH ways: a child asked (kids words, "five-year-old",
+//               "5 year old", "4yo", "5T", son / daughter / grandson) drops
+//               items plainly for adults (men's / women's with no kids word);
+//               an adult asked drops plainly-children's items. Unknown stays,
+//               ranked lower.
+//   named     — a brand / character / model word said in the request (any
+//               word that is not a kind, colour, size, audience, filler,
+//               common or known shopping word, and not a typo of one) must be
+//               in the title, brand or listing notes.
+//   colour    — when a colour is asked, an item whose title states only OTHER
+//               colours is dropped; titles that do not say stay, ranked last.
+// PREFERENCES (soft, ranking only): size, quantity, material, other words.
+// Nothing left after a must: an honest zero naming the missing must. The
+// one exception (Nati decision 2, "labelled closest"): when ONLY the named
+// word is missing, the items that pass every other must are kept and
+// labelled closest ("No Snoopy backpack found. Closest: ..., not Snoopy").
+// Kind and audience are never broken for the closest list.
+//
+// SYMBOL REPORT (Nati decision 3): a symbol request is never a filter. The
+// symbol words were already removed from the search words (shopSearch); here
+// every result gets symbol_line from its own listing text only ("shows OU" /
+// "no symbol listed") — never "kosher" / "not kosher", never from the brand.
+import './koshersymbols.js';
+import './requestintent.js';
+import { parseRequest, colorsOf, colorFit, typeMatches, titleType, scentCarrierType, findTypes, typeInfo } from './producttypes.js';
+import { isKnownWord, hearingCommonWords, queryBrand, typoWord, productHasBrand, isOpenRequest, relevanceFloor } from './searchrouter.js';
+import { tokenize, normalizeWord } from './attributes.js';
+
+const RI = () => globalThis.BAIN_REQINTENT;
+
+// Words that never make a named must: fillers, people, ages, symbols, generic describing words.
+const NOT_NAMED = new Set(('a an the and or of for with without to in on at from by my our your his her their its this that these those it them ' +
+  'i me we you he she they want need like love looking find get buy order show search please some any one ones pair set kind type sort ' +
+  'year years yr yrs old yo month months age ages aged boy boys girl girls kid kids child children baby babies toddler toddlers infant infants newborn ' +
+  'son sons daughter daughters grandson grandsons granddaughter granddaughters grandkid grandkids grandchild grandchildren nephew niece aunt uncle cousin ' +
+  'grandfather grandmother grandpa grandma husband wife dad mom mother father brother sister friend boyfriend girlfriend teacher boss coworker ' +
+  'man men woman women mens womens lady ladies male female unisex adult adults teen teens teenager tween youth junior ' +
+  'kosher symbol symbols certified certification hechsher heksher ou ok mark label ' +
+  'cheap cheapest best good nice cute cool comfy cozy soft sturdy durable premium quality lightweight light heavy big small large little tiny huge ' +
+  'new latest popular favorite favourite real genuine original authentic classic basic simple plain fancy pretty beautiful ' +
+  'under over about around than less more most dollars dollar bucks price budget size sizes inch inches ' +
+  'today tomorrow now fast quick delivery shipping pickup near nearby store stores online').split(/\s+/));
+const NUM_WORDS = new Set('one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' '));
+const DESCRIPTOR = /(?:able|ible|proof|less|ful|ish|ing|ed|est|resistant|free)$/;
+let COMMON = null;
+function common() { if (!COMMON) { COMMON = new Set(); try { for (const w of hearingCommonWords()) COMMON.add(w); } catch (e) {} } return COMMON; }
+function fold(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+
+function isTypeWord(w) { try { return findTypes(w).some((h) => h.type); } catch (e) { return false; } }
+function plainWord(w) {
+  // a word the app already knows as shopping vocabulary, or a typo of one (a mishearing must never become a must)
+  if (NOT_NAMED.has(w) || NUM_WORDS.has(w)) return true;
+  if (/^\d+(?:\.\d+)?$/.test(w)) return true;                 // a bare number (size, count, price)
+  if (/^\d+(?:t|yo|y|m|mo|mos|yr|yrs|in|oz|lb|lbs|ml|l|g|kg|gb|tb|mm|cm|ft|pc|pcs|ct|pk|x)$/.test(w)) return true;   // 5t, 4yo, 32oz, 64gb
+  if (w.length < 3 && !/\d/.test(w)) return true;
+  if (common().has(w)) return true;
+  if (DESCRIPTOR.test(w) && w.length > 5) return true;
+  if (isKnownWord(w) || isTypeWord(w)) return true;
+  const n = normalizeWord(w); if (n && n !== w && (isKnownWord(n) || isTypeWord(n) || common().has(n))) return true;
+  try { if (typoWord(w)) return true; } catch (e) {}
+  return false;
+}
+
+// The named words of a request: phrases of consecutive named tokens
+// ("paw patrol", "hello kitty lunchbox"), plus the brand the brand list knows.
+export function namedWordsOf(query, kindWords) {
+  const raw = String(query || '').toLowerCase().replace(/[’`]/g, "'");
+  let toks = tokenize(raw).map((t) => t.replace(/'s$/, '').replace(/[^a-z0-9-]/g, '')).filter(Boolean);
+  toks = toks.flatMap((t) => (/^\d+-?(?:year|yr|month)/.test(t) || /-(?:year|yr|month)-?old$/.test(t) ? [] : t.split('-'))).filter(Boolean);
+  // a recipient tail ("for my grandfather", "for Sarah", "at Amazon"): its words are people / stores, not musts,
+  // unless the tail names a known shopping word (then it is part of the item: "case for galaxy s24")
+  let cut = toks.length;
+  for (let i = toks.length - 1; i >= 0; i--) {
+    if (toks[i] === 'for' || toks[i] === 'at' || toks[i] === 'from') {
+      const after = toks.slice(i + 1);
+      const tail = after.filter((w) => !NOT_NAMED.has(w));
+      const person = /^(my|a|an|the|her|his|our|their|your|me|him|them|us)$/.test(after[0] || '');
+      if (!tail.some((w) => isKnownWord(w) || isTypeWord(w)) && (person || (tail.length <= 1 && !tail.some((w) => /\d/.test(w))))) cut = i;
+      break;
+    }
+  }
+  let brand = '';
+  try { brand = queryBrand(query) || ''; } catch (e) { brand = ''; }
+  const brandToks = new Set(fold(brand).split(' ').filter(Boolean));
+  const kindToks = new Set(String(kindWords || '').toLowerCase().split(/\s+/).filter(Boolean));
+  const phrases = [];
+  let cur = [];
+  for (let i = 0; i < cut; i++) {
+    const w = toks[i];
+    if (!plainWord(w) && !brandToks.has(w) && !kindToks.has(w)) cur.push(w);
+    else if (cur.length) { phrases.push(cur.join(' ')); cur = []; }
+  }
+  if (cur.length) phrases.push(cur.join(' '));
+  if (brand) phrases.unshift(fold(brand));   // the brand the brand list knows is a named must too
+  return { phrases, brand };
+}
+
+// ONE intent object for the request. Every check below reads it.
+export function intentOf(query, body) {
+  const q = String(query || '');
+  const b = body || {};
+  let R = {};
+  try { R = parseRequest(q) || {}; } catch (e) { R = {}; }
+  const aud = RI() ? RI().audienceOf(q) : { child: false, teen: false, men: false, women: false, girl: false, boy: false, age: null };
+  const nw = namedWordsOf(q, R.type_words);
+  const named = nw.phrases;
+  return {
+    query: q,
+    kind: R.type || null, kind_also: R.type_also || [], kind_words: R.type_words || null, dept: (R.type && (typeInfo(R.type) || {}).dept) || null,
+    audience: aud, gender: R.gender || null,
+    named, brand: nw.brand || '',
+    colors: colorsOf(q), sizes: R.sizes || [],
+    department: b.department || null,
+    open: (() => { try { return isOpenRequest(q); } catch (e) { return false; } })(),
+    recipe: typeof b.recipe === 'string' && b.recipe.trim() ? b.recipe.trim() : null,
+    ingredient: b.ingredient === true,
+    symbol: b.symbol_report === true || !!(RI() && RI().symbolAsked(String(b.said || q))),
+    stores: Array.isArray(b.stores) ? b.stores.slice(0, 8) : [],
+    store_locked: b.store_locked === true,
+  };
+}
+
+// ---------- the per-product checks ----------
+const KID_TITLE = /\b(kids?|kid's|children|children's|childrens|child|childs|boys?|boy's|girls?|girl's|baby|babies|baby's|infants?|toddlers?|newborns?|youth|junior|juniors|little\s+(?:boys?|girls?|kids?)|big\s+(?:boys?|girls?|kids?)|preschool|kindergarten|toddler|\d+\s*-\s*\d+\s*(?:t|y|yrs?|years?)\b|\d+t\b|ages?\s*\d+|\d+\s*(?:years?|yrs?)\s*(?:old|\+|and up|&\s*up)|\d+\+\s*(?:years?|yrs?)?)/i;
+const ADULT_TITLE = /\b(men|mens|men's|man's|male|gentlemen|women|womens|women's|woman's|ladies|lady's|female|adults?|for him|for her)\b/i;
+const BOTH_TITLE = /\b(unisex|family|mommy and me|daddy and me|matching|all ages|kids (?:and|&) adults?|adults? (?:and|&) kids?|youth (?:and|&) adult|adult (?:and|&) youth)\b/i;
+function audienceOfTitle(p) {
+  const t = String((p && (p.title || p.name)) || '') + ' ' + String((p && p.label && p.label.gender) || '');
+  const kid = KID_TITLE.test(t) || /\b(kids|baby|girls|boys)\b/i.test(String((p && p.label && p.label.gender) || ''));
+  const adult = ADULT_TITLE.test(t) || /^(men|women)$/i.test(String((p && p.label && p.label.gender) || ''));
+  if (BOTH_TITLE.test(t) || (kid && adult)) return 'both';
+  return kid ? 'kid' : adult ? 'adult' : 'unknown';
+}
+function kindOf(p) {
+  try { return scentCarrierType(p && p.title) || (p && p.label && p.label.type ? p.label.type : (titleType(p && p.title) || {}).type || null); } catch (e) { return null; }
+}
+function saysKindWord(p, I) {
+  const t = ' ' + fold(p && (p.title || p.name)) + ' ';
+  const words = String(I.kind_words || '').toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+  if (!words.length) return false;
+  const last = normalizeWord(words[words.length - 1]);
+  return t.split(' ').some((w) => w && (normalizeWord(w) === last || (last.length > 3 && w.endsWith(last))));
+}
+function kindVerdict(p, I) {
+  if (!I.kind) return 'unknown';
+  const m = typeMatches(I.kind, kindOf(p), I.kind_also);
+  if (m === 'no' && saysKindWord(p, I)) return 'unknown';   // the title says the asked kind's own word: never dropped as "another kind"
+  return m;
+}
+function textOf(p) {
+  const x = p || {};
+  return fold([x.title, x.name, x.brand, x.short_name, x.notes, x.description, x.snippet].filter((s) => typeof s === 'string').join(' '));
+}
+function hasNamed(p, phrase) {
+  const text = textOf(p);
+  if (!text) return false;
+  const toks = ' ' + text + ' ';
+  const joined = text.replace(/ /g, '');
+  const ws = phrase.split(' ').filter(Boolean);
+  if (joined.includes(ws.join(''))) return true;
+  return ws.every((w) => toks.includes(' ' + w + ' ') || toks.includes(' ' + w + 's ') || (w.length >= 5 && joined.includes(w)) || (w.endsWith('s') && w.length > 4 && toks.includes(' ' + w.slice(0, -1) + ' ')));
+}
+function title(p) { return String((p && (p.title || p.name)) || '').slice(0, 80); }
+function capWords(s) { return String(s || '').replace(/\b[a-z]/g, (c) => c.toUpperCase()); }
+
+// The words to say for the request in an honest line ("Snoopy backpack").
+export function sayWhat(I) {
+  const named = I.named.map(capWords).join(' ');
+  const kind = String(I.kind_words || '').trim();
+  const colors = (I.colors || []).filter((c) => c !== 'multicolor').join(' ') || ((I.colors || []).includes('multicolor') ? 'colorful' : '');
+  const s = kind ? [colors, named, kind].filter(Boolean).join(' ').trim() : '';
+  return s || String(I.query || '').trim().slice(0, 60);
+}
+
+// The honest lines.
+export function closestSay(I, n, allKids) {
+  const miss = I.named.map(capWords).join(' ');
+  const kind = String(I.kind_words || '').trim();
+  const what = kind ? (n === 1 ? kind : kind.replace(/s?$/, 's')) : (n === 1 ? 'item' : 'items');
+  return 'No ' + sayWhat(I) + ' found. Closest: ' + n + ' ' + (I.audience.child && allKids ? 'kids\' ' : '') + what + ', not ' + miss + '.';
+}
+export function mustZeroSay(I, why) {
+  const what = sayWhat(I);
+  const reason = why === 'kind' ? 'The ones I found were a different kind of item.'
+    : why === 'audience' ? (I.audience.child ? 'The ones I found were for adults, not children.' : 'The ones I found were for children.')
+    : why === 'color' ? 'The ones I found were other colors.'
+    : why === 'named' ? 'None of them said ' + I.named.map(capWords).join(' ') + '.'
+    : '';
+  return 'I didn\'t find ' + what + (I.audience.child && why !== 'audience' ? ' for a child' : '') + '. ' + (reason ? reason + ' ' : '') + 'Say it another way, or name a store.';
+}
+
+// ---------- the one must-match pass ----------
+// j = the answer (mutated and returned), I = intentOf(original request),
+// opts.audienceConflict = _worker.js audienceConflict (adult-asked check, injected: no circular import).
+export function applyMusts(j, I, opts) {
+  const o = opts || {};
+  try {
+    if (!j || !Array.isArray(j.products) || !I) return j;
+    if (j.multi) return j;   // a list: each item already passed its own finalize
+    const before = j.products.slice();
+    if (!before.length) return j;
+    const log = { q: String(I.query).slice(0, 60), dropped: {} };
+    const drop = (why, p) => { (log.dropped[why] = log.dropped[why] || []).push(title(p)); };
+    let list = before;
+    let lastWhy = null;
+
+    // junk floor on catalog label answers too (the older guard skipped them): rows the floor
+    // calls junk go; the label order is kept; never emptied by the floor alone (labels passed their own gates)
+    if (list[0] && list[0].label && !I.open && !I.recipe) {
+      try {
+        const f = relevanceFloor(list, I.query);
+        if (f && f.applied && f.dropped.length && f.kept.length) {
+          const keep = new Set(f.kept);
+          list = list.filter((p) => { if (keep.has(p)) return true; drop('floor', p); return false; });
+        }
+      } catch (e) {}
+    }
+
+    // kind: confirmed other kind always out; unknown after confirmed
+    if (I.kind && !I.ingredient) {
+      const yes = [], unk = [], no = [];
+      for (const p of list) { const v = kindVerdict(p, I); (v === 'yes' ? yes : v === 'no' ? no : unk).push(p); }
+      if (no.length) { no.forEach((p) => drop('kind', p)); lastWhy = 'kind'; }
+      list = yes.concat(unk);
+    }
+
+    // audience, both ways
+    const A = I.audience || {};
+    if (A.child) {
+      const kid = [], unk = [], soft = [];
+      for (const p of list) {
+        const a = audienceOfTitle(p);
+        if (a === 'adult') { drop('audience', p); continue; }
+        const t = String((p && p.title) || '');
+        const wrongGender = (A.girl && !A.boy && /\b(boys?|boy's)\b/i.test(t) && !/\b(girls?|girl's|unisex|kids?)\b/i.test(t)) || (A.boy && !A.girl && /\b(girls?|girl's)\b/i.test(t) && !/\b(boys?|boy's|unisex|kids?)\b/i.test(t));
+        (wrongGender ? soft : (a === 'kid' || a === 'both') ? kid : unk).push(p);
+      }
+      if (log.dropped.audience) lastWhy = 'audience';
+      list = kid.concat(unk, soft);
+    } else if (typeof o.audienceConflict === 'function' && (A.men || A.women)) {
+      const kept = [];
+      for (const p of list) { if (o.audienceConflict(p && p.title, I.query) >= 2) { drop('audience', p); continue; } kept.push(p); }
+      if (log.dropped.audience) lastWhy = 'audience';
+      list = kept;
+    }
+
+    // colour: a title that states only other colours goes; titles that do not say stay, last
+    if (I.colors && I.colors.length && !j.multi) {
+      const ex = [], near = [], unk = [];
+      for (const p of list) { const f = colorFit(I.colors, p && (p.title || p.name)); if (f === 'no') { drop('color', p); continue; } (f === 'exact' ? ex : f === 'near' ? near : unk).push(p); }
+      if (log.dropped.color) lastWhy = 'color';
+      list = ex.concat(near, unk);
+    }
+
+    // honest zero after a must (kind / audience / colour) — never the junk
+    if (!list.length) {
+      j.products = [];
+      j.total = 0;
+      j.must_missing = lastWhy || 'kind';
+      if (!j.partial) { j.nothing_found = true; j.say = mustZeroSay(I, j.must_missing); }
+      logIt(log, 0);
+      return j;
+    }
+
+    // named words (brand / character / model): must match; none at all -> labelled closest
+    const named = I.named || [];
+    if (named.length) {
+      const hit = list.filter((p) => named.every((ph) => hasNamed(p, ph)));
+      if (hit.length) {
+        list.filter((p) => !hit.includes(p)).forEach((p) => drop('named', p));
+        list = hit;
+      } else {
+        list = list.map((p) => Object.assign({}, p, { closest_missing: named.map(capWords).join(' ') }));
+        j.closest = { missing: named.map(capWords), what: sayWhat(I) };
+        if (!j.partial || !j.say) j.say = closestSay(I, list.length, list.every((p) => { const a = audienceOfTitle(p); return a === 'kid' || a === 'both'; }));
+      }
+    }
+
+    // symbol report: every result gets its listing's own symbol line
+    if (I.symbol && RI()) {
+      list = list.map((p) => Object.assign({}, p, { symbol_line: RI().symbolLine(p) }));
+      j.symbol_report = true;
+    }
+
+    const removed = before.length - list.length;
+    if (removed > 0 && typeof j.total === 'number') j.total = Math.max(list.length, j.total - removed);
+    j.products = list;
+    j.must_dropped = (j.must_dropped || 0) + Math.max(0, removed);
+    if (removed > 0) logIt(log, list.length);
+  } catch (e) {}
+  return j;
+}
+function logIt(log, kept) {
+  try { const d = {}; for (const k of Object.keys(log.dropped)) d[k] = { n: log.dropped[k].length, sample: log.dropped[k].slice(0, 2) }; console.log(JSON.stringify({ must_match: { q: log.q, kept, dropped: d } })); } catch (e) {}
+}
+
+// Widening keeps every must (Rule 3): a widened variant must still say every
+// named word and the kind word; a variant that lost one is dropped, and when
+// none keeps them all the named words + the kind word become the one variant
+// ("snoopy backpack", never "snoopy" alone or "backpack" alone). Colour and
+// audience are judged on the results (finalize reads the ORIGINAL request).
+export function keepMustsInVariants(variants, I, original) {
+  const AGE_LEFT = /\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)?\s*(?:years?|yrs?|months?)\s*old\b|\b(?:year|years|old)\b/gi;
+  const list = (Array.isArray(variants) ? variants : []).map((v) => String(v || '').replace(AGE_LEFT, ' ').replace(/\s+/g, ' ').trim()).filter((v, i, a) => v && a.indexOf(v) === i && fold(v) !== fold(original));
+  if (!I || (!I.named.length && !I.kind_words)) return list;
+  const has = (v, w) => (' ' + fold(v) + ' ').includes(' ' + fold(w) + ' ') || fold(v).replace(/ /g, '').includes(fold(w).replace(/ /g, ''));
+  const kindLast = String(I.kind_words || '').trim().split(/\s+/).pop() || '';
+  const ok = list.filter((v) => I.named.every((n) => has(v, n)) && (!kindLast || has(v, kindLast) || has(v, normalizeWord(kindLast))));
+  const core = [I.named.join(' '), String(I.kind_words || '').trim()].filter(Boolean).join(' ').trim();
+  if (I.named.length && core && fold(core) !== fold(original) && !ok.some((v) => fold(v) === fold(core))) ok.push(core);
+  return ok;
+}

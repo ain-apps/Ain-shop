@@ -13,9 +13,10 @@ import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize, normaliz
 import { planForCountry, PRESERVE_PARAMS, resolveQueryNode, nodeVocabTokens } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
 import { labelsCandidates, labelSearchMode, typeGuardProducts, typeRankProducts } from './labelsearch.js';
 import { colorGate } from './producttypes.js'; // test 137: exact colour respected (white != colorful), every answer // Dec 23 catalog labels: TEST label search (BAIN_DB_LABELS), undo = SEARCH_MODE 'old'
+import { intentOf, applyMusts, keepMustsInVariants } from './mustmatch.js'; // test 138: Rule 2 (one intent) + Rule 3 (musts hard on every answer)
 import { routeIntent, recipeIntro, departmentGuard, relevanceFloor, queryDepartment, nothingFoundSay, typoClose, DEPARTMENTS, wholeItemGate, nothingFoundBrandSay, synonymWords, synonymQueries, typoFixQuery, presentInProducts, soundFixQuery, brandOnlyClarify, recipeRouteFrom, ingredientGuard, isOpenRequest, openFloor } from './searchrouter.js'; // apply-five item 1 (Dec 22): intent router, department guard, relevance floor
 export { relaxedSearchQueries, correctionText }; // build 123: tested directly
-import { receive as hfReceive, served as hfServed, ownerList as hfOwnerList, ownerDecide as hfOwnerDecide } from './hearingfixes.js'; // test 137: shared word fixes — OFF unless env HEARING_SHARE_TEST = "1"; never BAIN_DB (own HEARING_DB or memory only)
+import { receive as hfReceive, served as hfServed, ownerList as hfOwnerList, ownerDecide as hfOwnerDecide } from './hearingfixes.js'; // test 137 / 138 round 2: shared word fixes — OFF unless env HEARING_SHARE = "1" (or test 137's HEARING_SHARE_TEST); never BAIN_DB (own dedicated HEARING_DB, else memory only, said as persistent:false)
 import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
 const MODEL = 'gpt-realtime-2.1-mini';
 const VOICE = 'marin';   // build 120: the default live-call voice (a warm woman's voice); the person can choose another by voice
@@ -3361,6 +3362,16 @@ async function shopSearch(req, env, ctx, url) {
   // before any leg searches ("sam edleman shoes" -> "sam edelman shoes").
   let heardFix = null;
   if (typeof b.query === 'string' && b.query.trim()) { const sf = soundFixQuery(b.query); if (sf.query) { heardFix = { from: b.query, to: sf.query, changes: sf.changes }; b.query = sf.query; } }
+  // Test 138 (Rule 2 + Nati decision 3): a symbol request ("gum with a kosher symbol", "kosher gum",
+  // the live tool's symbol_report) is a REPORT, never a filter — the symbol words leave the search
+  // words, and every result gets its own listing's symbol line in finalize (mustmatch.applyMusts).
+  try {
+    const RIq = globalThis.BAIN_REQINTENT;
+    if (typeof b.query === 'string' && RIq && (b.symbol_report === true || RIq.symbolAsked(b.query))) {
+      const stripped = RIq.stripSymbolWords(b.query);
+      b = Object.assign({}, b, { symbol_report: true, said: b.said || b.query, query: stripped || b.query });
+    }
+  } catch (e) {}
   const mk = (body) => new Request(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(body) });
   const asR = async (res) => { let j = null; try { j = await res.clone().json(); } catch (e) {} return { status: res.status, j, res }; };
   // the request as understood (same canonical words every leg searches)
@@ -3381,6 +3392,10 @@ async function shopSearch(req, env, ctx, url) {
     j.products = ranked;
     guardAnswer(j, rankQ, b.department, { ingredient: b.ingredient === true });
     colorGateInto(j, rankQ);
+    // Test 138 (Rule 3): the musts of the ONE intent (kind, audience both ways, named word, colour)
+    // on EVERY answer — catalog labels too; honest zero or the labelled closest list.
+    try { applyMusts(j, intentOf(rankQ, b), { audienceConflict }); } catch (e) {}
+    if (b.symbol_report === true) { j.symbol_report = true; if (b.said) j.symbol_asked = String(b.said).slice(0, 120); }
     if (heardFix) j.heard_fix = heardFix;
     return J(j);
   };
@@ -3453,7 +3468,7 @@ async function shopSearch(req, env, ctx, url) {
   try { L = await limits(env); } catch (e) {}
   const out = await widenSearch({
     original,
-    variants: relaxedSearchQueries(original),
+    variants: (() => { const v = relaxedSearchQueries(original); try { return keepMustsInVariants(v, intentOf(original, b), original); } catch (e) { return v; } })(),   // test 138: widening drops preferences only, never a must
     probeMs: L.widenProbeMs, widenAfterMs: L.widenAfterMs, indexFirstMin: L.indexFirstMin,
     runFirst: async () => asR(await shopSearchOnce(mk(b), env, ctx, url, meta)),
     runProbe: async (q) => asR(await shopSearchOnce(mk(Object.assign({}, b, { query: q, speculative: true, broad_ok: true })), env, ctx, url)),
@@ -5644,6 +5659,8 @@ export async function aiTurn(req, env, ctx, url) {
   const widenInfo = (sr.relaxed_from && sr.relaxed_query && (sr.products || []).length) ? { relaxed_from: sr.relaxed_from, relaxed_query: sr.relaxed_query, widened_early: !!sr.widened_early, widened_added: sr.widened_added || 0 } : null;
   const sayQuery = widenInfo && !widenInfo.widened_added ? sr.relaxed_query : ((sr.query && sr.query.query) || parsed.args.query);
   let say = composeSearchSpeech(sr.products || [], sr.total, sayQuery, !!sr.partial, brevityOpt ? Object.assign({}, widenInfo || {}, brevityOpt) : widenInfo);   // Phase 3: "just the price" (phone sends brevity:'price')
+  if (sr.must_missing && !(sr.products || []).length && sr.say) say = sr.say;   // test 138: honest zero names the missing must
+  else if (sr.closest && sr.say && (sr.products || []).length) say = sr.say + ' ' + say;   // test 138: labelled closest
   // Build 116: speculative hit/miss, counted server-side (usage_day).
   // A hit = the page's stable-partial query is exactly the query the
   // turn model extracted AND the search answered from the warmed
@@ -5651,7 +5668,7 @@ export async function aiTurn(req, env, ctx, url) {
   const specHint = typeof b.speculative_query === 'string' ? b.speculative_query.slice(0, 200) : '';
   const specHit = !!(specHint && specMatchQuery(specHint, parsed.args.query) && (sr.cached || sr.from_memory));
   if (specHint) ctx.waitUntil(usageCount(env, specHit ? 'spec_hit' : 'spec_miss', ''));
-  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, progress: sr.progress || null, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit, relaxed_from: sr.relaxed_from || null, relaxed_query: sr.relaxed_query || null, widened_early: !!sr.widened_early, widened_added: sr.widened_added || 0 }, idle_s: idleS, turn_model: L.turnModel });
+  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, progress: sr.progress || null, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit, relaxed_from: sr.relaxed_from || null, relaxed_query: sr.relaxed_query || null, widened_early: !!sr.widened_early, widened_added: sr.widened_added || 0, closest: sr.closest || null, must_missing: sr.must_missing || null, symbol_report: !!sr.symbol_report, honest_say: (sr.closest || sr.must_missing) ? (sr.say || null) : null }, idle_s: idleS, turn_model: L.turnModel });   // test 138: the honest fields reach the phone voice
 }
 
 async function api(req, env, ctx, url) {
@@ -5672,10 +5689,10 @@ async function api(req, env, ctx, url) {
     if (url.pathname.startsWith('/api/owner/')) return await ownerApi(req, env, url);
     if (url.pathname === '/api/geo/reverse' && req.method === 'GET') return await reverse(req, env, url);
     if (url.pathname === '/api/limits' && req.method === 'GET') return J(await searchLimitFacts(await limitEnv(req, env), req));   // test 137: "what's my limit" (counts only)
-    if (url.pathname === '/api/hearing-fixes.json' && req.method === 'GET') return J(await hfServed(env));   // test 137: only owner-approved word fixes (empty when shared learning is off — always on live)
+    if (url.pathname === '/api/hearing-fixes.json' && req.method === 'GET') return J(await hfServed(env));   // test 137: only owner-approved word fixes (empty when shared learning is off)
     if (req.method !== 'POST') return J({ error: 'method_not_allowed' }, 405);
     if (url.pathname === '/api/hit') return await hit(req, env, url);
-    if (url.pathname === '/api/hearing-fixes') {   // test 137: anonymous text pairs from phones whose owner said yes to accent help; writes nothing unless HEARING_SHARE_TEST = "1"
+    if (url.pathname === '/api/hearing-fixes') {   // test 137: anonymous text pairs from phones whose owner said yes to accent help; writes nothing unless HEARING_SHARE = "1"
       if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
       if (Number(req.headers.get('content-length') || 0) > 16384) return J({ error: 'too_big' }, 413);
       let hb = {}; try { hb = await req.json(); } catch (e) {}

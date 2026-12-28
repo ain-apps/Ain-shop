@@ -55,7 +55,10 @@ async function capture(setup) {
   const sent = []; let dc = null; const fetches = [];
   const app = makeApp({
     webrtc: true,
-    store: setup.store || {},
+    // test 138 round 2: memory is ON by default on the phone now. The Android base config is baked from the NEUTRAL
+    // memory-off state (nothing personal, no sizes shared) — Android LiveCall.withMemory swaps in the person's own
+    // MEMORY section at run time when memory is on (ProfileMemory.Store.on()), exactly as before round 2.
+    store: Object.assign({ 'bain:profile': JSON.stringify({ v: 1, consent: 'no', brands: [], avoid: [], words: [], buys: [], notes: [], heard: [] }) }, setup.store || {}),
     before(ctx) {
       ctx.RTCPeerConnection = class {
         addTrack() {} getSenders() { return []; } close() {}

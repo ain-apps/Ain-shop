@@ -3,7 +3,13 @@
    past buys, lists and voice choice — ask permission once, keep it on the
    phone, nothing leaves the phone without his yes.
 
-   ONE question, asked once, in plain words, the first time he asks the app to
+   TEST 138 ROUND 2 (Nati, Dec 27 2026: "Make everything on, memory not only test, live too."):
+   memory is now ON BY DEFAULT on web and Android (DEFAULT_CONSENT). "Memory off" / the Settings
+   switch stores his explicit 'no', which always wins and stays off; the first save made under the
+   default says once: "Memory is on, on this phone only. Say "memory off" any time to stop."
+   The question below is therefore only asked if the default is ever switched back to null.
+
+   (Before round 2:) ONE question, asked once, in plain words, the first time he asks the app to
    remember something (or saves a size): "May I remember things about you …?"
      yes -> memory ON: what he tells it is saved on this phone, and the saved
             profile is given to the voice assistant / used to order results.
@@ -44,21 +50,46 @@
   var mem = null;
   function ls() { try { return root.localStorage || null; } catch (e) { return null; } }
   function blank() { return { v: 1, consent: null, at: 0, brands: [], avoid: [], words: [], buys: [], notes: [], heard: [] }; }
-  function load() {
+  // test 138 round 2 (Nati, Dec 27: "Make everything on, memory not only test, live too."): memory is ON
+  // unless he turned it off. Stored 'consent' keeps only HIS explicit answer ('yes' / 'no'; null = never
+  // answered); load() reports the EFFECTIVE value (null -> DEFAULT_CONSENT). A plain save never turns
+  // the default into an explicit answer — only setConsent() writes his choice — so "memory off" stays off.
+  var DEFAULT_CONSENT = 'yes';
+  function readRaw() {
     var s = ls(), raw = null;
     try { raw = s ? s.getItem(KEY) : mem; } catch (e) { raw = mem; }
     var o = null; try { o = JSON.parse(raw || 'null'); } catch (e) { o = null; }
+    return o && typeof o === 'object' ? o : null;
+  }
+  function rawConsent() { var o = readRaw(); return o && (o.consent === 'yes' || o.consent === 'no') ? o.consent : null; }
+  function byDefault() { return rawConsent() === null; }
+  function load() {
+    var o = readRaw();
     var b = blank();
-    if (!o || typeof o !== 'object') return b;
-    b.consent = o.consent === 'yes' || o.consent === 'no' ? o.consent : null;
+    b.consent = DEFAULT_CONSENT;
+    if (!o) return b;
+    b.consent = o.consent === 'yes' || o.consent === 'no' ? o.consent : DEFAULT_CONSENT;
     b.at = Number(o.at) || 0;
     ['brands', 'avoid', 'words', 'buys', 'notes', 'heard'].forEach(function (k) { if (Array.isArray(o[k])) b[k] = o[k].filter(function (x) { return x && typeof x === 'object'; }); });
     return b;
   }
-  function save(o) { var v = JSON.stringify(o), s = ls(); try { if (s) s.setItem(KEY, v); else mem = v; } catch (e) { mem = v; } }
+  // explicit = this save carries HIS answer (setConsent only); every other save keeps the stored answer as it was
+  function save(o, explicit) {
+    var w = {}; for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) w[k] = o[k];
+    if (!explicit) w.consent = rawConsent();
+    var v = JSON.stringify(w), s = ls(); try { if (s) s.setItem(KEY, v); else mem = v; } catch (e) { mem = v; }
+  }
   function consent() { return load().consent; }
   function on() { return consent() === 'yes'; }
-  function setConsent(v) { var o = load(); o.consent = v === 'yes' ? 'yes' : v === 'no' ? 'no' : null; o.at = Date.now(); save(o); tellAI(); return o.consent; }
+  function setConsent(v) { var o = load(); o.consent = v === 'yes' ? 'yes' : v === 'no' ? 'no' : null; o.at = Date.now(); save(o, true); tellAI(); return consent(); }
+  // one short line, once per phone, the first time memory saves something while it is on by default
+  var TOLD_KEY = 'bain:profile:told';
+  var DEFAULT_NOTE = 'Memory is on, on this phone only. Say "memory off" any time to stop.';
+  function defaultNote() {
+    if (!byDefault()) return '';
+    try { var s = ls(); if (!s || s.getItem(TOLD_KEY)) return ''; s.setItem(TOLD_KEY, '1'); } catch (e) { return ''; }
+    return DEFAULT_NOTE;
+  }
 
   // ---------------------------------------------------------------- words
   function norm(s) {
@@ -391,7 +422,7 @@
   // "remember …" etc. with the consent rules
   function withConsent(cmd, speak) {
     var c = consent();
-    if (c === 'yes') { var l = apply(cmd); if (l) say(l, speak); return l || 'saved'; }
+    if (c === 'yes') { var l = apply(cmd), dn = l ? defaultNote() : ''; if (dn) l = l + ' ' + dn; if (l) say(l, speak); return l || 'saved'; }
     if (c === 'no') { var n = 'Memory is off, so I didn\'t save that. You can switch memory back on any time.'; say(n, speak); return n; }
     return askConsent(cmd, speak);
   }
@@ -480,7 +511,7 @@
     // pure (Android parity)
     norm: norm, parse: parse, yesNo: yesNo, correctionPair: correctionPair, rank: rank, aiRule: aiRule, readBackLine: readBackLine, blank: blank,
     // state
-    load: load, consent: consent, on: on, setConsent: setConsent, forget: forget, wipe: wipe, apply: apply,
+    load: load, consent: consent, on: on, setConsent: setConsent, rawConsent: rawConsent, byDefault: byDefault, DEFAULT_CONSENT: DEFAULT_CONSENT, DEFAULT_NOTE: DEFAULT_NOTE, forget: forget, wipe: wipe, apply: apply,
     // used by the other files
     command: command, answerOnly: answerOnly, askPending: askPending, answer: answer, afterSizeSaved: afterSizeSaved,
     noteHeard: noteHeard, heardLine: heardLine, heardClear: heardClear, noteCorrection: noteCorrection, noteBought: noteBought, learnWord: learnWord,

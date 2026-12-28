@@ -126,7 +126,7 @@
       // answer, and the page fills the screen in silently when the checked
       // list lands (renderResults), never speaking a second count.
       out.results = { products: j.search.products, total: j.search.total || j.search.products.length, query: j.search.query || '', partial: !!j.search.partial, progress: j.search.progress || null,
-        relaxed_from: j.search.relaxed_from || null, relaxed_query: j.search.relaxed_query || null, widened_early: !!j.search.widened_early, widened_added: j.search.widened_added || 0 };   // Phase 2: a widened answer is spoken as widened even when the server line is missing
+        relaxed_from: j.search.relaxed_from || null, relaxed_query: j.search.relaxed_query || null, widened_early: !!j.search.widened_early, widened_added: j.search.widened_added || 0, closest: j.search.closest || null, must_missing: j.search.must_missing || null, symbol_report: !!j.search.symbol_report, say: j.search.honest_say || undefined };   // test 138: closest / must-zero / symbol lines   // Phase 2: a widened answer is spoken as widened even when the server line is missing
       // Multi-item search (Dec 8): the results per item ride along so
       // the screen can show each item's list under its own heading.
       if (Array.isArray(j.search.results)) out.results.results = j.search.results;
@@ -2781,8 +2781,20 @@
   }
   // Test 137 round 2: near the daily search limit the results line ends with the
   // one-time warning (limits.js warnLine, set on the answer by app.js search()).
+  // Test 138 (Rules 3, 4, 6): the same honest fields the live call reads — the labelled closest
+  // line, an honest must-zero, "at <store> only", and each item's symbol line from its listing.
   function resultsSpeech(r) {
     var s0 = resultsSpeech0(r);
+    try {
+      if (s0 && r && !r.error && !r.multi) {
+        var list0 = r.products || [];
+        if (r.must_missing && !list0.length && typeof r.say === 'string' && r.say) s0 = r.say;
+        else if (r.closest && list0.length && typeof r.say === 'string' && r.say && s0.indexOf(r.say) < 0) s0 = r.say + ' ' + s0;
+        if (r.symbol_report && list0.length) s0 = String(s0).replace(/\s+$/, '') + ' ' + list0.slice(0, 3).map(function (x, i) { return (i + 1) + ': the listing ' + (x && x.symbol_line ? x.symbol_line : 'shows no symbol') + '.'; }).join(' ').replace(/the listing no symbol listed/g, 'no symbol listed');
+        if (r.store_scope && list0.length) s0 = 'At ' + r.store_scope + ' only. ' + s0;
+      }
+      if (r && r.store_choice && typeof r.say === 'string') s0 = r.say;
+    } catch (e138) {}
     if (s0 && r && !r.error && typeof r.limit_warning === 'string' && r.limit_warning) s0 = String(s0).replace(/\s+$/, '') + ' ' + r.limit_warning;
     return s0;
   }
@@ -2938,7 +2950,8 @@
               var nm = String((x && (x.short_name || x.title)) || '').slice(0, 24);
               return nm && sayLine.indexOf(nm.slice(0, 12)) >= 0;
             });
-          speakChecked(mentions ? sayLine : resultsSpeech(d.results));
+          var honest138 = !!(d.results.closest || d.results.symbol_report || d.results.store_scope);   // test 138: these lines are always the phone's own composed words
+          speakChecked(mentions && !honest138 ? sayLine : resultsSpeech(d.results));
         } else if (d.results) {
           speakChecked(d.speak || resultsSpeech(d.results));
         } else if (d.speak) {
