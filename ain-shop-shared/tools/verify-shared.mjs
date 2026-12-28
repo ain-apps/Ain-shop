@@ -104,6 +104,14 @@ try {
   check('Android live-voice config + voicemode fixture are fresh', false, String(e.stdout || e.message).trim());
 }
 
+// 5c. Test 139 (R7): one spoken-lines table — web spokenlines.js and Android SpokenLines.kt generated from lines/spoken-lines.json
+try {
+  const out = execFileSync(process.execPath, [path.join(dir, 'tools', 'make-spoken-lines.mjs'), '--check'], { encoding: 'utf8' });
+  check('spoken lines (web spokenlines.js = Android SpokenLines.kt = lines/spoken-lines.json) are fresh', true, out.trim());
+} catch (e) {
+  check('spoken lines (web spokenlines.js = Android SpokenLines.kt = lines/spoken-lines.json) are fresh', false, String(e.stdout || e.message).trim());
+}
+
 // 6. Search clarify contract — the server's fields the Android app must read
 const worker = read(path.join(WEB, '_worker.js'));
 {

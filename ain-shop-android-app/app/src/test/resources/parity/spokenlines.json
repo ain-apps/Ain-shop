@@ -1,0 +1,84 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "id": "kind_closest",
+   "text": "No {asked} found. Closest kind: {n} {kind}."
+  },
+  {
+   "id": "named_heard_as",
+   "text": "I heard {heard}. The closest name I found is {name}."
+  },
+  {
+   "id": "store_ask",
+   "text": "{store} only, or all stores?"
+  },
+  {
+   "id": "store_scope",
+   "text": "At {store} only."
+  },
+  {
+   "id": "symbol_item_shows",
+   "text": "the listing shows {marks}"
+  },
+  {
+   "id": "symbol_none",
+   "text": "no symbol listed"
+  },
+  {
+   "id": "symbol_shows",
+   "text": "shows {marks}"
+  },
+  {
+   "id": "store_ask",
+   "vars": {
+    "store": "Amazon"
+   },
+   "out": "Amazon only, or all stores?"
+  },
+  {
+   "id": "store_scope",
+   "vars": {
+    "store": "Walmart"
+   },
+   "out": "At Walmart only."
+  },
+  {
+   "id": "symbol_item_shows",
+   "vars": {
+    "marks": "OU"
+   },
+   "out": "the listing shows OU"
+  },
+  {
+   "id": "named_heard_as",
+   "vars": {
+    "heard": "Bluee",
+    "name": "Bluey"
+   },
+   "out": "I heard Bluee. The closest name I found is Bluey."
+  },
+  {
+   "id": "kind_closest",
+   "vars": {
+    "asked": "earbuds",
+    "n": 3,
+    "kind": "headphones"
+   },
+   "out": "No earbuds found. Closest kind: 3 headphones."
+  },
+  {
+   "id": "kind_closest",
+   "vars": {},
+   "out": "No  found. Closest kind:  ."
+  },
+  {
+   "id": "nope",
+   "vars": {
+    "a": 1
+   },
+   "out": ""
+  }
+ ]
+}

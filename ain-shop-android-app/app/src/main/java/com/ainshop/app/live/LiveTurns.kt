@@ -32,6 +32,8 @@ data class TurnContext(
     val onHer: Boolean = false,
     /** … ≤0.25 s after. */
     val tight: Boolean = false,
+    /** test 139 (R1): … in her 2.5 s echo tail (loudspeaker; never on a headset / echo-cancelled line). */
+    val near: Boolean = false,
     /** Her recent lines, newest last (what she said, written down). */
     val herLines: List<EchoGuard.SpokenLine> = emptyList(),
     /** The phone's own greeting line while it may still be heard back. */
@@ -76,7 +78,8 @@ object LiveTurns {
         // test 133: the greeting opens "Hello, Nati." — his own "hello" begun after her voice stopped is a greeting, not echo
         if (c.localGreet != null && EchoGuard.isEchoOf(text, c.localGreet) && !(EchoGuard.smallTalkKind(text) == "greet" && !c.onHer)) return TurnDecision.GreetEcho
         // her own words heard back: only a stretch that STARTED on her voice (he started after she finished = his words, even "okay")
-        if (c.onHer && EchoGuard.isEchoFinal(text, c.herLines, c.now, onHer = true, tight = c.tight)) return TurnDecision.Drop("self-echo")
+        // test 139 (R1, = web ai.js selfEcho): the one echo verdict — a real answer to her question is his; her line written down late (echo tail) is hers
+        if ((c.onHer || c.near) && EchoGuard.echoVerdict(text, c.herLines, c.now, c.onHer, c.tight, c.onHer || c.near)) return TurnDecision.Drop("self-echo")
         val ack = EchoGuard.bareAck(text)
         val talk = EchoGuard.smallTalkKind(text)
         val anyOpen = c.expectingName || c.pendingBuy != null || c.pendingClarify != null

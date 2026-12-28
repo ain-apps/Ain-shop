@@ -61,6 +61,10 @@ data class Product(
     @SerializedName("symbol_line") val symbolLine: String? = null,
     /** Test 138: labelled closest — the asked word this item does NOT have ("Snoopy"). */
     @SerializedName("closest_missing") val closestMissing: String? = null,
+    /** Test 139 (R4): the name the listing says when it was matched only by SOUND ("Bluey" for "Bluee"); labelled. */
+    @SerializedName("named_closest") val namedClosest: String? = null,
+    /** Test 139 (R5): the closest kind this item is ("headphones" when earbuds were asked); labelled. */
+    @SerializedName("closest_kind") val closestKind: String? = null,
     val title: String = "",
     val price: Double? = null,
     val currency: String = "USD",
@@ -149,7 +153,13 @@ data class SearchResponse(
     /** Test 138 (Rule 3): {missing:[...], what} when only labelled closest items came back; say then holds the closest line. */
     val closest: com.google.gson.JsonObject? = null,
     /** Test 138 (Rule 3): nothing kept every must (kind / audience / colour); say holds the honest line. */
-    @SerializedName("must_missing") val mustMissing: Boolean? = null,
+    /** test 139: the server sends WHICH must is missing ("kind" / "audience" / "color" / "named") — a string, so it is read as one
+     *  (as a Boolean it always read false and must_say never reached the Android live voice). */
+    @SerializedName("must_missing") val mustMissing: String? = null,
+    /** Test 139 (R4): {heard:[...], matched:[...]} — a named word matched only by sound; say holds the labelled line. */
+    @SerializedName("named_heard") val namedHeard: com.google.gson.JsonObject? = null,
+    /** Test 139 (R5): {asked, kind} — nothing of the asked kind, the closest kind kept labelled; say holds the line. */
+    @SerializedName("kind_closest") val kindClosest: com.google.gson.JsonObject? = null,
     @SerializedName("symbol_report") val symbolReport: Boolean? = null,
 )
 

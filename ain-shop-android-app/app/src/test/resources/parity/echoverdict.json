@@ -1,0 +1,2754 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "hi dana what are you looking for today",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "hi dana what are you looking for today",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "hi dana what are you looking for today",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "hi dana what are you looking for today",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "what are you looking for today",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "what are you looking for today",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "what are you looking for today",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "what are you looking for today",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "looking for today",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "looking for today",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "looking for today",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "looking for today",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "hello",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "hello",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "hello",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "hello",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "hi",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "hi",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "hi",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Hi Dana, what are you looking for today?",
+     "at": 997000
+    }
+   ],
+   "text": "hi",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike running shoes 59 99 at walmart",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike running shoes 59 99 at walmart",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike running shoes 59 99 at walmart",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike running shoes 59 99 at walmart",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "found 3 results",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "found 3 results",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "found 3 results",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "found 3 results",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "adidas running shoes",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "adidas running shoes",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "adidas running shoes",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "adidas running shoes",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike runnin shoes at walmart",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike runnin shoes at walmart",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike runnin shoes at walmart",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike runnin shoes at walmart",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "the nike running shoes please",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "the nike running shoes please",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "the nike running shoes please",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "the nike running shoes please",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "number two",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "number two",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "number two",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "number two",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike running shoes in blue",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike running shoes in blue",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike running shoes in blue",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike running shoes in blue",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Looking for red running shoes now.",
+     "at": 998500
+    }
+   ],
+   "text": "looking for red running shoes now",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Looking for red running shoes now.",
+     "at": 998500
+    }
+   ],
+   "text": "looking for red running shoes now",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Looking for red running shoes now.",
+     "at": 998500
+    }
+   ],
+   "text": "looking for red running shoes now",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Looking for red running shoes now.",
+     "at": 998500
+    }
+   ],
+   "text": "looking for red running shoes now",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Looking for red running shoes now.",
+     "at": 998500
+    }
+   ],
+   "text": "red running shoes",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Looking for red running shoes now.",
+     "at": 998500
+    }
+   ],
+   "text": "red running shoes",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Looking for red running shoes now.",
+     "at": 998500
+    }
+   ],
+   "text": "red running shoes",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Looking for red running shoes now.",
+     "at": 998500
+    }
+   ],
+   "text": "red running shoes",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Looking for red running shoes now.",
+     "at": 998500
+    }
+   ],
+   "text": "red running shoes size 10",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Looking for red running shoes now.",
+     "at": 998500
+    }
+   ],
+   "text": "red running shoes size 10",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Looking for red running shoes now.",
+     "at": 998500
+    }
+   ],
+   "text": "red running shoes size 10",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Looking for red running shoes now.",
+     "at": 998500
+    }
+   ],
+   "text": "red running shoes size 10",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Looking for red running shoes now.",
+     "at": 998500
+    }
+   ],
+   "text": "red running shoes under 50 dollars",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Looking for red running shoes now.",
+     "at": 998500
+    }
+   ],
+   "text": "red running shoes under 50 dollars",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Looking for red running shoes now.",
+     "at": 998500
+    }
+   ],
+   "text": "red running shoes under 50 dollars",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Looking for red running shoes now.",
+     "at": 998500
+    }
+   ],
+   "text": "red running shoes under 50 dollars",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike running shoes 59 dollars",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike running shoes 59 dollars",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike running shoes 59 dollars",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike running shoes 59 dollars",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike running shoes 70 dollars",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike running shoes 70 dollars",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike running shoes 70 dollars",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.",
+     "at": 998000
+    }
+   ],
+   "text": "nike running shoes 70 dollars",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "okay do you want me to open walmart",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "okay do you want me to open walmart",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "okay do you want me to open walmart",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "okay do you want me to open walmart",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "okay do you want",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "okay do you want",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "okay do you want",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "okay do you want",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "sure open walmart",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "sure open walmart",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "sure open walmart",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "sure open walmart",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "all stores",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "all stores",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "all stores",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "all stores",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "amazon only",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "amazon only",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "amazon only",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "amazon only",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "yes amazon only",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "yes amazon only",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "yes amazon only",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "yes amazon only",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "just amazon",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "just amazon",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "just amazon",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "just amazon",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "all the stores please",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "all the stores please",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "all the stores please",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "all the stores please",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "amazon only or all stores",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "amazon only or all stores",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "amazon only or all stores",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 998500
+    }
+   ],
+   "text": "amazon only or all stores",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Your list or the family list?",
+     "at": 998500
+    }
+   ],
+   "text": "the family list",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Your list or the family list?",
+     "at": 998500
+    }
+   ],
+   "text": "the family list",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Your list or the family list?",
+     "at": 998500
+    }
+   ],
+   "text": "the family list",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Your list or the family list?",
+     "at": 998500
+    }
+   ],
+   "text": "the family list",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Your list or the family list?",
+     "at": 998500
+    }
+   ],
+   "text": "family list",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Your list or the family list?",
+     "at": 998500
+    }
+   ],
+   "text": "family list",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Your list or the family list?",
+     "at": 998500
+    }
+   ],
+   "text": "family list",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Your list or the family list?",
+     "at": 998500
+    }
+   ],
+   "text": "family list",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Your list or the family list?",
+     "at": 998500
+    }
+   ],
+   "text": "list",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Your list or the family list?",
+     "at": 998500
+    }
+   ],
+   "text": "list",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Your list or the family list?",
+     "at": 998500
+    }
+   ],
+   "text": "list",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Your list or the family list?",
+     "at": 998500
+    }
+   ],
+   "text": "list",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Your list or the family list?",
+     "at": 998500
+    }
+   ],
+   "text": "your list or the family list",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Your list or the family list?",
+     "at": 998500
+    }
+   ],
+   "text": "your list or the family list",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Your list or the family list?",
+     "at": 998500
+    }
+   ],
+   "text": "your list or the family list",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Your list or the family list?",
+     "at": 998500
+    }
+   ],
+   "text": "your list or the family list",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "yes",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "yes",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "yes",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "yes",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "yes open walmart",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "yes open walmart",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "yes open walmart",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "yes open walmart",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "okay open walmart",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "okay open walmart",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "okay open walmart",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "okay open walmart",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "open walmart",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "open walmart",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "open walmart",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "open walmart",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "no thanks",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "no thanks",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "no thanks",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Okay, do you want me to open Walmart?",
+     "at": 998500
+    }
+   ],
+   "text": "no thanks",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Do you want the blue one or the red one?",
+     "at": 998500
+    }
+   ],
+   "text": "the blue one",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Do you want the blue one or the red one?",
+     "at": 998500
+    }
+   ],
+   "text": "the blue one",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Do you want the blue one or the red one?",
+     "at": 998500
+    }
+   ],
+   "text": "the blue one",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Do you want the blue one or the red one?",
+     "at": 998500
+    }
+   ],
+   "text": "the blue one",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Do you want the blue one or the red one?",
+     "at": 998500
+    }
+   ],
+   "text": "blue",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Do you want the blue one or the red one?",
+     "at": 998500
+    }
+   ],
+   "text": "blue",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Do you want the blue one or the red one?",
+     "at": 998500
+    }
+   ],
+   "text": "blue",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Do you want the blue one or the red one?",
+     "at": 998500
+    }
+   ],
+   "text": "blue",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Do you want the blue one or the red one?",
+     "at": 998500
+    }
+   ],
+   "text": "the red one please",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Do you want the blue one or the red one?",
+     "at": 998500
+    }
+   ],
+   "text": "the red one please",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Do you want the blue one or the red one?",
+     "at": 998500
+    }
+   ],
+   "text": "the red one please",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Do you want the blue one or the red one?",
+     "at": 998500
+    }
+   ],
+   "text": "the red one please",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Do you want the blue one or the red one?",
+     "at": 998500
+    }
+   ],
+   "text": "one",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Do you want the blue one or the red one?",
+     "at": 998500
+    }
+   ],
+   "text": "one",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Do you want the blue one or the red one?",
+     "at": 998500
+    }
+   ],
+   "text": "one",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Do you want the blue one or the red one?",
+     "at": 998500
+    }
+   ],
+   "text": "one",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 975000
+    }
+   ],
+   "text": "all stores",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 975000
+    }
+   ],
+   "text": "all stores",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 975000
+    }
+   ],
+   "text": "all stores",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "Amazon only, or all stores?",
+     "at": 975000
+    }
+   ],
+   "text": "all stores",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results for milk.",
+     "at": 991000
+    },
+    {
+     "text": "Do you want me to add milk to your list?",
+     "at": 998500
+    }
+   ],
+   "text": "yes add milk",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results for milk.",
+     "at": 991000
+    },
+    {
+     "text": "Do you want me to add milk to your list?",
+     "at": 998500
+    }
+   ],
+   "text": "yes add milk",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results for milk.",
+     "at": 991000
+    },
+    {
+     "text": "Do you want me to add milk to your list?",
+     "at": 998500
+    }
+   ],
+   "text": "yes add milk",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results for milk.",
+     "at": 991000
+    },
+    {
+     "text": "Do you want me to add milk to your list?",
+     "at": 998500
+    }
+   ],
+   "text": "yes add milk",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": false,
+   "answer": true
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results for milk.",
+     "at": 991000
+    },
+    {
+     "text": "Do you want me to add milk to your list?",
+     "at": 998500
+    }
+   ],
+   "text": "add milk to your list",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results for milk.",
+     "at": 991000
+    },
+    {
+     "text": "Do you want me to add milk to your list?",
+     "at": 998500
+    }
+   ],
+   "text": "add milk to your list",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results for milk.",
+     "at": 991000
+    },
+    {
+     "text": "Do you want me to add milk to your list?",
+     "at": 998500
+    }
+   ],
+   "text": "add milk to your list",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results for milk.",
+     "at": 991000
+    },
+    {
+     "text": "Do you want me to add milk to your list?",
+     "at": 998500
+    }
+   ],
+   "text": "add milk to your list",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results for milk.",
+     "at": 991000
+    },
+    {
+     "text": "Do you want me to add milk to your list?",
+     "at": 998500
+    }
+   ],
+   "text": "found 3 results for milk",
+   "now": 1000000,
+   "onHer": true,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results for milk.",
+     "at": 991000
+    },
+    {
+     "text": "Do you want me to add milk to your list?",
+     "at": 998500
+    }
+   ],
+   "text": "found 3 results for milk",
+   "now": 1000000,
+   "onHer": true,
+   "tight": true,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results for milk.",
+     "at": 991000
+    },
+    {
+     "text": "Do you want me to add milk to your list?",
+     "at": 998500
+    }
+   ],
+   "text": "found 3 results for milk",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": true,
+   "out": true,
+   "answer": false
+  },
+  {
+   "lines": [
+    {
+     "text": "I found 3 results for milk.",
+     "at": 991000
+    },
+    {
+     "text": "Do you want me to add milk to your list?",
+     "at": 998500
+    }
+   ],
+   "text": "found 3 results for milk",
+   "now": 1000000,
+   "onHer": false,
+   "tight": false,
+   "near": false,
+   "out": true,
+   "answer": false
+  }
+ ]
+}

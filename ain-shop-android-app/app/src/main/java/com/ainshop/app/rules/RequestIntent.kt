@@ -60,8 +60,27 @@ object RequestIntent {
     // = web MARK_ONLY_RX / MARK_STRIP_RX: a mark said on its own ("Star-K gum", "crackers with OU"); never the everyday word "ok"
     private val MARK_ONLY_RX = Regex("\\b(?:star[-\\s]?k|kof[-\\s]?k|chof[-\\s]?k|ou-[dpm]|triangle\\s+k|badatz)\\b|\\b(?:with|has|have|having|showing|shows)\\s+(?:an?\\s+|the\\s+)?(?:ou(?:-[dpm])?|crc|star[-\\s]?k|kof[-\\s]?k|chof[-\\s]?k|triangle\\s+k|badatz)\\b", RegexOption.IGNORE_CASE)
     private val MARK_STRIP_RX = Regex("\\s(?:(?:that\\s+)?(?:with|has|have|having|showing|shows)\\s+(?:an?\\s+|the\\s+)?)?(?:ou-[dpm]|star[-\\s]?k|kof[-\\s]?k|chof[-\\s]?k|triangle\\s+k|badatz)(?=\\s)|\\s(?:that\\s+)?(?:with|has|have|having|showing|shows)\\s+(?:an?\\s+|the\\s+)?(?:ou|crc)(?=\\s)", RegexOption.IGNORE_CASE)
+    // test 139 (R3, = web): "kosher" as part of the product's own name ("kosher salt", "kosher dill pickles",
+    // "kosher-style hot dogs") is masked as "koshername" — a name word, never a symbol request
+    private val KOSHER_NAME_HEADS = Regex("^(?:salt|salts|dill|dills)$")
+    private val NAME_GAP_STOP = Regex("^(?:and|or|with|for|in|on|the|a|an|that|which|not|no|free|is|are|certified|only|symbol|symbols)$")
+    private fun nameKosherAt(after: String): Boolean {
+        if (Regex("^[-\\s]+style\\b", RegexOption.IGNORE_CASE).containsMatchIn(after)) return true
+        val ws = after.lowercase().replace(Regex("[^a-z\\s]"), " ").trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2)
+        if (ws.isNotEmpty() && KOSHER_NAME_HEADS.matches(ws[0])) return true
+        if (ws.size >= 2 && KOSHER_NAME_HEADS.matches(ws[1]) && !NAME_GAP_STOP.matches(ws[0])) return true
+        return false
+    }
+    private fun maskNameKosher(text: String?): String {
+        val s = text ?: ""
+        return Regex("\\bkosher\\b", RegexOption.IGNORE_CASE).replace(s) { m -> if (nameKosherAt(s.substring(m.range.last + 1))) "koshername" else m.value }
+    }
+    private fun unmaskNameKosher(text: String): String = text.replace("koshername", "kosher")
+    fun kosherIsName(text: String?): Boolean = maskNameKosher(text).contains("koshername")
+    /** test 139 (R3, = web symbolWanted): the words decide first; the model's flag counts unless the only "kosher" is a name. */
+    fun symbolWanted(text: String?, flag: Boolean?): Boolean = symbolAsked(text) || (flag == true && !kosherIsName(text))
     fun symbolAsked(text: String?): Boolean {
-        val t = text ?: ""
+        val t = maskNameKosher(text)
         if (t.isBlank()) return false
         if (MARK_ONLY_RX.containsMatchIn(t)) return true
         if (!SYMBOL_ASK_RX.containsMatchIn(t)) return false
@@ -72,7 +91,7 @@ object RequestIntent {
         return true
     }
     fun stripSymbolWords(text: String?): String {
-        var s = " " + (text ?: "") + " "
+        var s = " " + maskNameKosher(text) + " "
         val rx = listOf(
             Regex("\\s(?:that\\s+(?:has|have|shows?)|with|having|showing|which\\s+(?:has|have))\\s+(?:a|an|the|any|some)?\\s*(?:kosher\\s+)?(?:$MARKS\\s+)?(?:kosher\\s+)?(?:symbol|symbols|certification|mark|label|sign|hechsh?er|heksher)s?(?:\\s+on\\s+(?:it|them))?(?=\\s)", RegexOption.IGNORE_CASE),
             Regex("\\s(?:that\\s+is|that\\s+are|which\\s+is|which\\s+are|is|are)?\\s*(?:certified\\s+kosher|kosher\\s+certified)(?=\\s)", RegexOption.IGNORE_CASE),
@@ -83,13 +102,18 @@ object RequestIntent {
             MARK_STRIP_RX,
         )
         for (r in rx) s = r.replace(s, " ")
-        s = Regex("\\s(?:with|that|which|and)\\s*$", RegexOption.IGNORE_CASE).replace(s, " ").replace(Regex("\\s+"), " ").trim()
+        s = unmaskNameKosher(Regex("\\s(?:with|that|which|and)\\s*$", RegexOption.IGNORE_CASE).replace(s, " ").replace(Regex("\\s+"), " ").trim())
         return s.ifEmpty { (text ?: "").trim() }
     }
     /** The symbol line for one listing, from its own text only: "shows OU" / "no symbol listed" — never a verdict. */
     fun symbolLine(p: com.ainshop.app.data.Product): String {
         val syms = com.ainshop.app.features.Kosher.symbolsOf(p)
-        if (syms.isEmpty()) return "no symbol listed"
-        return "shows " + if (syms.size == 1) syms[0] else syms.dropLast(1).joinToString(", ") + " and " + syms.last()
+        if (syms.isEmpty()) return SpokenLines.line("symbol_none")   // test 139 (R7): the one shared table
+        return SpokenLines.line("symbol_shows", mapOf("marks" to if (syms.size == 1) syms[0] else syms.dropLast(1).joinToString(", ") + " and " + syms.last()))
+    }
+    /** test 139 (R2, = web symbolSpoken): one result's symbol as SPOKEN — "the listing shows OU" / "no symbol listed". */
+    fun symbolSpoken(symbolLine: String?): String {
+        val m = Regex("^shows\\s+(.+)$").find(symbolLine ?: "")
+        return if (m != null) SpokenLines.line("symbol_item_shows", mapOf("marks" to m.groupValues[1])) else SpokenLines.line("symbol_none")
     }
 }

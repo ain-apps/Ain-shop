@@ -16,6 +16,9 @@
 
 import { parseQueryAttrs } from './attributes.js';   // Phase 2: the list splitter checks each part names a product
 import './freshness.js';   // Phase 3: honest price labels (side effect: globalThis.BAIN_FRESHNESS)
+import './spokenlines.js';   // test 139 (R7): the one shared table of spoken lines (BAIN_LINES)
+import './koshersymbols.js';
+import './requestintent.js';   // test 139 (R2): symbolSpoken — the same symbol words for a list item as for a single result
 
 // Phase 3 (Dec 21): the spoken price says how fresh it is — a price is
 // said as current only when it was checked on the store page in the
@@ -415,6 +418,7 @@ export function composeSearchSpeech(products, total, query, partial, info) {
 // double count was). An item with nothing found says so briefly and
 // the rest still go on. Prices come from the products handed in, as
 // with composeSearchSpeech; nothing is invented here.
+function symbolSpokenOf(symbolLine) { const RI = globalThis.BAIN_REQINTENT; return RI && RI.symbolSpoken ? RI.symbolSpoken(symbolLine) : ''; }
 export function composeMultiSearchSpeech(results, topN, opts) {
   const groups = Array.isArray(results) ? results : [];
   const priceOnly = !!(opts && opts.brevity === 'price');
@@ -439,7 +443,11 @@ export function composeMultiSearchSpeech(results, topN, opts) {
       const price = priceSay(p);
       const store = p.store ? ' at ' + String(p.store).trim() : '';
       const stock = p.in_stock === false ? ', out of stock' : '';
-      line += ' ' + (i + 1) + '. ' + name + (price ? ', ' + price : '') + store + stock + '.';
+      // Test 139 (R2): a symbol was asked (each product then carries symbol_line, set only for a symbol
+      // request) — the same words a single result says, short, after the item: "the listing shows OU" /
+      // "no symbol listed". From the listing only; never "kosher" / "not kosher".
+      const sym = (p && typeof p.symbol_line === 'string' && p.symbol_line) ? ', ' + symbolSpokenOf(p.symbol_line) : '';
+      line += ' ' + (i + 1) + '. ' + name + (price ? ', ' + price : '') + store + stock + sym + '.';
     });
     parts.push(line);
   });

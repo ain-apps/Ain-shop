@@ -507,6 +507,16 @@ export function typeFamily(type) {
 }
 export function typeAncestors(type) { const out = []; let t = TYPES.get(type); const seen = new Set(); while (t && t.parent && !seen.has(t.parent)) { seen.add(t.parent); out.push(t.parent); t = TYPES.get(t.parent); } return out; }
 export function typeInfo(type) { return TYPES.get(type) || null; }
+// Test 139 (R5): the NEAR kind of a request — the asked kind's direct parent or a direct child, in the
+// same department, neither one an accessory / part (earbuds <-> headphones, running shoes <-> sneakers).
+// Never a sibling (sandals are not near boots), never across departments. Used ONLY to offer a
+// LABELLED "closest kind" when nothing of the asked kind is left — never to pass an item as the asked kind.
+export function typeNear(reqType, prodType) {
+  const a = TYPES.get(reqType), b = TYPES.get(prodType);
+  if (!a || !b || a === b || a.acc || b.acc) return false;
+  if (a.dept && b.dept && a.dept !== b.dept) return false;
+  return a.parent === prodType || b.parent === reqType;
+}
 
 // All type phrases found in a text, left to right, longest match first at
 // each position; blockers consume their words without producing a type.

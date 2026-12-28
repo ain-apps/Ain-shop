@@ -88,11 +88,11 @@ class LiveTools(
     fun newRequest() { reqSearches = 0; reqKeys.clear() }
     private suspend fun guardedSearch(args: JsonObject): ToolResult {
         var q = args.str("query").orEmpty()
-        if (RequestIntent.symbolAsked(q) || args.get("symbol_report")?.asBooleanOrNull() == true) {
+        if (RequestIntent.symbolWanted(q, args.get("symbol_report")?.asBooleanOrNull())) {
             // a symbol is a REPORT, never a filter: search the item only
             q = RequestIntent.stripSymbolWords(q).ifBlank { q }
             args.addProperty("query", q); args.addProperty("symbol_report", true)
-        }
+        } else if (args.get("symbol_report")?.asBooleanOrNull() == true) args.addProperty("symbol_report", false)   // test 139 (R3, = web): "kosher salt" is the product's name, never a symbol request
         val key = searchKey(args)
         if (key in reqKeys && host.results().isNotEmpty()) {
             val res = host.results()
@@ -162,14 +162,18 @@ class LiveTools(
             host.limitWarning(j)?.let { addProperty("limit_warning", it) }   // test 137 round 2 (= web): say it once, briefly, after the results
             // test 138 (Rules 3 + 4, = web t138 fields)
             val closestNote = if (j.closest != null && res.isNotEmpty()) j.say?.takeIf { it.isNotBlank() } else null
-            val mustSay = if (j.mustMissing == true && res.isEmpty()) j.say?.takeIf { it.isNotBlank() } else null
+            val mustSay = if (!j.mustMissing.isNullOrBlank() && res.isEmpty()) j.say?.takeIf { it.isNotBlank() } else null
+            // test 139 (R4 / R5, = web label_note): a sound-alike name or the closest kind, labelled
+            val labelNote = if (closestNote == null && (j.namedHeard != null || j.kindClosest != null) && res.isNotEmpty()) j.say?.takeIf { it.isNotBlank() } else null
             closestNote?.let { addProperty("closest_note", it) }
+            labelNote?.let { addProperty("label_note", it) }
             mustSay?.let { addProperty("must_say", it); addProperty("say_if_silent", it) }
             if (j.symbolReport == true) addProperty("symbol_report", "every item has symbol_listed from its own listing: read it exactly for each item; never say kosher or not kosher")
             val missing = runCatching { j.closest?.getAsJsonArray("missing")?.joinToString(" ") { it.asString } }.getOrNull().orEmpty()
             addProperty("note", (if (closestNote != null) "CLOSEST: say closest_note first, then read the items, each one \"not $missing\"; " else "") +
                 (if (mustSay != null) "NOTHING MATCHED what they asked: say must_say exactly, nothing else; " else "") +
                 (if (j.symbolReport == true) "SYMBOL: after each item say its symbol_listed exactly; " else "") +
+                (if (labelNote != null) "LABEL: say label_note first, exactly, then read the items; " else "") +
                 "read the top 3 as instructed; only these facts" +
                 (if (res.isEmpty() && !j.partial) "; NOTHING FOUND: say so plainly in one short sentence and offer to search another way or name a store — never stay silent" else "") +
                 (if (speak.isNotEmpty()) "; read them exactly as in speak_first_3 — exact price and in stock or not, in plain words" else ""))
@@ -326,8 +330,10 @@ class LiveTools(
             if (p.delivery.isNullOrBlank()) addProperty("delivery", "not stated: say \"check the delivery time at checkout\"")
             else addProperty("delivery", p.delivery)
             // test 138 (= web brief): symbol from the listing only, never a verdict; labelled closest
-            p.symbolLine?.let { sl -> addProperty("symbol_listed", "the listing " + if (sl == "no symbol listed") "shows no symbol (say: \"no symbol listed\")" else "$sl (say exactly: \"the listing $sl\")") }
+            p.symbolLine?.let { sl -> val said = RequestIntent.symbolSpoken(sl); addProperty("symbol_listed", if (sl == com.ainshop.app.rules.SpokenLines.SYMBOL_NONE) "no mark in the listing text (say: \"$said\")" else "the listing $sl (say exactly: \"$said\")") }   // test 139 (R7): words from the one table
             p.closestMissing?.let { addProperty("not_matching", "closest only: this item is NOT $it — say \"not $it\"") }
+            p.namedClosest?.let { addProperty("name_match", "matched by SOUND only: the listing says $it, not the exact word heard — label_note says so once") }   // test 139 (R4)
+            p.closestKind?.let { addProperty("kind_note", "closest kind only: this item is $it, not the kind asked — say so") }   // test 139 (R5)
         }
 
         /** = web ai.js searchKey: the same words + stores + budget + place = the same search. */

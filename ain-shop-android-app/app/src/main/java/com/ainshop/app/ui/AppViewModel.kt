@@ -662,9 +662,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val now = System.currentTimeMillis()
         // 1. echo guard — on the words actually heard first (never-search-on-echo)
         val (onHer, tight) = speech.lastUtteranceOnHer()
+        val near = speech.lastUtteranceNear()   // test 139 (R1): her echo tail
         // test 136 (7B): the name read-back offers "say yes", so a short yes / no to it is his answer, never her echo
         val nameAnswer = pendingName != null && NameGreeting.answerConfirm(heard) != null && heard.split(Regex("\\s+")).size <= 4
-        if (!nameAnswer && EchoGuard.isEchoFinal(heard, speech.recentLines(), now, onHer, tight)) {
+        if (!nameAnswer && EchoGuard.isEchoFinal(heard, speech.recentLines(), now, onHer, tight, near)) {
             if (listeningLoopActive && !_state.value.inCall) listenOnce()
             return
         }
@@ -673,7 +674,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         var hearing: Hearing.Pick? = null
         if (alts.isNotEmpty()) {
             val p = Hearing.pick(alts)
-            if (p != null && p.text.isNotBlank() && !EchoGuard.isEchoFinal(p.text, speech.recentLines(), now, onHer, tight)) { hearing = p; heard = p.text }
+            if (p != null && p.text.isNotBlank() && !EchoGuard.isEchoFinal(p.text, speech.recentLines(), now, onHer, tight, near)) { hearing = p; heard = p.text }
         }
         // Dec 24 (= web turntalk ownWords): his own word list (memory on only), then the ONE numbers/sizes rule.
         // test 137 (= web ownWords): + the fixes the owner approved for everyone (personal wins); switch 'ownfirst' off = his own words only, as before
@@ -1692,7 +1693,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun isOwnEcho(text: String): Boolean {
         val (onHer, tight) = speech.lastUtteranceOnHer()
-        return EchoGuard.isEchoFinal(text, speech.recentLines(), System.currentTimeMillis(), onHer, tight)
+        val near = speech.lastUtteranceNear()   // test 139 (R1): her echo tail
+        return EchoGuard.isEchoFinal(text, speech.recentLines(), System.currentTimeMillis(), onHer, tight, near)
     }
 
     private fun shortSpoken(p: Product): String {

@@ -62,7 +62,7 @@ object EchoGuard {
     }
 
     /** Is `text` a piece of her line? onHerVoice: the speech started while she talked. */
-    fun isFragmentOf(text: String, line: String, onHerVoice: Boolean, tight: Boolean? = null): Boolean {
+    fun isFragmentOf(text: String, line: String, onHerVoice: Boolean, tight: Boolean? = null, strict: Boolean = false): Boolean {
         val fw = echoWords(text)
         val lw = echoWords(line)
         if (fw.isEmpty() || lw.isEmpty()) return false
@@ -80,7 +80,7 @@ object EchoGuard {
             while (j < lw.size && j <= at + 3) { if (wordSim(fw[i], lw[j])) { hit = j; break }; j++ }
             if (hit < 0 && at < 0) { for (k in lw.indices) if (wordSim(fw[i], lw[k])) { hit = k; break } }
             if (hit < 0) {
-                if (fw.size >= 3 && fw[i].length <= 3 && unmatched == 0) { unmatched++; continue }
+                if (fw.size >= 3 && fw[i].length <= 3 && unmatched == 0 && !strict) { unmatched++; continue }   // test 139: strict = every word hers
                 return false
             }
             if (first < 0) first = hit
@@ -95,21 +95,72 @@ object EchoGuard {
     /**
      * Is this FINAL her own recent line heard back? `recent` = her lines,
      * newest last. `onHer`/`tight` = did his speech start while her voice
-     * was sounding (≤0.6 s / ≤0.25 s after it)?
+     * was sounding (≤0.6 s / ≤0.25 s after it)? `near` (test 139) = in her
+     * 2.5 s echo tail. = web turntalk.js isEchoFinal → echoVerdict.
      */
-    fun isEchoFinal(text: String, recent: List<SpokenLine>, now: Long, onHer: Boolean, tight: Boolean): Boolean {
+    fun isEchoFinal(text: String, recent: List<SpokenLine>, now: Long, onHer: Boolean, tight: Boolean, near: Boolean = false): Boolean =
+        echoVerdict(text, recent, now, onHer, tight, near)
+
+    // ---- test 139 (R1, = web turntalk.js echoVerdict / answerTo) ----
+    // 1. her whole line heard back = echo; 2. a real ANSWER to her newest question (a yes / no word
+    // she did not say, or exactly ONE of her offered choices, unless heard while her voice still
+    // sounded) = his; 3. the older rules; 4. the late tail: 3+ words, every word hers in her order,
+    // started in her echo tail = echo. Fixture: parity/echoverdict.json.
+    const val ECHO_TAIL_MS = 2500L
+    private val ANSWER_YES_NO = setOf("yes", "yeah", "yep", "yup", "ya", "ok", "okay", "sure", "no", "nope", "nah", "correct", "right")
+    private val ANSWER_FILL = setOf("the", "just", "please", "one", "ones", "uh", "um", "oh", "well", "thanks", "thank", "you", "go", "with", "let", "lets", "do", "want", "take", "like")
+    private fun choicesOf(line: String): List<List<String>>? {
+        val t = line.lowercase()
+        if (!Regex("[?？؟]\\s*$").containsMatchIn(t.trim())) return null
+        if (!Regex("\\bor\\b").containsMatchIn(t)) return emptyList()   // a yes / no question: no choices
+        return t.replace(Regex("[?？؟]\\s*$"), "").split(Regex(",|;|\\bor\\b")).map { echoWords(it) }.filter { it.isNotEmpty() }
+    }
+    private fun numsOf(s: String): List<String> = Regex("\\d+").findAll(s).map { it.value }.toList()
+    private fun newNumber(text: String, line: String): Boolean { val ln = numsOf(line); return numsOf(text).any { it !in ln } }
+    private fun runIn(rest: List<String>, seg: List<String>): Boolean {
+        var i = 0
+        while (i + rest.size <= seg.size) {
+            var ok = true
+            for (k in rest.indices) { val a = rest[k]; val b = seg[i + k]; if (!(a == b || (stem(a).length >= 3 && stem(a) == stem(b)))) { ok = false; break } }
+            if (ok) return true
+            i++
+        }
+        return false
+    }
+    fun answerTo(text: String, line: String, tight: Boolean): Boolean {
+        val segs = choicesOf(line) ?: return false
+        val hw = echoWords(text)
+        if (hw.isEmpty() || hw.size > 6) return false
+        val lw = echoWords(line)
+        val yn = hw.filter { it in ANSWER_YES_NO && it !in lw }
+        val rest = hw.filter { it !in ANSWER_YES_NO && it !in ANSWER_FILL }
+        if (yn.isNotEmpty() && (rest.isEmpty() || runIn(rest, lw))) return true
+        // a yes word she DID say leads his reply and the rest is a run of her line that does not follow that word there
+        if (hw[0] in ANSWER_YES_NO && rest.isNotEmpty() && hw.drop(1).none { it in ANSWER_YES_NO } && runIn(rest, lw)) {
+            val at = lw.indexOf(hw[0])
+            if (at >= 0 && lw.drop(at + 1).take(rest.size).joinToString(" ") != rest.joinToString(" ")) return true
+        }
+        if (rest.isEmpty() || segs.size < 2 || tight) return false
+        return segs.count { runIn(rest, it) } == 1
+    }
+    fun echoVerdict(text: String, lines: List<SpokenLine>, now: Long, onHer: Boolean, tight: Boolean, near: Boolean, skip: String? = null): Boolean {
         val fw = echoWords(text)
         if (fw.isEmpty()) return false
         val norm = fw.joinToString(" ")
-        for (line in recent.asReversed()) {
-            if (now - line.at > 60_000) continue
+        val list = lines.filter { now - it.at <= 60_000 && !(skip != null && it.text == skip) }
+        val newest = list.lastOrNull()
+        if (newest != null && norm == echoWords(newest.text).joinToString(" ")) return true
+        if (newest != null && now - newest.at <= 20_000 && answerTo(text, newest.text, tight)) return false
+        for (line in list.asReversed()) {
             val lw = echoWords(line.text)
             if (lw.isEmpty()) continue
             if (norm == lw.joinToString(" ")) return true
+            if (newNumber(text, line.text)) continue   // a number she never said is his
             if (fw.size >= 2 && onHer && isFragmentOf(text, line.text, onHerVoice = true, tight = tight)) return true
             if ("right" in fw && isEchoOf(text, line.text)) return true
             if (fw.size >= 4 && fw.size >= lw.size * 0.5 && isEchoOf(text, line.text)) return true
             if (fw.size >= 3 && fw.all { it in lw } && isEchoOf(text, line.text)) return true
+            if (fw.size >= 3 && near && !onHer && now - line.at <= 30_000 && isFragmentOf(text, line.text, onHerVoice = true, strict = true)) return true
         }
         return false
     }

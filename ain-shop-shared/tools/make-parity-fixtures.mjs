@@ -15,6 +15,9 @@
 //                                                Android has not been re-checked
 //
 // Covered rules (web file → Kotlin file):
+//   test 139: turntalk.js echoVerdict / answerTo → rules/EchoGuard.kt (echoverdict.json);
+//     hearing.js nameSoundMatch → rules/Hearing.kt (namesound.json); spokenlines.js → rules/SpokenLines.kt
+//     (spokenlines.json); requestintent.js kosherIsName / symbolWanted / symbolSpoken → rules/RequestIntent.kt
 //   turntalk.js resolveClarifyAnswer  → rules/ClarifyResolver.kt
 //   turntalk.js isFragmentOf           → rules/EchoGuard.kt
 //   intent.js bareAck, smalltalk.js    → rules/EchoGuard.kt
@@ -605,19 +608,78 @@ const learn = [
 ];
 
 // Test 138 (Rule 2): who a request is for + the symbol report (requestintent.js -> rules/RequestIntent.kt)
-const cRI = ctx(); load(cRI, 'requestintent.js'); const RIW = cRI.BAIN_REQINTENT;
+const cRI = ctx(); load(cRI, 'spokenlines.js'); load(cRI, 'requestintent.js'); const RIW = cRI.BAIN_REQINTENT;   // test 139: requestintent reads its words from the one table
 const RI_AUD = ['Snoopy backpack for my five-year-old', 'Bluey water bottle for my 4 year old', 'Paw Patrol sneakers for a six-year-old boy', 'backpack for my seven-year-old daughter',
   'Marvel pajamas 5T', 'yellow toddler rain boots', 'gift for my grandfather', "men's leather wallet", 'shoes for my 16 year old son', 'onesie for 18 months', 'for my son', '4yo bike',
   'kids backpack', 'lunchbox for a girl', "men's suit", 'perfume for my wife', 'Nike running shoes size 10', 'age 5 puzzle', '5 year old', 'a 2-year-old', 'twelve year old girl',
   'thirteen year old boy', "women's boots", 'teen hoodie', 'baby bottle', 'Hello Kitty lunchbox', 'shirt for my husband', '6 months old onesie', "boys' sneakers 3T", 'my 30 year old wife'];
-const RI_SYM = ['gum with a kosher symbol', 'kosher gum', 'crackers with an OU symbol', 'chocolate with a kosher symbol', 'certified kosher chocolate', 'peace symbol necklace', 'matzah',
+const RI_SYM = [
+  // test 139 (R3): kosher as part of the product's own NAME (kept, no report) vs a symbol request — incl. unseen examples both ways
+  'coarse kosher salt', 'Diamond Crystal kosher salt 3 lb', 'kosher sea salt', 'kosher flake salt', 'kosher dill pickles', 'Claussen kosher dill spears', 'kosher dill relish',
+  'kosher-style hot dogs', 'kosher style pickles', 'kosher salt with an OU symbol', 'kosher salt and kosher gum', 'is this kosher salt', 'Kosher Salt',
+  'kosher marshmallows', 'kosher gummy bears', 'kosher beef jerky', 'kosher wine', 'kosher pickles', 'salt that is kosher', 'is this salt kosher', 'salt with OU',
+  'kosher for passover matzah', 'pickles with a kosher symbol', 'kosher and salt', 'kosher certified salt', 'sugar free kosher gum',
+  'gum with a kosher symbol', 'kosher gum', 'crackers with an OU symbol', 'chocolate with a kosher symbol', 'certified kosher chocolate', 'peace symbol necklace', 'matzah',
   'hechsher wine', 'cheese that is kosher', 'kosher salt', 'olive oil with OU-D symbol', 'cereal with a symbol on it', 'Star-K certified vinegar', 'milk', 'OK kosher cookies', 'symbol', 'shoes', 'crackers with OU', 'Star-K gum', 'OU-D cookies', 'gum that has CRC', 'phone case with ok grip', 'OU crackers'];
 const requestintent = [
   ...RI_AUD.map((t) => ({ kind: 'audience', text: t, out: plain(RIW.audienceOf(t)) })),
   ...RI_SYM.map((t) => ({ kind: 'symbol', text: t, asked: !!RIW.symbolAsked(t), stripped: RIW.stripSymbolWords(t) })),
+  // test 139 (R3): the model's symbol_report flag never turns a kosher NAME into a symbol request
+  ...RI_SYM.flatMap((t) => [true, false, null].map((f) => ({ kind: 'wanted', text: t, flag: f, name: !!RIW.kosherIsName(t), out: !!RIW.symbolWanted(t, f) }))),
+  // test 139 (R2 / R7): one result's symbol as spoken, the same for a single search and a list item
+  ...['shows OU', 'shows OU-D and Star-K', 'shows OK, OU and Star-K', 'no symbol listed', '', null, 'garbage'].map((l) => ({ kind: 'spoken', line: l, out: RIW.symbolSpoken(l) })),
 ];
 
-const files = { 'requestintent.json': requestintent, 'michealth.json': michealth, 'noisegate.json': noisegate, 'extras.json': extras, 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
+// ---------------- test 139 (R1): the ONE echo verdict (turntalk.js echoVerdict / answerTo -> rules/EchoGuard.kt) ----------------
+const EV_NOW = 1000000;
+const EV_LINES = {
+  greet: [{ text: "Hi Dana, what are you looking for today?", at: EV_NOW - 3000 }],
+  results: [{ text: 'I found 3 results. 1. Nike running shoes, $59.99 at Walmart. 2. Adidas running shoes, $49.99 at Target.', at: EV_NOW - 2000 }],
+  narration: [{ text: 'Looking for red running shoes now.', at: EV_NOW - 1500 }],
+  store: [{ text: 'Amazon only, or all stores?', at: EV_NOW - 1500 }],
+  list: [{ text: 'Your list or the family list?', at: EV_NOW - 1500 }],
+  open: [{ text: 'Okay, do you want me to open Walmart?', at: EV_NOW - 1500 }],
+  blue: [{ text: 'Do you want the blue one or the red one?', at: EV_NOW - 1500 }],
+  old: [{ text: 'Amazon only, or all stores?', at: EV_NOW - 25000 }],
+  two: [{ text: 'I found 3 results for milk.', at: EV_NOW - 9000 }, { text: 'Do you want me to add milk to your list?', at: EV_NOW - 1500 }],
+};
+const EV_T = { onHer: { onHer: true, tight: false, near: true }, tight: { onHer: true, tight: true, near: true }, near: { onHer: false, tight: false, near: true }, late: { onHer: false, tight: false, near: false } };
+const EV_CASES = [
+  // her own words heard back: echo (greeting / results / narration)
+  ['greet', 'hi dana what are you looking for today'], ['greet', 'what are you looking for today'], ['greet', 'looking for today'], ['greet', 'hello'], ['greet', 'hi'],
+  ['results', 'nike running shoes 59 99 at walmart'], ['results', 'found 3 results'], ['results', 'adidas running shoes'], ['results', 'nike runnin shoes at walmart'], ['results', 'the nike running shoes please'],
+  ['results', 'number two'], ['results', 'nike'], ['results', 'nike running shoes in blue'],
+  ['narration', 'looking for red running shoes now'], ['narration', 'red running shoes'], ['narration', 'red running shoes size 10'], ['narration', 'red running shoes under 50 dollars'],
+  ['results', 'nike running shoes 59 dollars'], ['results', 'nike running shoes 70 dollars'], ['open', 'okay do you want me to open walmart'], ['open', 'okay do you want'], ['open', 'sure open walmart'],
+  // real answers that repeat her words: never swallowed
+  ['store', 'all stores'], ['store', 'amazon only'], ['store', 'yes amazon only'], ['store', 'just amazon'], ['store', 'all the stores please'], ['store', 'amazon only or all stores'],
+  ['list', 'the family list'], ['list', 'family list'], ['list', 'list'], ['list', 'your list or the family list'],
+  ['open', 'yes'], ['open', 'yes open walmart'], ['open', 'okay open walmart'], ['open', 'open walmart'], ['open', 'no thanks'],
+  ['blue', 'the blue one'], ['blue', 'blue'], ['blue', 'the red one please'], ['blue', 'one'],
+  ['old', 'all stores'], ['two', 'yes add milk'], ['two', 'add milk to your list'], ['two', 'found 3 results for milk'],
+];
+const echoverdict = [];
+for (const [k, text] of EV_CASES) for (const tn of Object.keys(EV_T)) {
+  const t = EV_T[tn];
+  echoverdict.push({ lines: EV_LINES[k], text, now: EV_NOW, onHer: t.onHer, tight: t.tight, near: t.near, out: !!TT._echoVerdict(text, EV_LINES[k], EV_NOW, t), answer: !!TT._answerTo(text, EV_LINES[k][EV_LINES[k].length - 1].text, t) });
+}
+
+// ---------------- test 139 (R4): a named word heard a little wrong (hearing.js nameSoundMatch -> rules/Hearing.kt) ----------------
+const NS = [['snoopie', ['snoopy', 'backpack', 'peanuts']], ['bluee', ['bluey', 'bottle']], ['blooey', ['bluey']], ['barbee', ['barbie', 'barney']], ['kity', ['kitty']], ['marvle', ['marvel', 'avengers']],
+  ['pikachoo', ['pikachu']], ['frozn', ['frozen']], ['garfeild', ['garfield']], ['mickie', ['mickey', 'minnie']], ['elza', ['elsa', 'eliza']], ['sketchers', ['skechers']],
+  ['moana', ['moan', 'mona']], ['nike', ['mike']], ['lunar', ['lunch', 'laptop']], ['totoro', ['tortoro']], ['abc', ['abcd']], ['snoopy', ['snoopy']], ['', ['x']], ['peppa', ['pepper', 'pippa']],
+  ['lila', ['lilo', 'lola']], ['grinch', ['grinch', 'french']], ['minecraf', ['minecraft']], ['pokemon', ['pokémon']], ['spongebob', ['sponge', 'bob']]];
+const namesound = NS.map(([h, l]) => ({ heard: h, list: l, out: plain(HR.nameSoundMatch(h, l)) }));
+
+// ---------------- test 139 (R7): the one spoken-lines table (spokenlines.js -> rules/SpokenLines.kt) ----------------
+const cLN = ctx(); load(cLN, 'spokenlines.js'); const LNW = cLN.BAIN_LINES;
+const spokenlines = [
+  ...LNW.ids().map((id) => ({ id, text: LNW.LINES[id] })),
+  ...[['store_ask', { store: 'Amazon' }], ['store_scope', { store: 'Walmart' }], ['symbol_item_shows', { marks: 'OU' }], ['named_heard_as', { heard: 'Bluee', name: 'Bluey' }],
+    ['kind_closest', { asked: 'earbuds', n: 3, kind: 'headphones' }], ['kind_closest', {}], ['nope', { a: 1 }]].map(([id, v]) => ({ id, vars: plain(v), out: LNW.line(id, v) })),
+];
+
+const files = { 'echoverdict.json': echoverdict, 'namesound.json': namesound, 'spokenlines.json': spokenlines, 'requestintent.json': requestintent, 'michealth.json': michealth, 'noisegate.json': noisegate, 'extras.json': extras, 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
   'buyfacts.json': buyfacts, 'reviews.json': reviews, 'firstsentence.json': firstsentence, 'name.json': name, 'greet.json': greet, 'runninglow.json': runninglow, 'memory.json': memory, 'yesno.json': yesno, 'learn.json': learn };
 
 let stale = [];

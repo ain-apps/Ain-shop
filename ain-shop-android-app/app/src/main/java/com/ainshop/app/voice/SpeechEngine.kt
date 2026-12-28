@@ -65,6 +65,7 @@ class SpeechEngine(private val context: Context) {
     private val recent = ArrayList<com.ainshop.app.rules.EchoGuard.SpokenLine>()
     @Volatile private var utterOnHer = false
     @Volatile private var utterTight = false
+    @Volatile private var utterNear = false   // test 139 (R1): started in her 2.5 s echo tail
 
     /** Her lines from the last minute, oldest first. */
     fun recentLines(): List<com.ainshop.app.rules.EchoGuard.SpokenLine> = synchronized(recent) {
@@ -75,6 +76,8 @@ class SpeechEngine(private val context: Context) {
 
     /** Did the last stretch of his speech start on her voice? (onHer, tight) */
     fun lastUtteranceOnHer(): Pair<Boolean, Boolean> = utterOnHer to utterTight
+    /** test 139 (R1, = web startedOnHerVoice near): did it start in her echo tail (≤2.5 s after her voice)? */
+    fun lastUtteranceNear(): Boolean = utterNear
 
     private fun herVoiceWithin(ms: Long): Boolean {
         if (_isSpeaking.value) return true
@@ -308,6 +311,7 @@ class SpeechEngine(private val context: Context) {
         // A final with no "beginning of speech" event: judge by now.
         utterOnHer = herVoiceWithin(2500)
         utterTight = herVoiceWithin(1500)
+        utterNear = herVoiceWithin(2500 + com.ainshop.app.rules.EchoGuard.ECHO_TAIL_MS)
         val lang = Languages.byCode(languageCode)
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -336,6 +340,7 @@ class SpeechEngine(private val context: Context) {
                 override fun onBeginningOfSpeech() {
                     utterOnHer = herVoiceWithin(600)
                     utterTight = herVoiceWithin(250)
+                    utterNear = herVoiceWithin(com.ainshop.app.rules.EchoGuard.ECHO_TAIL_MS)
                 }
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}

@@ -3367,10 +3367,10 @@ async function shopSearch(req, env, ctx, url) {
   // words, and every result gets its own listing's symbol line in finalize (mustmatch.applyMusts).
   try {
     const RIq = globalThis.BAIN_REQINTENT;
-    if (typeof b.query === 'string' && RIq && (b.symbol_report === true || RIq.symbolAsked(b.query))) {
+    if (typeof b.query === 'string' && RIq && RIq.symbolWanted(b.query, b.symbol_report)) {
       const stripped = RIq.stripSymbolWords(b.query);
       b = Object.assign({}, b, { symbol_report: true, said: b.said || b.query, query: stripped || b.query });
-    }
+    } else if (b.symbol_report === true && typeof b.query === 'string' && RIq && RIq.kosherIsName(b.query)) b = Object.assign({}, b, { symbol_report: false });   // test 139 (R3): "kosher salt" is the product's name, never a symbol request
   } catch (e) {}
   const mk = (body) => new Request(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(body) });
   const asR = async (res) => { let j = null; try { j = await res.clone().json(); } catch (e) {} return { status: res.status, j, res }; };
@@ -5581,6 +5581,23 @@ export async function aiTurn(req, env, ctx, url) {
   if (b.fast) sb.fast = true;
   if (b.broad_ok === true) sb.broad_ok = true;   // build 121: the type question was asked and answered "any" — search the broad item
   const brevityOpt = b.brevity === 'price' ? { brevity: 'price' } : null;   // Phase 3: "just the price" — shortest spoken answer, same honesty rules
+  // Test 139 (R2): his own words asked for a symbol ("gum and crackers with a kosher symbol") — every
+  // item of a list / recipe and a single search report each listing's own symbol, as the live call does
+  // (the turn model may drop the symbol words from its query). A kosher NAME ("kosher salt") is not a symbol ask (R3).
+  try { const RIt = globalThis.BAIN_REQINTENT; if (RIt && RIt.symbolAsked(saidText)) { sb.symbol_report = true; sb.said = saidText; } } catch (e) {}
+  // Test 139 (R6): a store lock in turn mode. The phone sends store_locked + stores [its store] only
+  // when he is at a store and named no other (turntalk.js turnLock). A list / recipe asks ONCE per
+  // lock "<store> only, or all stores?" before any search (store_choice_done = answered or asked
+  // already); every locked answer carries store_scope and is said "At <store> only." — never silent.
+  const flatS = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const lockStore = (b.store_locked === true && Array.isArray(b.stores) && b.stores.length === 1 && Array.isArray(sb.stores) && sb.stores.length === 1 && flatS(sb.stores[0]) === flatS(b.stores[0])) ? String(b.stores[0]).slice(0, 60) : null;
+  if (lockStore && b.store_choice_done !== true) {
+    let lq = [];
+    try { lq = listQueriesFor(parsed.args, text, LIST_MAX); } catch (e) { lq = []; }
+    const isList = (parsed.command === 'recipe' && parsed.args.recipe && Array.isArray(parsed.args.recipe.ingredients) && parsed.args.recipe.ingredients.length > 1) || lq.length > 1 || (Array.isArray(parsed.args.queries) && parsed.args.queries.length > 1);
+    if (isList) return J({ say: globalThis.BAIN_LINES.line('store_ask', { store: lockStore }), command: 'store_choice', store_choice: lockStore, idle_s: idleS, turn_model: L.turnModel });
+  }
+  const scoped = (o) => (lockStore ? Object.assign(o, { store_scope: lockStore }) : o);
   // One shopSearch per query, in parallel — wall time stays about one
   // search, not one per item. Same cache, same per-phone caps, same
   // max_price/stores/near handling per item as the single path. One
@@ -5615,7 +5632,7 @@ export async function aiTurn(req, env, ctx, url) {
     const results = await runSearches(parsed.args.recipe.ingredients);
     const f = flatten(results);
     const say = composeMultiSearchSpeech(results, 1) + ' Want me to add them all to your list?';
-    return J({ say, command: 'search', search: { query: dish, products: f.flat, total: f.totalAll, partial: f.anyPartial, results, recipe: { dish: dish, ingredients: parsed.args.recipe.ingredients } }, idle_s: idleS, turn_model: L.turnModel });
+    return J({ say, command: 'search', search: scoped({ query: dish, products: f.flat, total: f.totalAll, partial: f.anyPartial, results, recipe: { dish: dish, ingredients: parsed.args.recipe.ingredients } }), idle_s: idleS, turn_model: L.turnModel });
   }
   // Multi-item search (Dec 8): the shopper listed several things at
   // once (e.g. scissors, a potato peeler, a belt for an 8-year-old).
@@ -5629,7 +5646,7 @@ export async function aiTurn(req, env, ctx, url) {
     const results = await runSearches(multiQs);
     const f = flatten(results);
     const say = composeMultiSearchSpeech(results, undefined, brevityOpt);
-    return J({ say, command: 'search', search: { query: results[0].query, products: f.flat, total: f.totalAll, partial: f.anyPartial, results }, idle_s: idleS, turn_model: L.turnModel });
+    return J({ say, command: 'search', search: scoped({ query: results[0].query, products: f.flat, total: f.totalAll, partial: f.anyPartial, results }), idle_s: idleS, turn_model: L.turnModel });
   }
   let sr = null;
   try {
@@ -5652,7 +5669,7 @@ export async function aiTurn(req, env, ctx, url) {
   // Phase 2: the search endpoint itself found a list in the words — its
   // per-item answer and spoken line go out as a multi-item search.
   if (sr.multi && Array.isArray(sr.results)) {
-    return J({ say: sr.say || composeMultiSearchSpeech(sr.results), command: 'search', search: { query: (sr.results[0] && sr.results[0].query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, results: sr.results }, idle_s: idleS, turn_model: L.turnModel });
+    return J({ say: sr.say || composeMultiSearchSpeech(sr.results), command: 'search', search: scoped({ query: (sr.results[0] && sr.results[0].query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, results: sr.results }), idle_s: idleS, turn_model: L.turnModel });
   }
   // build 123 + Phase 2: honest about a wider search — what was asked,
   // what was searched instead, said once before the top 3.
@@ -5660,7 +5677,8 @@ export async function aiTurn(req, env, ctx, url) {
   const sayQuery = widenInfo && !widenInfo.widened_added ? sr.relaxed_query : ((sr.query && sr.query.query) || parsed.args.query);
   let say = composeSearchSpeech(sr.products || [], sr.total, sayQuery, !!sr.partial, brevityOpt ? Object.assign({}, widenInfo || {}, brevityOpt) : widenInfo);   // Phase 3: "just the price" (phone sends brevity:'price')
   if (sr.must_missing && !(sr.products || []).length && sr.say) say = sr.say;   // test 138: honest zero names the missing must
-  else if (sr.closest && sr.say && (sr.products || []).length) say = sr.say + ' ' + say;   // test 138: labelled closest
+  else if ((sr.closest || sr.named_heard || sr.kind_closest) && sr.say && (sr.products || []).length) say = sr.say + ' ' + say;   // test 138: labelled closest   // test 139: sound-alike name (R4) / closest kind (R5), labelled
+  if (lockStore && (sr.products || []).length) say = globalThis.BAIN_LINES.line('store_scope', { store: lockStore }) + ' ' + say;   // test 139 (R6): never silent about the lock
   // Build 116: speculative hit/miss, counted server-side (usage_day).
   // A hit = the page's stable-partial query is exactly the query the
   // turn model extracted AND the search answered from the warmed
@@ -5668,7 +5686,7 @@ export async function aiTurn(req, env, ctx, url) {
   const specHint = typeof b.speculative_query === 'string' ? b.speculative_query.slice(0, 200) : '';
   const specHit = !!(specHint && specMatchQuery(specHint, parsed.args.query) && (sr.cached || sr.from_memory));
   if (specHint) ctx.waitUntil(usageCount(env, specHit ? 'spec_hit' : 'spec_miss', ''));
-  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, progress: sr.progress || null, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit, relaxed_from: sr.relaxed_from || null, relaxed_query: sr.relaxed_query || null, widened_early: !!sr.widened_early, widened_added: sr.widened_added || 0, closest: sr.closest || null, must_missing: sr.must_missing || null, symbol_report: !!sr.symbol_report, honest_say: (sr.closest || sr.must_missing) ? (sr.say || null) : null }, idle_s: idleS, turn_model: L.turnModel });   // test 138: the honest fields reach the phone voice
+  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, progress: sr.progress || null, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit, relaxed_from: sr.relaxed_from || null, relaxed_query: sr.relaxed_query || null, widened_early: !!sr.widened_early, widened_added: sr.widened_added || 0, closest: sr.closest || null, must_missing: sr.must_missing || null, symbol_report: !!sr.symbol_report, honest_say: (sr.closest || sr.must_missing || sr.named_heard || sr.kind_closest) ? (sr.say || null) : null, named_heard: sr.named_heard || null, kind_closest: sr.kind_closest || null, store_scope: lockStore || undefined }, idle_s: idleS, turn_model: L.turnModel });   // test 138: the honest fields reach the phone voice   // test 139: + sound-alike name (R4), closest kind (R5), store scope (R6)
 }
 
 async function api(req, env, ctx, url) {

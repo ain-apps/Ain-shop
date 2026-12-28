@@ -425,6 +425,38 @@ object Hearing {
     // Same as web hearing.js personalFix(): words he corrected or told the app, saved on his phone
     // only after his yes to memory. A whole heard phrase becomes what he meant; longest phrase first.
     data class Word(val heard: String, val meant: String)
+    // ---- test 139 (R4, = web hearing.js nameSoundMatch): a named word heard a little wrong, matched
+    // by the SAME sound rule against the words the listings say. null = nothing close, or two names alike.
+    data class NameMatch(val word: String, val d: Double)
+    private fun nameForms(w: String): List<String> = spells(w).map { it.replace("oo", "u").replace(Regex("(?:ee|ea|ie|ey|i|y)$"), "y").replace(Regex("(.)\\1+"), "$1") }
+    fun nameSoundMatch(heard: String?, list: List<String>?): NameMatch? {
+        val h = (heard ?: "").lowercase().replace(Regex("[^a-z]"), "")
+        if (h.length < 4) return null
+        val hs = nameForms(h)
+        val fs = firstSound(hs[0])
+        val lim = allowed(h.length)
+        val seen = HashSet<String>()
+        val cands = ArrayList<NameMatch>()
+        for (raw in list ?: emptyList()) {
+            val w = raw.lowercase().replace(Regex("[^a-z]"), "")
+            if (w.length < 4 || !seen.add(w)) continue
+            val ws = nameForms(w)
+            if (firstSound(ws[0]) != fs) continue
+            if (kotlin.math.abs(ws[0].length - hs[0].length) > lim + 1) continue
+            val d = closest(hs, ws)
+            if (d <= lim) cands.add(NameMatch(w, d))
+        }
+        if (cands.isEmpty()) return null
+        val sorted = cands.sortedWith(compareBy<NameMatch>({ it.d }, { it.word }))
+        val best = sorted[0]
+        for (k in 1 until sorted.size) {
+            if (stem(sorted[k].word) == stem(best.word) || plusS(sorted[k].word, best.word)) continue
+            if (sorted[k].d < best.d + MARGIN) return null
+            break
+        }
+        return best
+    }
+
     fun personalFix(text: String?, list: List<Word>?): Fixed {
         val raw = (text ?: "").trim()
         val fixes = (list ?: emptyList()).map { words(it.heard) to it.meant.trim() }

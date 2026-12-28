@@ -14,6 +14,18 @@
      listing shows, never a filter (Nati's rule). The symbol words are removed
      from the search words (Nati, Dec 27: "apply the rules" — decision 3), so
      "kosher" never narrows or widens the search.
+   - Test 139 (R3): "kosher" that is part of the product's OWN NAME ("kosher salt",
+     "coarse kosher salt", "kosher sea salt", "kosher dill pickles", "kosher-style hot
+     dogs") is a name word, not a symbol request: it stays in the search words and
+     starts no symbol report. Grammar: the word is a name word when it is the style
+     word ("kosher-style" / "kosher style") or when it directly modifies (next word, or
+     the word after one more modifier) a head noun of a fixed English compound named
+     after the koshering process (KOSHER_NAME_HEADS: salt, dill — the two compounds the
+     word "kosher" names on its own; a grammar rule alone cannot tell "kosher salt" from
+     "kosher gum": same adjective + noun). Everything else stays the test 138 symbol
+     request ("kosher gum", "kosher wine", "salt that is kosher", "is this salt kosher").
+     An explicit mark / symbol word still asks for the report ("kosher salt with an OU
+     symbol"): the mark words go, the name stays ("kosher salt").
    No network, no state, no storage. */
 (function (root) {
   'use strict';
@@ -71,8 +83,31 @@
   // everyday word "ok" after with / has / showing ("crackers with OU", "gum that has CRC").
   var MARK_ONLY_RX = new RegExp('\\b(?:star[-\\s]?k|kof[-\\s]?k|chof[-\\s]?k|ou-[dpm]|triangle\\s+k|badatz)\\b|\\b(?:with|has|have|having|showing|shows)\\s+(?:an?\\s+|the\\s+)?(?:ou(?:-[dpm])?|crc|star[-\\s]?k|kof[-\\s]?k|chof[-\\s]?k|triangle\\s+k|badatz)\\b', 'i');
   var MARK_STRIP_RX = new RegExp('\\s(?:(?:that\\s+)?(?:with|has|have|having|showing|shows)\\s+(?:an?\\s+|the\\s+)?)?(?:ou-[dpm]|star[-\\s]?k|kof[-\\s]?k|chof[-\\s]?k|triangle\\s+k|badatz)(?=\\s)|\\s(?:that\\s+)?(?:with|has|have|having|showing|shows)\\s+(?:an?\\s+|the\\s+)?(?:ou|crc)(?=\\s)', 'gi');
+  // Test 139 (R3): "kosher" as part of the product's own name -> masked as "koshername" (no \bkosher\b match)
+  var KOSHER_NAME_HEADS = /^(?:salt|salts|dill|dills)$/;
+  var NAME_GAP_STOP = /^(?:and|or|with|for|in|on|the|a|an|that|which|not|no|free|is|are|certified|only|symbol|symbols)$/;
+  function nameKosherAt(after) {
+    if (/^[-\s]+style\b/i.test(after)) return true;
+    var ws = String(after || '').toLowerCase().replace(/[^a-z\s]/g, ' ').trim().split(/\s+/).slice(0, 2);
+    if (ws[0] && KOSHER_NAME_HEADS.test(ws[0])) return true;
+    if (ws[0] && ws[1] && KOSHER_NAME_HEADS.test(ws[1]) && !NAME_GAP_STOP.test(ws[0])) return true;
+    return false;
+  }
+  function maskNameKosher(text) {
+    var s = String(text || '');
+    return s.replace(/\bkosher\b/gi, function (m, off) { return nameKosherAt(s.slice(off + m.length)) ? 'koshername' : m; });
+  }
+  function unmaskNameKosher(text) { return String(text || '').replace(/koshername/g, 'kosher'); }
+  function kosherIsName(text) { return maskNameKosher(text).indexOf('koshername') >= 0; }
+  // Test 139 (R3): is a symbol report wanted for these search words? flag = the live model's
+  // symbol_report. The words decide first; the flag counts unless the only "kosher" there is the
+  // product's own name ("kosher salt" + flag = still not a symbol request).
+  function symbolWanted(text, flag) {
+    if (symbolAsked(text)) return true;
+    return flag === true && !kosherIsName(text);
+  }
   function symbolAsked(text) {
-    var t = String(text || '');
+    var t = maskNameKosher(text);
     if (!t.trim()) return false;
     if (MARK_ONLY_RX.test(t)) return true;
     if (!SYMBOL_ASK_RX.test(t)) return false;
@@ -84,7 +119,7 @@
   }
   // The search words with every symbol phrase removed ("gum with a kosher symbol" -> "gum").
   function stripSymbolWords(text) {
-    var s = ' ' + String(text || '') + ' ';
+    var s = ' ' + maskNameKosher(text) + ' ';
     var rx = [
       new RegExp('\\s(?:that\\s+(?:has|have|shows?)|with|having|showing|which\\s+(?:has|have))\\s+(?:a|an|the|any|some)?\\s*(?:kosher\\s+)?(?:' + MARKS + '\\s+)?(?:kosher\\s+)?(?:symbol|symbols|certification|mark|label|sign|hechsh?er|heksher)s?(?:\\s+on\\s+(?:it|them))?(?=\\s)', 'gi'),
       new RegExp('\\s(?:that\\s+is|that\\s+are|which\\s+is|which\\s+are|is|are)?\\s*(?:certified\\s+kosher|kosher\\s+certified)(?=\\s)', 'gi'),
@@ -95,21 +130,27 @@
       MARK_STRIP_RX,
     ];
     for (var i = 0; i < rx.length; i++) s = s.replace(rx[i], ' ');
-    s = s.replace(/\s(?:with|that|which|and)\s*$/i, ' ').replace(/\s+/g, ' ').trim();
+    s = unmaskNameKosher(s.replace(/\s(?:with|that|which|and)\s*$/i, ' ').replace(/\s+/g, ' ').trim());
     return s || String(text || '').trim();
   }
   // The symbol line for one listing, from the listing text ONLY (title + notes + description).
   // Never a verdict: "shows OU" / "shows OU-D and Star-K" / "no symbol listed".
   function symbolLine(p) {
-    var K = root.BAIN_KOSHER;
-    if (!K || !p) return 'no symbol listed';
+    var K = root.BAIN_KOSHER, LN = root.BAIN_LINES;   // test 139 (R7): the words come from the one shared table (spokenlines.js)
     var syms = [];
-    try { syms = K.symbolsOf(p) || []; } catch (e) { syms = []; }
-    if (!syms.length) return 'no symbol listed';
-    return 'shows ' + (syms.length === 1 ? syms[0] : syms.slice(0, -1).join(', ') + ' and ' + syms[syms.length - 1]);
+    if (K && p) { try { syms = K.symbolsOf(p) || []; } catch (e) { syms = []; } }
+    if (!syms.length) return LN.line('symbol_none');
+    return LN.line('symbol_shows', { marks: syms.length === 1 ? syms[0] : syms.slice(0, -1).join(', ') + ' and ' + syms[syms.length - 1] });
+  }
+  // Test 139 (R2): how one result's symbol is SPOKEN — the same words for a single search and for
+  // each item of a list or recipe: "the listing shows OU" / "no symbol listed". From symbol_line only.
+  function symbolSpoken(symbolLine) {
+    var LN = root.BAIN_LINES, s = String(symbolLine || '');
+    var m = /^shows\s+(.+)$/.exec(s);
+    return m ? LN.line('symbol_item_shows', { marks: m[1] }) : LN.line('symbol_none');
   }
 
-  var api = { ageOf: ageOf, audienceOf: audienceOf, symbolAsked: symbolAsked, stripSymbolWords: stripSymbolWords, symbolLine: symbolLine };
+  var api = { ageOf: ageOf, audienceOf: audienceOf, symbolAsked: symbolAsked, stripSymbolWords: stripSymbolWords, symbolLine: symbolLine, symbolSpoken: symbolSpoken, kosherIsName: kosherIsName, symbolWanted: symbolWanted };
   root.BAIN_REQINTENT = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -394,6 +394,162 @@
   },
   {
    "kind": "symbol",
+   "text": "coarse kosher salt",
+   "asked": false,
+   "stripped": "coarse kosher salt"
+  },
+  {
+   "kind": "symbol",
+   "text": "Diamond Crystal kosher salt 3 lb",
+   "asked": false,
+   "stripped": "Diamond Crystal kosher salt 3 lb"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher sea salt",
+   "asked": false,
+   "stripped": "kosher sea salt"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher flake salt",
+   "asked": false,
+   "stripped": "kosher flake salt"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher dill pickles",
+   "asked": false,
+   "stripped": "kosher dill pickles"
+  },
+  {
+   "kind": "symbol",
+   "text": "Claussen kosher dill spears",
+   "asked": false,
+   "stripped": "Claussen kosher dill spears"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher dill relish",
+   "asked": false,
+   "stripped": "kosher dill relish"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher-style hot dogs",
+   "asked": false,
+   "stripped": "kosher-style hot dogs"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher style pickles",
+   "asked": false,
+   "stripped": "kosher style pickles"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher salt with an OU symbol",
+   "asked": true,
+   "stripped": "kosher salt"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher salt and kosher gum",
+   "asked": true,
+   "stripped": "kosher salt and gum"
+  },
+  {
+   "kind": "symbol",
+   "text": "is this kosher salt",
+   "asked": false,
+   "stripped": "is this kosher salt"
+  },
+  {
+   "kind": "symbol",
+   "text": "Kosher Salt",
+   "asked": false,
+   "stripped": "kosher Salt"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher marshmallows",
+   "asked": true,
+   "stripped": "marshmallows"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher gummy bears",
+   "asked": true,
+   "stripped": "gummy bears"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher beef jerky",
+   "asked": true,
+   "stripped": "beef jerky"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher wine",
+   "asked": true,
+   "stripped": "wine"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher pickles",
+   "asked": true,
+   "stripped": "pickles"
+  },
+  {
+   "kind": "symbol",
+   "text": "salt that is kosher",
+   "asked": true,
+   "stripped": "salt"
+  },
+  {
+   "kind": "symbol",
+   "text": "is this salt kosher",
+   "asked": true,
+   "stripped": "is this salt"
+  },
+  {
+   "kind": "symbol",
+   "text": "salt with OU",
+   "asked": true,
+   "stripped": "salt"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher for passover matzah",
+   "asked": true,
+   "stripped": "for passover matzah"
+  },
+  {
+   "kind": "symbol",
+   "text": "pickles with a kosher symbol",
+   "asked": true,
+   "stripped": "pickles"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher and salt",
+   "asked": true,
+   "stripped": "and salt"
+  },
+  {
+   "kind": "symbol",
+   "text": "kosher certified salt",
+   "asked": true,
+   "stripped": "salt"
+  },
+  {
+   "kind": "symbol",
+   "text": "sugar free kosher gum",
+   "asked": true,
+   "stripped": "sugar free gum"
+  },
+  {
+   "kind": "symbol",
    "text": "gum with a kosher symbol",
    "asked": true,
    "stripped": "gum"
@@ -449,8 +605,8 @@
   {
    "kind": "symbol",
    "text": "kosher salt",
-   "asked": true,
-   "stripped": "salt"
+   "asked": false,
+   "stripped": "kosher salt"
   },
   {
    "kind": "symbol",
@@ -529,6 +685,1070 @@
    "text": "OU crackers",
    "asked": false,
    "stripped": "OU crackers"
+  },
+  {
+   "kind": "wanted",
+   "text": "coarse kosher salt",
+   "flag": true,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "coarse kosher salt",
+   "flag": false,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "coarse kosher salt",
+   "flag": null,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "Diamond Crystal kosher salt 3 lb",
+   "flag": true,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "Diamond Crystal kosher salt 3 lb",
+   "flag": false,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "Diamond Crystal kosher salt 3 lb",
+   "flag": null,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher sea salt",
+   "flag": true,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher sea salt",
+   "flag": false,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher sea salt",
+   "flag": null,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher flake salt",
+   "flag": true,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher flake salt",
+   "flag": false,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher flake salt",
+   "flag": null,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher dill pickles",
+   "flag": true,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher dill pickles",
+   "flag": false,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher dill pickles",
+   "flag": null,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "Claussen kosher dill spears",
+   "flag": true,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "Claussen kosher dill spears",
+   "flag": false,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "Claussen kosher dill spears",
+   "flag": null,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher dill relish",
+   "flag": true,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher dill relish",
+   "flag": false,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher dill relish",
+   "flag": null,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher-style hot dogs",
+   "flag": true,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher-style hot dogs",
+   "flag": false,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher-style hot dogs",
+   "flag": null,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher style pickles",
+   "flag": true,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher style pickles",
+   "flag": false,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher style pickles",
+   "flag": null,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher salt with an OU symbol",
+   "flag": true,
+   "name": true,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher salt with an OU symbol",
+   "flag": false,
+   "name": true,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher salt with an OU symbol",
+   "flag": null,
+   "name": true,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher salt and kosher gum",
+   "flag": true,
+   "name": true,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher salt and kosher gum",
+   "flag": false,
+   "name": true,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher salt and kosher gum",
+   "flag": null,
+   "name": true,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "is this kosher salt",
+   "flag": true,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "is this kosher salt",
+   "flag": false,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "is this kosher salt",
+   "flag": null,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "Kosher Salt",
+   "flag": true,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "Kosher Salt",
+   "flag": false,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "Kosher Salt",
+   "flag": null,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher marshmallows",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher marshmallows",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher marshmallows",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher gummy bears",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher gummy bears",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher gummy bears",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher beef jerky",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher beef jerky",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher beef jerky",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher wine",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher wine",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher wine",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher pickles",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher pickles",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher pickles",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "salt that is kosher",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "salt that is kosher",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "salt that is kosher",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "is this salt kosher",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "is this salt kosher",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "is this salt kosher",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "salt with OU",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "salt with OU",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "salt with OU",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher for passover matzah",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher for passover matzah",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher for passover matzah",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "pickles with a kosher symbol",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "pickles with a kosher symbol",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "pickles with a kosher symbol",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher and salt",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher and salt",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher and salt",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher certified salt",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher certified salt",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher certified salt",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "sugar free kosher gum",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "sugar free kosher gum",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "sugar free kosher gum",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "gum with a kosher symbol",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "gum with a kosher symbol",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "gum with a kosher symbol",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher gum",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher gum",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher gum",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "crackers with an OU symbol",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "crackers with an OU symbol",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "crackers with an OU symbol",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "chocolate with a kosher symbol",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "chocolate with a kosher symbol",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "chocolate with a kosher symbol",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "certified kosher chocolate",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "certified kosher chocolate",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "certified kosher chocolate",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "peace symbol necklace",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "peace symbol necklace",
+   "flag": false,
+   "name": false,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "peace symbol necklace",
+   "flag": null,
+   "name": false,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "matzah",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "matzah",
+   "flag": false,
+   "name": false,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "matzah",
+   "flag": null,
+   "name": false,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "hechsher wine",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "hechsher wine",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "hechsher wine",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "cheese that is kosher",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "cheese that is kosher",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "cheese that is kosher",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher salt",
+   "flag": true,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher salt",
+   "flag": false,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "kosher salt",
+   "flag": null,
+   "name": true,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "olive oil with OU-D symbol",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "olive oil with OU-D symbol",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "olive oil with OU-D symbol",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "cereal with a symbol on it",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "cereal with a symbol on it",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "cereal with a symbol on it",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "Star-K certified vinegar",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "Star-K certified vinegar",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "Star-K certified vinegar",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "milk",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "milk",
+   "flag": false,
+   "name": false,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "milk",
+   "flag": null,
+   "name": false,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "OK kosher cookies",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "OK kosher cookies",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "OK kosher cookies",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "symbol",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "symbol",
+   "flag": false,
+   "name": false,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "symbol",
+   "flag": null,
+   "name": false,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "shoes",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "shoes",
+   "flag": false,
+   "name": false,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "shoes",
+   "flag": null,
+   "name": false,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "crackers with OU",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "crackers with OU",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "crackers with OU",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "Star-K gum",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "Star-K gum",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "Star-K gum",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "OU-D cookies",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "OU-D cookies",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "OU-D cookies",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "gum that has CRC",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "gum that has CRC",
+   "flag": false,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "gum that has CRC",
+   "flag": null,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "phone case with ok grip",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "phone case with ok grip",
+   "flag": false,
+   "name": false,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "phone case with ok grip",
+   "flag": null,
+   "name": false,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "OU crackers",
+   "flag": true,
+   "name": false,
+   "out": true
+  },
+  {
+   "kind": "wanted",
+   "text": "OU crackers",
+   "flag": false,
+   "name": false,
+   "out": false
+  },
+  {
+   "kind": "wanted",
+   "text": "OU crackers",
+   "flag": null,
+   "name": false,
+   "out": false
+  },
+  {
+   "kind": "spoken",
+   "line": "shows OU",
+   "out": "the listing shows OU"
+  },
+  {
+   "kind": "spoken",
+   "line": "shows OU-D and Star-K",
+   "out": "the listing shows OU-D and Star-K"
+  },
+  {
+   "kind": "spoken",
+   "line": "shows OK, OU and Star-K",
+   "out": "the listing shows OK, OU and Star-K"
+  },
+  {
+   "kind": "spoken",
+   "line": "no symbol listed",
+   "out": "no symbol listed"
+  },
+  {
+   "kind": "spoken",
+   "line": "",
+   "out": "no symbol listed"
+  },
+  {
+   "kind": "spoken",
+   "line": null,
+   "out": "no symbol listed"
+  },
+  {
+   "kind": "spoken",
+   "line": "garbage",
+   "out": "no symbol listed"
   }
  ]
 }

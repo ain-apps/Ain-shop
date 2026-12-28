@@ -120,7 +120,7 @@ console.log('\nRule 5. One name, said back, never auto-applied');
 console.log('\nRule 6. Honest about scope');
 {
   const A = G.BAIN_APP;
-  check('6a a list/recipe while a store is locked asks once: "<store> only, or all stores?"', /only, or all stores\?/.test(app) && typeof A.storeChoiceAnswer === 'function');
+  check('6a a list/recipe while a store is locked asks once: "<store> only, or all stores?"', (/only, or all stores\?/.test(app) || (/storeAskLine/.test(app) && /only, or all stores\?/.test((G.BAIN_LINES && G.BAIN_LINES.LINES.store_ask) || ''))) && typeof A.storeChoiceAnswer === 'function');   // test 139 (R7): the words now live in the one spoken-lines table
   check('6b list args are recognised', A.isListArgs({ query: 'milk and eggs and bread' }) && A.isListArgs({ query: 'flour and sugar', recipe: 'cake' }) && !A.isListArgs({ query: 'milk' }));
   check('6c no pending question → storeChoiceAnswer does nothing', A.storeChoiceAnswer('all stores') === null);
   check('6d locked searches say "at <store> only"', /At ' \+|At X only|store_scope/.test(rd('turntalk.js')) && /store_scope/.test(ai));
@@ -128,7 +128,7 @@ console.log('\nRule 6. Honest about scope');
 
 console.log('\nRule 7. Same build everywhere');
 {
-  check('7a test 138 in voicemode / sw / index / shared config / Android', /BUILD = 'test 138'/.test(rd('voicemode.js')) && /test138/.test(rd('sw.js')) && /AIN Shop test 138/.test(rd('pages/index.html')) && JSON.parse(fs.readFileSync(path.resolve(ROOT, '..', 'ain-shop-shared', 'config.json'), 'utf8')).test_build === 138 && /BUILD = "test 138"/.test(rdA('live/VoiceMode.kt')));
+  check('7a test 139 (was 138) in voicemode / sw / index / shared config / Android', /BUILD = 'test 139'/.test(rd('voicemode.js')) && /test139/.test(rd('sw.js')) && /AIN Shop test 139/.test(rd('pages/index.html')) && JSON.parse(fs.readFileSync(path.resolve(ROOT, '..', 'ain-shop-shared', 'config.json'), 'utf8')).test_build === 139 && /BUILD = "test 139"/.test(rdA('live/VoiceMode.kt')));   // test 139 bump
 }
 
 console.log(`\ntest 138 rules: ${pass} passed, ${fail} failed`);

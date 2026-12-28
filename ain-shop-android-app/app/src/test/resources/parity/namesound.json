@@ -1,0 +1,245 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "heard": "snoopie",
+   "list": [
+    "snoopy",
+    "backpack",
+    "peanuts"
+   ],
+   "out": {
+    "word": "snoopy",
+    "d": 0
+   }
+  },
+  {
+   "heard": "bluee",
+   "list": [
+    "bluey",
+    "bottle"
+   ],
+   "out": {
+    "word": "bluey",
+    "d": 0
+   }
+  },
+  {
+   "heard": "blooey",
+   "list": [
+    "bluey"
+   ],
+   "out": {
+    "word": "bluey",
+    "d": 0
+   }
+  },
+  {
+   "heard": "barbee",
+   "list": [
+    "barbie",
+    "barney"
+   ],
+   "out": {
+    "word": "barbie",
+    "d": 0
+   }
+  },
+  {
+   "heard": "kity",
+   "list": [
+    "kitty"
+   ],
+   "out": {
+    "word": "kitty",
+    "d": 0
+   }
+  },
+  {
+   "heard": "marvle",
+   "list": [
+    "marvel",
+    "avengers"
+   ],
+   "out": {
+    "word": "marvel",
+    "d": 1
+   }
+  },
+  {
+   "heard": "pikachoo",
+   "list": [
+    "pikachu"
+   ],
+   "out": {
+    "word": "pikachu",
+    "d": 0
+   }
+  },
+  {
+   "heard": "frozn",
+   "list": [
+    "frozen"
+   ],
+   "out": {
+    "word": "frozen",
+    "d": 1
+   }
+  },
+  {
+   "heard": "garfeild",
+   "list": [
+    "garfield"
+   ],
+   "out": {
+    "word": "garfield",
+    "d": 1
+   }
+  },
+  {
+   "heard": "mickie",
+   "list": [
+    "mickey",
+    "minnie"
+   ],
+   "out": {
+    "word": "mickey",
+    "d": 0
+   }
+  },
+  {
+   "heard": "elza",
+   "list": [
+    "elsa",
+    "eliza"
+   ],
+   "out": {
+    "word": "elsa",
+    "d": 0
+   }
+  },
+  {
+   "heard": "sketchers",
+   "list": [
+    "skechers"
+   ],
+   "out": {
+    "word": "skechers",
+    "d": 0
+   }
+  },
+  {
+   "heard": "moana",
+   "list": [
+    "moan",
+    "mona"
+   ],
+   "out": null
+  },
+  {
+   "heard": "nike",
+   "list": [
+    "mike"
+   ],
+   "out": null
+  },
+  {
+   "heard": "lunar",
+   "list": [
+    "lunch",
+    "laptop"
+   ],
+   "out": null
+  },
+  {
+   "heard": "totoro",
+   "list": [
+    "tortoro"
+   ],
+   "out": null
+  },
+  {
+   "heard": "abc",
+   "list": [
+    "abcd"
+   ],
+   "out": null
+  },
+  {
+   "heard": "snoopy",
+   "list": [
+    "snoopy"
+   ],
+   "out": {
+    "word": "snoopy",
+    "d": 0
+   }
+  },
+  {
+   "heard": "",
+   "list": [
+    "x"
+   ],
+   "out": null
+  },
+  {
+   "heard": "peppa",
+   "list": [
+    "pepper",
+    "pippa"
+   ],
+   "out": {
+    "word": "pippa",
+    "d": 1
+   }
+  },
+  {
+   "heard": "lila",
+   "list": [
+    "lilo",
+    "lola"
+   ],
+   "out": null
+  },
+  {
+   "heard": "grinch",
+   "list": [
+    "grinch",
+    "french"
+   ],
+   "out": {
+    "word": "grinch",
+    "d": 0
+   }
+  },
+  {
+   "heard": "minecraf",
+   "list": [
+    "minecraft"
+   ],
+   "out": {
+    "word": "minecraft",
+    "d": 1.5
+   }
+  },
+  {
+   "heard": "pokemon",
+   "list": [
+    "pokémon"
+   ],
+   "out": {
+    "word": "pokmon",
+    "d": 1
+   }
+  },
+  {
+   "heard": "spongebob",
+   "list": [
+    "sponge",
+    "bob"
+   ],
+   "out": null
+  }
+ ]
+}

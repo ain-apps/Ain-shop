@@ -33,8 +33,9 @@
 // every result gets symbol_line from its own listing text only ("shows OU" /
 // "no symbol listed") — never "kosher" / "not kosher", never from the brand.
 import './koshersymbols.js';
+import './spokenlines.js';   // test 139 (R7): the one shared table of spoken lines (BAIN_LINES)
 import './requestintent.js';
-import { parseRequest, colorsOf, colorFit, typeMatches, titleType, scentCarrierType, findTypes, typeInfo } from './producttypes.js';
+import { parseRequest, colorsOf, colorFit, typeMatches, titleType, scentCarrierType, findTypes, typeInfo, typeNear } from './producttypes.js';
 import { isKnownWord, hearingCommonWords, queryBrand, typoWord, productHasBrand, isOpenRequest, relevanceFloor } from './searchrouter.js';
 import { tokenize, normalizeWord } from './attributes.js';
 
@@ -153,12 +154,26 @@ function saysKindWord(p, I) {
   const last = normalizeWord(words[words.length - 1]);
   return t.split(' ').some((w) => w && (normalizeWord(w) === last || (last.length > 3 && w.endsWith(last))));
 }
+// Test 139 (R5): the title NAMES the asked kind by any of its words in the ONE vocabulary
+// (producttypes.js: "headset" is a headphones word, "trainers" a sneakers word, "earphones" an earbuds
+// word) — a catalog label that says another kind ("Wireless Headset" labelled video game) is then a
+// labelling conflict, never a confirmed other kind. Longest phrase wins, so "Gaming Headset Stand"
+// (a gaming accessory) and "Headphone Case" (an audio accessory) stay other kinds.
+function titleSaysKind(p, I) {
+  try {
+    const tt = (titleType(p && p.title) || {}).type;
+    return !!tt && typeMatches(I.kind, tt, I.kind_also) === 'yes';
+  } catch (e) { return false; }
+}
 function kindVerdict(p, I) {
   if (!I.kind) return 'unknown';
   const m = typeMatches(I.kind, kindOf(p), I.kind_also);
   if (m === 'no' && saysKindWord(p, I)) return 'unknown';   // the title says the asked kind's own word: never dropped as "another kind"
+  if (m === 'no' && titleSaysKind(p, I)) return 'unknown';   // test 139 (R5): ...or any of its vocabulary words
   return m;
 }
+const LN = () => globalThis.BAIN_LINES;
+function kindName(t) { const i = typeInfo(t); return (i && i.name) || String(t || ''); }
 function textOf(p) {
   const x = p || {};
   return fold([x.title, x.name, x.brand, x.short_name, x.notes, x.description, x.snippet].filter((s) => typeof s === 'string').join(' '));
@@ -173,6 +188,32 @@ function hasNamed(p, phrase) {
   return ws.every((w) => toks.includes(' ' + w + ' ') || toks.includes(' ' + w + 's ') || (w.length >= 5 && joined.includes(w)) || (w.endsWith('s') && w.length > 4 && toks.includes(' ' + w.slice(0, -1) + ' ')));
 }
 function title(p) { return String((p && (p.title || p.name)) || '').slice(0, 80); }
+// Test 139 (R4): each named word no listing says as heard, matched by sound to the words the listings
+// say. -> { phrases (the named phrases with the matched words), unsure: [{from, to}] (sound match only,
+// d > 0 — said out loud) } or null when any named word has no ONE clear match.
+function soundNamed(list, named) {
+  const H = globalThis.BAIN_HEARING;
+  if (!H || !H.nameSoundMatch || !list.length) return null;
+  const words = [];
+  const seen = new Set();
+  for (const p of list) for (const w of textOf(p).split(' ')) if (w && !seen.has(w)) { seen.add(w); if (w.length >= 4 && !/\d/.test(w) && !plainWord(w)) words.push(w); }
+  const all = ' ' + list.map(textOf).join(' ') + ' ';
+  const unsure = [];
+  let changed = false;
+  const phrases = [];
+  for (const ph of named) {
+    const out = [];
+    for (const w of ph.split(' ').filter(Boolean)) {
+      if (all.includes(' ' + w + ' ') || all.includes(' ' + w + 's ')) { out.push(w); continue; }
+      const m = H.nameSoundMatch(w, words);
+      if (!m) return null;
+      out.push(m.word); changed = true;
+      if (m.d > 0) unsure.push({ from: w, to: m.word });
+    }
+    phrases.push(out.join(' '));
+  }
+  return changed ? { phrases, unsure } : null;
+}
 function capWords(s) { return String(s || '').replace(/\b[a-z]/g, (c) => c.toUpperCase()); }
 
 // The words to say for the request in an honest line ("Snoopy backpack").
@@ -229,11 +270,26 @@ export function applyMusts(j, I, opts) {
     }
 
     // kind: confirmed other kind always out; unknown after confirmed
+    let kindClosest = null;
     if (I.kind && !I.ingredient) {
       const yes = [], unk = [], no = [];
       for (const p of list) { const v = kindVerdict(p, I); (v === 'yes' ? yes : v === 'no' ? no : unk).push(p); }
-      if (no.length) { no.forEach((p) => drop('kind', p)); lastWhy = 'kind'; }
-      list = yes.concat(unk);
+      // Test 139 (R5): nothing of the asked kind is left, but some items are its NEAR kind (direct
+      // parent / child in the same family, producttypes.typeNear: headphones for "earbuds") — they are
+      // kept LABELLED as the closest kind ("No earbuds found. Closest kind: 3 headphones."), never
+      // passed off as the asked kind. Any other kind is still dropped; audience / colour / named musts still apply.
+      const near = (!yes.length && !unk.length) ? no.filter((p) => typeNear(I.kind, kindOf(p))) : [];
+      if (near.length) {
+        const counts = {};
+        near.forEach((p) => { const k = kindOf(p); counts[k] = (counts[k] || 0) + 1; });
+        const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || (a < b ? -1 : 1))[0];
+        kindClosest = { asked: String(I.kind_words || kindName(I.kind)).trim(), kind: kindName(top) };
+        no.filter((p) => !near.includes(p)).forEach((p) => drop('kind', p));
+        list = near.map((p) => Object.assign({}, p, { closest_kind: kindName(kindOf(p)) }));
+      } else {
+        if (no.length) { no.forEach((p) => drop('kind', p)); lastWhy = 'kind'; }
+        list = yes.concat(unk);
+      }
     }
 
     // audience, both ways
@@ -277,15 +333,41 @@ export function applyMusts(j, I, opts) {
     // named words (brand / character / model): must match; none at all -> labelled closest
     const named = I.named || [];
     if (named.length) {
-      const hit = list.filter((p) => named.every((ph) => hasNamed(p, ph)));
+      let hit = list.filter((p) => named.every((ph) => hasNamed(p, ph)));
+      // Test 139 (R4): no listing says the named word AS HEARD — match it by sound against the words the
+      // listings do say (hearing.js nameSoundMatch, the same sound rule as soundFix): only when close and
+      // the ONE clear match; a pure re-spelling ("snoopie" = Snoopy) is the same name; anything less
+      // than that is said out loud ("I heard Bluee. The closest name I found is Bluey."). Ordinary
+      // shopping words are never candidates; two names that sound alike -> no guess (labelled closest below).
+      let heardAs = null;
+      if (!hit.length) {
+        const sm = soundNamed(list, named);
+        if (sm) {
+          const h2 = list.filter((p) => sm.phrases.every((ph) => hasNamed(p, ph)));
+          if (h2.length) { hit = h2; heardAs = sm; }
+        }
+      }
       if (hit.length) {
         list.filter((p) => !hit.includes(p)).forEach((p) => drop('named', p));
         list = hit;
+        if (heardAs && heardAs.unsure.length) {
+          const said = heardAs.unsure.map((u) => capWords(u.from)).join(' '), got = heardAs.unsure.map((u) => capWords(u.to)).join(' ');
+          j.named_heard = { heard: heardAs.unsure.map((u) => u.from), matched: heardAs.unsure.map((u) => u.to) };
+          list = list.map((p) => Object.assign({}, p, { named_closest: got }));
+          if (!j.partial || !j.say) j.say = LN().line('named_heard_as', { heard: said, name: got });
+        }
       } else {
         list = list.map((p) => Object.assign({}, p, { closest_missing: named.map(capWords).join(' ') }));
         j.closest = { missing: named.map(capWords), what: sayWhat(I) };
         if (!j.partial || !j.say) j.say = closestSay(I, list.length, list.every((p) => { const a = audienceOfTitle(p); return a === 'kid' || a === 'both'; }));
       }
+    }
+
+    // Test 139 (R5): the closest kind, labelled (after the other musts — they still apply to it)
+    if (kindClosest && list.length) {
+      j.kind_closest = kindClosest;
+      const line = LN().line('kind_closest', { asked: kindClosest.asked, n: list.length, kind: kindClosest.kind });
+      if (!j.say || !(j.closest || j.named_heard)) j.say = line; else j.say = line + ' ' + j.say;
     }
 
     // symbol report: every result gets its listing's own symbol line

@@ -460,7 +460,7 @@ class LiveCall(
         val l = ArrayList(herLines)
         if (curSaid.isNotBlank()) l.add(EchoGuard.SpokenLine(curSaid, clock()))
         localGreet?.let { l.add(EchoGuard.SpokenLine(it, localGreetAt)) }
-        return l
+        return l.sortedBy { it.at }   // test 139: newest last (the answer boundary reads her newest line)
     }
 
     /** One finished sentence from him: the phone decides first (LiveTurns), then maybe the model. */
@@ -630,8 +630,11 @@ class LiveCall(
         val s = sp?.takeIf { it.item == itemId }
         val onHer = s?.herVoice ?: (speaking || now - spokeEnd < 2500)
         val tight = s?.herTight ?: (speaking || now - spokeEnd < 1500)
+        // test 139 (R1, = web ai.js selfEcho): her echo tail — started ≤2.5 s after her voice stopped; none on a headset
+        val tail = com.ainshop.app.rules.EchoGuard.ECHO_TAIL_MS
+        val near = onHer || (!host.headsetRoute() && spokeEnd > 0 && (if (s != null) s.at - spokeEnd in 0 until tail else now - spokeEnd < 2500 + tail))
         return TurnContext(
-            text = text, now = now, onHer = onHer, tight = tight, herLines = herRecentLines(),
+            text = text, now = now, onHer = onHer, tight = tight, near = near, herLines = herRecentLines(),
             localGreet = localGreet?.takeIf { now - localGreetAt < 15_000 },
             expectingName = expectingName, pendingBuy = host.pendingBuy, pendingClarify = host.pendingClarify,
             herBusy = (s?.busy ?: false) || speaking || responding,

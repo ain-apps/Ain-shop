@@ -121,12 +121,16 @@
     // question rides along so the phone can hold it until the person
     // answers, then search the type they picked.
     if (j.command === 'clarify' && j.clarify && typeof j.clarify === 'object') out.clarify = j.clarify;
+    if (j.command === 'store_choice' && typeof j.store_choice === 'string' && j.store_choice) out.storeChoice = { store: j.store_choice };   // test 139 (R6): "<store> only, or all stores?" asked once per lock
     if (j.command === 'search' && j.search && Array.isArray(j.search.products)) {
       // Build 111: carry the partial flag — a partial list is the first rough
       // answer, and the page fills the screen in silently when the checked
       // list lands (renderResults), never speaking a second count.
       out.results = { products: j.search.products, total: j.search.total || j.search.products.length, query: j.search.query || '', partial: !!j.search.partial, progress: j.search.progress || null,
-        relaxed_from: j.search.relaxed_from || null, relaxed_query: j.search.relaxed_query || null, widened_early: !!j.search.widened_early, widened_added: j.search.widened_added || 0, closest: j.search.closest || null, must_missing: j.search.must_missing || null, symbol_report: !!j.search.symbol_report, say: j.search.honest_say || undefined };   // test 138: closest / must-zero / symbol lines   // Phase 2: a widened answer is spoken as widened even when the server line is missing
+        relaxed_from: j.search.relaxed_from || null, relaxed_query: j.search.relaxed_query || null, widened_early: !!j.search.widened_early, widened_added: j.search.widened_added || 0, closest: j.search.closest || null, must_missing: j.search.must_missing || null, symbol_report: !!j.search.symbol_report, say: j.search.honest_say || undefined };
+      if (typeof j.search.store_scope === 'string' && j.search.store_scope) out.results.store_scope = j.search.store_scope;
+      if (j.search.named_heard) out.results.named_heard = j.search.named_heard;   // test 139 (R4): a name matched only by sound, labelled
+      if (j.search.kind_closest) out.results.kind_closest = j.search.kind_closest;   // test 139 (R5): the closest kind, labelled   // test 139 (R6): a locked turn search says "At <store> only."    // test 138: closest / must-zero / symbol lines   // Phase 2: a widened answer is spoken as widened even when the server line is missing
       // Multi-item search (Dec 8): the results per item ride along so
       // the screen can show each item's list under its own heading.
       if (Array.isArray(j.search.results)) out.results.results = j.search.results;
@@ -498,7 +502,7 @@
       for (var j = at + 1; j < lw.length && j <= at + 3; j++) if (wordSim(fw[i], lw[j])) { hit = j; break; }
       if (hit < 0 && at < 0) { for (var k = 0; k < lw.length; k++) if (wordSim(fw[i], lw[k])) { hit = k; break; } }
       if (hit < 0) {
-        if (fw.length >= 3 && fw[i].length <= 3 && unmatched === 0) { unmatched++; continue; }
+        if (fw.length >= 3 && fw[i].length <= 3 && unmatched === 0 && !(opts && opts.strict)) { unmatched++; continue; }   // test 139: strict = every word hers
         return false;
       }
       if (first < 0) first = hit;
@@ -523,24 +527,105 @@
   }
   // One stretch of his speech, from its first partial: did it start
   // on her voice? Kept briefly after the final for the echo check.
-  var utter = { startAt: 0, lastAt: 0, onHer: false, tight: false }, lastUtter = null;
+  var utter = { startAt: 0, lastAt: 0, onHer: false, tight: false, near: false }, lastUtter = null;
   function noteUtterPartial() {
     var now = Date.now();
-    if (!utter.startAt || now - utter.lastAt > 2500) utter = { startAt: now, lastAt: now, onHer: herVoiceAt(now, 600), tight: herVoiceAt(now, 250) };
+    if (!utter.startAt || now - utter.lastAt > 2500) utter = { startAt: now, lastAt: now, onHer: herVoiceAt(now, 600), tight: herVoiceAt(now, 250), near: herVoiceAt(now, ECHO_TAIL_MS) };
     else utter.lastAt = now;
   }
   function closeUtter() {
-    if (utter.startAt) lastUtter = { onHer: utter.onHer, tight: utter.tight, endAt: Date.now() };
-    utter = { startAt: 0, lastAt: 0, onHer: false, tight: false };
+    if (utter.startAt) lastUtter = { onHer: utter.onHer, tight: utter.tight, near: utter.near, endAt: Date.now() };
+    utter = { startAt: 0, lastAt: 0, onHer: false, tight: false, near: false };
   }
-  // -> { onHer, tight }: did this stretch of speech start on her voice
-  // (≤0.6 s after it) / while it was still sounding (≤0.25 s)?
+  // -> { onHer, tight, near }: did this stretch of speech start on her voice
+  // (≤0.6 s after it) / while it was still sounding (≤0.25 s) / in her echo tail (≤2.5 s, test 139)?
   function startedOnHerVoice() {
     var now = Date.now();
-    if (utter.startAt && now - utter.lastAt < 4000) return { onHer: utter.onHer, tight: utter.tight };
-    if (lastUtter && now - lastUtter.endAt < 4000) return { onHer: lastUtter.onHer, tight: lastUtter.tight };
+    if (utter.startAt && now - utter.lastAt < 4000) return { onHer: utter.onHer, tight: utter.tight, near: utter.near };
+    if (lastUtter && now - lastUtter.endAt < 4000) return { onHer: lastUtter.onHer, tight: lastUtter.tight, near: lastUtter.near };
     // a final with no partials before it: was she talking just now?
-    return { onHer: herVoiceAt(now, 2500), tight: herVoiceAt(now, 1500) };
+    return { onHer: herVoiceAt(now, 2500), tight: herVoiceAt(now, 1500), near: herVoiceAt(now, 2500 + ECHO_TAIL_MS) };
+  }
+
+  // ---- Test 139 (R1): echo guard beyond bareAck — ONE pure verdict (Android: rules/EchoGuard.kt) ----
+  // What the mic heard is HER (dropped) or HIM (acted on). Her recent lines, newest last, and when his
+  // stretch of speech started against her voice: onHer (≤0.6 s after it), tight (still sounding,
+  // ≤0.25 s), near (in her echo tail, ≤2.5 s: a loudspeaker / Bluetooth delay, or the phone's
+  // listener writing her words down late).
+  // The boundary (a real answer is never swallowed, even when it repeats her words):
+  //   1. her WHOLE line heard back is echo (unchanged);
+  //   2. ANSWER: her newest line (≤20 s) asked a question and these words answer it — a yes / no word
+  //      that is NOT in her own line ("yes", "yes, Amazon only", "no thanks"), or exactly ONE of the
+  //      choices she offered ("all stores" / "Amazon only" for "Amazon only, or all stores?", "the
+  //      family list" for "Your list or the family list?"). Not echo — unless a choice was heard while
+  //      her voice was still sounding (tight: that is her own last words coming back);
+  //   3. the older rules (a piece of her line that started on her voice, half her line in her order, …) —
+  //      except that a NUMBER she never said in that line makes it his ("red running shoes size 10");
+  //   4. NEW late tail: 3+ words, EVERY word one of hers (or misheard a little, wordSim) in her order,
+  //      started in her echo tail (near) — her line written down late ("found three nike runnin shoes").
+  //      One new word makes it his. One or two words after she stopped are always his.
+  // A real interruption with different words still stops her (bargein.js onWords, unchanged).
+  var ECHO_TAIL_MS = 2500;
+  var ANSWER_YES_NO = { yes: 1, yeah: 1, yep: 1, yup: 1, ya: 1, ok: 1, okay: 1, sure: 1, no: 1, nope: 1, nah: 1, correct: 1, right: 1 };
+  var ANSWER_FILL = { the: 1, just: 1, please: 1, one: 1, ones: 1, uh: 1, um: 1, oh: 1, well: 1, thanks: 1, thank: 1, you: 1, go: 1, with: 1, let: 1, lets: 1, do: 1, want: 1, take: 1, like: 1 };
+  function choicesOf(line) {
+    var t = String(line || '').toLowerCase();
+    if (!/[?？؟]\s*$/.test(t.trim())) return null;   // not a question
+    if (!/\bor\b/.test(t)) return [];                 // a yes / no question: no choices (a comma is not a choice: "Hi Dana, what …?")
+    return t.replace(/[?？؟]\s*$/, '').split(/,|;|\bor\b/).map(echoWords).filter(function (x) { return x.length; });
+  }
+  // the numbers in a line ("size 10", "under 50", "$59.99" -> 59, 99): a number she never said is never her echo
+  function numsOf(s) { return String(s || '').match(/\d+/g) || []; }
+  function newNumber(text, line) { var ln = numsOf(line); return numsOf(text).some(function (n) { return ln.indexOf(n) < 0; }); }
+  function runIn(rest, seg) {
+    for (var i = 0; i + rest.length <= seg.length; i++) {
+      var ok = true;
+      for (var k = 0; k < rest.length; k++) if (!(rest[k] === seg[i + k] || (wordStem(rest[k]).length >= 3 && wordStem(rest[k]) === wordStem(seg[i + k])))) { ok = false; break; }
+      if (ok) return true;
+    }
+    return false;
+  }
+  // Is `text` a real answer to her question `line`? timing.tight: heard while her voice still sounded.
+  function answerTo(text, line, timing) {
+    var segs = choicesOf(line); if (!segs) return false;
+    var hw = echoWords(text); if (!hw.length || hw.length > 6) return false;
+    var lw = echoWords(line);
+    var yn = hw.filter(function (w) { return ANSWER_YES_NO[w] && lw.indexOf(w) < 0; });
+    var rest = hw.filter(function (w) { return !ANSWER_YES_NO[w] && !ANSWER_FILL[w]; });
+    if (yn.length && (!rest.length || runIn(rest, lw))) return true;   // "yes", "yes open walmart" — a yes / no word she did not say
+    // "okay open walmart" after "Okay, do you want me to open Walmart?": a yes word she DID say leads his reply, and the
+    // rest is a run of her line that does NOT follow that word in her line (her echo "okay do you want" would) -> his answer
+    if (ANSWER_YES_NO[hw[0]] && rest.length && hw.slice(1).every(function (w) { return !ANSWER_YES_NO[w]; }) && runIn(rest, lw)) {
+      var at = lw.indexOf(hw[0]);
+      if (at >= 0 && lw.slice(at + 1, at + 1 + rest.length).join(' ') !== rest.join(' ')) return true;
+    }
+    if (!rest.length || segs.length < 2 || (timing && timing.tight)) return false;
+    var hits = segs.filter(function (sg) { return runIn(rest, sg); }).length;
+    return hits === 1;   // exactly one of her choices (a word in every choice chooses nothing)
+  }
+  // lines = [{ text, at }] newest last; timing = { onHer, tight, near }; opts.skip = a line not to compare.
+  function echoVerdict(text, lines, now, timing, opts) {
+    var fw = echoWords(text);
+    if (!fw.length) return false;
+    var norm = fw.join(' ');
+    var tm = timing || {};
+    var list = (lines || []).filter(function (l) { return l && now - l.at <= 60000 && !(opts && opts.skip && l.text === opts.skip); });
+    var newest = list.length ? list[list.length - 1] : null;
+    if (newest && norm === echoWords(newest.text).join(' ')) return true;
+    if (newest && now - newest.at <= 20000 && answerTo(text, newest.text, tm)) return false;
+    for (var i = list.length - 1; i >= 0; i--) {
+      var line = list[i];
+      var lw = echoWords(line.text);
+      if (!lw.length) continue;
+      if (norm === lw.join(' ')) return true;
+      if (newNumber(text, line.text)) continue;   // test 139: "red running shoes size 10" after "Looking for red running shoes now." is his
+      if (fw.length >= 2 && tm.onHer && isFragmentOf(text, line.text, { onHerVoice: true, tight: tm.tight })) return true;
+      if (fw.indexOf('right') >= 0 && isEchoOf(text, line.text)) return true;
+      if (fw.length >= 4 && fw.length >= lw.length * 0.5 && isEchoOf(text, line.text)) return true;
+      if (fw.length >= 3 && fw.every(function (w) { return lw.indexOf(w) >= 0; }) && isEchoOf(text, line.text)) return true;
+      if (fw.length >= 3 && tm.near && !tm.onHer && now - line.at <= 30000 && isFragmentOf(text, line.text, { onHerVoice: true, strict: true })) return true;   // test 139: the late tail
+    }
+    return false;
   }
 
   // Build 117: is this FINAL her own recent line heard back? Strict
@@ -552,35 +637,9 @@
   // (isFragmentOf). opts.skip: one line not to compare against (the
   // 12 s cap's own "Looking for …" line, which repeats his words).
   function isEchoFinal(text, opts) {
-    var fw = echoWords(text);
-    if (!fw.length) return false;
-    var norm = fw.join(' ');
-    var now = Date.now();
-    var onHer = null;
-    for (var i = recentSpoken.length - 1; i >= 0; i--) {
-      var line = recentSpoken[i];
-      if (now - line.at > 60000) continue;   // build 126: her stacked opening lines echo back over ~30 s
-      if (opts && opts.skip && line.text === opts.skip) continue;
-      var lw = echoWords(line.text);
-      if (!lw.length) continue;
-      if (norm === lw.join(' ')) return true;
-      if (fw.length >= 2) {
-        if (onHer === null) onHer = startedOnHerVoice();
-        if (onHer.onHer && isFragmentOf(text, line.text, { onHerVoice: true, tight: onHer.tight })) return true;
-      }
-      if (fw.indexOf('right') >= 0 && isEchoOf(text, line.text)) return true;
-      if (fw.length >= 4 && fw.length >= lw.length * 0.5 && isEchoOf(text, line.text)) return true;
-      // Build 126 (Dec 16 6:36 PM: he said NOTHING, app searched on
-      // its own): a FRAGMENT of a long line she just spoke — "running
-      // low on", "still listening just" — is her echo, not his words.
-      // The old rule required the fragment to be half the whole line,
-      // so fragments of long proactive lines passed and ran a turn.
-      // 3+ words, every word from her line, in her order = echo.
-      // A genuine short repeat with a new word ("red shoes please")
-      // still searches.
-      if (fw.length >= 3 && fw.every(function (w) { return lw.indexOf(w) >= 0; }) && isEchoOf(text, line.text)) return true;
-    }
-    return false;
+    if (!echoWords(text).length) return false;
+    // test 139 (R1): the one pure verdict (echoVerdict) — same rules as before plus the answer boundary and the late tail
+    return echoVerdict(text, recentSpoken, Date.now(), startedOnHerVoice(), opts);
   }
   // Cut the reading off when the person starts talking (not on echo).
   // Dec 6 fix 3 (cut off mid-sentence): only a FINAL result can cut the
@@ -2272,6 +2331,16 @@
     // question → no search: the small-talk reply, keep listening.
     // Test 128: a bare greeting ("hello", "hi there") is conversation,
     // never a search or a read-back: "Hi <name>, what are you looking for today?"
+    // Test 139 (R6): his answer to "<store> only, or all stores?" — one rule for every mode (app.js
+    // storeChoiceKind). "All stores" lets the lock go and searches everywhere; "Amazon only" / "just
+    // Amazon" keeps it (remembered for this store: never asked again). Anything else is a new request;
+    // the question counts as asked, so the lock stays and is said ("At Amazon only.").
+    if (pendingStoreChoice) {
+      var psc = pendingStoreChoice; pendingStoreChoice = null;
+      var Asc = APP(), sck = (Date.now() - psc.at < 60000 && Asc && Asc.storeChoiceKind) ? Asc.storeChoiceKind(text, psc.store) : null;
+      if (sck === 'all') { try { Asc.rememberStoreChoice(psc.store, 'all'); var SSa = root.BAIN_STORES; if (SSa && SSa.scope) SSa.scope({ all_stores: true }); } catch (eSA) {} session.idleDefers = 0; armIdle(session.idleS); postTurn(psc.text, { allStores: true }); return; }
+      if (sck === 'only') { try { Asc.rememberStoreChoice(psc.store, 'only'); } catch (eSO) {} session.idleDefers = 0; armIdle(session.idleS); postTurn(psc.text, { storeChoiceDone: true }); return; }
+    }
     var greet = greetOnly(text);
     var ack = !greet && ackOnly(text), openQ = ack ? openYesNo() : '';
     var saidQ = openQ === 'said' ? lastYesNoLine() : null;
@@ -2455,8 +2524,28 @@
     try { var a = APP(); if (a && a.render) a.render(); } catch (e) {}
   }
 
-  function turnBody(text) {
+  // Test 139 (R6): at a store (store mode) a turn-by-turn search stays in that store and SAYS so —
+  // the same lock the typed box and the live call use (app.js lockedStore); a list / recipe asks
+  // once per lock "<store> only, or all stores?" (the server asks; app.js keeps the one memory).
+  // He names other stores / all stores in his words: no lock this turn.
+  var ALL_STORES_RX = /\b(?:all|every|any|other)\s+(?:the\s+)?stores?\b|\beverywhere\b/i;
+  function turnLock(text, opts) {
+    try {
+      var A = APP(); if (!A || !A.lockedStore) return null;
+      if (opts && opts.allStores) return null;
+      if (ALL_STORES_RX.test(String(text || ''))) return null;
+      return A.lockedStore({}) || null;
+    } catch (e) { return null; }
+  }
+  var pendingStoreChoice = null;   // { text, store, at }: her "<store> only, or all stores?" waits for his answer
+  function turnBody(text, opts) {
     var body = { text: text, lang: lang() };
+    var lock = turnLock(text, opts);
+    if (lock) {
+      body.stores = [lock]; body.store_locked = true;
+      var A0 = APP(), ch = A0 && A0.storeChoiceFor ? A0.storeChoiceFor(lock) : null;
+      if ((opts && opts.storeChoiceDone) || ch) body.store_choice_done = true;   // asked once per lock: answered, or asked already
+    }
     try { var L = root.BAIN_LOC; if (L && L.args) { var la = L.args(); if (la) { if (la.zip) body.zip = la.zip; if (la.loc) body.loc = la.loc; } } } catch (e) {}
     try { var P = root.BAIN_PRICELIMIT; if (P && P.getLimit) { var lim = P.getLimit(); if (lim && lim.amount != null) body.max_price = lim.amount; } } catch (e2) {}
     try { var VPb = root.BAIN_VOICEPREFS; if (VPb && VPb.priceOnly && VPb.priceOnly()) body.brevity = 'price'; } catch (e4) {}   // Phase 3: "just the price"
@@ -2783,15 +2872,16 @@
   // one-time warning (limits.js warnLine, set on the answer by app.js search()).
   // Test 138 (Rules 3, 4, 6): the same honest fields the live call reads — the labelled closest
   // line, an honest must-zero, "at <store> only", and each item's symbol line from its listing.
+  function scopeLead(r) { return r && r.store_scope ? root.BAIN_LINES.line('store_scope', { store: r.store_scope }) + ' ' : ''; }   // test 139 (R7): "At <store> only." from the one table
   function resultsSpeech(r) {
     var s0 = resultsSpeech0(r);
     try {
       if (s0 && r && !r.error && !r.multi) {
         var list0 = r.products || [];
         if (r.must_missing && !list0.length && typeof r.say === 'string' && r.say) s0 = r.say;
-        else if (r.closest && list0.length && typeof r.say === 'string' && r.say && s0.indexOf(r.say) < 0) s0 = r.say + ' ' + s0;
-        if (r.symbol_report && list0.length) s0 = String(s0).replace(/\s+$/, '') + ' ' + list0.slice(0, 3).map(function (x, i) { return (i + 1) + ': the listing ' + (x && x.symbol_line ? x.symbol_line : 'shows no symbol') + '.'; }).join(' ').replace(/the listing no symbol listed/g, 'no symbol listed');
-        if (r.store_scope && list0.length) s0 = 'At ' + r.store_scope + ' only. ' + s0;
+        else if ((r.closest || r.named_heard || r.kind_closest) && list0.length && typeof r.say === 'string' && r.say && s0.indexOf(r.say) < 0) s0 = r.say + ' ' + s0;   // test 139: + R4 / R5 labels
+        if (r.symbol_report && list0.length) { var RIs = root.BAIN_REQINTENT; s0 = String(s0).replace(/\s+$/, '') + ' ' + list0.slice(0, 3).map(function (x, i) { return (i + 1) + ': ' + RIs.symbolSpoken(x && x.symbol_line) + '.'; }).join(' '); }   // test 139 (R2/R7): the same symbol words as each list item, from the one table
+        if (r.store_scope && list0.length) s0 = scopeLead(r) + s0;
       }
       if (r && r.store_choice && typeof r.say === 'string') s0 = r.say;
     } catch (e138) {}
@@ -2860,7 +2950,7 @@
     var mySeq = ++turnSeq;      // build 123: a newer turn/correction supersedes this one
     if (turnAbort) { try { turnAbort.abort(); } catch (eA) {} }
     turnAbort = root.AbortController ? new root.AbortController() : null;
-    var body = turnBody(text);
+    var body = turnBody(text, opts);
     if (opts && opts.broad_ok) body.broad_ok = true;   // build 121: type question answered "any/all"
     // Build 116: the speculative hint rides along only when the final
     // words match the held speculative query exactly (specHintFor) —
@@ -2921,6 +3011,7 @@
         // hold the question until the person answers it. Set before the
         // question is spoken, so an answer that cuts in still resolves.
         if (d.clarify) setPendingClarify(d.clarify, d.speak);
+        if (d.storeChoice) { pendingStoreChoice = { text: text, store: d.storeChoice.store, at: Date.now() }; try { var Ap = APP(); if (Ap && Ap.rememberStoreChoice) Ap.rememberStoreChoice(d.storeChoice.store, 'asked'); } catch (eSC) {} }   // test 139 (R6)
         // Recipe to cart (Dec 8, Job 5): the phone holds the offer to
         // add all the ingredients with one yes — the server already
         // asked the question in its spoken answer.
@@ -2950,12 +3041,16 @@
               var nm = String((x && (x.short_name || x.title)) || '').slice(0, 24);
               return nm && sayLine.indexOf(nm.slice(0, 12)) >= 0;
             });
-          var honest138 = !!(d.results.closest || d.results.symbol_report || d.results.store_scope);   // test 138: these lines are always the phone's own composed words
-          speakChecked(mentions && !honest138 ? sayLine : resultsSpeech(d.results));
+          var honest138 = !!(d.results.closest || d.results.symbol_report || d.results.store_scope || d.results.named_heard || d.results.kind_closest);   // test 138: these lines are always the phone's own composed words
+          // test 139 (R2/R6): a list / recipe keeps the server's per-item line (each item's own results and,
+          // when asked, each listing's symbol words) and only gains the scope line in front — never the flat top 3
+          var multi139 = Array.isArray(d.results.results) && d.results.results.length > 1 && sayLine;
+          speakChecked(multi139 ? scopeLead(d.results) + sayLine : mentions && !honest138 ? sayLine : resultsSpeech(d.results));
         } else if (d.results) {
           speakChecked(d.speak || resultsSpeech(d.results));
         } else if (d.speak) {
           if (d.clarify) speakWhenQuiet(function () { speak(d.speak); }, 6000, function () { return !!pendingClarify; });
+          else if (d.storeChoice) speakWhenQuiet(function () { speak(d.speak); }, 6000, function () { return !!pendingStoreChoice; });   // test 139 (R6)
           else speakChecked(d.speak);   // build 123: every answer is read aloud, with the after-answer prompt
         }
         // Apply-five item 5: he FEELS which it was — results ready (E) or
@@ -3307,7 +3402,7 @@
     _nudgeMs: NUDGE_MS,
     _listenLine: listenLine, _nudgeLine: nudgeLine, _isSysLine: isSysLine,
     _expectingName: expectingName, _answerName: answerName, _handleNameAnswer: handleNameAnswer,
-    _isEchoOf: isEchoOf, _cancelSpeech: cancelSpeech, _speakingNow: speakingNow, _bargeIn: bargeIn, _bargeInGreeting: bargeInGreeting,
+    _isEchoOf: isEchoOf, _echoVerdict: echoVerdict, _answerTo: answerTo, _turnBody: turnBody, _pendingStoreChoice: function () { return pendingStoreChoice; }, _cancelSpeech: cancelSpeech, _speakingNow: speakingNow, _bargeIn: bargeIn, _bargeInGreeting: bargeInGreeting,
     _restart: restart,
     _specCleanQuery: specCleanQuery, _specContentWords: specContentWords, _specStablePrefix: specStablePrefix,
     _specMatch: specMatch, _specNotePartial: specNotePartial,
@@ -3352,7 +3447,7 @@
   root.BAIN_TURNTALK = api;
   // The same echo matcher for the live call (ai.js selfEcho): one rule,
   // both voice paths.
-  root.BAIN_ECHO = { isFragmentOf: isFragmentOf, wordSim: wordSim };
+  root.BAIN_ECHO = { isFragmentOf: isFragmentOf, wordSim: wordSim, echoVerdict: echoVerdict, answerTo: answerTo, ECHO_TAIL_MS: ECHO_TAIL_MS };   // test 139 (R1): the live call uses the same verdict
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 
   if (typeof root.document !== 'undefined') {

@@ -318,6 +318,43 @@
     return { text: changes.length ? out.join(' ') : String(text == null ? '' : text).trim(), changes: changes };
   }
 
+  // ---------------------------------------------------------------- test 139 (R4): a named word heard a little wrong
+  // A brand / character / model word the person said (mustmatch.js named words) that NO listing says
+  // as heard — "snoopie" when the listings say Snoopy, "bluee" for Bluey — is matched against the words
+  // the listings DO say, with the SAME sound rule as soundFix (spell(), soundDistance(), the same first
+  // sound, the same length allowance, the same MARGIN). No list of names anywhere.
+  // words = the candidate words from the listings (the caller passes only words that are not ordinary
+  // shopping vocabulary, so an everyday word is never snapped to a name).
+  // -> { word, d } for the ONE closest word (d = 0: the same sound, only spelt another way), or null:
+  //    nothing close enough, or two different words almost as close (never a guess).
+  // Names only (never soundFix): a doubled letter is one sound ("kity" = Kitty), "oo" = "u" ("blooey"),
+  // and a name's final ee / ea / ie / ey / y is one sound ("bluee" = Bluey, "barbee" = Barbie).
+  function nameForms(w) { return spells(w).map(function (x) { return x.replace(/oo/g, 'u').replace(/(?:ee|ea|ie|ey|i|y)$/, 'y').replace(/(.)\1+/g, '$1'); }); }
+  function nameSoundMatch(heard, list) {
+    var h = String(heard || '').toLowerCase().replace(/[^a-z]/g, '');
+    if (h.length < 4) return null;
+    var hs = nameForms(h), fs = firstSound(hs[0]), lim = allowed(h.length), seen = {}, cands = [];
+    for (var i = 0; i < (list || []).length; i++) {
+      var w = String(list[i] || '').toLowerCase().replace(/[^a-z]/g, '');
+      if (w.length < 4 || seen[w]) continue;
+      seen[w] = 1;
+      var ws = nameForms(w);
+      if (firstSound(ws[0]) !== fs) continue;
+      if (Math.abs(ws[0].length - hs[0].length) > lim + 1) continue;
+      var d = closest(hs, ws);
+      if (d <= lim) cands.push({ w: w, d: d });
+    }
+    if (!cands.length) return null;
+    cands.sort(function (a, b) { return a.d - b.d || (a.w < b.w ? -1 : a.w > b.w ? 1 : 0); });
+    var best = cands[0];
+    for (var k = 1; k < cands.length; k++) {
+      if (stem(cands[k].w) === stem(best.w) || plusS(cands[k].w, best.w)) continue;   // the same word, singular / plural
+      if (cands[k].d < best.d + MARGIN) return null;     // two different names sound alike: not sure, no guess
+      break;
+    }
+    return { word: best.w, d: best.d };
+  }
+
   // ---------------------------------------------------------------- item 5: best hearing
   function contentOf(text) { var c = sets().common; return words(text).filter(function (x) { return !c[x] || isItem(x); }); }
   function score(alt, i) {
@@ -496,7 +533,7 @@
   var api = {
     hintWords: hintWords, listenHints: listenHints, promptHint: promptHint, skeleton: skeleton, soundFix: soundFix, pick: pick,
     unsure: unsure, resolveAsk: resolveAsk, isKnown: isKnown, isItem: isItem, spell: spell, brandVariants: function () { return sets().variants.slice(); },
-    numbers: numbers, personalFix: personalFix, editDistance: editDistance,
+    numbers: numbers, personalFix: personalFix, editDistance: editDistance, nameSoundMatch: nameSoundMatch,
     CONF_LOW: CONF_LOW, CLOSE: CLOSE, PROMPT_MAX: PROMPT_MAX,
   };
   root.BAIN_HEARING = api;

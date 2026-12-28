@@ -367,12 +367,28 @@
       return act.name;
     } catch (e) { return null; }
   }
+  // Test 139 (R6): ONE memory per store lock for every mode (typed, live call, turn-by-turn): the
+  // question is asked once per lock, never every turn; his answer is kept for that lock
+  // ('only' = keep searching that store, said each time; 'all' = the lock is let go). Asked and not
+  // answered counts as asked — the next list stays in the store and says so ("At Amazon only.").
+  S.storeChoiceFor = S.storeChoiceFor || {};
+  function lockKey(lock) { return String(lock || '').toLowerCase(); }
+  function storeChoiceFor(lock) { return S.storeChoiceFor[lockKey(lock)] || null; }
+  function rememberStoreChoice(lock, kind) { if (lock) S.storeChoiceFor[lockKey(lock)] = kind; }
+  // his answer to the question: 'all' | 'only' | null (pure; the same rule for every mode)
+  function storeChoiceKind(text, storeName) {
+    var tx = String(text || '').toLowerCase().trim(), SS = window.BAIN_STORES;
+    if (/\b(all|every|everywhere|all the stores|other stores|grocery stores)\b/.test(tx)) return 'all';
+    if (storeName && (/\b(only|just)\b/.test(tx) || (SS && SS.same && SS.same(tx.replace(/\b(only|just|please)\b/g, '').trim(), storeName)))) return 'only';
+    return null;
+  }
+  function storeAskLine(lock) { return window.BAIN_LINES.line('store_ask', { store: lock }); }   // test 139 (R7): the one shared table
   function search(args) {
     var lock = lockedStore(args || {});
-    if (lock && isListArgs(args) && !args.store_choice_done && S.storeAsked !== lock + '|' + String(args.query || '').toLowerCase()) {
-      S.storeAsked = lock + '|' + String(args.query || '').toLowerCase();
+    if (lock && isListArgs(args) && !args.store_choice_done && !storeChoiceFor(lock)) {
+      rememberStoreChoice(lock, 'asked');
       S.pendingStoreChoice = Object.assign({}, args);
-      var q138 = lock + ' only, or all stores?';
+      var q138 = storeAskLine(lock);
       status(q138);
       return Promise.resolve({ store_choice: lock, say: q138, products: [], total: 0 });
     }
@@ -681,12 +697,13 @@
   // live call's AI answers it with a new search_products call). Returns the search promise or null.
   function storeChoiceAnswer(text) {
     var p = S.pendingStoreChoice; if (!p) return null;
-    var tx = String(text || '').toLowerCase().trim(), SS = window.BAIN_STORES, act = SS && SS.active ? SS.active() : null;
-    if (/\b(all|every|everywhere|all the stores|other stores|grocery stores)\b/.test(tx)) { S.pendingStoreChoice = null; return search(Object.assign({}, p, { all_stores: true, stores: [], store_choice_done: true })); }
-    if (act && (/\b(only|just)\b/.test(tx) || (SS.same && SS.same(tx.replace(/\b(only|just|please)\b/g, '').trim(), act.name)))) { S.pendingStoreChoice = null; return search(Object.assign({}, p, { stores: [act.name], store_choice_done: true })); }
+    var SS = window.BAIN_STORES, act = SS && SS.active ? SS.active() : null;
+    var k = storeChoiceKind(text, act && act.name);
+    if (k === 'all') { S.pendingStoreChoice = null; if (act) rememberStoreChoice(act.name, 'all'); return search(Object.assign({}, p, { all_stores: true, stores: [], store_choice_done: true })); }
+    if (k === 'only' && act) { S.pendingStoreChoice = null; rememberStoreChoice(act.name, 'only'); return search(Object.assign({}, p, { store_choice_done: true })); }   // test 139: the lock stays (no stores given) so the answer says "At <store> only."
     return null;
   }
-  window.BAIN_APP = { storeChoiceAnswer: storeChoiceAnswer, isListArgs: isListArgs, lockedStore: lockedStore, S: S, t: t, shortName: shortName, typedSearch: typedSearch, status: status, announce: announce, search: search, searchRaw: searchRaw, noticeSeen: noticeSeen, markNotice: markNotice, storeOpen: storeOpen, partners: partners, details: details, open: open, where: where, render: render, setLang: setLang, langOrder: langOrder, openLang: openLang, closeLang: closeLang, langOpen: langOpen, sayNative: sayNative, setSpeed: setSpeed, speedOf: speedOf, speedCmd: speedCmd, money: money, srcLine: srcLine, ago: ago };
+  window.BAIN_APP = { storeChoiceAnswer: storeChoiceAnswer, storeChoiceKind: storeChoiceKind, storeChoiceFor: storeChoiceFor, rememberStoreChoice: rememberStoreChoice, storeAskLine: storeAskLine, isListArgs: isListArgs, lockedStore: lockedStore, S: S, t: t, shortName: shortName, typedSearch: typedSearch, status: status, announce: announce, search: search, searchRaw: searchRaw, noticeSeen: noticeSeen, markNotice: markNotice, storeOpen: storeOpen, partners: partners, details: details, open: open, where: where, render: render, setLang: setLang, langOrder: langOrder, openLang: openLang, closeLang: closeLang, langOpen: langOpen, sayNative: sayNative, setSpeed: setSpeed, speedOf: speedOf, speedCmd: speedCmd, money: money, srcLine: srcLine, ago: ago };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
