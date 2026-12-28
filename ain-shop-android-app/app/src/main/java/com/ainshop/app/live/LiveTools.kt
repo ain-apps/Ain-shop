@@ -23,7 +23,7 @@ import com.google.gson.JsonObject
 // returns, "Is this right?") and hold it; the phone opens the store in
 // Chrome only after it hears his own clear yes (LiveTurns → Buy("opened")).
 
-data class SearchOutcome(val response: SearchResponse? = null, val error: String? = null)
+data class SearchOutcome(val response: SearchResponse? = null, val error: String? = null, val errorBody: String? = null)
 
 /** What the tools need from the app (AppViewModel implements it; tests use a fake). */
 interface LiveToolHost {
@@ -42,6 +42,10 @@ interface LiveToolHost {
     /** Dec 23 parity: a tool the web has that Android routes to features/Extras.kt (reminders,
      *  savings, carts, tour, feedback) — what she should say, or null when not handled. */
     fun extraTool(name: String, args: JsonObject): String? = null
+    /** Test 137 round 2: "what's my limit" (my_limits) — the server's /api/limits text, or null. */
+    suspend fun limitFacts(): String? = null
+    /** Test 137 round 2: the one-time near-limit warning for a search answer's limits facts (null = none). */
+    fun limitWarning(response: SearchResponse): String? = null
 }
 
 data class ToolResult(
@@ -68,6 +72,7 @@ class LiveTools(
         "checkout_go" -> ToolResult(checkoutGo())
         "ask_which_kind" -> ToolResult(askWhichKind(args))
         "answer_pending" -> answerPending(args.str("answer").orEmpty())
+        "my_limits" -> ToolResult(JsonObject().apply { val line = com.ainshop.app.rules.Limits.factsLine(host.limitFacts()); addProperty("say_this", line); addProperty("note", "say say_this, in the person's language; only these facts") })   // test 137 round 2 (= web ai.js my_limits)
         "app_tour" -> ToolResult(tour())
         "ignore_sound" -> ToolResult(JsonObject().apply { addProperty("ok", true); addProperty("ignored", true) })
         "end_conversation" -> ToolResult(JsonObject().apply { addProperty("ok", true); addProperty("note", "say a very short goodbye in the person's language; the conversation ends when you finish") }, endCall = true)
@@ -89,13 +94,14 @@ class LiveTools(
             val err = o.error ?: "server"
             val line = when (err) {
                 "offline" -> "I'm offline just now, so I can't search. Check your connection and try again."
-                "rate_limited" -> "That's today's searches for this phone. Please try again tomorrow."
+                "rate_limited" -> com.ainshop.app.rules.Limits.refusedLine(o.errorBody)   // test 137 round 2: which limit, 0 left, reset in his local time
                 "off_topic" -> "I can only help with shopping and comparing products. What would you like to find?"
                 else -> "The search didn't work right now. Please try again."
             }
             return ToolResult(JsonObject().apply {
                 addProperty("error", if (err == "rate_limited") "daily search limit reached for this phone" else if (err == "off_topic") "not a shopping request" else "the search did not work right now ($err); say so and offer to try again")
                 addProperty("say_if_silent", line)
+                if (err == "rate_limited") { addProperty("say_this", line); addProperty("note", "LIMIT: say say_this exactly, in the person's language; never suggest a different store or item later") }
             })
         }
         val cq = j.clarify
@@ -123,6 +129,7 @@ class LiveTools(
             addProperty("speak_first_3", speak.ifEmpty { null })
             addProperty("more_available", res.size > 3); addProperty("partial", j.partial)
             addProperty("say_if_silent", silent)
+            host.limitWarning(j)?.let { addProperty("limit_warning", it) }   // test 137 round 2 (= web): say it once, briefly, after the results
             addProperty("note", "read the top 3 as instructed; only these facts" +
                 (if (res.isEmpty() && !j.partial) "; NOTHING FOUND: say so plainly in one short sentence and offer to search another way or name a store — never stay silent" else "") +
                 (if (speak.isNotEmpty()) "; read them exactly as in speak_first_3 — exact price and in stock or not, in plain words" else ""))

@@ -82,6 +82,8 @@ class LocalStore(private val context: Context) {
     // ---- settings ----
 
     val language: Flow<String> = context.dataStore.data.map { it[LANG] ?: "en" }
+    /** Test 137 round 2: a language was chosen (saved) — the first-use Language button on Home then goes away. */
+    val languageChosen: Flow<Boolean> = context.dataStore.data.map { it[LANG] != null }
     val speed: Flow<ResponseSpeed> = context.dataStore.data.map {
         runCatching { ResponseSpeed.valueOf(it[SPEED] ?: "NORMAL") }.getOrDefault(ResponseSpeed.NORMAL)
     }

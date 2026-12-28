@@ -39,7 +39,13 @@
     var g = document.createElement('span'); g.setAttribute('aria-hidden', 'true'); g.className = 'globe'; g.textContent = '🌐'; b.appendChild(g);
     var n = document.createElement('span'); n.className = 'langName'; n.textContent = L.name; n.setAttribute('lang', S.lang); b.appendChild(n);   // build 122: full word, never truncated to "En…" (styles.css)
     b.setAttribute('aria-label', t('langBtnLabel', { name: L.name })); b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', langOpen() ? 'true' : 'false');
+    try { var lf = $('langFirst'); if (lf) lf.hidden = langChosen(); } catch (e) {}   // test 137 round 2: first-use only
   }
+  // Test 137 round 2: a language counts as chosen once he picked one (list or voice)
+  // or finished the first welcome on the phone's own language. Then the first-use
+  // button is gone for good; Menu → Settings and "speak <language>" stay.
+  function langChosen() { try { return !!localStorage.getItem('bain:lang') || localStorage.getItem('bain:notice') === '1'; } catch (e) { return false; } }
+  var langOpener = null;
   function langOpen() { var d = $('langDlg'); return !!(d && (d.open || d.getAttribute('data-open') === '1')); }
   // v22: the list is in A–Z order by the name shown (each language's own name; Latin names A–Z first, then the other alphabets)
   function langOrder() {
@@ -59,6 +65,7 @@
   }
   function openLang() {
     var d = $('langDlg'); if (!d) return;
+    try { langOpener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null; } catch (e) { langOpener = null; }
     $('langTitle').textContent = t('langTitle'); $('langHint').textContent = t('langHint'); $('langClose').textContent = t('langClose');
     setTexts();
     d.setAttribute('lang', S.lang); d.setAttribute('dir', I.dir());
@@ -132,7 +139,10 @@
   function closeLang() {
     var d = $('langDlg'); if (!d) return;
     if (d.close && d.open) { try { d.close(); } catch (e) {} } d.removeAttribute('open'); d.setAttribute('data-open', '0');
-    langButton(); try { $('langBtn').focus(); } catch (e) {}
+    langButton();
+    // Test 137 round 2: focus goes back to what opened the list (Settings, Menu, or the
+    // first-use button) — never to a hidden button, so VoiceOver/TalkBack never get lost.
+    try { var back = langOpener && langOpener.isConnected !== false && !langOpener.closest('[hidden]') && !(langOpener.closest('dialog') && !langOpener.closest('dialog').open) ? langOpener : (!($('langFirst') || {}).hidden ? $('langBtn') : $('moreBtn')); langOpener = null; if (back && back.focus) back.focus(); } catch (e) {}
   }
   function chooseLang(code) {
     var before = S.lang; setLang(code); closeLang();
@@ -206,6 +216,8 @@
     if (sk) { sk.hidden = !S.query; sk.textContent = S.query ? t('results', { q: qx }) : ''; }
     $('where').textContent = S.query && S.query.near ? t('where', { place: S.query.near }) : '';
     ol.innerHTML = '';
+    // Test 137: a new search is running — only its "Searching for X…" line shows (the old list is hidden, not lost).
+    if (S.pendingQ) { sec.hidden = false; $('resultsH').textContent = t('searching'); var lp = document.createElement('li'); lp.className = 'searching-now'; lp.setAttribute('aria-live', 'polite'); lp.textContent = t('searching') + ' \u2068' + S.pendingQ + '\u2069'; ol.appendChild(lp); return; }
     // Multi-item search (Dec 8): each item's list under its own heading,
     // with its own count; an item with nothing found says so under its
     // heading instead of vanishing. The running index keeps product ids,
@@ -255,7 +267,8 @@
     if (args.fast) body.fast = args.fast === 'pickup' ? 'pickup' : 'delivery';
     // v32: a price-drop check asks for a genuinely fresh search — the server skips its cache read and write for it (never a cached answer)
     if (args.fresh) body.fresh = true;
-    if (args.broad_ok) body.broad_ok = true;   // build 121: type question asked, answered "any/all" — search the broad item, never re-ask
+    if (args.broad_ok) body.broad_ok = true;
+    if (args.recipe && typeof args.recipe === 'string') body.recipe = args.recipe.slice(0, 60);   // test 137: a dish -> its ingredients, all searched at once in grocery stores (server shopSearch)   // build 121: type question asked, answered "any/all" — search the broad item, never re-ask
     var la = window.BAIN_LOC && BAIN_LOC.args();
     if (la && la.zip && !body.near && (args.near_me || body.fast || BAIN_LOC.consent() === 'yes' || (BAIN_LOC.get() || {}).how === 'typed')) { body.zip = la.zip; body.loc = la.loc; }
     if (!body.near && !body.zip && args.near_me && S.place) { body.near = [S.place.city, S.place.region, S.place.country].filter(Boolean).join(', '); body.loc = { city: S.place.city, region: S.place.region, country: S.place.country }; }
@@ -338,8 +351,19 @@
   function search(args) {
     status(t('searching'));
     var body = searchBody(args);
+    // Test 137 (gift video: the old card stayed on screen while she said she
+    // was looking for something else): a new search hides the old list at
+    // once behind one "Searching for X…" line and stops its fill-in. The old
+    // list is kept, not deleted: an error brings it back as it was.
+    S.pendingQ = String(args.query || '').slice(0, 80) || null;
+    fillSeq++;
+    try { render(); } catch (eR) {}
+    try { if (window.BAIN_MINI) BAIN_MINI.update(); } catch (eM) {}
     waitStart();
     return postJSON('/api/shop/search', body, 50000).then(function (j) {
+      S.pendingQ = null;
+      try { if (j && !j.error && j.limits && window.BAIN_LIMITS) { var lw = BAIN_LIMITS.warnLine(j.limits); if (lw) j.limit_warning = lw; } } catch (eL) {}   // test 137 round 2: warn once near the daily search limit
+      if (j && (j.error || j.clarify)) { try { render(); } catch (eR2) {} }
       var gap = waitStop(j && j.error ? 'error' : 'results');
       if (j.error) { status(''); cue('error'); gapThen(gap, function () { speakOutcome(j, true); }); return j; }   // Phase 2: an error is spoken too, never screen-only
       // Build 121: broad item, no type named — the server asks one type
@@ -425,7 +449,7 @@
     var run = sp && sp.site && !(args.stores && args.stores.length) ? storeOpen({ site: sp.site, query: args.query }) : search(args);
     return run.then(function (j) {
       if (j && j.clarify) return j;   // build 121: the type question was asked — no empty-search ask, no 0-results focus
-      if (j && j.error) { var m = j.error === 'off_topic' ? t('offTopic') : j.error === 'rate_limited' ? t('limit') : j.error === 'offline' ? t('offline') : t('noResults'); status(m); announce(m); return j; }
+      if (j && j.error) { var m = j.error === 'off_topic' ? t('offTopic') : j.error === 'rate_limited' ? ((window.BAIN_LIMITS && BAIN_LIMITS.refusedLine(j)) || t('limit')) : j.error === 'offline' ? t('offline') : t('noResults'); status(m); announce(m); return j; }
       // v38: an empty typed search asks back once — "Do you mean you're looking for X?" — the phone
       // voice asks it (BAIN_CONVO.askConfirm, so a typed yes/no answers it); yes searches the cleaned
       // words, no asks them to say it in different words. The question state lives in askConfirm.
@@ -439,7 +463,7 @@
   }
   function getJSON(u, ms) { var c = new AbortController(), tm = setTimeout(function () { c.abort(); }, ms || 10000); return fetch(u, { signal: c.signal }).then(function (r) { return r.json(); }).catch(function () { return { error: 'network' }; }).finally(function () { clearTimeout(tm); }); }
   function noticeSeen() { try { return localStorage.getItem('bain:notice') === '1'; } catch (e) { return false; } }
-  function markNotice() { try { localStorage.setItem('bain:notice', '1'); } catch (e) {} }
+  function markNotice() { try { localStorage.setItem('bain:notice', '1'); } catch (e) {} try { langButton(); } catch (e) {} }   // test 137 round 2: the first-use language button goes once the welcome is done
   function storeOpen(args) {   // "open <store>": read that store's own site; its products become the current list
     status(t('readingStore', { s: args.site || '' }));
     if (window.BAIN_STORES) BAIN_STORES.beforeStore(args);   // v18: the store opens as its own place

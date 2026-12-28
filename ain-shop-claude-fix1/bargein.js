@@ -74,7 +74,11 @@
       if (g.verdict === 'noise' || g.verdict === 'far') return { action: 'keep', why: 'gate-' + g.verdict };
       return { action: 'wait', why: 'gate-short' };
     }
-    if (s.duplex === 'full') return { action: 'cut', why: 'echo-cancelled-line' };
+    // Test 137 (Nati: static / a noise burst must never cut her off mid-sentence):
+    // a sound alone never cuts her, on any line — headphones included. His WORDS
+    // decide (onWords: a stop word or a new request; her own words never), or
+    // the noise gate's real-nearby-voice verdict above.
+    if (s.duplex === 'full') return { action: 'wait', why: 'wait-for-words' };
     if ((s.msSinceHerStart || 0) < ONSET_ECHO_MS) return { action: 'wait', why: 'her-onset' };
     return { action: 'wait', why: 'loudspeaker-wait-for-words' };
   }

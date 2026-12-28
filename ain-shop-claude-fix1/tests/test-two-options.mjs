@@ -65,12 +65,12 @@ console.log('\nA. Wiring and version 129');
   check('A3 service worker SHELL lists exactly the scripts index.html loads (same set)', JSON.stringify([...shellJs].sort()) === JSON.stringify([...s].sort()),
     { missing: s.filter((f) => !shellJs.includes(f)), extra: shellJs.filter((f) => !s.includes(f)) });
   // Build 130: version checks moved from 129 to 130 (intentional bump).
-  check('A4 service worker cache renamed for 136 (the phone drops the 129 shell)', /var V = 'ainshop-v40-test136';/.test(sw) && !/var V = '[^']*test129'/.test(sw));
-  check('A5 spoken + Menu version marker is "test 136"', /var BUILD = 'test 136';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 136</.test(html) && !/AIN Shop test 129/.test(html));
-  check('A6 wrapper CURRENT_PROJECT_VERSION 136 in Debug and Release, no 129 left (Dec 25: pin 133 → 134 → 135, full-pipeline audit)', (pbx.match(/CURRENT_PROJECT_VERSION = 136;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 129;/.test(pbx));
+  check('A4 service worker cache renamed for 137 (the phone drops the 129 shell)', /var V = 'ainshop-v40-test137';/.test(sw) && !/var V = '[^']*test129'/.test(sw));
+  check('A5 spoken + Menu version marker is "test 137"', /var BUILD = 'test 137';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 137</.test(html) && !/AIN Shop test 129/.test(html));
+  check('A6 wrapper CURRENT_PROJECT_VERSION 137 in Debug and Release, no 129 left (Dec 27: pin 136 → 137, learn slowly)', (pbx.match(/CURRENT_PROJECT_VERSION = 137;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 129;/.test(pbx));
   const app = makeApp({ inApp: true, webSpeech: true });
   check('A7 the whole app loads in the sandbox: all ' + s.length + ' scripts, no script error', app.failed.length === 0 && app.loaded.length === s.length, app.failed);
-  check('A8 the version question answers 130 by voice', /test 136/.test(app.ctx.BAIN_VOICEMODE.versionLine('en')));
+  check('A8 the version question answers 130 by voice', /test 137/.test(app.ctx.BAIN_VOICEMODE.versionLine('en')));
 }
 
 // =====================================================================

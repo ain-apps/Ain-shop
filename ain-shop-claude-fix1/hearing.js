@@ -202,9 +202,12 @@
   // Sound distance on spell(): swap two letters = 1; change a vowel to a vowel, or a consonant to one that sounds
   // close (b/p, d/t, g/k/j, f/v, m/n, s/z) = 1, any other change = 2 ("trail" is not "train"); add / drop a vowel,
   // h, w, y, a doubled letter or a final s = 1, any other consonant = 1.5 ("speed" is not "seed", "brook" not "book").
-  var NEAR = ['aeiouy', 'bp', 'dt', 'gkj', 'fv', 'mn', 'sz'];
-  var NEAR_G = {}; NEAR.forEach(function (g, k) { for (var i = 0; i < g.length; i++) NEAR_G[g.charAt(i)] = k + 1; });
-  function subCost(x, y) { if (x === y) return 0; var g = NEAR_G[x]; return g && g === NEAR_G[y] ? 1 : 2; }
+  // Test 137 round 2: ACCENT sound families (measured on 2,850 made-up heard->meant text pairs, see ain-shop-shared/learning/README.md:
+  // put right 760 -> 1450, wrong 44 -> 23, real-word false positives unchanged): v/w ("wacuum" = vacuum),
+  // "th" said d/t/s/z/f ("0" is spell()'s th: "toothbrus" / "toofbrush"), r/l ("brender" = blender).
+  // A letter may sit in more than one family, so every family is checked (same as Hearing.kt).
+  var NEAR = ['aeiouy', 'bp', 'dt', 'gkj', 'fv', 'mn', 'sz', 'vw', 'rl', '0d', '0t', '0s', '0z', '0f'];
+  function subCost(x, y) { if (x === y) return 0; for (var g = 0; g < NEAR.length; g++) if (NEAR[g].indexOf(x) >= 0 && NEAR[g].indexOf(y) >= 0) return 1; return 2; }
   function indelCost(s, k) {    // add or drop the letter s[k]
     var c = s.charAt(k);
     if ('aeiouyhw'.indexOf(c) >= 0 || s.charAt(k - 1) === c || s.charAt(k + 1) === c || (c === 's' && k === s.length - 1)) return 1;

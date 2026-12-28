@@ -39,7 +39,7 @@ class WaveTest {
         val src = File("src/main/java/com/ainshop/app/ui/components/WaveBars.kt").readText()
         assertTrue("TalkBack never lands on the wave", src.contains("clearAndSetSemantics { }"))
         val c = File("src/main/java/com/ainshop/app/ui/components/Components.kt").readText()
-        assertTrue("fixed height: nothing moves when the wave comes and goes", c.contains(".height(if (showWave) 190.dp else 96.dp)"))   // phase 2: 190 dp = the web/iPhone Talk button (min-height 190px)
+        assertTrue("test 137 round 2: 190 dp with words, the short wave strip (STRIP_DP) while the wave shows", c.contains(".height(if (showWave) (if (wave != null) STRIP_DP.dp else 190.dp) else 96.dp)"))   // phase 2: 190 dp = the web/iPhone Talk button (min-height 190px)
         assertTrue("the words stay the TalkBack label", c.contains("contentDescription = label; role = Role.Button"))
     }
 }

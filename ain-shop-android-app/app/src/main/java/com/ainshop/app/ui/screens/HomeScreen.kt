@@ -50,14 +50,23 @@ fun HomeScreen(viewModel: AppViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 230.dp),   // room so nothing hides behind the Talk button
+                .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = if (waveStrip(state)) 136.dp else 230.dp),   // room so nothing hides behind the Talk button (test 137 round 2: less while it is the short wave strip)
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // header
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("AIN Shop", style = MaterialTheme.typography.titleLarge, color = AinColors.FG, modifier = Modifier.weight(1f).semantics { heading() })
-                HeaderButton("🌐 " + (Languages.ALL.firstOrNull { it.code == state.language }?.englishName ?: "English"), "Language") { viewModel.dispatch(VoiceAction.Settings) }
-                HeaderButton("☰ Menu", "Menu: More options, settings and help") { menuOpen = true }
+            // Test 137 round 2 (= web index.html): ☰ Menu fixed top-left, the name fixed top-right, in
+            // every language (laid out left-to-right on purpose — one place to learn). Language left the
+            // top row: Menu → Settings and voice; a first-use button below until a language is chosen.
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HeaderButton("☰ Menu", "Menu: More options, settings and help") { menuOpen = true }
+                    Text("AIN Shop", style = MaterialTheme.typography.titleLarge, color = AinColors.FG, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f).semantics { heading() })
+                }
+            }
+            if (!state.languageChosen) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    HeaderButton("🌐 " + (Languages.ALL.firstOrNull { it.code == state.language }?.englishName ?: "English"), "Language") { viewModel.dispatch(VoiceAction.Settings) }
+                }
             }
             androidx.compose.material3.HorizontalDivider(thickness = 2.dp, color = AinColors.LINE)
             Text(
@@ -109,6 +118,9 @@ fun HomeScreen(viewModel: AppViewModel) {
         if (menuOpen) MenuSheet(viewModel, state.results.isNotEmpty(), state.currentIndex) { menuOpen = false }
     }
 }
+
+/** Test 137 round 2: the Talk button is the short wave strip right now (Listening / Speaking / Searching). */
+fun waveStrip(state: com.ainshop.app.ui.UiState): Boolean = com.ainshop.app.ui.components.Wave.stateFor(state.liveCard, state.isListening, state.isSpeaking, state.searching) != null
 
 const val TALK_HINT = "Starts a voice conversation. Say what you want to buy."
 const val TAGLINE = "Shop by voice. You choose, the store sells."

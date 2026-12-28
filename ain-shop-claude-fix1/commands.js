@@ -20,6 +20,7 @@
   var TABLE = [
     // Dec 24: memory first ONLY for its own open yes/no question (answerOnly) — then at its place below
     { id: 'profileask', g: 'BAIN_PROFILE', m: 'answerOnly', modes: ALL },
+    { id: 'limits', g: 'BAIN_LIMITS', m: 'command', modes: ALL },   // test 137 round 2: "what's my limit" / "how many searches do I have left" — the truth from the server
     { id: 'ratings', g: 'BAIN_RATINGS', m: 'command', modes: ALL },
     { id: 'tour', g: 'BAIN_TOUR', m: 'command', modes: ALL },
     { id: 'reminders', g: 'BAIN_REMIND', m: 'command', modes: ALL },
@@ -37,6 +38,7 @@
     { id: 'sizes', g: 'BAIN_SIZES', m: 'command', modes: ALL },
     { id: 'memory', g: 'BAIN_MEMORY', m: 'command', modes: ALL },
     { id: 'profile', g: 'BAIN_PROFILE', m: 'command', modes: ALL },   // Dec 24: "remember …", "what do you remember about me", "forget …", "delete my memory", "what did you hear" — phone only, with his yes
+    { id: 'hearlearn', g: 'BAIN_HEARLEARN', m: 'command', modes: ALL },   // test 137: "what words have you learned", "help AIN Shop understand accents" (its own yes/no), "stop sharing word fixes"
     { id: 'storeinfo', g: 'BAIN_STOREINFO', m: 'command', modes: ALL },
     { id: 'callstore', g: 'BAIN_CALL', m: 'command', modes: ALL },
     { id: 'menu', g: 'BAIN_MENU', m: 'command', modes: ALL },

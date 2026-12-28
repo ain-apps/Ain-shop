@@ -86,6 +86,6 @@ class ThemeParityTest {
         assertTrue("yellow when idle", c.contains("Triple(AinColors.ACCENT, AinColors.ACCENT_FG, AinColors.ACCENT)"))
         assertTrue("light blue while the live call is on (body.ai-on #talk)", c.contains("Triple(AinColors.LIVE_ON, AinColors.ACCENT_FG, AinColors.LIVE_ON)"))
         assertTrue("navy + gold while the wave moves (body.wave-on #talk)", c.contains("Triple(AinColors.NAVY, AinColors.GOLD_LIGHT, AinColors.GOLD)"))
-        assertTrue("190 dp like the web's 190px", c.contains(".height(if (showWave) 190.dp else 96.dp)"))
+        assertTrue("190 dp like the web's 190px", c.contains(".height(if (showWave) (if (wave != null) STRIP_DP.dp else 190.dp) else 96.dp)"))
     }
 }

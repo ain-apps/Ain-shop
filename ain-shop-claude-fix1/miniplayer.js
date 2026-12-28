@@ -15,6 +15,7 @@
   function aiOn() { return root.BAIN_AI && BAIN_AI.active(); }
   function topLine() {
     var A = APP(); if (!A || !A.S) return '';
+    if (A.S.pendingQ) return t('miniSearching', { q: A.S.pendingQ });   // test 137: a new search never shows the old top item
     var r = (A.S.results || [])[0];
     if (r) return [r.title, r.price_text || (r.price != null ? A.money(r.price, r.currency) : '')].filter(Boolean).join(' — ');
     if (A.S.query && A.S.query.query) return t('miniSearching', { q: A.S.query.query });

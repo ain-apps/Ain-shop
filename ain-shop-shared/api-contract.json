@@ -552,6 +552,44 @@
    "used_by": [
     "website"
    ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/hearing-fixes",
+   "purpose": "Test 137 shared learning: anonymous heard->meant text pairs (opt-in, OFF by default). Only active when the TEST version sets HEARING_SHARE_TEST=1; live answers {off:true}.",
+   "status": "off",
+   "used_by": [
+    "website",
+    "android"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/owner/hearing-fixes",
+   "purpose": "Test 137: owner review list of shared word fixes (owner PIN).",
+   "status": "off",
+   "used_by": [
+    "website"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/owner/hearing-fix",
+   "purpose": "Test 137: owner approve/reject/off/on/clear/unclear one shared word fix (owner PIN).",
+   "status": "off",
+   "used_by": [
+    "website"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/limits",
+   "purpose": "Test 137 round 2: this phone's daily search limit facts {kind, limit, used, left, warn_at, reset_at, counted_by, site_searches_ok, site_budget_ok, test, owner_exempt} for \"what's my limit\". Counts only, no personal data. Same route on live (limit 60) and test (180 via TEST_LIMITS=1).",
+   "status": "live",
+   "used_by": [
+    "website",
+    "android"
+   ]
   }
  ],
  "generated_from": "ain-shop-shared/web/_worker.js (verified by tools/extract-contract.mjs)",

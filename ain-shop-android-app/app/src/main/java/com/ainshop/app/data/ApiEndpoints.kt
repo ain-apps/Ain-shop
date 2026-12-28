@@ -4,7 +4,7 @@ package com.ainshop.app.data
 // Generated from ain-shop-shared/config.json + api-contract.json by
 // ain-shop-shared/tools/generate-android-api.mjs. To change an address
 // or an endpoint, change the shared files and re-run the generator.
-// Generated: 2026-12-27
+// Generated: 2026-12-28
 
 /** One address and one endpoint list for the whole app, from the shared contract. */
 object ApiEndpoints {
@@ -15,7 +15,7 @@ object ApiEndpoints {
     /** Kept for older code: the live address. AinShopApi picks live or test by BuildConfig. */
     const val BASE_URL = LIVE_BASE_URL
     /** The test build number every platform shows ("AIN Shop test N"). */
-    const val TEST_BUILD = 136
+    const val TEST_BUILD = 137
     const val APP_VERSION = "1.0.1"
     const val AI_INTENT = "/api/ai/intent"
     const val SHOP_SEARCH = "/api/shop/search"
@@ -29,4 +29,6 @@ object ApiEndpoints {
     const val OWNER_USAGE = "/api/owner/usage"
     const val MEMORY_LOOKUP = "/api/memory/lookup" // DRIFT: server does not have this path yet (see api-contract.json)
     const val MEMORY_TEACH = "/api/memory/teach" // DRIFT: server does not have this path yet (see api-contract.json)
+    const val HEARING_FIXES = "/api/hearing-fixes"
+    const val LIMITS = "/api/limits"
 }

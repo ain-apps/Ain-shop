@@ -59,7 +59,7 @@ object AinShopApi {
                 if (!response.isSuccessful) {
                     return@withContext when (response.code) {
                         422 -> Result.Err("off_topic")
-                        429 -> Result.Err("rate_limited")
+                        429 -> Result.Err("rate_limited", text)   // test 137 round 2: the body says which limit + reset_at (rules/Limits)
                         404 -> Result.Err("not_found")
                         else -> Result.Err("server", "HTTP ${response.code}")
                     }

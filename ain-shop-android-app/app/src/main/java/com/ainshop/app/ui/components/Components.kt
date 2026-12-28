@@ -78,6 +78,9 @@ fun talkLabel(liveCard: String, isListening: Boolean, isSpeaking: Boolean): Stri
 
 /** The big "talk" button, the iPhone's: yellow with the mic ring and "Tap to talk";
  *  light blue while the Better live call is on; navy + gold while the wave moves. */
+/** Test 137 round 2: the Talk button height while it is the wave strip (= web 92-96px). */
+const val STRIP_DP = 96
+
 @Composable
 fun TalkButton(
     isListening: Boolean,
@@ -107,18 +110,20 @@ fun TalkButton(
             onClick = { if (liveCard != "off" || isListening || isSpeaking) onStop() else onTalk() },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (showWave) 190.dp else 96.dp)
+                .height(if (showWave) (if (wave != null) STRIP_DP.dp else 190.dp) else 96.dp)   // test 137 round 2: the short wave strip while Listening / Speaking / Searching
                 .semantics { contentDescription = label; role = Role.Button },
             shape = RoundedCornerShape(32.dp),
             border = BorderStroke(3.dp, edge),
             colors = ButtonDefaults.buttonColors(containerColor = bg, contentColor = fg),
         ) {
             Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                if (showWave) {
-                    if (wave != null) WaveBars(wave, height = 44.dp) else MicRing(fg)
-                    Spacer(Modifier.height(6.dp))
+                if (showWave && wave != null) {
+                    // Test 137 round 2 (= web): only the wave on screen; TalkBack still reads the words (contentDescription above).
+                    WaveBars(wave, height = 60.dp)
+                } else {
+                    if (showWave) { MicRing(fg); Spacer(Modifier.height(6.dp)) }
+                    Text(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = 34.sp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
-                Text(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = 34.sp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
     }

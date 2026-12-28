@@ -51,6 +51,8 @@ sealed class UiEvent {
 data class UiState(
     val screen: AppScreen = AppScreen.HOME,
     val language: String = "en",
+    /** Test 137 round 2: a language was chosen — Home hides its first-use Language button (Menu → Settings and voice stay). */
+    val languageChosen: Boolean = false,
     val speed: ResponseSpeed = ResponseSpeed.NORMAL,
     val statusText: String = "",
     val isSpeaking: Boolean = false,
@@ -119,6 +121,8 @@ data class UiState(
     val liveCard: String = "off",
     /** Running low: OFF by default for everyone. */
     val runningLowOn: Boolean = false,
+    /** test 137 round 2: "Help AIN Shop understand accents" (HearLearn shared sending, OFF until his yes) */
+    val accentHelpOn: Boolean = false,
     val runningLowCats: List<String> = emptyList(),
     /** The open "which kind?" options, shown on screen while the question is open. */
     val clarifyOptions: List<String> = emptyList(),
@@ -184,7 +188,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ---- Dec 24, 2026: memory on this phone, with his yes (ProfileMemory = web profilememory.js) + his live voice (man / woman) ----
     private val profilePrefs = application.getSharedPreferences("ain_profile", android.content.Context.MODE_PRIVATE)
     private val voiceChoice = VoiceChoice(PrefsKeyValue(profilePrefs))
-    private val profile = ProfileMemory.Store(PrefsKeyValue(profilePrefs), object : ProfileMemory.Hooks {
+    private val profile: ProfileMemory.Store = ProfileMemory.Store(PrefsKeyValue(profilePrefs), object : ProfileMemory.Hooks {
         override fun saveName(name: String): String? {
             val c = NameGreeting.cleanName(name) ?: return null
             viewModelScope.launch { store.saveName(c) }; return c
@@ -220,12 +224,33 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 voice = v.name + when (v.gender) { "man" -> ", a man's voice"; "woman" -> ", a woman's voice"; else -> "" }, listCount = st.shoppingList.size)
         }
         override fun clearOthers() {
+            runCatching { hearLearn.clear() }   // test 137: "forget everything" also forgets the words being learned
             viewModelScope.launch { store.clearSizes(); store.clearName(); st0favorites().forEach { runCatching { store.removeFavorite(it) } } }
         }
     })
     private fun st0favorites(): List<String> = _state.value.favorites
     init { voiceRules.voiceName = { voiceChoice.voiceName(it) } }
     init { speech.personalHints = { profile.hintWords() } }   // Dec 24: his own words lead the listener's biasing list (memory on only)
+    // ---- test 137: learning his words slowly (HearLearn = web hearlearn.js; accent help OFF until his yes) ----
+    private var livePrevHeard: String? = null
+    private val hearLearn: HearLearn.Store = HearLearn.Store(PrefsKeyValue(profilePrefs), object : HearLearn.Hooks {
+        override fun memoryOn(): Boolean = profile.on()
+        override fun wordList(): List<Hearing.Word> = profile.load().words.map { Hearing.Word(it.heard, it.meant) }
+        override fun learnWord(heard: String, meant: String): Boolean = profile.learnWord(heard, meant) != null
+        override fun name(): String = _state.value.userName.orEmpty()
+        override fun lang(): String = _state.value.language
+        override fun send(body: String) = LiveHttp.postJson(AinShopApi.BASE_URL + HearLearn.SEND_URL, body)
+    })
+    /** test 137 round 2 (= web Settings #shareSec buttons): accent help on/off from Settings. Same words as the web. */
+    fun setAccentHelp(on: Boolean) {
+        hearLearn.setShare(on); syncAccentHelp()
+        speak(if (on) "Accent help is on. Only word fixes are sent — no voice, no personal info." else "Accent help is off. Nothing is sent.")
+    }
+    private fun syncAccentHelp() { _state.update { it.copy(accentHelpOn = hearLearn.shareOn()) } }
+    init { syncAccentHelp() }
+    init {   // the fixes Nati approved for everyone (empty unless the server's shared learning is on) — 3 s after start, like the web
+        if (hearLearn.flag("shared")) viewModelScope.launch { delay(3000); LiveHttp.getText(AinShopApi.BASE_URL + HearLearn.SHARED_URL)?.let { hearLearn.setShared(it) } }
+    }
     private val liveConfig: LiveConfig? = runCatching {
         LiveConfig.parse(application.assets.open("live/realtime-config.json").bufferedReader().use { it.readText() })
     }.getOrNull()
@@ -332,6 +357,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         speech.init { }
         callHandler.start()
         viewModelScope.launch {
+            launch { store.languageChosen.collect { c -> _state.update { it.copy(languageChosen = c) } } }   // test 137 round 2
             store.language.collect { code ->
                 _state.update { it.copy(language = code) }
                 speech.setLanguage(code)
@@ -648,11 +674,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             if (p != null && p.text.isNotBlank() && !EchoGuard.isEchoFinal(p.text, speech.recentLines(), now, onHer, tight)) { hearing = p; heard = p.text }
         }
         // Dec 24 (= web turntalk ownWords): his own word list (memory on only), then the ONE numbers/sizes rule.
-        heard = Hearing.numbers(profile.fixHeard(heard).text).text.ifBlank { heard }
+        // test 137 (= web ownWords): + the fixes the owner approved for everyone (personal wins); switch 'ownfirst' off = his own words only, as before
+        heard = Hearing.numbers((if (hearLearn.flag("ownfirst")) hearLearn.ownFix(heard) else profile.fixHeard(heard)).text).text.ifBlank { heard }
         val s = _state.value
         val lang = s.language
         val ack = EchoGuard.bareAck(heard)
-        val anyOpen = profile.askPending() || profile.wipePending() || expectingName || pendingName != null || pendingBuy != null || pendingClarify != null || pendingOpenPage != null || conversation.hasConfirm()
+        val anyOpen = profile.askPending() || hearLearn.askPending() || profile.wipePending() || expectingName || pendingName != null || pendingBuy != null || pendingClarify != null || pendingOpenPage != null || conversation.hasConfirm()
         if (VoiceCommands.isNoise(heard) && !(ack && anyOpen) && !nameAnswer) {
             if (listeningLoopActive && !s.inCall) listenOnce()
             return
@@ -679,12 +706,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         // Dec 24: "no, I said X" (= web turntalk correctionText) — searches X only, and with memory on
         // saves the sound-alike word to his own word list (never shared; teaching.js still asks per correction).
         if (!fromHold && !expectingName) correctionText(heard)?.let { corr ->
-            lastTurnText?.let { profile.noteCorrection(it, corr) }
+            lastTurnText?.let { profile.noteCorrection(it, corr)?.let { fx -> hearLearn.queueShare(listOf(HearLearn.Pair2(fx.heard, fx.meant)), true) } }   // test 137: + accent help (its own yes)
             heldJob?.cancel(); heldHeard = null
             handleHeard(corr, fromHold = true); return
         }
         lastTurnText = heard
         profile.noteHeard(heard)   // the private "what she heard" record — memory on only, this phone only
+        if (!expectingName) hearLearn.outcome(heard)   // test 137: did the last learned search work (accent help only)
         // Phase 2 (Dec 22, Nati: "Sam Edelman shoes size 10" searched as "sam", "edelman"…):
         // an unfinished piece held a moment ago joins these words — one sentence.
         heldHeard?.let { h ->
@@ -805,6 +833,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         // Dec 24: "use a man's voice" / "use a woman's voice" (the next live call uses it), then the memory commands
         voiceChoice.command(heard, inCall = liveCall?.active == true)?.let { line -> speak(line, thenListen = true); return }
         profile.command(heard)?.let { line -> if (line.isNotEmpty()) speak(line, thenListen = true) else if (listeningLoopActive && !s.inCall) listenOnce(); return }
+        // test 137 (= web commands.js 'hearlearn'): accent help on/off/status (its own yes), "what words have you learned"
+        hearLearn.command(heard, { ProfileMemory.yesNo(it) }, { if (profile.on()) profile.load().words else emptyList() })?.let { r -> syncAccentHelp(); speak(r.line, thenListen = true); return }
+        // test 137 round 2 (= web limits.js command): "what's my limit" / "how many searches do I have left"
+        if (Limits.isAsk(heard)) { viewModelScope.launch { speak(Limits.factsLine(LiveHttp.getText(AinShopApi.BASE_URL + Limits.URL)), thenListen = true) }; return }
         if (Regex("\\b(what|which) version\\b|^version$", RegexOption.IGNORE_CASE).containsMatchIn(heard)) {
             speak("This is AIN Shop test ${com.ainshop.app.BuildConfig.TEST_BUILD}.", thenListen = true); return
         }
@@ -956,6 +988,25 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         override fun memoryRule(): String = if (profile.on()) profile.rule() else ""
         override fun liveVoice(): String? = voiceChoice.realtimeVoice()
         override fun hintWords(): List<String> = profile.hintWords()
+        // test 137 (= web ai.js ownFirst / memoryNote / liveObserve): learning his words slowly
+        override fun learnFlag(name: String): Boolean? = hearLearn.flag(name)
+        override fun liveOwnFix(text: String): Hearing.Fixed? = hearLearn.ownFix(text).takeIf { it.changes.isNotEmpty() }
+        override fun liveHeard(raw: String, herLine: String, herAgoMs: Long) {
+            hearLearn.outcome(raw)
+            if (!profile.on() || raw.isBlank()) return
+            val m = Regex("^(?:no|nope|wait|sorry|actually)?[,.!\\s]*(?:i said|i meant|i mean|what i said was|what i meant was)[:,\\s]+(.+)$", RegexOption.IGNORE_CASE).find(raw.replace(Regex("\\s+"), " ").trim())
+            val prev = livePrevHeard
+            var bare: String? = null
+            var fixed: ProfileMemory.Word? = null
+            if (m != null && prev != null) fixed = profile.noteCorrection(prev, m.groupValues[1].replace(Regex("[.!?]+$"), ""))
+            else if (m == null && prev != null && herAgoMs < 20_000) { bare = HearLearn.bareCorrection(raw, herLine); if (bare != null) fixed = profile.noteCorrection(prev, bare) }
+            fixed?.let { hearLearn.queueShare(listOf(HearLearn.Pair2(it.heard, it.meant)), true) }
+            livePrevHeard = m?.groupValues?.get(1) ?: bare ?: raw
+        }
+        override fun liveObserve(raw: String, query: String) { hearLearn.observe(raw, query) }
+        override fun livePhoneCommand(text: String): String? =   // test 137 round 2: accent help by voice in the live call (= web tableTurn)
+            hearLearn.command(text, { ProfileMemory.yesNo(it) }, { if (profile.on()) profile.load().words else emptyList() })?.line
+                .also { syncAccentHelp() }
         override fun cue(c: Cue) = playCue(c)
         override fun headsetRoute(): Boolean = headsetOn()
         override fun noiseReductionOverride(): String? = profilePrefs.getString("ain:nr", null)   // Dec 24 test hook
@@ -1004,6 +1055,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
         // ---- tools (LiveToolHost) ----
         override fun extraTool(name: String, args: com.google.gson.JsonObject): String? = extras.liveTool(name, args)
+        override suspend fun limitFacts(): String? = LiveHttp.getText(AinShopApi.BASE_URL + Limits.URL)   // test 137 round 2
+        override fun limitWarning(response: SearchResponse): String? = runCatching { Limits.warnLine(response.limits, PrefsKeyValue(profilePrefs)) }.getOrNull()
         override suspend fun liveSearch(query: String, args: com.google.gson.JsonObject, broadOk: Boolean?): SearchOutcome = liveSearchImpl(query, args, broadOk)
         override fun results() = _state.value.results
         override fun saidSentence(): String = liveCall?.sentence().orEmpty()
@@ -1043,18 +1096,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             near = near, nearMe = near.isEmpty() && (args.get("near_me")?.let { runCatching { it.asBoolean }.getOrNull() } == true || s.place != null),
             country = str("country") ?: s.place?.country ?: "US", currency = str("currency") ?: "USD",
             fast = str("fast")?.takeIf { it == "delivery" || it == "pickup" }, zip = s.place?.zip ?: "",
+            recipe = str("recipe")?.trim()?.take(60)?.takeIf { it.isNotEmpty() },
         )
-        _state.update { it.copy(statusText = "Searching for $query…", screen = AppScreen.RESULTS) }
-        val r = withTimeoutOrNull(25_000L) { AinShopApi.search(request) } ?: return SearchOutcome(error = "timeout")
+        // Test 137 (= web app.js search): the old list is hidden at once while the new search runs, and comes back as it was on an error.
+        val before = s.results
+        _state.update { it.copy(statusText = "Searching for $query…", screen = AppScreen.RESULTS, results = emptyList()) }
+        val r = withTimeoutOrNull(25_000L) { AinShopApi.search(request) } ?: run { _state.update { it.copy(results = before) }; return SearchOutcome(error = "timeout") }
         return when (r) {
-            is AinShopApi.Result.Err -> SearchOutcome(error = r.error)
+            is AinShopApi.Result.Err -> { _state.update { it.copy(results = before) }; SearchOutcome(error = r.error, errorBody = r.message) }
             is AinShopApi.Result.Ok -> {
                 val resp = r.value
                 val isClarify = (resp.command == "clarify" || resp.needsType == true) && resp.clarify != null
                 if (!isClarify) {
                     applySearchResult(query, resp, quiet = true)
                     if (resp.partial) pollForRest(query, request, listOf(query.lowercase(), "live").joinToString("|"))
-                }
+                } else _state.update { it.copy(results = before) }   // test 137: a which-kind question keeps the old list
                 SearchOutcome(response = resp)
             }
         }
@@ -1322,7 +1378,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 if (waitTimedOut) return@launch   // the ~30 s stop was said: the late answer never lands
                 when (done) {
                     is AinShopApi.Result.Ok -> { waitGap("results"); applySearchResult(query, done.value) }
-                    is AinShopApi.Result.Err -> { waitGap("error"); searchFailed(done.error, query) }
+                    is AinShopApi.Result.Err -> { waitGap("error"); lastLimitBody = done.message; searchFailed(done.error, query) }
                 }
                 return@launch
             }
@@ -1333,7 +1389,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     applySearchResult(query, first.value)
                     if (first.value.partial) pollForRest(query, request, cacheKey)
                 }
-                is AinShopApi.Result.Err -> { waitGap("error"); searchFailed(first.error, query) }
+                is AinShopApi.Result.Err -> { waitGap("error"); lastLimitBody = first.message; searchFailed(first.error, query) }
             }
         }
     }
@@ -1357,6 +1413,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun applySearchResult(query: String, response: SearchResponse, fromCache: Boolean = false, quiet: Boolean = false) {
+        // test 137 (= web turntalk after learnPhrase): the server's search words vs his words — the same silent learning as the live call
+        runCatching { val lq = response.query; val t = lastTurnText; if (!quiet && !fromCache && lq != null && t != null && response.products.isNotEmpty() && !lq.equals(t, ignoreCase = true)) hearLearn.observe(t, lq) }
         // The server asked "which kind?" first (a vague item, same contract
         // as the iPhone: {command:'clarify', clarify:{item, options}, say}).
         // Hold the question; never show an empty result list for it.
@@ -1409,7 +1467,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val groups = response.results.orEmpty()
         if (response.intent == "make_recipe" && rc != null && groups.isNotEmpty() && !response.say.isNullOrBlank()) {
             extras.setPendingRecipe(rc.dish, groups.map { it.query to it.products.firstOrNull() })
-            speakResults(response.say)
+            speakResults(response.say + limitTail(response))
             return
         }
         val top = ordered.take(3)
@@ -1420,8 +1478,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
             append("Say \"next\" for more, or say a number to hear one in detail.")
         }
-        speakResults(spoken)
+        speakResults(spoken + limitTail(response))
     }
+    /** Test 137 round 2 (= web turntalk resultsSpeech): near the daily search limit, the results line ends with the one-time warning. */
+    private fun limitTail(response: SearchResponse): String = runCatching { Limits.warnLine(response.limits, PrefsKeyValue(profilePrefs))?.let { " $it" } }.getOrNull().orEmpty()
 
     // ---- shared pure memory: instant answers, then remembering ----
 
@@ -1542,11 +1602,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var lastLimitBody: String? = null   // test 137 round 2: the last 429 body (which limit + reset_at)
     private fun searchFailed(error: String, query: String) {
         val message = when (error) {
             "offline" -> "I'm offline just now, so I can't search. Check your connection and try again."
             "timeout" -> "The search took too long and I stopped it, so it never hangs. Try again."
-            "rate_limited" -> "Too many searches just now. Give it a minute and try again."
+            "rate_limited" -> Limits.refusedLine(lastLimitBody)   // test 137 round 2: was "give it a minute" — it is a DAILY limit; now which limit, 0 left, reset time
             "off_topic" -> "I only help with shopping, so I can't search for that."
             else -> "The search didn't work just now. Try again."
         }

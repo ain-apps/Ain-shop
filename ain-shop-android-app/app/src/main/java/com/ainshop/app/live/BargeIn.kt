@@ -63,7 +63,7 @@ object BargeIn {
             if (gate.verdict == "noise" || gate.verdict == "far") return Decision("keep", "gate-" + gate.verdict)
             return Decision("wait", "gate-short")
         }
-        if (duplex == "full") return Decision("cut", "echo-cancelled-line")
+        if (duplex == "full") return Decision("wait", "wait-for-words")   // test 137 (= web bargein.js): a sound alone never cuts her; his words or the gate decide
         if (msSinceHerStart < ONSET_ECHO_MS) return Decision("wait", "her-onset")
         return Decision("wait", "loudspeaker-wait-for-words")
     }

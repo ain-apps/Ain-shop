@@ -1964,6 +1964,31 @@
     if (known / content.length < 0.34 && (hasNumber || hasTime)) return true;
     return false;
   }
+  // Test 137 (Nati's Dec 27 videos 2 + 4, "Wanna it — right?", "… shelf in the kitchen — right?"):
+  // the LIVE CALL's garble check. In the live call the AI hears his voice itself, so the phone no
+  // longer reads anything back (ai.js liveFlag 'readback' is off); this check only decides whether
+  // the AI is told "the written words look garbled — go by the voice". Turn-by-turn keeps
+  // needsRepeatBack above unchanged. Two general changes, never per word:
+  //  - a word or phrase said again ("phone limit phone limit", "kitchen … kitchen", or a join that
+  //    doubled it) is him repeating himself, not garble: every word counts once;
+  //  - two words are garble only when NEITHER is a word the app knows (hearing.js isKnown / isItem:
+  //    "shelf kitchen", "wanna it" are not garble; "zorbo blarf" is).
+  function knownWord(w) {
+    try { var H = root.BAIN_HEARING; return !!(H && H.isKnown && (H.isKnown(w) || H.isItem(w))); } catch (e) { return false; }
+  }
+  function needsRepeatBackLive(text) {
+    var content = [], seen = {};
+    specContentWords(text).forEach(function (w) { if (!seen[w]) { seen[w] = 1; content.push(w); } });
+    if (!content.length) return false;
+    if (hasShoppingNoun(content)) return false;
+    for (var s = 0; s + 1 < content.length; s++) if (content[s] === 'size' && /^\d+(\.\d+)?$/.test(content[s + 1])) return false;
+    if (content.length === 1) return false;
+    if (content.length === 2) return !content.some(knownWord);
+    var known = content.filter(function (w) { return SHOPPING_WORDS[w] || SHOPPING_NOUNS[w]; }).length;
+    var hasNumber = content.some(function (w) { return /^\d+$/.test(w); });
+    var hasTime = content.some(function (w) { return TIME_WORDS[w]; });
+    return known / content.length < 0.34 && (hasNumber || hasTime);
+  }
   // Test 136 (option 5A): one lone word that is not a yes, a greeting, a command or a
   // known item / brand gets an OPEN question once — "Sorry — what are you looking for?" —
   // never "X — right?". The same word said again within 30 s is searched as it is (he
@@ -2071,6 +2096,7 @@
   }
   function openYesNo() {
     try { var PMq = root.BAIN_PROFILE; if (PMq && PMq.askPending && PMq.askPending()) return 'profile'; } catch (e) {}   // Dec 24: "may I remember things about you?" — his bare yes/no answers it (commands.js profileask)
+    try { var HLq = root.BAIN_HEARLEARN; if (HLq && HLq.askPending && HLq.askPending()) return 'hearlearn'; } catch (e) {}   // test 137: "Help AIN Shop understand accents?" — his bare yes/no answers it (commands.js hearlearn)
     if (pendingRepeat) return 'repeat';
     if (pendingClarify) return 'clarify';
     if (pendingFeedback) return 'feedback';
@@ -2133,12 +2159,16 @@
   // the same on web, iPhone (this file) and Android (Hearing.kt). Her own words are never touched.
   function ownWords(text) {
     var t = text;
-    try { var PM = root.BAIN_PROFILE; if (PM && PM.fixHeard) { var pf = PM.fixHeard(t); if (pf.changes.length) t = pf.text; } } catch (e) {}
+    // test 137: his own words + the fixes the owner approved for everyone (hearlearn.js ownFix: personal wins); switch 'ownfirst' off = his own words only, as before
+    var HL = root.BAIN_HEARLEARN, both = false;
+    try { if (HL && HL.ownFix && HL.flag && HL.flag('ownfirst')) { both = true; var of = HL.ownFix(t); if (of.changes.length) t = of.text; } } catch (eH) { both = false; }
+    if (!both) try { var PM = root.BAIN_PROFILE; if (PM && PM.fixHeard) { var pf = PM.fixHeard(t); if (pf.changes.length) t = pf.text; } } catch (e) {}
     try { var H = root.BAIN_HEARING; if (H && H.numbers) { var nb = H.numbers(t); if (nb.changes.length) t = nb.text; } } catch (e) {}
     return t;
   }
   function noteHeardText(text) {
     try { var PM = root.BAIN_PROFILE; if (PM && PM.noteHeard && !(session && session.expectingName)) PM.noteHeard(text); } catch (e) {}
+    try { var HL = root.BAIN_HEARLEARN; if (HL && HL.outcome && !(session && session.expectingName)) HL.outcome(text); } catch (e2) {}   // test 137: did the last learned search work (accent help only)
   }
   function finalWithHearing(text, alts) {
     var H = root.BAIN_HEARING;
@@ -2160,7 +2190,7 @@
     if (!(opts && opts.correction) && !pendingFeedback && !session.expectingName && !isSysLine(text) && !isEchoFinal(text)) {
       var corr = correctionText(text);
       if (corr) {
-        try { var PMc = root.BAIN_PROFILE; if (PMc && PMc.noteCorrection && lastTurnText) PMc.noteCorrection(lastTurnText, corr); } catch (ePM) {}   // Dec 24: his word list (memory on only)
+        try { var PMc = root.BAIN_PROFILE; if (PMc && PMc.noteCorrection && lastTurnText) { var fxc = PMc.noteCorrection(lastTurnText, corr); var HLc = root.BAIN_HEARLEARN; if (fxc && HLc && HLc.queueShare) HLc.queueShare([fxc], true); } } catch (ePM) {}   // Dec 24: his word list (memory on only); test 137: + accent help (its own yes) gets the text pair
         cancelInFlightTurn();
         heard(corr);
         session.idleDefers = 0; armIdle(session.idleS);
@@ -2749,8 +2779,15 @@
     if (r.widened_early) return 'Still checking for exact matches' + (from ? ' for ' + from : '') + '. Meanwhile I widened it to ' + to + '. ';
     return 'I couldn\'t find exact matches' + (from ? ' for ' + from : '') + ', so I widened the search to ' + to + '. ';
   }
+  // Test 137 round 2: near the daily search limit the results line ends with the
+  // one-time warning (limits.js warnLine, set on the answer by app.js search()).
   function resultsSpeech(r) {
-    if (r && r.error && !(r.products && r.products.length)) return r.error === 'rate_limited' ? 'Today\'s search limit for this phone is reached. Please try again tomorrow.' : 'The search didn\'t work right now. Please try again.';
+    var s0 = resultsSpeech0(r);
+    if (s0 && r && !r.error && typeof r.limit_warning === 'string' && r.limit_warning) s0 = String(s0).replace(/\s+$/, '') + ' ' + r.limit_warning;
+    return s0;
+  }
+  function resultsSpeech0(r) {
+    if (r && r.error && !(r.products && r.products.length)) return r.error === 'rate_limited' ? ((root.BAIN_LIMITS && root.BAIN_LIMITS.refusedLine(r)) || 'Today\'s search limit for this phone is reached. Please try again tomorrow.') : 'The search didn\'t work right now. Please try again.';
     if (r && typeof r.say === 'string' && r.say && (r.multi || (Array.isArray(r.results) && r.results.length > 1))) return r.say;
     var list = (r && r.products) || [];
     var total = (r && typeof r.total === 'number' && r.total > 0) ? r.total : list.length;
@@ -2887,6 +2924,7 @@
         // his phone his phrasing -> understood query (phone-only,
         // personal; shared corrections still wait his yes/no).
         try { var lq = d.results && (d.results.query || (d.results.results && d.results.results[0] && d.results.results[0].query)); var ln = d.results && d.results.products && d.results.products.length; if (lq && ln && text && String(lq).toLowerCase() !== String(text).toLowerCase() && root.BAIN_INTENT && root.BAIN_INTENT.learnPhrase) root.BAIN_INTENT.learnPhrase(text, lq); } catch (eL) {}
+        try { var HLq = root.BAIN_HEARLEARN; if (lq && ln && text && HLq && HLq.observe) HLq.observe(text, lq); } catch (eHL) {}   // test 137: same silent learning as the live call (the turn model's search words vs his words)
         // Build 122: results are ALWAYS read aloud. The server line
         // counts only if it actually mentions the found count or a
         // top item; otherwise compose count + top three here. A
@@ -3271,7 +3309,7 @@
     _pendingFeedback: function () { return pendingFeedback; },
     _huntStart: huntStart, _huntPartial: huntPartial, _huntStop: huntStop,
     _huntState: function () { return { active: hunt.active, timers: hunt.timers.length, partial: !!hunt.partial }; },
-    _needsRepeatBack: needsRepeatBack, _repeatLine: repeatLine,
+    _needsRepeatBack: needsRepeatBack, _repeatLine: repeatLine, _needsRepeatBackLive: needsRepeatBackLive,   // test 137
     _resolveRepeatAnswer: resolveRepeatAnswer, _singleWordAsk: singleWordAsk, _openAskLine: openAskLine,   // test 136
     _pendingName: function () { return session ? session.pendingName || null : null; },
     _resultsSpeech: resultsSpeech, _speakChecked: speakChecked, _setCard: setCard,

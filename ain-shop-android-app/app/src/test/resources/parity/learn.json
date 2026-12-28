@@ -1,0 +1,629 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "kind": "consts",
+   "ACTIVATE": 3,
+   "CAND_MAX": 60,
+   "DAILY_MAX": 20,
+   "DEFAULTS": {
+    "readback": false,
+    "ownfirst": true,
+    "silent": true,
+    "shared": true
+   },
+   "ASK_LINE": "Help AIN Shop understand accents? It sends anonymous word fixes — no voice, no personal info. You can turn it off any time. Yes or no?",
+   "SHARE_KEY": "bain:share-fixes",
+   "KEY": "bain:learn"
+  },
+  {
+   "kind": "pairs",
+   "transcript": "sam edleman shoes size 10",
+   "query": "sam edelman shoes size 10",
+   "out": [
+    {
+     "heard": "edleman",
+     "meant": "edelman"
+    }
+   ]
+  },
+  {
+   "kind": "pairs",
+   "transcript": "I want sketchers",
+   "query": "skechers sneakers",
+   "out": [
+    {
+     "heard": "sketchers",
+     "meant": "skechers"
+    }
+   ]
+  },
+  {
+   "kind": "pairs",
+   "transcript": "find me addidas socks",
+   "query": "adidas socks",
+   "out": [
+    {
+     "heard": "addidas",
+     "meant": "adidas"
+    }
+   ]
+  },
+  {
+   "kind": "pairs",
+   "transcript": "wanna it",
+   "query": "pillow",
+   "out": []
+  },
+  {
+   "kind": "pairs",
+   "transcript": "the pillo",
+   "query": "pillow",
+   "out": [
+    {
+     "heard": "pillo",
+     "meant": "pillow"
+    }
+   ]
+  },
+  {
+   "kind": "pairs",
+   "transcript": "zorbo blarf shoes",
+   "query": "zorba shoes",
+   "out": [
+    {
+     "heard": "zorbo",
+     "meant": "zorba"
+    }
+   ]
+  },
+  {
+   "kind": "pairs",
+   "transcript": "red shoes",
+   "query": "red shoes",
+   "out": []
+  },
+  {
+   "kind": "pairs",
+   "transcript": "",
+   "query": "milk",
+   "out": []
+  },
+  {
+   "kind": "pairs",
+   "transcript": "milk",
+   "query": "",
+   "out": []
+  },
+  {
+   "kind": "pairs",
+   "transcript": "nikey shoes",
+   "query": "nike shoes",
+   "out": [
+    {
+     "heard": "nikey",
+     "meant": "nike"
+    }
+   ]
+  },
+  {
+   "kind": "pairs",
+   "transcript": "calvin cline jeans",
+   "query": "calvin klein jeans",
+   "out": []
+  },
+  {
+   "kind": "pairs",
+   "transcript": "reebock sneakers",
+   "query": "reebok sneakers",
+   "out": [
+    {
+     "heard": "reebock",
+     "meant": "reebok"
+    }
+   ]
+  },
+  {
+   "kind": "pairs",
+   "transcript": "blarf",
+   "query": "blare blurt",
+   "out": [
+    {
+     "heard": "blarf",
+     "meant": "blare"
+    }
+   ]
+  },
+  {
+   "kind": "pairs",
+   "transcript": "phone limit phone limit",
+   "query": "phone case",
+   "out": []
+  },
+  {
+   "kind": "pairs",
+   "transcript": "shelf for kitchen kitchen",
+   "query": "kitchen shelf",
+   "out": []
+  },
+  {
+   "kind": "pairs",
+   "transcript": "glorp 5 hours",
+   "query": "glorp",
+   "out": []
+  },
+  {
+   "kind": "pairs",
+   "transcript": "I want the kitchen aid mixer",
+   "query": "kitchenaid mixer",
+   "out": []
+  },
+  {
+   "kind": "pairs",
+   "transcript": "a pair of skechers",
+   "query": "skechers",
+   "out": []
+  },
+  {
+   "kind": "pairs",
+   "transcript": "edleman",
+   "query": "edelman",
+   "out": [
+    {
+     "heard": "edleman",
+     "meant": "edelman"
+    }
+   ]
+  },
+  {
+   "kind": "pairs",
+   "transcript": "edleman edleman",
+   "query": "edelman",
+   "out": [
+    {
+     "heard": "edleman",
+     "meant": "edelman"
+    }
+   ]
+  },
+  {
+   "kind": "clean",
+   "heard": "edleman",
+   "meant": "edelman",
+   "name": "",
+   "out": {
+    "heard": "edleman",
+    "meant": "edelman"
+   }
+  },
+  {
+   "kind": "clean",
+   "heard": "Edleman!",
+   "meant": "Edelman",
+   "name": "",
+   "out": {
+    "heard": "edleman",
+    "meant": "edelman"
+   }
+  },
+  {
+   "kind": "clean",
+   "heard": "nati",
+   "meant": "natty",
+   "name": "Nati",
+   "out": null
+  },
+  {
+   "kind": "clean",
+   "heard": "x",
+   "meant": "x",
+   "name": "",
+   "out": null
+  },
+  {
+   "kind": "clean",
+   "heard": "size 10",
+   "meant": "size ten",
+   "name": "",
+   "out": null
+  },
+  {
+   "kind": "clean",
+   "heard": "a b c d",
+   "meant": "abcd",
+   "name": "",
+   "out": null
+  },
+  {
+   "kind": "clean",
+   "heard": "",
+   "meant": "milk",
+   "name": "",
+   "out": null
+  },
+  {
+   "kind": "clean",
+   "heard": "abcdefghijabcdefghijabcdefghijk",
+   "meant": "x",
+   "name": "",
+   "out": null
+  },
+  {
+   "kind": "clean",
+   "heard": "sketchers",
+   "meant": "skechers",
+   "name": "Dana",
+   "out": {
+    "heard": "sketchers",
+    "meant": "skechers"
+   }
+  },
+  {
+   "kind": "clean",
+   "heard": "dana shoes",
+   "meant": "diana shoes",
+   "name": "Dana",
+   "out": null
+  },
+  {
+   "kind": "usable",
+   "fix": {
+    "heard": "edleman",
+    "meant": "edelman"
+   },
+   "out": true
+  },
+  {
+   "kind": "usable",
+   "fix": {
+    "heard": "shoes",
+    "meant": "socks"
+   },
+   "out": false
+  },
+  {
+   "kind": "usable",
+   "fix": {
+    "heard": "shoes",
+    "meant": "socks",
+    "clear": true
+   },
+   "out": true
+  },
+  {
+   "kind": "usable",
+   "fix": {
+    "heard": "edleman",
+    "meant": "edelman",
+    "off": true
+   },
+   "out": false
+  },
+  {
+   "kind": "usable",
+   "fix": {
+    "heard": "red shoes",
+    "meant": "red socks"
+   },
+   "out": false
+  },
+  {
+   "kind": "usable",
+   "fix": {
+    "heard": "zorbo shoes",
+    "meant": "zorba shoes"
+   },
+   "out": true
+  },
+  {
+   "kind": "usable",
+   "fix": {
+    "heard": "same",
+    "meant": "same"
+   },
+   "out": false
+  },
+  {
+   "kind": "usable",
+   "fix": {
+    "heard": "",
+    "meant": "x"
+   },
+   "out": false
+  },
+  {
+   "kind": "merge",
+   "personal": [
+    {
+     "heard": "edleman",
+     "meant": "edelman"
+    }
+   ],
+   "shared": [
+    {
+     "heard": "edleman",
+     "meant": "edelmann"
+    },
+    {
+     "heard": "sketchers",
+     "meant": "skechers"
+    }
+   ],
+   "out": [
+    {
+     "heard": "edleman",
+     "meant": "edelman"
+    },
+    {
+     "heard": "sketchers",
+     "meant": "skechers",
+     "shared": true
+    }
+   ]
+  },
+  {
+   "kind": "merge",
+   "personal": [],
+   "shared": [
+    {
+     "heard": "sketchers",
+     "meant": "skechers"
+    },
+    {
+     "heard": "shoes",
+     "meant": "socks"
+    },
+    {
+     "heard": "shoes",
+     "meant": "socks",
+     "clear": true
+    }
+   ],
+   "out": [
+    {
+     "heard": "sketchers",
+     "meant": "skechers",
+     "shared": true
+    },
+    {
+     "heard": "shoes",
+     "meant": "socks",
+     "shared": true
+    }
+   ]
+  },
+  {
+   "kind": "merge",
+   "personal": [
+    {
+     "heard": "zorbo blarf",
+     "meant": "zorba"
+    }
+   ],
+   "shared": [
+    {
+     "heard": "zorbo",
+     "meant": "zorro"
+    },
+    {
+     "heard": "blarfo",
+     "meant": "blare"
+    }
+   ],
+   "out": [
+    {
+     "heard": "zorbo blarf",
+     "meant": "zorba"
+    },
+    {
+     "heard": "blarfo",
+     "meant": "blare",
+     "shared": true
+    }
+   ]
+  },
+  {
+   "kind": "merge",
+   "personal": [
+    {
+     "heard": "pillo",
+     "meant": "pillow"
+    }
+   ],
+   "shared": [],
+   "out": [
+    {
+     "heard": "pillo",
+     "meant": "pillow"
+    }
+   ]
+  },
+  {
+   "kind": "merge",
+   "personal": [],
+   "shared": [],
+   "out": []
+  },
+  {
+   "kind": "bare",
+   "text": "the pillow",
+   "her": "Did you mean \"Wanna it — right?\"",
+   "out": "the pillow"
+  },
+  {
+   "kind": "bare",
+   "text": "no, the pillow",
+   "her": "Did you mean wanna it?",
+   "out": "the pillow"
+  },
+  {
+   "kind": "bare",
+   "text": "the pillow",
+   "her": "I found three pillows.",
+   "out": null
+  },
+  {
+   "kind": "bare",
+   "text": "yes",
+   "her": "Did you mean wanna it?",
+   "out": null
+  },
+  {
+   "kind": "bare",
+   "text": "no",
+   "her": "Wanna it — right?",
+   "out": null
+  },
+  {
+   "kind": "bare",
+   "text": "a really long answer with many words",
+   "her": "Did you mean X?",
+   "out": null
+  },
+  {
+   "kind": "bare",
+   "text": "I said the pillow",
+   "her": "Did you mean X?",
+   "out": null
+  },
+  {
+   "kind": "bare",
+   "text": "pillow",
+   "her": "Wanna it, right?",
+   "out": "pillow"
+  },
+  {
+   "kind": "bare",
+   "text": "actually kitchen shelf",
+   "her": "Do you mean kitchen shell?",
+   "out": "kitchen shelf"
+  },
+  {
+   "kind": "bare",
+   "text": "",
+   "her": "Did you mean X?",
+   "out": null
+  },
+  {
+   "kind": "bare",
+   "text": "the pillow",
+   "her": "",
+   "out": null
+  },
+  {
+   "kind": "wrong",
+   "text": "no",
+   "out": true
+  },
+  {
+   "kind": "wrong",
+   "text": "No, the pillow",
+   "out": true
+  },
+  {
+   "kind": "wrong",
+   "text": "wrong",
+   "out": true
+  },
+  {
+   "kind": "wrong",
+   "text": "that's wrong",
+   "out": true
+  },
+  {
+   "kind": "wrong",
+   "text": "not what I said",
+   "out": true
+  },
+  {
+   "kind": "wrong",
+   "text": "I said pillow",
+   "out": true
+  },
+  {
+   "kind": "wrong",
+   "text": "yes",
+   "out": false
+  },
+  {
+   "kind": "wrong",
+   "text": "show me more",
+   "out": false
+  },
+  {
+   "kind": "wrong",
+   "text": "nothing",
+   "out": false
+  },
+  {
+   "kind": "wrong",
+   "text": "nope",
+   "out": true
+  },
+  {
+   "kind": "wrong",
+   "text": "not that one",
+   "out": true
+  },
+  {
+   "kind": "wrong",
+   "text": "next",
+   "out": false
+  },
+  {
+   "kind": "sound",
+   "h": "edleman",
+   "g": "edelman",
+   "out": 1
+  },
+  {
+   "kind": "sound",
+   "h": "sketchers",
+   "g": "skechers",
+   "out": 0
+  },
+  {
+   "kind": "sound",
+   "h": "shoes",
+   "g": "socks",
+   "out": -1
+  },
+  {
+   "kind": "sound",
+   "h": "ab",
+   "g": "abc",
+   "out": -1
+  },
+  {
+   "kind": "sound",
+   "h": "wannait",
+   "g": "pillow",
+   "out": -1
+  },
+  {
+   "kind": "sound",
+   "h": "addidas",
+   "g": "adidas",
+   "out": 1
+  },
+  {
+   "kind": "sound",
+   "h": "fone",
+   "g": "phone",
+   "out": 0
+  },
+  {
+   "kind": "sound",
+   "h": "nikey",
+   "g": "nike",
+   "out": 1
+  },
+  {
+   "kind": "sound",
+   "h": "same",
+   "g": "same",
+   "out": -1
+  }
+ ]
+}

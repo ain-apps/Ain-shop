@@ -34,12 +34,16 @@
 </div>
 <script src="/home.js"></script>
 <a class="skip" href="#resultsH" hidden></a>
+<!-- Test 137 round 2 (Nati): Menu fixed top-left (where the language button was), the name + logo fixed
+     top-right, the same in every language (one place to learn). The language button left the top row:
+     language is in Menu → Settings and by voice ("speak Hebrew"); a first-use button below shows only
+     until a language is chosen (or the first welcome is finished), then it goes away. -->
 <header>
-  <h1><img class="logo" src="icons/icon-192.png" alt="" aria-hidden="true" width="44" height="44" style="border-radius:10px;vertical-align:middle;padding:0;background:none"><span data-i18n="appName">AIN Shop</span></h1>
-  <button id="payBtn" type="button" class="small payBtn" aria-haspopup="dialog" aria-controls="payDlg" data-i18n="payBtn" hidden>Plan</button>
-  <button id="langBtn" type="button" class="small langBtn" aria-haspopup="dialog" aria-controls="langDlg" aria-label="Language"><span class="globe" aria-hidden="true">🌐</span><span>English</span></button>
   <button id="moreBtn" type="button" class="small moreBtn" aria-haspopup="dialog" aria-controls="sideDlg" aria-expanded="false" aria-label="Menu: More options, settings and help"><span class="menuIco" aria-hidden="true">☰</span><span>Menu</span></button>
+  <button id="payBtn" type="button" class="small payBtn" aria-haspopup="dialog" aria-controls="payDlg" data-i18n="payBtn" hidden>Plan</button>
+  <h1><img class="logo" src="icons/icon-192.png" alt="" aria-hidden="true" width="44" height="44" style="border-radius:10px;vertical-align:middle;padding:0;background:none"><span data-i18n="appName">AIN Shop</span></h1>
 </header>
+<div id="langFirst" class="langFirst" hidden><button id="langBtn" type="button" class="small langBtn" aria-haspopup="dialog" aria-controls="langDlg" aria-label="Language"><span class="globe" aria-hidden="true">🌐</span><span>English</span></button></div>
 <dialog id="sideDlg" class="sideDlg" aria-labelledby="sideH">
   <div class="sideHead"><h2 id="sideH" tabindex="-1">Menu</h2><button id="sideClose" type="button" class="small sideClose" aria-label="Close menu"><span class="menuIco" aria-hidden="true">✕</span><span>Close</span></button></div>
   <section class="groupSec" aria-labelledby="grpShopH">
@@ -86,7 +90,7 @@
     <button id="miniShrinkBtn" type="button" class="camBtn sideBtn icoBtn ico-bgtalk miniShrink" data-i18n="miniShrink" aria-label="Keep talking in background: a small window keeps talking while you use other apps">Keep talking in background</button>
     <p class="hint sideHint">Keep talking in background: a small window keeps the voice going while you use other apps. Voice, language, stores not to search, price limit, your name, listening beeps, response speed and the tour are all in Settings.</p>
     <p class="sideLinks"><a class="sideLink" href="/privacy">Privacy</a><a class="sideLink" href="/terms">Terms</a><a class="sideLink" href="/contact">Contact</a><a class="sideLink" href="mailto:ainshop.accessible@gmail.com">Email ainshop.accessible@gmail.com</a></p>
-    <p id="buildMark" class="hint sideHint">AIN Shop test 136</p>
+    <p id="buildMark" class="hint sideHint">AIN Shop test 137</p>
   </section>
 </dialog>
 <dialog id="langDlg" class="langDlg" aria-labelledby="langTitle" aria-describedby="langHint">
@@ -109,6 +113,14 @@
       <h3 id="nameH">Your name</h3>
       <p id="nameHint" class="hint">AIN Shop greets you by your first name. It stays on this phone only — it is never sent anywhere. Say "change my name" or "forget my name" any time.</p>
       <div class="row"><input id="nameInput" type="text" autocomplete="off" maxlength="30" enterkeyhint="done" aria-label="Your first name" placeholder="First name"><button id="nameSave" type="button" class="big" data-name="save">Save name</button><button id="nameClear" type="button" class="big alt" data-name="clear">Forget my name</button></div>
+    </div>
+    <div id="shareSec" class="speedSec" role="group" aria-labelledby="shareH">
+      <h3 id="shareH">Help AIN Shop understand accents</h3>
+      <div class="speedBtns">
+        <button type="button" class="big speedBtn" data-sharefix="on" aria-pressed="false" aria-label="Help AIN Shop understand accents: on">On</button>
+        <button type="button" class="big speedBtn" data-sharefix="off" aria-pressed="true" aria-label="Help AIN Shop understand accents: off">Off</button>
+      </div>
+      <p id="shareHint" class="hint">Off unless you turn it on. When on, AIN Shop sends anonymous word fixes only (a misheard word and the word you meant) — never your voice, name, email, address or orders. A fix reaches other people only after the AIN Shop owner checks it. Say "stop sharing word fixes" any time.</p>
     </div>
     <div id="beepSec" class="speedSec" role="group" aria-labelledby="beepH">
       <h3 id="beepH">Listening beeps</h3>
@@ -457,6 +469,7 @@
 <script src="wholeitem.js"></script>
 <script src="hearvocab.js"></script>
 <script src="hearing.js"></script>
+<script src="hearlearn.js"></script>
 <script src="bargein.js"></script>
 <script src="pricelimit.js"></script>
 <script src="tracking.js"></script>
@@ -465,6 +478,7 @@
 <script src="reminders.js"></script>
 <script src="smalltalk.js"></script>
 <script src="voicemode.js"></script>
+<script src="limits.js"></script>
 <script src="commands.js"></script>
 <script src="michealth.js"></script>
 <script src="ai.js"></script>

@@ -663,6 +663,41 @@ export function fieldMatch(product, query) {
 // so a nonsense query ends with nothing, never a random list. Survivors are
 // re-ordered stably: title matches first, then other-field matches, then
 // department-only — inside each tier the existing order is untouched.
+// Test 137 (Nati: "junk filter NEVER skipped"): the floor for an open
+// request with no department ("gift for wife", "something for my dad").
+// The web search reads the request's meaning, so its rows stay. A CATALOG
+// row (feed / label) was matched only by words, so it stays only when its
+// title shares a query word or it is a recognizable product (a known
+// department). A row that is neither ("S.O.N.A.R. - Submarine Operators Not
+// Actually Ready Global") is junk. Rows of a known kind come first.
+export function isOpenRequest(query) {
+  const words = contentWordsOf(query);
+  return words.length > 0 && words.every((w) => OPEN_WORDS.has(w) || OPEN_GENERIC.has(w));
+}
+// "gift" / "present" / "something" in a title is no evidence for an open
+// request (every gift card says "gift"); people words ("mom") still count.
+const OPEN_GENERIC = new Set('gift,gifts,present,presents,something,anything,thing,things,stuff,idea,ideas,best,good,nice,cute,cool,popular,new,cheap'.split(',').map(normalizeWord));
+// Digital game codes / keys (S.O.N.A.R. "... Global", Steam / Roblox gift
+// card codes): never an answer to an open request unless gaming was asked.
+const DIGITAL_CODE = /\b(steam|xbox|playstation|psn|nintendo|eshop|roblox|fortnite|v-?bucks|gamivo|dlc|cd[ -]?key|game key|gift code|wallet code|activation code)\b|\bglobal\s*$|\bgift ?card\b.*(\b(usd|eur|gbp|pln|aud|cad|nzd|chf|sek|nok|try|brl|inr|jpy|mxn|dkk|kr|coins?|ncoins|points|credits|gems|robux)\b|[€£¥₹]|zł)/i;
+const GAMING_ASK = /\b(game|games|gamer|gaming|video ?games?|console|steam|xbox|playstation|nintendo|switch|roblox|fortnite|pc)\b/i;
+export function openFloor(products, query) {
+  const list = Array.isArray(products) ? products : [];
+  const known = [], unknown = [], dropped = [];
+  const gaming = GAMING_ASK.test(String(query || ''));
+  const evidence = contentWordsOf(query).filter((w) => !OPEN_GENERIC.has(w)).join(' ');
+  for (const p of list) {
+    const catalog = !!(p && (p.source === 'feed' || p.label));
+    const title = String((p && (p.title || p.name)) || '');
+    if (!gaming && DIGITAL_CODE.test(title)) { dropped.push({ title: title.slice(0, 80), why: 'open_digital_code' }); continue; }
+    const pd = departmentOfProduct(p);
+    if (pd.dept) { known.push(p); continue; }
+    if (evidence && fieldMatch(p, evidence).titleHits > 0) { known.push(p); continue; }
+    if (catalog) { dropped.push({ title: String((p && p.title) || '').slice(0, 80), why: 'open_catalog_unknown' }); continue; }
+    unknown.push(p);
+  }
+  return { kept: known.concat(unknown), dropped, applied: true, open: true };
+}
 export function relevanceFloor(products, query, opts = {}) {
   const list = Array.isArray(products) ? products : [];
   const qd = opts.queryDept || queryDepartment(query, opts);
@@ -671,8 +706,10 @@ export function relevanceFloor(products, query, opts = {}) {
   // A query with no department is judged only when NONE of its words is a
   // known shopping word (a nonsense or mis-heard query: "blorf zibble") —
   // open requests ("something for my dad") rely on the web search's own
-  // reading and are left alone.
-  if (!qd.dept && !(qd.allowed || []).length && words.some(isKnownWord)) return { kept: list.slice(), dropped: [], applied: false };
+  // reading — but (test 137, gift video: S.O.N.A.R. game key for "gift for
+  // wife") the junk filter is never skipped: openFloor still judges the
+  // catalog rows, which were matched by words, not by meaning.
+  if (!qd.dept && !(qd.allowed || []).length && words.some(isKnownWord)) return openFloor(list, query);
   const tiers = [[], [], []];
   const dropped = [];
   for (const p of list) {
@@ -847,7 +884,60 @@ export function recipeIntro(route) {
   if (!route || route.intent !== 'make_recipe') return '';
   const n = (route.items || []).length;
   if (route.kind === 'project') return 'For ' + route.dish + ', I looked for ' + n + ' things you may need.';
+  // Test 137 (Nati: "speak ingredient list then results"): a recipe names its
+  // ingredients first, in plain words, then each one's results follow.
+  const names = (route.items || []).map((i) => String((i && i.query) || '').trim()).filter(Boolean);
+  if (names.length >= 2) return 'For ' + route.dish + ' you need ' + names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] + '. Here is what I found.';
   return 'For ' + route.dish + ', I looked for the main ingredients.';
+}
+
+// Test 137: the AI names a dish's ingredients itself (any dish, any
+// language), sent as one list + the dish name. Each ingredient is searched
+// in its own department (food unless the word clearly reads otherwise — a
+// "cake pan" stays kitchen), up to 8, all at once. Returns a make_recipe
+// route like routeIntent's, or null when the list is empty.
+export function recipeRouteFrom(dish, items) {
+  const d = String(dish || '').replace(/[^\p{L}\p{N}' -]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const list = [];
+  for (const it of (Array.isArray(items) ? items : [])) {
+    const q = String(it || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (q && !list.includes(q.toLowerCase())) list.push(q.toLowerCase());
+  }
+  if (!d || !list.length) return null;
+  const out = list.slice(0, 8).map((q) => {
+    let dept = 'food';
+    try { const qd = queryDepartment(q); if (qd.clear && qd.dept && qd.dept !== 'food') dept = qd.dept; } catch (e) {}
+    return { query: q, department: dept };
+  });
+  return { intent: 'make_recipe', kind: 'recipe', dish: d, family: null, items: out, department: 'food', from: 'ai' };
+}
+
+// Test 137 (banana cake video: "Tooth Gel Strawberry Banana" for bananas,
+// "After Sun Milk" for milk, a rubber chicken for chicken): one general rule
+// for a recipe INGREDIENT — a row that carries a word marking it as
+// something you do not cook with (personal care, supplements, pet, toys,
+// household, clothing) is dropped, unless the ingredient itself says that
+// word. No brand or store list: the marker words describe kinds of product.
+// Nothing left -> the caller's thin/whole-web path, never the junk.
+const NOT_COOKING = new Set(('tooth,toothpaste,gel,lotion,cleansing,cleanser,shampoo,conditioner,serum,sunscreen,spf,soap,deodorant,lip,balm,mask,scrub,perfume,fragrance,scented,candle,cologne,moisturizer,moisturizing,facial,bath,massage,nail,makeup,cosmetic,' +
+  'capsule,capsules,tablet,tablets,softgel,softgels,supplement,supplements,vitamin,vitamins,mg,mcg,probiotic,collagen,joint,cleanse,' +
+  'dog,dogs,cat,cats,pet,pets,puppy,kitten,chew,chews,squeaky,litter,' +
+  'toy,toys,rubber,plush,costume,squishy,slime,figure,game,novelty,prank,ornament,keychain,sticker,stickers,' +
+  'detergent,cleaner,deodorizer,freshener,' +
+  'shirt,shirts,socks,hat,mug,poster,print,necklace,earrings,charm,pendant,magic,prank,gag,novelty,replica,fake,collectible,collector,aliens,alien').split(',').map(normalizeWord));
+// Two-word markers whose single words are real food words elsewhere ("sun-dried", "angel hair", "skin-on").
+const NOT_COOKING_PAIRS = ['after sun', 'body wash', 'body butter', 'lean body', 'hair care', 'face cream', 'hand cream', 'skin care', 'air freshener', 'dish soap'].map((p) => wordsOf(p).join(' '));
+export function ingredientGuard(products, ingredient) {
+  const list = Array.isArray(products) ? products : [];
+  const own = new Set(wordsOf(ingredient));
+  const kept = [], dropped = [];
+  for (const p of list) {
+    const title = String((p && (p.title || p.name)) || '');
+    const tw = wordsOf(title);
+    const hit = tw.find((w) => NOT_COOKING.has(w) && !own.has(w)) || NOT_COOKING_PAIRS.find((pr) => (' ' + tw.join(' ') + ' ').includes(' ' + pr + ' '));
+    if (hit) dropped.push({ title: title.slice(0, 80), marker: hit }); else kept.push(p);
+  }
+  return { kept, dropped };
 }
 
 // The honest nothing-found line (never a list of junk).

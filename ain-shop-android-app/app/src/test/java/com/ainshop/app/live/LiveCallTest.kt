@@ -448,11 +448,16 @@ class LiveCallTest {
     }
 
     @Test fun headsetVoiceOverHerFlushesCancelsAndTruncatesAtOnce() {
+        // test 137 round 2 (Nati: static / a noise burst must never cut her off mid-sentence): on headphones too,
+        // a sound alone waits; his WORDS cut her at once (= web tests/test-apply-five.mjs 2v0 / 2v)
         val h = Host(); h.headset = true
         val c = open(h); val t = transports.last()
         herTalking(c); now += 1500
         val n = t.sent.size
         c.onEvent(ev("{\"type\":\"input_audio_buffer.speech_started\",\"item_id\":\"u1\"}"))
+        assertFalse(types(t).drop(n).toString(), types(t).drop(n).contains("output_audio_buffer.clear"))
+        assertEquals(0, h.interrupts)
+        c.onEvent(ev("{\"type\":\"conversation.item.input_audio_transcription.delta\",\"item_id\":\"u1\",\"delta\":\"find me a lamp\"}"))
         val after = types(t).drop(n)
         assertTrue(after.toString(), after.containsAll(listOf("response.cancel", "output_audio_buffer.clear", "conversation.item.truncate")))
         val tr = t.sent.drop(n).map { JsonParser.parseString(it).asJsonObject }.first { it.get("type").asString == "conversation.item.truncate" }

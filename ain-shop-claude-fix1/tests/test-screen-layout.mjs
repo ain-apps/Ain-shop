@@ -146,10 +146,11 @@ const CH = 0.58;   // average bold letter width as a share of the font size (est
 const linesFor = (text, font, width) => Math.max(1, Math.ceil((text.length * CH * font) / width));
 function model(W, H, top, bottom, status) {
   const avail = H - top - bottom;
-  // header: title + English + Menu on one row if they fit, else two rows
+  // header: Menu + title on one row if they fit, else two rows (test 137 round 2: the
+  // language button left the top row — Menu left, name + logo right)
   const tF = LEN('header h1', 'font-size', W, H), bF = LEN('.langBtn', 'font-size', W, H);
   const logo = at('header h1 .logo', 'display', W, H) === 'none' ? 0 : LEN('header h1 .logo', 'width', W, H) + 6;
-  const title = logo + 8 * CH * tF + 4, lang = 18 + 18 + 4 + 7 * CH * bF, menu = 18 + 20 + 4 + 4 * CH * bF;
+  const title = logo + 8 * CH * tF + 4, lang = 0, menu = 18 + 20 + 4 + 4 * CH * bF;
   const rowW = W - 24, rows = (title + lang + menu + 12 <= rowW) ? 1 : 2;
   const header = rows * 48 + (rows - 1) * 6 + 12 + 2;
   // dock: the talk button (min height, or its content if taller) + margins

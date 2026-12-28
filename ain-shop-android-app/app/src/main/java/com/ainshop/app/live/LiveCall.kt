@@ -23,8 +23,10 @@ import java.util.UUID
 // in tests); the app side is a LiveCallHost (AppViewModel).
 //
 //  • whole sentences: semantic turn detection, eagerness low (the web value)
-//  • interruptible: talking over her stops her at once (the server cuts her
-//    audio, interrupt_response true) and she listens; "stop" quiets her
+//  • interruptible by his WORDS: a stop word or a new request over her stops
+//    her at once (BargeIn.onWords) and she listens; "stop" quiets her. Test 137:
+//    a sound alone (static, a noise burst) never cuts her — interrupt_response
+//    is false in the generated config, same as the web
 //  • the phone screens every sentence first (LiveTurns) — she answers only
 //    real requests (create_response false + response.create from here)
 //  • name greeting by the PHONE's voice (the name never goes to the server);
@@ -74,6 +76,19 @@ interface LiveCallHost : LiveToolHost {
     fun online(): Boolean
     suspend fun postSession(req: LiveSession.Request): HttpReply
     fun postJson(path: String, body: String)
+    // ---- test 137 learning (rules/HearLearn = web hearlearn.js). The defaults keep exactly the test 136 behaviour. ----
+    /** A HearLearn switch ("readback" | "ownfirst" | …); null = no learning layer (test 136 behaviour). */
+    fun learnFlag(name: String): Boolean? = null
+    /** His own word list + approved shared fixes, applied BEFORE any live-call check (null = nothing changed). */
+    fun liveOwnFix(text: String): com.ainshop.app.rules.Hearing.Fixed? = null
+    /** Each sentence he said (as written): the success flag of the last learned pair + "I said X" / bare-correction learning. */
+    fun liveHeard(raw: String, herLine: String, herAgoMs: Long) {}
+    /** The AI searched `query` for words the transcriber wrote as `raw` (silent learning). */
+    fun liveObserve(raw: String, query: String) {}
+    /** test 137 round 2 (= web ai.js tableTurn + commands.js 'hearlearn'): a phone command said in the call
+     *  ("help AIN Shop understand accents", its yes/no, "stop sharing word fixes", "what words have you learned").
+     *  Returns the line she must say (the phone already did it), or null = not a phone command. */
+    fun livePhoneCommand(text: String): String? = null
 }
 
 data class HttpReply(val status: Int, val callId: String?, val maxSeconds: String?, val body: String)
@@ -455,6 +470,19 @@ class LiveCall(
         // stretch is answered with the "maybe a TV" caution so the AI can call ignore_sound.
         // test 136 (7B): his answer to the name read-back — before the noise gate (a lone "yes" is never noise here, = web exemption)
         if (pendingName != null && !speaking && nameConfirmTurn(itemId, text)) return
+        // test 137 (= web onTranscript after nameTurn): his own words first — the success flag / corrections, then his word list
+        val heardRaw = text
+        this.heardRaw = heardRaw to now
+        runCatching { host.liveHeard(heardRaw, lastSaid, now - spokeEnd) }
+        text = ownFirst(text)
+        // test 137 round 2: accent help on/off/its yes/status/"what words have you learned" — done on the phone, she only says the line
+        val phoneLine = runCatching { host.livePhoneCommand(heardRaw) }.getOrNull()
+        if (!phoneLine.isNullOrBlank()) {
+            hush()
+            host.onHeard(heardRaw.trim().take(60))
+            sysSay("[The person said \"" + heardRaw.trim().take(60).replace("\"", "'") + "\". The app already did it on the phone. Say only this, in the language of the voice: \"" + phoneLine.replace("\"", "'").take(600) + "\" Nothing else, no question unless the line asks one.]")
+            return
+        }
         if (!speaking) {
             when (gateTurn(itemId, text)) {
                 "drop" -> { gateMap.remove(itemId); send(LiveMessages.itemDelete(itemId)); return }
@@ -476,6 +504,11 @@ class LiveCall(
     val heldRepeatText: String? get() = heldRepeat?.text
     /** A short / garbled sentence: the PHONE reads it back and holds it (like turn-by-turn); she does not search yet. */
     private fun repeatTurn(text: String): Boolean {
+        // test 137: readback off (the default with the learning layer) = no phone "X — right?"; garbled words only add a note for her
+        if (host.learnFlag("readback") == false) {
+            if (RepeatBack.needsRepeatBackLive(text)) garbled = text.trim()
+            return false
+        }
         if (!RepeatBack.needsRepeatBack(text)) return false
         val line = RepeatBack.repeatLine(text)
         hush()
@@ -505,6 +538,26 @@ class LiveCall(
         send(LiveMessages.responseTool("search_products"))
         return true
     }
+    // ---- test 137 (= web ai.js ownFirst / liveObserve / st.garbled) ----
+    private data class OwnFixed(val text: String, val raw: String, val shared: Boolean)
+    private var ownFixed: OwnFixed? = null
+    private var garbled: String? = null
+    private var heardRaw: Pair<String, Long>? = null
+    private fun ownFirst(text: String): String {
+        if (text.isBlank() || host.learnFlag("ownfirst") == false) return text
+        val r = runCatching { host.liveOwnFix(text) }.getOrNull() ?: return text
+        if (r.changes.isEmpty() || r.text.isBlank()) return text
+        ownFixed = OwnFixed(r.text.trim(), text, r.changes.any { it.kind == "shared" })
+        return r.text
+    }
+    private fun liveObserve(query: String) {
+        val h = heardRaw ?: return
+        if (query.isBlank() || clock() - h.second > 60_000) return
+        runCatching { host.liveObserve(h.first, query) }
+    }
+    /** Tests / diagnostics: the garbled-words note is waiting for the next words to her. */
+    val garbledText: String? get() = garbled
+
     /** His words for her: the phone's read-back first when they came through garbled (= web onTranscript order), else to her. */
     private fun answerTurn(text: String) { if (!repeatTurn(text)) toModel(text) }
 
@@ -697,7 +750,12 @@ class LiveCall(
         noteTurn(text)
         val caution = cautionText != null && cautionText == text.trim()
         cautionText = null
-        send(LiveMessages.systemText(LiveMessages.latestWords(text, host.langName(), caution)))
+        // test 137: his word list already fixed these words (ofx) / the written words look garbled (gbl) — notes for her, no read-back
+        val t0 = text.trim()
+        val ofx = ownFixed?.takeIf { it.text == t0 }; ownFixed = null
+        val gbl = if (garbled != null && garbled == t0) LiveMessages.GARBLED_NOTE else ""; garbled = null
+        val extra = (if (ofx != null) LiveMessages.ownFixedNote(ofx.raw, ofx.shared) else "") + gbl
+        send(LiveMessages.systemText(LiveMessages.latestWords(text, host.langName(), caution, extra)))
         if (responding) send(LiveMessages.RESPONSE_CANCEL)
         send(LiveMessages.responseCreate())
     }
@@ -808,6 +866,7 @@ class LiveCall(
             var silentLine: String? = null
             var results = false
             for (c in calls) {
+                if (c.name == "search_products") liveObserve(runCatching { c.args().str("query").orEmpty() }.getOrDefault(""))   // test 137 silent learning
                 val r = try { tools.run(c.name, c.args()) } catch (e: Exception) {
                     ToolResult(JsonObject().apply { addProperty("error", "failed"); if (c.name == "search_products") addProperty("say_if_silent", "The search didn't work right now. Please try again.") })
                 }
@@ -907,6 +966,7 @@ class LiveCall(
         speaking = false; responding = false; toolBusy = false; userSpeaking = false; dcOpen = false
         expectingName = false; localGreet = null; answered.clear(); reconnects = 0
         pendingName = null; greetNameless = false; heldRepeat = null   // test 136
+        garbled = null; ownFixed = null; heardRaw = null   // test 137
         micStatus = "ok"; micHeard = false; presenceSaid = false; silentSince = 0   // test 134: the next call starts fresh
         if (wasOn) host.cue(Cue.LISTEN_STOP)   // low beep + buzz: not listening any more
         card()

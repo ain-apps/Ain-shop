@@ -93,6 +93,16 @@ class YesNoParityTest {
         check("repeat", fails, list.size)
     }
 
+    // test 137 (= web turntalk needsRepeatBackLive): the live call's "garbled" test — repeated words, two-word phrases, nouns
+    @Test fun liveGarbledRule() {
+        val list = cases("repeatlive")
+        val fails = list.mapNotNull { c ->
+            val text = c.get("text").asString; val want = c.get("needs").asBoolean; val got = RepeatBack.needsRepeatBackLive(text)
+            if (got != want) "\"$text\": web=$want android=$got" else null
+        }
+        check("repeatlive", fails, list.size)
+    }
+
     @Test fun readBackAnswer() {
         val list = cases("resolve")
         val fails = list.mapNotNull { c ->

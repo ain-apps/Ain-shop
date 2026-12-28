@@ -196,11 +196,18 @@ object LiveMessages {
         line.replace("\"", "'").take(400) + "\" Nothing else, no question.]"
 
     /** ai.js userTurn: the person's latest words, for the model to answer. */
-    fun latestWords(text: String, lang: String, caution: Boolean = false): String =
+    fun latestWords(text: String, lang: String, caution: Boolean = false, extra: String = ""): String =
         "[latest words: \"" + text.take(240).replace("\"", "'") + "\" - answer in the language of these words (if unclear, " + lang + ")." +
             " Shopping topics only: if this is not about shopping or this app, give only the one short refusal sentence." +
             " But if it sounds like a TV, radio or other people talking (not said to you), call ignore_sound and say nothing instead." +
-            (if (caution) " " + BG_NOTE else "") + "]"
+            extra + (if (caution) " " + BG_NOTE else "") + "]"
+
+    /** test 137 (= web ai.js GARBLED_NOTE, word for word): no phone read-back — the AI goes by the voice. */
+    const val GARBLED_NOTE = " (The written words may be garbled or cut off: go by what you heard in their voice. If you understood what they want, just do it - never read their words back and never ask \"- right?\". Only if you truly could not tell, ask one short open question, like \"Sorry, what are you looking for?\".)"
+    /** test 137 (= web ai.js ofx note): his own word list fixed the transcript before any check. */
+    fun ownFixedNote(raw: String, shared: Boolean): String =
+        " (the transcriber wrote \"" + raw.take(200).replace("\"", "'") + "\"; their own saved word list" +
+            (if (shared) " and the word fixes the app owner approved" else "") + " already corrected it to the words above - use them)"
 
     /** Dec 24 noise clean: web ai.js BG_NOTE, word for word (test-noise-brand checks it) — a stretch the noise gate heard as background. */
     const val BG_NOTE = "CAUTION: this sound was quiet compared with the background or mostly noise — it may be a TV, a radio or other people talking nearby, not the person. If these words were not clearly said TO you (a shopping request or a question for you), call ignore_sound and say nothing at all. If it is a request that would add, remove, buy or change something, do not do it yet: first ask one short yes/no question to confirm (for example \"Add milk to your Walmart cart?\")."

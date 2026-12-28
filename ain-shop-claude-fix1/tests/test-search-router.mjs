@@ -68,7 +68,7 @@ ok('A9 banana cake: every ingredient is searched inside Food', bc.items.every((i
 ok('A10 banana cake: no ingredient is a beauty word', bc.items.every((i) => R.queryDepartment(i.query).dept !== 'beauty'), 'ingredient departments: ' + bc.items.map((i) => R.queryDepartment(i.query).dept).join(','));
 const party = R.routeIntent('throw a birthday party');
 ok('A11 project parts carry their own department', party.items.every((i) => R.DEPARTMENTS[i.department]), party.items.map((i) => i.department).join(','));
-ok('A12 recipe intro is plain words', /^For banana cake, I looked for the main ingredients\.$/.test(R.recipeIntro(bc)), R.recipeIntro(bc));
+ok('A12 recipe intro is plain words and names the ingredients first (test 137)', /^For banana cake you need bananas, flour, sugar, eggs, butter, baking powder, vanilla extract and milk\. Here is what I found\.$/.test(R.recipeIntro(bc)), R.recipeIntro(bc));
 
 // ---------------------------------------------------------------- B. query department (spoken style)
 console.log('B. query department');
@@ -270,7 +270,7 @@ for (const [q, junkRe] of JUNK) {
 console.log('H. worker wiring');
 const src = fs.readFileSync(path.join(root, '_worker.js'), 'utf8');
 ok('H1 shopSearch routes before the list split', /routeIntent\(b\.query\)[\s\S]{0,4000}splitShoppingList/.test(src), 'route first');
-ok('H2 every answer passes the guard in finalize', /j\.products = ranked;\s*\n\s*guardAnswer\(j, rankQ, b\.department\);/.test(src), 'finalize');
+ok('H2 every answer passes the guard in finalize (test 137: + ingredient flag, then the colour gate)', /j\.products = ranked;\s*\n\s*guardAnswer\(j, rankQ, b\.department(, \{ ingredient: b\.ingredient === true \})?\);\s*\n\s*colorGateInto\(j, rankQ\);/.test(src), 'finalize');
 ok('H3 the index answer is guarded so junk falls through to the whole-web leg', /guardAnswer\(\{ products: cands, total: cands\.length, partial: true \}, q\.query, q\.department\)/.test(src), 'indexFirstSearch');
 ok('H4 the D1 typo repair only fixes real typos', /if \(!typoClose\(stem, tok\)\) continue;/.test(src), 'typoClose gate');
 ok('H5 the whole-web prompt is told the department', /deptNote\(q\)/.test(src) && W.deptNote({ query: 'banana cake' }).includes('Food & Grocery') && W.deptNote({ query: 'blorf zibble' }) === '', W.deptNote({ query: 'banana cake' }).slice(0, 60));

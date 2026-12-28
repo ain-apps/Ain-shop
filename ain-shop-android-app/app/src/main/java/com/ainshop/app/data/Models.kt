@@ -30,6 +30,9 @@ data class SearchRequest(
      *  item instead of asking again (same as the iPhone, build 121/Dec 22).
      *  null = not sent (Gson skips nulls). */
     @SerializedName("broad_ok") val broadOk: Boolean? = null,
+    /** Test 137: RECIPE — the dish they want to make; query then holds its
+     *  ingredients joined by "and" (all searched at once, grocery stores). null = not sent. */
+    @SerializedName("recipe") val recipe: String? = null,
 )
 
 /** The server's "which kind?" question for a vague item. */
@@ -135,6 +138,8 @@ data class SearchResponse(
     /** Recipe to cart (= web buywalk setPendingRecipe): the dish and one group per ingredient. */
     val recipe: RecipeInfo? = null,
     val results: List<SearchGroup>? = null,
+    /** Test 137 round 2: the server's search-limit facts on every answer (left, limit, warn_at, reset_at…). */
+    val limits: com.google.gson.JsonObject? = null,
 )
 
 data class RecipeInfo(val dish: String = "", val ingredients: List<String> = emptyList())

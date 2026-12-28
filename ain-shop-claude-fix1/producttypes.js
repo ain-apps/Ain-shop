@@ -591,7 +591,44 @@ export function genderOf(text) {
 // Colours and sizes (as written), for labels and grouping.
 export const COLORS = ['black', 'white', 'red', 'blue', 'navy', 'green', 'yellow', 'orange', 'pink', 'purple', 'brown', 'gray', 'grey', 'beige', 'tan', 'cream', 'ivory', 'gold', 'silver', 'bronze', 'copper', 'rose gold', 'champagne', 'burgundy', 'maroon', 'wine', 'teal', 'turquoise', 'aqua', 'mint', 'olive', 'khaki', 'camel', 'taupe', 'charcoal', 'nude', 'blush', 'coral', 'lavender', 'lilac', 'mauve', 'fuchsia', 'magenta', 'peach', 'mustard', 'rust', 'sage', 'emerald', 'cobalt', 'royal blue', 'sky blue', 'light blue', 'dark blue', 'hot pink', 'leopard', 'cheetah', 'camo', 'multicolor', 'multi', 'clear', 'transparent', 'chrome', 'nickel', 'brushed nickel', 'satin nickel', 'polished nickel', 'matte black', 'oil rubbed bronze', 'brass', 'antique brass', 'aged brass', 'polished chrome', 'stainless steel', 'walnut', 'oak', 'espresso', 'natural', 'denim', 'off white', 'heather grey', 'heather gray', 'dark wash', 'light wash'];
 const COLOR_RX = new RegExp('\\b(' + COLORS.slice().sort((a, b) => b.length - a.length).map((c) => c.replace(/ /g, '\\s')).join('|') + ')\\b', 'gi');
-export function colorsOf(text) { const out = []; for (const m of String(text || '').matchAll(COLOR_RX)) { const c = m[1].toLowerCase().replace(/\s+/g, ' ').replace('grey', 'gray'); if (!out.includes(c)) out.push(c); } return out.slice(0, 4); }
+// Test 137 (white / colorful shirt): "colorful", "colourful", "multicolored",
+// "multi-color", "rainbow", "bright colors", "many colors" are a COLOUR
+// request (multicolor), never a plain word every title must contain.
+export const MULTI_RX = /\b(colou?rful|multi[\s-]?colou?r(?:ed|s)?|multicolou?r(?:ed)?|rainbow|bright colou?rs?|many colou?rs|lots of colou?rs|all the colou?rs)\b/i;
+export function colorsOf(text) { const out = []; const s = String(text || ''); if (MULTI_RX.test(s)) out.push('multicolor'); for (const m of s.replace(new RegExp(MULTI_RX.source, 'gi'), ' ').matchAll(COLOR_RX)) { let c = m[1].toLowerCase().replace(/\s+/g, ' ').replace('grey', 'gray'); if (c === 'multi') c = 'multicolor'; if (!out.includes(c)) out.push(c); } return out.slice(0, 4); }
+// Pattern words: a printed / striped / floral item is not a plain solid colour.
+export const PATTERN_RX = /\b(print|printed|prints|floral|flowers?|striped|stripes?|plaid|tartan|check(?:ed|ered)?|gingham|tie[\s-]?dye|camo|camouflage|leopard|cheetah|zebra|animal print|graphic|colou?r[\s-]?block|paisley|tropical|hawaiian|polka[\s-]?dots?|geometric|abstract|pattern|patterned|patchwork|ombre)\b/i;
+const SOLID_FAMILY = { white: ['white', 'off white', 'ivory', 'cream'], black: ['black', 'matte black', 'charcoal'], gray: ['gray', 'charcoal', 'heather gray', 'silver'], blue: ['blue', 'navy', 'royal blue', 'sky blue', 'light blue', 'dark blue', 'cobalt', 'denim', 'teal', 'turquoise', 'aqua'], red: ['red', 'burgundy', 'maroon', 'wine'], green: ['green', 'olive', 'sage', 'emerald', 'mint', 'teal'], pink: ['pink', 'hot pink', 'blush', 'fuchsia', 'magenta', 'rose gold'], purple: ['purple', 'lavender', 'lilac', 'mauve'], brown: ['brown', 'tan', 'camel', 'khaki', 'taupe', 'beige'], beige: ['beige', 'tan', 'khaki', 'nude', 'cream'] };
+function solidFamily(c) { return SOLID_FAMILY[c] || [c]; }
+// How a product title answers the request's colour: 'exact' | 'near' | 'no' | 'unknown'.
+export function colorFit(reqColors, title) {
+  const want = (reqColors || []).filter(Boolean);
+  if (!want.length) return 'unknown';
+  const t = String(title || '');
+  const pc = colorsOf(t);
+  const pattern = PATTERN_RX.test(t);
+  if (want.includes('multicolor')) {
+    if (pc.includes('multicolor') || pattern || pc.length >= 2) return 'exact';
+    return pc.length === 1 ? 'no' : 'unknown';
+  }
+  if (pc.includes('multicolor') || (pattern && !want.some((c) => pc.includes(c)))) return 'no';
+  if (want.some((c) => pc.includes(c))) { const others = pc.filter((c) => !want.some((w) => solidFamily(w).includes(c))); return pattern || others.length ? 'near' : 'exact'; }   // "black & white" is near white, not white
+  if (want.some((c) => solidFamily(c).some((f) => pc.includes(f)))) return 'near';
+  return pc.length ? 'no' : 'unknown';
+}
+// The colour gate (general, every item): exact colour first, then its shades,
+// then titles that do not say; a different colour / a pattern for a solid
+// colour (or a plain solid for "colorful") is dropped once 3 real matches
+// exist, else only ranked last. Nothing is ever invented.
+export function colorGate(products, query, minKeep = 3) {
+  const list = Array.isArray(products) ? products : [];
+  const want = colorsOf(query);
+  if (!want.length || list.length < 2) return { products: list, dropped: [], applied: false };
+  const ex = [], near = [], unk = [], no = [];
+  for (const p of list) { const f = colorFit(want, p && (p.title || p.name)); (f === 'exact' ? ex : f === 'near' ? near : f === 'no' ? no : unk).push(p); }
+  if (ex.length + near.length >= minKeep) return { products: ex.concat(near, unk), dropped: no, applied: true, colors: want };
+  return { products: ex.concat(near, unk, no), dropped: [], applied: true, colors: want };
+}
 const SIZE_RX = /\b(?:size|sz)\s*([0-9]{1,2}(?:\.5)?(?:\s?(?:w|m|wide|narrow))?|xxs|xs|s|m|l|xl|xxl|xxxl|[1-6]x|small|medium|large|x-large|xx-large|one size|os|petite|plus)\b|\b([0-9]{1,2}(?:\.5)?)\s?(?:m|w)\s?us\b|\b(xxs|xs|xl|xxl|xxxl|2xl|3xl|4xl|5xl|[1-6]x)\b|\b(twin xl|twin|full|queen|california king|cal king|king)(?:\s(?:size|bed|sheet|comforter|duvet|mattress|quilt))\b|\b(\d{2,3})\s?(?:in|inch|inches|")\s?(?:tv|class|monitor|screen)?\b|\b(\d{1,3}(?:\.\d)?)\s?(?:oz|fl oz|ml|l|g|kg|lb|lbs)\b/i;
 export function sizesOf(text) {
   const out = [];
@@ -767,6 +804,7 @@ export function parseRequest(query) {
   const g = genderOf(q.replace(/\bfor (my )?(mom|mother|dad|father|husband|wife|son|daughter|boyfriend|girlfriend)\b/gi, (m) => (/(mom|mother|wife|daughter|girlfriend)/i.test(m) ? ' women ' : / (son|daughter)/i.test(m) ? ' kids ' : ' men ')));
   return {
     type: pick ? pick.type : null,
+    type_also: pick ? bareSiblings(pick.type, pick.words) : [],
     type_words: pick ? pick.words : null,
     dept: pick ? TYPES.get(pick.type).dept : null,
     gender: g === 'unisex' ? null : g,
@@ -777,10 +815,45 @@ export function parseRequest(query) {
 }
 
 // Does a labelled product answer the request's type? 'yes' | 'no' | 'unknown'
-export function typeMatches(reqType, prodType) {
+export function typeMatches(reqType, prodType, also) {
   if (!reqType) return 'unknown';
   if (!prodType) return 'unknown';
   if (prodType === reqType) return 'yes';
   if (typeFamily(reqType).includes(prodType)) return 'yes';
+  if (Array.isArray(also) && also.some((a) => a === prodType || typeFamily(a).includes(prodType))) return 'yes';   // test 137: bare "shirt" also = t-shirt / polo shirt
   return 'no';
+}
+// Test 137 (white shirt: "INNISFREE My Perfumed Hand Cream 01 White shirts"
+// was labelled a shirt): a scent carrier (lotion, cream, perfume, mist, soap,
+// candle…) named BEFORE a clothing / food word is that scent carrier — the
+// later words are its scent name ("White Shirts", "Vanilla Cupcake").
+// Returns the carrier type, or null. One rule for every scented product.
+const SCENT_CARRIER = /(lotion|cream|perfume|cologne|fragrance|mist|spray|soap|wash|scrub|oil|balm|deodorant|candle|shampoo|conditioner|diffuser|sachet)/;
+export function scentCarrierType(title) {
+  let hits = [];
+  try { hits = findTypes(String(title || '')).filter((h) => h.type); } catch (e) { hits = []; }
+  for (let i = 0; i < hits.length; i++) {
+    const ti = TYPES.get(hits[i].type);
+    if (!ti || !SCENT_CARRIER.test(ti.name) || !(ti.dept === 'beauty' || ti.dept === 'home' || ti.dept === null)) continue;
+    if (hits.slice(i + 1).some((h) => { const d = (TYPES.get(h.type) || {}).dept; return d === 'clothing' || d === 'food'; })) return hits[i].type;
+  }
+  return null;
+}
+// Test 137 (white shirt): a type said by its bare generic word ("shirt",
+// not "button down" / "dress shirt") also covers its sibling types whose
+// own name holds that word ("t-shirt", "polo shirt") — he did not say
+// which kind. A specific ask ("t-shirt", "button down") stays specific.
+export function bareSiblings(type, words) {
+  const info = TYPES.get(type);
+  if (!info || !info.parent) return [];
+  const said = tokens(String(words || '')).map(stem).join(' ');
+  const name = tokens(info.name).map(stem).join(' ');
+  if (!said || said !== name || name.includes(' ')) return [];
+  const out = [];
+  for (const c of CHILDREN.get(info.parent) || []) {
+    if (c === type) continue;
+    const cn = TYPES.get(c);
+    if (cn && tokens(cn.name).map(stem).includes(name)) out.push(c);
+  }
+  return out;
 }

@@ -137,7 +137,8 @@ const box4 = (s, L, pct) => { const p = String(s || '0').trim().split(/\s+/).map
 const N = (tag, id, cls, parent) => ({ tag, id, cls: cls || [], parent: parent || null });
 const htmlEl = N('html'), body = N('body', null, [], htmlEl);
 const header = N('header', null, [], body), h1 = N('h1', null, [], header), logo = N('img', null, ['logo'], h1), appName = N('span', null, [], h1);
-const langBtn = N('button', 'langBtn', ['small', 'langBtn'], header), moreBtn = N('button', 'moreBtn', ['small', 'moreBtn'], header);
+// Test 137 round 2: Menu first (left), the title last (right); the language button is in #langFirst under the row (first use only)
+const moreBtn = N('button', 'moreBtn', ['small', 'moreBtn'], header), langFirst = N('div', 'langFirst', ['langFirst'], body), langBtn = N('button', 'langBtn', ['small', 'langBtn'], langFirst);
 const main = N('main', null, [], body), greet = N('p', 'greetLine', ['greetLine'], main), grid = N('div', null, ['mainGrid'], main);
 const btn = (id, cls) => N('button', id, ['mainBtn', 'icoBtn'].concat(cls), grid);
 const B = { searchBtn: btn('searchBtn', ['searchBtn', 'ico-search']), camBtn: btn('camBtn', ['camIco']), askBtn: btn('askBtn', ['ico-ask']), shareBtn: btn('shareBtn', ['ico-share']), listBtn: btn('listBtn', ['ico-list']) };
@@ -156,8 +157,8 @@ const talk = N('button', 'talk', [], body), mic = N('span', null, ['mic'], talk)
     order.map((o) => o.id).join() === 'searchBtn,camBtn,askBtn,shareBtn,listBtn' && order.every((o) => B[o.id].cls.every((c) => o.cls.includes(c)) && LABEL[o.id] === o.text), order);
   check('D1b VoiceOver still hears the full names (aria-label): Take a picture, Ask a question, Share AIN Shop, Shopping list',
     Object.entries(FULL).every(([id, l]) => gridHtml.includes('<button id="' + id + '"') && gridHtml.slice(gridHtml.indexOf('<button id="' + id + '"')).split('>')[0].includes('aria-label="' + l + '"')));
-  check('D2 index.html: header holds the title, Language and Menu; caption bar + talk button come after </main> (not inside the scrolling page)',
-    /<header>\s*<h1><img class="logo"[\s\S]*?id="langBtn"[\s\S]*?id="moreBtn"[\s\S]*?<\/header>/.test(html) && html.indexOf('<div id="captionBar">') > html.indexOf('</main>') && html.indexOf('<button id="talk"') > html.indexOf('<div id="captionBar">'));
+  check('D2 index.html: header holds Menu (left) then the title (right), Language is NOT in the top row (first-use #langFirst below); caption bar + talk button come after </main> (not inside the scrolling page)',
+    /<header>\s*(<!--[\s\S]*?-->\s*)?<button id="moreBtn"[\s\S]*?<h1><img class="logo"[\s\S]*?<\/header>\s*<div id="langFirst" class="langFirst" hidden><button id="langBtn"/.test(html) && !/<header>[\s\S]*?id="langBtn"[\s\S]*?<\/header>/.test(html.slice(0, html.indexOf('</header>') + 9)) && html.indexOf('<div id="captionBar">') > html.indexOf('</main>') && html.indexOf('<button id="talk"') > html.indexOf('<div id="captionBar">'));
   check('D3 index.html: the type box starts folded (hidden) and nothing autofocuses', /<form id="typeForm" autocomplete="off" hidden>/.test(html) && !/\bautofocus\b/.test(html));
 }
 
@@ -185,15 +186,15 @@ function layout(W, H, safeTop, safeBot, REM) {
   const top0 = safeTop, bottom0 = H - safeBot;
   // header
   const hc = cs(header), hp = box4(hc.padding, L);
-  const tF = fs(h1, REM), bF = fs(langBtn, REM);
+  const tF = fs(h1, REM), bF = fs(moreBtn, REM);
   const logoW = cs(logo).display === 'none' ? 0 : (L(cs(logo).width) || 28) + (L(cs(h1).gap) || 6);
   // header buttons: cascaded padding + 3px borders + symbol (≈1 em) + gap + word
   const hb = (el, word, sym) => { const c = cs(el), p = box4(c.padding, L), f = fs(el, REM); const symF = fs(sym, f); return p.l + p.r + 6 + symF + (L(c.gap) || 4) + tw(word, f); };
   const globe = N('span', null, ['globe'], langBtn), menuIco = N('span', null, ['menuIco'], moreBtn);
-  const titleW = logoW + tw('AIN Shop', tF), langW = hb(langBtn, 'English', globe), menuW = hb(moreBtn, 'Menu', menuIco);
+  const titleW = logoW + tw('AIN Shop', tF), langW = 0, menuW = hb(moreBtn, 'Menu', menuIco);   // test 137 round 2: Language left the top row
   const gapH = L(hc['column-gap'] || hc.gap) || 6;
   const oneRow = titleW + langW + menuW + 2 * gapH <= W - hp.l - hp.r;
-  const rowH = Math.max(L(cs(langBtn)['min-height']) || 48, bF * 1.3 + 12, tF * 1.1);
+  const rowH = Math.max(L(cs(moreBtn)['min-height']) || 48, bF * 1.3 + 12, tF * 1.1);
   const headerH = hp.t + hp.b + (oneRow ? rowH : 2 * rowH + (L(hc['row-gap']) || 6)) + 2;   // +2 border
   R.header = { x: 0, y: top0, w: W, h: headerH };
   // talk button (bottom, in flow)
@@ -312,7 +313,7 @@ for (const [pname, W, H, st, sb] of PHONES) {
     if (REM === 17) check('R8 ' + tag + ': at the default text size each label sits BESIDE its symbol (buttons stay compact)', BTNS.every((k) => !m.words[k].under), BTNS.map((k) => [k, m.words[k].under]));
     // R6: the talk button stays bottom centre, full width, above the home indicator
     check('R6 ' + tag + ': talk button bottom centre, nearly full width, above the home bar', Math.abs(R.talk.x + R.talk.w / 2 - W / 2) < 1 && R.talk.w >= W - 30 && R.talk.y + R.talk.h <= H - sb + 0.5, rnd(R.talk));
-    if (REM === 17) check('R7 ' + tag + ': the header (title + Language + Menu) is ONE row at the default text size', m.oneRow, m.header);
+    if (REM === 17) check('R7 ' + tag + ': the header (Menu + title) is ONE row at the default text size', m.oneRow, m.header);
     if (REM === 17) console.log('  layout (default text): ' + JSON.stringify({ header: rnd(R.header), greet: rnd(R.greet), search: rnd(R.searchBtn), row1: [rnd(R.camBtn), rnd(R.askBtn)], row2: [rnd(R.shareBtn), rnd(R.listBtn)], pageEnds: Math.round(m.pageBottom), caption: rnd(R.cap), talk: rnd(R.talk) }));
   }
 }

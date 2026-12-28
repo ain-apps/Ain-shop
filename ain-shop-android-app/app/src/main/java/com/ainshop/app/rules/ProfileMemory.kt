@@ -358,6 +358,16 @@ object ProfileMemory {
             val p = correctionPair(prev, corr) ?: return null
             val o = load(); save(o.copy(words = upsert(o.words, { it.heard }, Word(p.heard, p.meant, hooks.now(), "said"), MAX_WORDS))); return p
         }
+        /** test 137 silent learning (same as web learnWord): memory on only; never replaces a word she was told or that was said; at the cap drops the oldest silent word, else skips. */
+        fun learnWord(heard: String?, meant: String?): Word? {
+            if (!on()) return null
+            val h = norm(heard); val m = norm(meant); if (h.isEmpty() || m.isEmpty() || h == m) return null
+            val o = load(); val words = o.words.toMutableList()
+            val i = words.indexOfFirst { norm(it.heard) == h }
+            if (i >= 0) { if (words[i].how != "silent") return null; words.removeAt(i) }
+            if (words.size >= MAX_WORDS) { val k = words.indexOfFirst { it.how == "silent" }; if (k < 0) return null; words.removeAt(k) }
+            val w = Word(h, m, hooks.now(), "silent"); words.add(w); save(o.copy(words = words)); return w
+        }
         fun noteBought(item: String?): Boolean {
             if (!on()) return false
             val it0 = cleanVal(norm(item)); if (it0.isEmpty()) return false

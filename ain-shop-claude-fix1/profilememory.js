@@ -290,6 +290,7 @@
     try { var S = root.BAIN_SIZES; if (S && S.forget && S.KINDS) S.KINDS.forEach(function (k) { S.forget(k); }); } catch (e) {}
     try { var N = root.BAIN_NAME; if (N && N.clear) N.clear(); } catch (e) {}
     try { var F = root.BAIN_FAVORITES; if (F && F.KEY) { var s = ls(); if (s) s.removeItem(F.KEY); } } catch (e) {}
+    try { var HL = root.BAIN_HEARLEARN; if (HL && HL.clear) HL.clear(); } catch (e) {}   // test 137: the learning candidates go too
     tellAI();
     return true;
   }
@@ -332,6 +333,22 @@
     var p = correctionPair(prev, corr); if (!p) return null;
     var o = load(); upsert(o.words, 'heard', { heard: p.heard, meant: p.meant, at: Date.now(), how: 'said' }, MAX_WORDS); save(o);
     return p;
+  }
+  // Test 137 (hearlearn.js silent learning): a pair this phone learned by itself after 3 sightings
+  // (how: 'silent'). Same list, same cap (40) as his corrections — but a learned word never replaces
+  // a word he said or taught, and never pushes one of those out: only an older learned word goes.
+  function learnWord(heard, meant) {
+    if (!on()) return null;
+    var h = norm(heard), m = norm(meant); if (!h || !m || h === m) return null;
+    var o = load();
+    for (var i = 0; i < o.words.length; i++) if (norm(o.words[i].heard) === h) { if (o.words[i].how !== 'silent') return null; o.words.splice(i, 1); break; }
+    if (o.words.length >= MAX_WORDS) {
+      var k = -1; for (var j = 0; j < o.words.length; j++) if (o.words[j].how === 'silent') { k = j; break; }
+      if (k < 0) return null;
+      o.words.splice(k, 1);
+    }
+    o.words.push({ heard: h, meant: m, at: Date.now(), how: 'silent' }); save(o);
+    return { heard: h, meant: m };
   }
   function noteBought(item) {
     if (!on()) return false;
@@ -466,7 +483,7 @@
     load: load, consent: consent, on: on, setConsent: setConsent, forget: forget, wipe: wipe, apply: apply,
     // used by the other files
     command: command, answerOnly: answerOnly, askPending: askPending, answer: answer, afterSizeSaved: afterSizeSaved,
-    noteHeard: noteHeard, heardLine: heardLine, heardClear: heardClear, noteCorrection: noteCorrection, noteBought: noteBought,
+    noteHeard: noteHeard, heardLine: heardLine, heardClear: heardClear, noteCorrection: noteCorrection, noteBought: noteBought, learnWord: learnWord,
     rankResults: rankResults, whyLine: whyLine, fixHeard: fixHeard, wordList: wordList, hintWords: hintWords, rule: rule, forAI: forAI, _extras: extras
   };
   root.BAIN_PROFILE = api;

@@ -96,13 +96,40 @@
     return t;
   }
 
-  function endsWithBrandPrefix(w) {
+  // Test 137 (Nati's Dec 27 video 4: "or the kitchen" was held as the start of "Kitchen Aid", then
+  // joined to his repeat as "or the kitchen shelf in the kitchen"): a brand's first word said as an
+  // ordinary word — right after "the / a / my / this …" — is not the start of a brand. ONE rule for
+  // every brand ("the kitchen", "a new", "my black", "the hot"); a bare "sam" / "find me steve" is
+  // still held. When the next words DO complete the brand, sentenceOf joins them (completesBrand).
+  var DET = {};
+  'the a an my your our his her their this that these those some any'.split(' ').forEach(function (w) { DET[w] = 1; });
+  function ordinaryUse(full, word) {
+    if (!full) return false;
+    // ("the north" is still the start of "the north face": the article is part of that brand)
+    for (var j = full.length - 1; j >= 1; j--) if (full[j] === word) return !!DET[full[j - 1]] && !BRAND_PREFIX[full[j - 1] + ' ' + word];
+    return false;
+  }
+  function endsWithBrandPrefix(w, full) {
     for (var k = Math.min(3, w.length); k >= 1; k--) {
       var tail = w.slice(w.length - k).join(' ');
       if (BRAND_PREFIX[tail]) {
         // "new balance" said whole is not a prefix of itself
+        if (k === 1 && ordinaryUse(full, tail)) continue;   // test 137: "the kitchen" is a room, not "Kitchen Aid"
         return true;
       }
+    }
+    return false;
+  }
+  var MULTI_SET = {}; MULTI_BRANDS.forEach(function (b) { MULTI_SET[b] = 1; });
+  // test 137: the last word(s) of one piece + the first word(s) of the next make a multi-word brand
+  // ("i want the kitchen" + "aid mixer"): only then is an ordinary-word brand start joined.
+  function completesBrand(prev, next) {
+    var p = words(prev), n = words(next);
+    if (!p.length || !n.length) return false;
+    for (var k = 1; k <= Math.min(3, p.length); k++) {
+      var tail = p.slice(p.length - k).join(' ');
+      if (!BRAND_PREFIX[tail]) continue;
+      for (var m = 1; m <= Math.min(3, n.length); m++) if (MULTI_SET[tail + ' ' + n.slice(0, m).join(' ')]) return true;
     }
     return false;
   }
@@ -117,7 +144,7 @@
     var core = stripLead(t);
     if (!core) return true;   // "find me", "i want" — the item is still coming
     var cw = core.split(' ');
-    if (cw.length <= 3 && endsWithBrandPrefix(cw)) return true;
+    if (cw.length <= 3 && endsWithBrandPrefix(cw, w)) return true;
     return false;
   }
   function holdMs(text) { return isFragment(text) ? HOLD_MS : 0; }
@@ -138,6 +165,11 @@
     for (var k = Math.min(p.length, n.length); k >= 1; k--) {
       if (p.slice(p.length - k).join(' ') === n.slice(0, k).join(' ')) return p.concat(n.slice(k)).join(' ');
     }
+    // test 137 (video 4): every item word of the held piece is in the new words — he said it again,
+    // in other words ("or the kitchen" + "shelf in the kitchen"): the new words alone, never a
+    // doubled "kitchen" (a doubled word then looked like garble and was read back as "— right?")
+    var pcc = content(prev), ncc = content(next);
+    if (pcc.length && pcc.every(function (x) { return ncc.indexOf(x) >= 0; })) return n.join(' ');
     // "sam" + "find me edelman shoes": drop the new lead words at the seam
     var nn = nc.length ? nc : n;
     return p.concat(nn).join(' ');
@@ -213,7 +245,7 @@
       var refine = sc.length && sc.every(function (w) { return SHAPE[w] || /^\d/.test(w) || w === 'size' || w === 'wide' || w === 'narrow' || NUMW.indexOf(w) >= 0; });
       var subset = pc.length && pc.every(function (w) { return sc.indexOf(w) >= 0; });
       if (subset) { i--; used++; continue; }   // he said it again, longer: keep the longer one
-      if (!(isFragment(prev.text) || refine || pc.length <= 1)) break;
+      if (!(isFragment(prev.text) || completesBrand(prev.text, s) || refine || pc.length <= 1)) break;
       s = merge(prev.text, s); i--; used++;
     }
     return s;
@@ -244,7 +276,7 @@
   }
 
   var api = {
-    isFragment: isFragment, holdMs: holdMs, merge: merge, wholeQuery: wholeQuery, sentenceOf: sentenceOf,
+    isFragment: isFragment, holdMs: holdMs, merge: merge, completesBrand: completesBrand, wholeQuery: wholeQuery, sentenceOf: sentenceOf,
     keepParts: keepParts, brandIn: brandIn, sizeOf: sizeOf, audienceOf: audienceOf, stripLead: stripLead, norm: norm,
     HOLD_MS: HOLD_MS, JOIN_MS: JOIN_MS, MULTI_BRANDS: MULTI_BRANDS, SINGLE_BRANDS: SINGLE_BRANDS, BRAND_ALIAS: BRAND_ALIAS,
   };

@@ -5217,6 +5217,221 @@
    ]
   },
   {
+   "kind": "repeatlive",
+   "text": "black skinny",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "Black skinny slim skinny slim",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "skinny skinny",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "home 100 cut in minutes",
+   "needs": true
+  },
+  {
+   "kind": "repeatlive",
+   "text": "red shoes",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "kitchen faucet",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "I want red shoes",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "zorbo",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "zorbo blarf",
+   "needs": true
+  },
+  {
+   "kind": "repeatlive",
+   "text": "zorbo blarf wibble",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "size 44",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "shoes size 10",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "cotton linens 100 percent",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "black leather jacket under 100",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "nike air max",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "yes",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "stop",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "find me a",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "the blue one",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "something for 20 minutes",
+   "needs": true
+  },
+  {
+   "kind": "repeatlive",
+   "text": "glorp 5 hours",
+   "needs": true
+  },
+  {
+   "kind": "repeatlive",
+   "text": "find me sam edelman",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "please",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "ja",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "blue blue",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "wireless doorbell",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "Steve Madden boots size 8",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "um uh",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "trek 3 bike",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "black nike",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "zorbo shoes",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "wanna it",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "I wanna it",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "phone limit phone limit",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "phone limit",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "shelf for kitchen kitchen",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "kitchen kitchen",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "or the kitchen",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "zorbo zorbo",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "zorbo blarf zorbo blarf",
+   "needs": true
+  },
+  {
+   "kind": "repeatlive",
+   "text": "the pillow",
+   "needs": false
+  },
+  {
+   "kind": "repeatlive",
+   "text": "blarf wibble glorp",
+   "needs": false
+  },
+  {
    "kind": "resolve",
    "text": "yes",
    "pending": "black skinny",

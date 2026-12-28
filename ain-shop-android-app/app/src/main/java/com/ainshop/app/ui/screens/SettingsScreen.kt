@@ -175,6 +175,17 @@ fun SettingsScreen(viewModel: AppViewModel) {
             style = MaterialTheme.typography.bodyMedium,
         )
 
+        // ---- test 137 round 2 (= web Settings #shareSec): accent help, OFF unless he turns it on ----
+        SettingSwitch(
+            title = "Help AIN Shop understand accents",
+            checked = state.accentHelpOn,
+            onChange = { viewModel.setAccentHelp(it) },
+        )
+        Text(
+            "Off unless you turn it on. When on, AIN Shop sends anonymous word fixes only (a misheard word and the word you meant) — never your voice, name, email, address or orders. A fix reaches other people only after the AIN Shop owner checks it. Say \"stop sharing word fixes\" any time.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
         // ---- running low: OFF by default ----
         SettingSwitch(
             title = "Running low reminders",

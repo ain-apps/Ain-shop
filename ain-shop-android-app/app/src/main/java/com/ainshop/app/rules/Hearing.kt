@@ -150,7 +150,8 @@ object Hearing {
         if (Math.abs(bv.joined.length - t.joined.length) > 2 * lim + 2 || family(bv.words, t.words)) return false
         return closest(bv.sp, t.forms) <= lim
     }
-    private val NEAR = listOf("aeiouy", "bp", "dt", "gkj", "fv", "mn", "sz")
+    // Test 137 round 2: accent sound families v/w, r/l, "th" (spell "0") said d/t/s/z/f — same list as hearing.js
+    private val NEAR = listOf("aeiouy", "bp", "dt", "gkj", "fv", "mn", "sz", "vw", "rl", "0d", "0t", "0s", "0z", "0f")
     private fun subCost(x: Char, y: Char): Double { if (x == y) return 0.0; for (g in NEAR) if (g.indexOf(x) >= 0 && g.indexOf(y) >= 0) return 1.0; return 2.0 }
     private fun indelCost(s: String, k: Int): Double {
         val c = s[k]

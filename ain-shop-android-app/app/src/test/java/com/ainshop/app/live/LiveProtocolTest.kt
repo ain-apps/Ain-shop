@@ -81,7 +81,7 @@ class LiveProtocolTest {
         assertEquals("semantic_vad", det.get("type").asString)
         assertEquals("low", det.get("eagerness").asString)   // whole sentence (build 122)
         assertFalse("the phone screens every sentence first", det.get("create_response").asBoolean)
-        assertTrue("talking over her stops her", det.get("interrupt_response").asBoolean)
+        assertFalse("test 137: the voice detector never cuts her by itself (his words or the gate do — LiveCall/BargeIn)", det.get("interrupt_response").asBoolean)
         val out = JsonParser.parseString(LiveMessages.functionOutput("c1", com.google.gson.JsonObject().apply { addProperty("ok", true) })).asJsonObject
         assertEquals("function_call_output", out.getAsJsonObject("item").get("type").asString)
         assertEquals("{\"ok\":true}", out.getAsJsonObject("item").get("output").asString)

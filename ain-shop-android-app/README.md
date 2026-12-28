@@ -25,7 +25,7 @@ is in `../ain-shop-shared/api-contract.md`.
 > expected `query` as an object, but the server sends a string, so every
 > search answer failed to parse. Fixed now, and a contract test guards it.
 
-Version **1.0.1 (test 130)**, versionCode **1130** (= 1000 + `test_build` in
+Version **1.0.1 (test 137)**, versionCode **1137** (= 1000 + `test_build` in
 `../ain-shop-shared/config.json`, read at build time), minSdk 24, targetSdk 34.
 Server: test site by default; `-PainServer=live` for a live build.
 Package placeholder: **`com.ainshop.app` — must be confirmed against the

@@ -79,8 +79,34 @@ object WholeItem {
         return t
     }
 
-    private fun endsWithBrandPrefix(w: List<String>): Boolean {
-        for (k in minOf(3, w.size) downTo 1) if (w.subList(w.size - k, w.size).joinToString(" ") in BRAND_PREFIX) return true
+    // Test 137 (= web wholeitem.js ordinaryUse / completesBrand): a brand's first word right after
+    // "the / a / my / this …" is an ordinary word ("or the kitchen" is a room, not "Kitchen Aid").
+    private val DET = "the a an my your our his her their this that these those some any".split(" ").toSet()
+    private fun ordinaryUse(full: List<String>?, word: String): Boolean {
+        if (full == null) return false
+        for (j in full.size - 1 downTo 1) if (full[j] == word) return full[j - 1] in DET && (full[j - 1] + " " + word) !in BRAND_PREFIX
+        return false
+    }
+    private fun endsWithBrandPrefix(w: List<String>, full: List<String>? = null): Boolean {
+        for (k in minOf(3, w.size) downTo 1) {
+            val tail = w.subList(w.size - k, w.size).joinToString(" ")
+            if (tail in BRAND_PREFIX) {
+                if (k == 1 && ordinaryUse(full, tail)) continue   // test 137
+                return true
+            }
+        }
+        return false
+    }
+    private val MULTI_SET: Set<String> = MULTI_BRANDS.toSet()
+    /** Test 137: the last word(s) of one piece + the first word(s) of the next make a multi-word brand. */
+    fun completesBrand(prev: String?, next: String?): Boolean {
+        val p = words(prev); val n = words(next)
+        if (p.isEmpty() || n.isEmpty()) return false
+        for (k in 1..minOf(3, p.size)) {
+            val tail = p.subList(p.size - k, p.size).joinToString(" ")
+            if (tail !in BRAND_PREFIX) continue
+            for (m in 1..minOf(3, n.size)) if ((tail + " " + n.subList(0, m).joinToString(" ")) in MULTI_SET) return true
+        }
         return false
     }
 
@@ -93,7 +119,7 @@ object WholeItem {
         val core = stripLead(t)
         if (core.isEmpty()) return true
         val cw = core.split(" ")
-        return cw.size <= 3 && endsWithBrandPrefix(cw)
+        return cw.size <= 3 && endsWithBrandPrefix(cw, w)
     }
     fun holdMs(text: String?): Long = if (isFragment(text)) HOLD_MS else 0L
 
@@ -112,6 +138,9 @@ object WholeItem {
         for (k in minOf(p.size, n.size) downTo 1) {
             if (p.subList(p.size - k, p.size).joinToString(" ") == n.subList(0, k).joinToString(" ")) return (p + n.subList(k, n.size)).joinToString(" ")
         }
+        // test 137 (= web): every item word of the held piece is in the new words — the new words alone, no doubled word
+        val pcc = content(prev); val ncc = content(next)
+        if (pcc.isNotEmpty() && pcc.all { it in ncc }) return n.joinToString(" ")
         val nn = if (nc.isNotEmpty()) nc else n
         return (p + nn).joinToString(" ")
     }
@@ -175,7 +204,7 @@ object WholeItem {
             val refine = sc.isNotEmpty() && sc.all { it in SHAPE || Regex("^\\d").containsMatchIn(it) || it == "size" || it == "wide" || it == "narrow" || it in NUMW }
             val subset = pc.isNotEmpty() && pc.all { it in sc }
             if (subset) { i--; used++; continue }
-            if (!(isFragment(prev.text) || refine || pc.size <= 1)) break
+            if (!(isFragment(prev.text) || completesBrand(prev.text, s) || refine || pc.size <= 1)) break
             s = merge(prev.text, s); i--; used++
         }
         return s

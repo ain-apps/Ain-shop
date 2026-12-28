@@ -52,4 +52,12 @@ object LiveHttp {
             }
         }
     }
+
+    /** test 137: a plain GET (the approved shared word fixes); null on any failure. */
+    suspend fun getText(url: String): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val r = Request.Builder().url(url).get().header("X-AIN-App", appHeader).build()
+            client.newCall(r).execute().use { if (it.isSuccessful) it.body?.string() else null }
+        }.getOrNull()
+    }
 }

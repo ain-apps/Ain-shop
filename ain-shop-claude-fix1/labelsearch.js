@@ -139,7 +139,7 @@ export async function labelsCandidates(query, env, maxN, stores) {
     const nameStems = R.type ? P.tokens(P.typeInfo(R.type).name).map(P.stem) : [];
     // words that only say the type ("peanut butter" = pantry, "necktie" = tie) are not extra words
     const phraseIsType = R.type && R.type_words && P.findTypes(R.type_words).some((h) => h.type === R.type);
-    const otherWords = extra.filter((t) => !nameStems.includes(P.stem(t)) && !(typeToks.has(t) && !/^[a-z]$/.test(t) && (phraseIsType || P.findTypes(t).some((h) => h.type === R.type))));
+    const otherWords = extra.filter((t) => !/^(colou?rful|multicolou?r(ed)?|multi)$/.test(t)).filter((t) => !nameStems.includes(P.stem(t)) && !(typeToks.has(t) && !/^[a-z]$/.test(t) && (phraseIsType || P.findTypes(t).some((h) => h.type === R.type))));
     // the said type words in the TITLE rank higher (a "Perfume" title before "Linen - 4 oz.")
     const saidTypeToks = [...typeToks].filter((t) => !STOP.has(t) && t.length > 1);
     const bMatch = brand ? '(brand:' + ftsQuote(brand) + ' OR title:' + ftsQuote(brand) + ')' : null;
@@ -150,7 +150,7 @@ export async function labelsCandidates(query, env, maxN, stores) {
       const mixed = []; for (let i = 0; i < per; i++) for (const l of lists) if (l[i]) mixed.push(l[i]);
       push(mixed, 1);
     } else if (R.type) {
-      const fam = P.typeFamily(R.type);
+      const fam = [...new Set([...P.typeFamily(R.type), ...(R.type_also || []).flatMap((a) => P.typeFamily(a))])];   // test 137: bare "shirt" also = t-shirt / polo shirt
       const typeName = P.typeInfo(R.type).name;
       const inFam = `lp.type IN (${fam.map(() => '?').join(',')})`;
       const tq = 'type_words:' + ftsQuote(typeName);
@@ -284,8 +284,8 @@ export function typeRankProducts(products, query) {
   const yes = [], unk = [], no = [];
   for (const p of products) {
     let t = null;
-    try { t = p && p.label && p.label.type ? p.label.type : (P.titleType(p && p.title) || {}).type || null; } catch (e) { t = null; }
-    const m = P.typeMatches(R.type, t);
+    try { t = P.scentCarrierType(p && p.title) || (p && p.label && p.label.type ? p.label.type : (P.titleType(p && p.title) || {}).type || null); } catch (e) { t = null; }   // test 137: a scent carrier is never the item its scent is named after
+    const m = P.typeMatches(R.type, t, R.type_also);
     (m === 'yes' ? yes : m === 'no' ? no : unk).push(p);
   }
   // Dropping only for a QUALIFIED request (a colour, a gender or a brand word
@@ -311,8 +311,8 @@ export function typeGuardProducts(products, query) {
   if (!R.type || !Array.isArray(products)) return { kept: products || [], dropped: [] };
   const kept = [], dropped = [];
   for (const p of products) {
-    const t = p && p.label && p.label.type ? p.label.type : (P.titleType(p && p.title) || {}).type || null;
-    const m = P.typeMatches(R.type, t);
+    const t = P.scentCarrierType(p && p.title) || (p && p.label && p.label.type ? p.label.type : (P.titleType(p && p.title) || {}).type || null);
+    const m = P.typeMatches(R.type, t, R.type_also);
     if (m === 'no') dropped.push(p); else kept.push(p);
   }
   return { kept, dropped, type: R.type };

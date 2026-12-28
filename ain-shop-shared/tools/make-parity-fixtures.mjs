@@ -106,15 +106,21 @@ const WI_TEXTS = ['sam', 'Sam.', 'find me sam', 'steve', 'calvin', 'I want', 'fi
   'sam edelman', 'sam edelman shoes size 10', 'Sam Edelman shoes, size 10.', 'socks size 12', 'men socks size 12', 'new balance', 'yes', 'no', 'stop',
   'next', 'number two', 'the second one', 'calvin klein jeans', 'red shoes', 'milk', 'socks', 'buy it', 'hello', 'steve madden boots size 8', 'shoes', '',
   'thank you', "I'm looking for Steve Madden boots please", 'size ten and a half', "women's sandals size 7", 'kids sneakers', 'black and decker drill', 'edelman set',
-  'נעלי ריצה', 'um so sam', 'get me a pair of new balance sneakers size 11 wide'];
+  'נעלי ריצה', 'um so sam', 'get me a pair of new balance sneakers size 11 wide',
+  // test 137 (Nati's video: "or the kitchen" held as a brand start): a determiner before the word = an ordinary word, unless det+word is itself a brand start
+  'or the kitchen', 'the kitchen', 'a new', 'my new', 'the new', 'shelf in the kitchen', 'the north face', 'or the north'];
 const MERGES = [['sam', 'edelman'], ['sam', 'edelman shoes size 10'], ['sam edelman', 'sam edelman shoes size 10'], ['sam edelman', 'edelman shoes'], ['socks', 'size 12'],
   ['sam', 'find me edelman shoes'], ['find me sam', 'sam edelman shoes'], ['steve', 'madden boots size 8'], ['red shoes and', 'a blue hat'], ['calvin', 'klein jeans size 32'],
-  ['new', 'balance sneakers size 11'], ['', 'milk'], ['milk', ''], ['I want', 'red shoes']];
+  ['new', 'balance sneakers size 11'], ['', 'milk'], ['milk', ''], ['I want', 'red shoes'],
+  // test 137 (video: "shelf for kitchen kitchen"): the held words all inside the new sentence = the new sentence once
+  ['or the kitchen', 'shelf in the kitchen'], ['kitchen', 'shelf for kitchen'], ['the kitchen', 'kitchen shelf'], ['red shoes', 'red shoes size 9'], ['phone limit', 'phone limit']];
 const TURNSETS = [
   [['sam', 0], ['edelman', 2000], ['shoes size 10', 4000]], [['I want Sam Edelman shoes size 10 please', 0]], [['socks', 0], ['size 12', 3000]],
   [['red shoes', 0], ['find me a lamp', 20000]], [['milk and eggs', 0]], [['sam edelman shoes and nike socks', 0]], [['black and decker drill', 0]],
   [['find red shoes under 50 dollars', 0]], [['find me running shoes under fifty dollars', 0]], [['נעלי ריצה', 0]], [['find me steve madden boots size 8', 0]], [['the north face jacket size large', 0]], [['men socks size 12', 0]],
   [['sam', 0], ['edelman', 20000]], [['red shoes', 0], ['blue ones', 3000], ['size 9', 5000]],
+  // test 137: a brand start joins the next words only when they complete the brand
+  [['I want the north', 0], ['face jacket', 2000]], [['I want new', 0], ['balance shoes', 2000]], [['or the kitchen', 0], ['shelf in the kitchen', 2000]], [['find me calvin', 0], ['klein jeans', 2000]],
 ];
 const QUERIES = ['sam', 'edelman', 'sam edelman', 'sam edelman shoes', 'sam edelman size 10', 'shoes', 'shoes size 10', 'socks', 'lamp', 'nike shoes', 'milk', 'black and decker',
   'red shoes', 'running shoes', 'steve madden', 'north face jacket', 'edelman set', 'blue shoes'];
@@ -553,6 +559,9 @@ const RB_TEXTS = ['black skinny', 'Black skinny slim skinny slim', 'skinny skinn
   'size 44', 'shoes size 10', 'cotton linens 100 percent', 'black leather jacket under 100', 'nike air max', 'yes', 'stop', 'find me a', '', 'the blue one', 'something for 20 minutes', 'glorp 5 hours',
   'find me sam edelman', 'please', 'ja', 'blue blue', 'wireless doorbell', 'Steve Madden boots size 8', 'um uh', 'trek 3 bike', 'black nike', 'zorbo shoes'];
 for (const t of RB_TEXTS) yesnoCases.push({ kind: 'repeat', text: t, needs: !!YT._needsRepeatBack(t), line: YT._repeatLine(t), clean: YT._specCleanQuery(t), content: plain(YT._specContentWords(t)) });
+// test 137 (live call "garbled" note, never a read-back): Nati's videos — "wanna it", "phone limit phone limit", "shelf for kitchen kitchen"
+const RBL_TEXTS = RB_TEXTS.concat(['wanna it', 'I wanna it', 'phone limit phone limit', 'phone limit', 'shelf for kitchen kitchen', 'kitchen kitchen', 'or the kitchen', 'zorbo zorbo', 'zorbo blarf zorbo blarf', 'the pillow', 'blarf wibble glorp']);
+for (const t of RBL_TEXTS) yesnoCases.push({ kind: 'repeatlive', text: t, needs: !!YT._needsRepeatBackLive(t) });
 const RA = [['yes', 'black skinny'], ['Yeah.', 'black skinny'], ['that\'s right', 'black skinny'], ['no', 'black skinny'], ['wrong', 'black skinny'], ['tie', 'black skinny'], ['skinny tie', 'black skinny'],
   ['find me a red dress under 40 dollars', 'black skinny'], ['red cotton dress shirt', 'black skinny'], ['um', 'black skinny'], ['ja', 'black skinny'], ['yes please', 'black skinny'], ['okay', 'zorbo blarf'],
   ['nope', 'zorbo blarf'], ['the blue one', 'zorbo blarf'], ['', 'zorbo blarf'], ['shoes', 'zorbo']];
@@ -563,8 +572,40 @@ for (const s of ['Zorbo shoes — right?', 'Yes. Right?', 'Right?', 'okay?', 'Bl
   yesnoCases.push({ kind: 'echotag', text: s, out: !!echoTag(s) });
 const yesno = yesnoCases;
 
+// ---------------- test 137: learning his words slowly (hearlearn.js → rules/HearLearn.kt) ----------------
+const cL = ctx(); for (const f of ['wholeitem.js', 'hearvocab.js', 'hearing.js', 'profilememory.js', 'hearlearn.js']) load(cL, f);
+const HLW = cL.BAIN_HEARLEARN;
+const L_PAIRS = [['sam edleman shoes size 10', 'sam edelman shoes size 10'], ['I want sketchers', 'skechers sneakers'], ['find me addidas socks', 'adidas socks'], ['wanna it', 'pillow'],
+  ['the pillo', 'pillow'], ['zorbo blarf shoes', 'zorba shoes'], ['red shoes', 'red shoes'], ['', 'milk'], ['milk', ''], ['nikey shoes', 'nike shoes'], ['calvin cline jeans', 'calvin klein jeans'],
+  ['reebock sneakers', 'reebok sneakers'], ['blarf', 'blare blurt'], ['phone limit phone limit', 'phone case'], ['shelf for kitchen kitchen', 'kitchen shelf'], ['glorp 5 hours', 'glorp'],
+  ['I want the kitchen aid mixer', 'kitchenaid mixer'], ['a pair of skechers', 'skechers'], ['edleman', 'edelman'], ['edleman edleman', 'edelman']];
+const L_CLEAN = [['edleman', 'edelman', ''], ['Edleman!', 'Edelman', ''], ['nati', 'natty', 'Nati'], ['x', 'x', ''], ['size 10', 'size ten', ''], ['a b c d', 'abcd', ''], ['', 'milk', ''],
+  ['abcdefghijabcdefghijabcdefghijk', 'x', ''], ['sketchers', 'skechers', 'Dana'], ['dana shoes', 'diana shoes', 'Dana']];
+const L_USABLE = [{ heard: 'edleman', meant: 'edelman' }, { heard: 'shoes', meant: 'socks' }, { heard: 'shoes', meant: 'socks', clear: true }, { heard: 'edleman', meant: 'edelman', off: true },
+  { heard: 'red shoes', meant: 'red socks' }, { heard: 'zorbo shoes', meant: 'zorba shoes' }, { heard: 'same', meant: 'same' }, { heard: '', meant: 'x' }];
+const L_MERGE = [
+  [[{ heard: 'edleman', meant: 'edelman' }], [{ heard: 'edleman', meant: 'edelmann' }, { heard: 'sketchers', meant: 'skechers' }]],
+  [[], [{ heard: 'sketchers', meant: 'skechers' }, { heard: 'shoes', meant: 'socks' }, { heard: 'shoes', meant: 'socks', clear: true }]],
+  [[{ heard: 'zorbo blarf', meant: 'zorba' }], [{ heard: 'zorbo', meant: 'zorro' }, { heard: 'blarfo', meant: 'blare' }]],
+  [[{ heard: 'pillo', meant: 'pillow' }], []], [[], []]];
+const L_BARE = [['the pillow', 'Did you mean "Wanna it — right?"'], ['no, the pillow', 'Did you mean wanna it?'], ['the pillow', 'I found three pillows.'], ['yes', 'Did you mean wanna it?'],
+  ['no', 'Wanna it — right?'], ['a really long answer with many words', 'Did you mean X?'], ['I said the pillow', 'Did you mean X?'], ['pillow', 'Wanna it, right?'], ['actually kitchen shelf', 'Do you mean kitchen shell?'],
+  ['', 'Did you mean X?'], ['the pillow', '']];
+const L_WRONG = ['no', 'No, the pillow', 'wrong', "that's wrong", 'not what I said', 'I said pillow', 'yes', 'show me more', 'nothing', 'nope', 'not that one', 'next'];
+const L_SOUND = [['edleman', 'edelman'], ['sketchers', 'skechers'], ['shoes', 'socks'], ['ab', 'abc'], ['wannait', 'pillow'], ['addidas', 'adidas'], ['fone', 'phone'], ['nikey', 'nike'], ['same', 'same']];
+const learn = [
+  { kind: 'consts', ACTIVATE: HLW.ACTIVATE, CAND_MAX: HLW.CAND_MAX, DAILY_MAX: HLW.DAILY_MAX, DEFAULTS: plain(HLW.DEFAULTS), ASK_LINE: HLW.ASK_LINE, SHARE_KEY: HLW.SHARE_KEY, KEY: HLW.KEY },
+  ...L_PAIRS.map(([t, q]) => ({ kind: 'pairs', transcript: t, query: q, out: plain(HLW.pairsFrom(t, q)) })),
+  ...L_CLEAN.map(([h, m, n]) => ({ kind: 'clean', heard: h, meant: m, name: n, out: plain(HLW.cleanPair({ heard: h, meant: m }, n)) })),
+  ...L_USABLE.map((f) => ({ kind: 'usable', fix: f, out: !!HLW.sharedUsable(f) })),
+  ...L_MERGE.map(([p, s]) => ({ kind: 'merge', personal: p, shared: s, out: plain(HLW.mergeLists(p, s)) })),
+  ...L_BARE.map(([t, her]) => ({ kind: 'bare', text: t, her, out: HLW.bareCorrection(t, her) })),
+  ...L_WRONG.map((t) => ({ kind: 'wrong', text: t, out: !!HLW.wrongNext(t) })),
+  ...L_SOUND.map(([h, g]) => ({ kind: 'sound', h, g, out: HLW.soundClose(h, g) })),
+];
+
 const files = { 'michealth.json': michealth, 'noisegate.json': noisegate, 'extras.json': extras, 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
-  'buyfacts.json': buyfacts, 'reviews.json': reviews, 'firstsentence.json': firstsentence, 'name.json': name, 'greet.json': greet, 'runninglow.json': runninglow, 'memory.json': memory, 'yesno.json': yesno };
+  'buyfacts.json': buyfacts, 'reviews.json': reviews, 'firstsentence.json': firstsentence, 'name.json': name, 'greet.json': greet, 'runninglow.json': runninglow, 'memory.json': memory, 'yesno.json': yesno, 'learn.json': learn };
 
 let stale = [];
 if (!CHECK) fs.mkdirSync(OUT, { recursive: true });

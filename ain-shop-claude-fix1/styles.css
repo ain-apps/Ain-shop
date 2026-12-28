@@ -858,3 +858,34 @@ body.wave-searching #talk .wave i { animation: waveBreath 3.2s ease-in-out infin
   #captionBar { max-height: 52px; padding: 3px 10px; }
 }
 #captionBar.capFitHide { display: none !important; }
+
+/* Test 137 round 2 (Nati, Dec 27): Menu fixed top-left (where the language button
+   was), the name + logo fixed top-right — the SAME in every language, Hebrew and
+   Arabic included (one place to learn; the row is laid out left-to-right on
+   purpose, the name itself keeps its own direction). Menu keeps its symbol,
+   its word and its 60px+ height. The language button left the top row: it lives
+   in Menu → Settings and by voice; a first-use button under the row shows only
+   until a language is chosen. */
+header { direction: ltr; justify-content: space-between; }
+header .moreBtn { order: 0; flex: 0 0 auto; }
+header .payBtn { order: 1; }
+header h1 { order: 2; justify-content: flex-end; text-align: right; margin-left: auto; }
+html[dir="rtl"] header h1 [data-i18n="appName"] { direction: rtl; }
+.langFirst { display: flex; justify-content: center; padding: 6px 12px 0; flex: none; }
+.langFirst[hidden] { display: none; }
+
+@media (max-width: 360px) { header h1 .logo { display: inline-grid; } }   /* test 137 round 2: with Language out of the top row the logo fits again */
+
+/* Test 137 round 2 (Nati: "Searching card -> shorter wave strip, more room for
+   the result picture"): while the wave shows (Listening / Speaking / Searching)
+   the talk button is a short full-width wave strip — no mic circle, the state
+   word hidden from sight (still in the page; VoiceOver hears the state in the
+   button's name, TalkBack on Android keeps its words). The whole strip still
+   ends the call on the first touch. The microphone warnings and "Connecting…"
+   turn the wave off, so they show full size with their words, as before.
+   The page above (results + pictures) gets the freed height (--talk-h). */
+body.wave-on { --talk-h: 92px; }
+body.wave-on #talk { height: 92px; min-height: 92px; max-height: 96px; gap: 0; padding-top: 6px; padding-bottom: 6px; }
+body.wave-on #talk .mic { display: none; }
+body.wave-on #talk #talkLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+body.wave-on #talk .wave { top: 10px !important; height: calc(100% - 20px) !important; }

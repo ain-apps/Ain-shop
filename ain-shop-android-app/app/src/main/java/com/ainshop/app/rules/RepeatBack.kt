@@ -49,6 +49,23 @@ object RepeatBack {
         return known.toDouble() / content.size < 0.34 && (hasNumber || hasTime)
     }
 
+    /** Test 137 (= web turntalk.js needsRepeatBackLive): the LIVE call's garble check — only whether
+     *  the model is told "the written words look garbled, go by the voice" (the phone reads nothing back
+     *  unless LiveFlags.readBack is on). Repeated words count once; two words are garble only when
+     *  neither is a word the app knows (Hearing.isKnown / isItem). Turn-by-turn keeps needsRepeatBack. */
+    fun needsRepeatBackLive(text: String?): Boolean {
+        val content = LinkedHashSet(specContentWords(text)).toList()
+        if (content.isEmpty()) return false
+        if (hasShoppingNoun(content)) return false
+        for (s in 0 until content.size - 1) if (content[s] == "size" && NUM.matches(content[s + 1])) return false
+        if (content.size == 1) return false
+        if (content.size == 2) return content.none { Hearing.isKnown(it) || Hearing.isItem(it) }
+        val known = content.count { it in TurnVocab.SHOPPING_WORDS || it in TurnVocab.SHOPPING_NOUNS }
+        val hasNumber = content.any { DIGITS.matches(it) }
+        val hasTime = content.any { it in TurnVocab.TIME_WORDS }
+        return known.toDouble() / content.size < 0.34 && (hasNumber || hasTime)
+    }
+
     /** "Black skinny — right?" (3+ words: the words as heard). */
     fun repeatLine(text: String?): String {
         val words = LinkedHashSet(specContentWords(text)).toList()

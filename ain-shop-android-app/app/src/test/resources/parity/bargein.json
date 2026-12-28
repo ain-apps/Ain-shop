@@ -108,8 +108,8 @@
    },
    "duplex": "full",
    "out": {
-    "action": "cut",
-    "why": "echo-cancelled-line"
+    "action": "wait",
+    "why": "wait-for-words"
    }
   },
   {
@@ -119,8 +119,8 @@
    "gate": null,
    "duplex": "full",
    "out": {
-    "action": "cut",
-    "why": "echo-cancelled-line"
+    "action": "wait",
+    "why": "wait-for-words"
    }
   },
   {
