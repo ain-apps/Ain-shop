@@ -1,0 +1,1732 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "kind": "style",
+   "text": "British man, slower",
+   "out": {
+    "accent": "en-GB",
+    "gender": "man",
+    "speed": "slower",
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "British man slower please",
+   "out": {
+    "accent": "en-GB",
+    "gender": "man",
+    "speed": "slower",
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "australian woman",
+   "out": {
+    "accent": "en-AU",
+    "gender": "woman",
+    "speed": null,
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "Hebrew woman faster",
+   "out": {
+    "accent": null,
+    "gender": "woman",
+    "speed": "faster",
+    "lang": "he"
+   }
+  },
+  {
+   "kind": "style",
+   "text": "speak with a british accent",
+   "out": {
+    "accent": "en-GB",
+    "gender": null,
+    "speed": null,
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "slower British accent",
+   "out": {
+    "accent": "en-GB",
+    "gender": null,
+    "speed": "slower",
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "a british man's voice",
+   "out": {
+    "accent": "en-GB",
+    "gender": "man",
+    "speed": null,
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "men's shoes",
+   "out": null
+  },
+  {
+   "kind": "style",
+   "text": "british tea",
+   "out": null
+  },
+  {
+   "kind": "style",
+   "text": "slow cooker",
+   "out": null
+  },
+  {
+   "kind": "style",
+   "text": "english muffins",
+   "out": null
+  },
+  {
+   "kind": "style",
+   "text": "American Girl doll",
+   "out": null
+  },
+  {
+   "kind": "style",
+   "text": "American girl",
+   "out": null
+  },
+  {
+   "kind": "style",
+   "text": "speak hebrew",
+   "out": null
+  },
+  {
+   "kind": "style",
+   "text": "speak slower",
+   "out": null
+  },
+  {
+   "kind": "style",
+   "text": "sound like a british guy",
+   "out": {
+    "accent": "en-GB",
+    "gender": "man",
+    "speed": null,
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "British English, slower",
+   "out": {
+    "accent": "en-GB",
+    "gender": null,
+    "speed": "slower",
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "Irish man",
+   "out": {
+    "accent": "en-IE",
+    "gender": "man",
+    "speed": null,
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "use a man's voice and talk faster",
+   "out": {
+    "accent": null,
+    "gender": "man",
+    "speed": "faster",
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "australian voice",
+   "out": {
+    "accent": "en-AU",
+    "gender": null,
+    "speed": null,
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "Aussie lady voice please",
+   "out": {
+    "accent": "en-AU",
+    "gender": "woman",
+    "speed": null,
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "a calm British woman",
+   "out": null
+  },
+  {
+   "kind": "style",
+   "text": "American woman, normal speed",
+   "out": {
+    "accent": "en-US",
+    "gender": "woman",
+    "speed": "normal",
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "British woman, Australian man",
+   "out": null
+  },
+  {
+   "kind": "style",
+   "text": "faster and slower man",
+   "out": null
+  },
+  {
+   "kind": "style",
+   "text": "I'd like a slower Australian man's voice",
+   "out": {
+    "accent": "en-AU",
+    "gender": "man",
+    "speed": "slower",
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "south african man",
+   "out": {
+    "accent": "en-ZA",
+    "gender": "man",
+    "speed": null,
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "give me a British voice",
+   "out": {
+    "accent": "en-GB",
+    "gender": null,
+    "speed": null,
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "british",
+   "out": null
+  },
+  {
+   "kind": "style",
+   "text": "woman",
+   "out": null
+  },
+  {
+   "kind": "style",
+   "text": "בעברית קול של אישה",
+   "out": {
+    "accent": null,
+    "gender": "woman",
+    "speed": null,
+    "lang": "he"
+   }
+  },
+  {
+   "kind": "style",
+   "text": "make it an English woman",
+   "out": {
+    "accent": null,
+    "gender": "woman",
+    "speed": null,
+    "lang": "en"
+   }
+  },
+  {
+   "kind": "style",
+   "text": "talk more slowly British lady",
+   "out": {
+    "accent": "en-GB",
+    "gender": "woman",
+    "speed": "slower",
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "uk female voice",
+   "out": {
+    "accent": "en-GB",
+    "gender": "woman",
+    "speed": null,
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "canadian guy",
+   "out": null
+  },
+  {
+   "kind": "style",
+   "text": "canadian guy voice",
+   "out": {
+    "accent": "en-CA",
+    "gender": "man",
+    "speed": null,
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "indian accent faster",
+   "out": {
+    "accent": "en-IN",
+    "gender": null,
+    "speed": "faster",
+    "lang": null
+   }
+  },
+  {
+   "kind": "style",
+   "text": "the british museum",
+   "out": null
+  },
+  {
+   "kind": "style",
+   "text": "man united shirt",
+   "out": null
+  },
+  {
+   "kind": "style",
+   "text": "slow fast",
+   "out": null
+  },
+  {
+   "kind": "styleLine",
+   "text": "British man, slower",
+   "out": "Okay: a British accent, Cedar, a man's voice, reading slower. Saved on this phone. My recorded lines are a woman's voice, so the phone voice says them instead. In a live call I will try the British accent too, but the live voices are not made for accents, so it may not sound fully British.",
+   "voice": "cedar",
+   "accent": "en-GB"
+  },
+  {
+   "kind": "styleLine",
+   "text": "australian woman",
+   "out": "Okay: an Australian accent, Marin, a woman's voice. Saved on this phone. In a live call I will try the Australian accent too, but the live voices are not made for accents, so it may not sound fully Australian.",
+   "voice": "marin",
+   "accent": "en-AU"
+  },
+  {
+   "kind": "styleLine",
+   "text": "Hebrew woman faster",
+   "out": "בסדר: עברית, קול של אישה, הקראה מהירה יותר. נשמר בטלפון הזה.",
+   "voice": "marin",
+   "accent": null
+  },
+  {
+   "kind": "styleLine",
+   "text": "slower British accent",
+   "out": "Okay: a British accent, reading slower. Saved on this phone. In a live call I will try the British accent too, but the live voices are not made for accents, so it may not sound fully British.",
+   "voice": "marin",
+   "accent": "en-GB"
+  },
+  {
+   "kind": "styleLine",
+   "text": "Irish man",
+   "out": "Okay: an Irish accent, Cedar, a man's voice. Saved on this phone. My recorded lines are a woman's voice, so the phone voice says them instead. In a live call I will try the Irish accent too, but the live voices are not made for accents, so it may not sound fully Irish.",
+   "voice": "cedar",
+   "accent": "en-IE"
+  },
+  {
+   "kind": "styleLine",
+   "text": "use a man's voice and talk faster",
+   "out": "Okay: Cedar, a man's voice, reading faster. Saved on this phone. My recorded lines are a woman's voice, so the phone voice says them instead.",
+   "voice": "cedar",
+   "accent": null
+  },
+  {
+   "kind": "styleLine",
+   "text": "uk female voice",
+   "out": "Okay: a British accent, Marin, a woman's voice. Saved on this phone. In a live call I will try the British accent too, but the live voices are not made for accents, so it may not sound fully British.",
+   "voice": "marin",
+   "accent": "en-GB"
+  },
+  {
+   "kind": "setfor",
+   "lang": "en",
+   "accent": null,
+   "gender": "woman",
+   "out": "en-US"
+  },
+  {
+   "kind": "setfor",
+   "lang": "en",
+   "accent": "en-US",
+   "gender": "woman",
+   "out": "en-US"
+  },
+  {
+   "kind": "setfor",
+   "lang": "en-US",
+   "accent": "en-GB",
+   "gender": "woman",
+   "out": "en-GB"
+  },
+  {
+   "kind": "setfor",
+   "lang": "en",
+   "accent": "en-AU",
+   "gender": "woman",
+   "out": "en-AU"
+  },
+  {
+   "kind": "setfor",
+   "lang": "en",
+   "accent": "en-IE",
+   "gender": "woman",
+   "out": null
+  },
+  {
+   "kind": "setfor",
+   "lang": "he",
+   "accent": "en-GB",
+   "gender": "woman",
+   "out": "he"
+  },
+  {
+   "kind": "setfor",
+   "lang": "he-IL",
+   "accent": null,
+   "gender": "woman",
+   "out": "he"
+  },
+  {
+   "kind": "setfor",
+   "lang": "en",
+   "accent": "en-GB",
+   "gender": "man",
+   "out": null
+  },
+  {
+   "kind": "setfor",
+   "lang": "he",
+   "accent": null,
+   "gender": "man",
+   "out": null
+  },
+  {
+   "kind": "setfor",
+   "lang": "en",
+   "accent": null,
+   "gender": "neutral",
+   "out": null
+  },
+  {
+   "kind": "setfor",
+   "lang": "es",
+   "accent": null,
+   "gender": "woman",
+   "out": "en-US"
+  },
+  {
+   "kind": "setfor",
+   "lang": "en",
+   "accent": "en-ZA",
+   "gender": "woman",
+   "out": null
+  },
+  {
+   "kind": "setfor",
+   "lang": "en",
+   "accent": "",
+   "gender": "",
+   "out": "en-US"
+  },
+  {
+   "kind": "localize",
+   "text": "I'm listening. What would you like to buy?",
+   "lang": "en",
+   "out": "I'm listening. What would you like to buy?"
+  },
+  {
+   "kind": "localize",
+   "text": "I'm listening. What would you like to buy?",
+   "lang": "he",
+   "out": "אני מקשיב. מה תרצה לקנות?"
+  },
+  {
+   "kind": "localize",
+   "text": "I'm listening. What would you like to buy?",
+   "lang": "es",
+   "out": "I'm listening. What would you like to buy?"
+  },
+  {
+   "kind": "localize",
+   "text": "Still listening — just say what you want to buy.",
+   "lang": "en",
+   "out": "Still listening — just say what you want to buy."
+  },
+  {
+   "kind": "localize",
+   "text": "Still listening — just say what you want to buy.",
+   "lang": "he",
+   "out": "אני עדיין מקשיב — פשוט תגיד מה אתה רוצה לקנות."
+  },
+  {
+   "kind": "localize",
+   "text": "Still listening — just say what you want to buy.",
+   "lang": "es",
+   "out": "Still listening — just say what you want to buy."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, say it again.",
+   "lang": "en",
+   "out": "Okay, say it again."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, say it again.",
+   "lang": "he",
+   "out": "בסדר, אפשר להגיד שוב."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, say it again.",
+   "lang": "es",
+   "out": "Okay, say it again."
+  },
+  {
+   "kind": "localize",
+   "text": "What else would you like to find?",
+   "lang": "en",
+   "out": "What else would you like to find?"
+  },
+  {
+   "kind": "localize",
+   "text": "What else would you like to find?",
+   "lang": "he",
+   "out": "מה עוד תרצו למצוא?"
+  },
+  {
+   "kind": "localize",
+   "text": "What else would you like to find?",
+   "lang": "es",
+   "out": "What else would you like to find?"
+  },
+  {
+   "kind": "localize",
+   "text": "Still checking more stores.",
+   "lang": "en",
+   "out": "Still checking more stores."
+  },
+  {
+   "kind": "localize",
+   "text": "Still checking more stores.",
+   "lang": "he",
+   "out": "ממשיכים לבדוק עוד חנויות."
+  },
+  {
+   "kind": "localize",
+   "text": "Still checking more stores.",
+   "lang": "es",
+   "out": "Still checking more stores."
+  },
+  {
+   "kind": "localize",
+   "text": "Almost there — still checking.",
+   "lang": "en",
+   "out": "Almost there — still checking."
+  },
+  {
+   "kind": "localize",
+   "text": "Almost there — still checking.",
+   "lang": "he",
+   "out": "כמעט סיימנו — עדיין בודקים."
+  },
+  {
+   "kind": "localize",
+   "text": "Almost there — still checking.",
+   "lang": "es",
+   "out": "Almost there — still checking."
+  },
+  {
+   "kind": "localize",
+   "text": "Hi, welcome to AIN Shop. What would you like to buy today?",
+   "lang": "en",
+   "out": "Hi, welcome to AIN Shop. What would you like to buy today?"
+  },
+  {
+   "kind": "localize",
+   "text": "Hi, welcome to AIN Shop. What would you like to buy today?",
+   "lang": "he",
+   "out": "שלום, ברוכים הבאים ל־AIN Shop. מה תרצו לקנות היום?"
+  },
+  {
+   "kind": "localize",
+   "text": "Hi, welcome to AIN Shop. What would you like to buy today?",
+   "lang": "es",
+   "out": "Hi, welcome to AIN Shop. What would you like to buy today?"
+  },
+  {
+   "kind": "localize",
+   "text": "Hi, I'm Ayin Shop. What would you like to buy?",
+   "lang": "en",
+   "out": "Hi, I'm Ayin Shop. What would you like to buy?"
+  },
+  {
+   "kind": "localize",
+   "text": "Hi, I'm Ayin Shop. What would you like to buy?",
+   "lang": "he",
+   "out": "שלום, אני עין שופ. מה תרצה לקנות?"
+  },
+  {
+   "kind": "localize",
+   "text": "Hi, I'm Ayin Shop. What would you like to buy?",
+   "lang": "es",
+   "out": "Hi, I'm Ayin Shop. What would you like to buy?"
+  },
+  {
+   "kind": "localize",
+   "text": "Goodbye.",
+   "lang": "en",
+   "out": "Goodbye."
+  },
+  {
+   "kind": "localize",
+   "text": "Goodbye.",
+   "lang": "he",
+   "out": "להתראות."
+  },
+  {
+   "kind": "localize",
+   "text": "Goodbye.",
+   "lang": "es",
+   "out": "Goodbye."
+  },
+  {
+   "kind": "localize",
+   "text": "Welcome to AIN Shop. What's your name? You can say skip if you'd rather not say.",
+   "lang": "en",
+   "out": "Welcome to AIN Shop. What's your name? You can say skip if you'd rather not say."
+  },
+  {
+   "kind": "localize",
+   "text": "Welcome to AIN Shop. What's your name? You can say skip if you'd rather not say.",
+   "lang": "he",
+   "out": "ברוכים הבאים ל־AIN Shop. מה שמך? אפשר לומר דלג אם לא רוצים לומר."
+  },
+  {
+   "kind": "localize",
+   "text": "Welcome to AIN Shop. What's your name? You can say skip if you'd rather not say.",
+   "lang": "es",
+   "out": "Welcome to AIN Shop. What's your name? You can say skip if you'd rather not say."
+  },
+  {
+   "kind": "localize",
+   "text": "No problem — I'll just say hi without a name. What would you like to buy today?",
+   "lang": "en",
+   "out": "No problem — I'll just say hi without a name. What would you like to buy today?"
+  },
+  {
+   "kind": "localize",
+   "text": "No problem — I'll just say hi without a name. What would you like to buy today?",
+   "lang": "he",
+   "out": "אין בעיה — אגיד שלום בלי שם. מה תרצו לקנות היום?"
+  },
+  {
+   "kind": "localize",
+   "text": "No problem — I'll just say hi without a name. What would you like to buy today?",
+   "lang": "es",
+   "out": "No problem — I'll just say hi without a name. What would you like to buy today?"
+  },
+  {
+   "kind": "localize",
+   "text": "Done — I forgot your name. What would you like to buy today?",
+   "lang": "en",
+   "out": "Done — I forgot your name. What would you like to buy today?"
+  },
+  {
+   "kind": "localize",
+   "text": "Done — I forgot your name. What would you like to buy today?",
+   "lang": "he",
+   "out": "בסדר, שכחתי את השם. מה תרצו לקנות היום?"
+  },
+  {
+   "kind": "localize",
+   "text": "Done — I forgot your name. What would you like to buy today?",
+   "lang": "es",
+   "out": "Done — I forgot your name. What would you like to buy today?"
+  },
+  {
+   "kind": "localize",
+   "text": "Sure — what name should I use now?",
+   "lang": "en",
+   "out": "Sure — what name should I use now?"
+  },
+  {
+   "kind": "localize",
+   "text": "Sure — what name should I use now?",
+   "lang": "he",
+   "out": "בסדר, מה השם החדש?"
+  },
+  {
+   "kind": "localize",
+   "text": "Sure — what name should I use now?",
+   "lang": "es",
+   "out": "Sure — what name should I use now?"
+  },
+  {
+   "kind": "localize",
+   "text": "You haven't told me your name yet.",
+   "lang": "en",
+   "out": "You haven't told me your name yet."
+  },
+  {
+   "kind": "localize",
+   "text": "You haven't told me your name yet.",
+   "lang": "he",
+   "out": "עוד לא אמרת לי את השם שלך."
+  },
+  {
+   "kind": "localize",
+   "text": "You haven't told me your name yet.",
+   "lang": "es",
+   "out": "You haven't told me your name yet."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, forget that.",
+   "lang": "en",
+   "out": "Okay, forget that."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, forget that.",
+   "lang": "he",
+   "out": "בסדר, שוכחים מזה."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, forget that.",
+   "lang": "es",
+   "out": "Okay, forget that."
+  },
+  {
+   "kind": "localize",
+   "text": "That was the last one.",
+   "lang": "en",
+   "out": "That was the last one."
+  },
+  {
+   "kind": "localize",
+   "text": "That was the last one.",
+   "lang": "he",
+   "out": "זה היה האחרון."
+  },
+  {
+   "kind": "localize",
+   "text": "That was the last one.",
+   "lang": "es",
+   "out": "That was the last one."
+  },
+  {
+   "kind": "localize",
+   "text": "Nothing to read yet. Say what you would like to find.",
+   "lang": "en",
+   "out": "Nothing to read yet. Say what you would like to find."
+  },
+  {
+   "kind": "localize",
+   "text": "Nothing to read yet. Say what you would like to find.",
+   "lang": "he",
+   "out": "עדיין אין מה להקריא. אמרו מה תרצו למצוא."
+  },
+  {
+   "kind": "localize",
+   "text": "Nothing to read yet. Say what you would like to find.",
+   "lang": "es",
+   "out": "Nothing to read yet. Say what you would like to find."
+  },
+  {
+   "kind": "localize",
+   "text": "The search didn't work right now. Please try again.",
+   "lang": "en",
+   "out": "The search didn't work right now. Please try again."
+  },
+  {
+   "kind": "localize",
+   "text": "The search didn't work right now. Please try again.",
+   "lang": "he",
+   "out": "החיפוש לא הצליח כרגע. נסו שוב, בבקשה."
+  },
+  {
+   "kind": "localize",
+   "text": "The search didn't work right now. Please try again.",
+   "lang": "es",
+   "out": "The search didn't work right now. Please try again."
+  },
+  {
+   "kind": "localize",
+   "text": "Today's search limit for this phone is reached. Please try again tomorrow.",
+   "lang": "en",
+   "out": "Today's search limit for this phone is reached. Please try again tomorrow."
+  },
+  {
+   "kind": "localize",
+   "text": "Today's search limit for this phone is reached. Please try again tomorrow.",
+   "lang": "he",
+   "out": "הגעתם למגבלת החיפושים של היום בטלפון הזה. נסו שוב מחר, בבקשה."
+  },
+  {
+   "kind": "localize",
+   "text": "Today's search limit for this phone is reached. Please try again tomorrow.",
+   "lang": "es",
+   "out": "Today's search limit for this phone is reached. Please try again tomorrow."
+  },
+  {
+   "kind": "localize",
+   "text": "I did not find anything for that. Say it another way, or name a store.",
+   "lang": "en",
+   "out": "I did not find anything for that. Say it another way, or name a store."
+  },
+  {
+   "kind": "localize",
+   "text": "I did not find anything for that. Say it another way, or name a store.",
+   "lang": "he",
+   "out": "לא מצאתי כלום עבור זה. אמרו את זה בדרך אחרת, או אמרו שם של חנות."
+  },
+  {
+   "kind": "localize",
+   "text": "I did not find anything for that. Say it another way, or name a store.",
+   "lang": "es",
+   "out": "I did not find anything for that. Say it another way, or name a store."
+  },
+  {
+   "kind": "localize",
+   "text": "The microphone is blocked for this page. Allow the microphone in your browser settings, or type your search below.",
+   "lang": "en",
+   "out": "The microphone is blocked for this page. Allow the microphone in your browser settings, or type your search below."
+  },
+  {
+   "kind": "localize",
+   "text": "The microphone is blocked for this page. Allow the microphone in your browser settings, or type your search below.",
+   "lang": "he",
+   "out": "המיקרופון חסום בדף הזה. אפשרו את המיקרופון בהגדרות הדפדפן, או הקלידו את החיפוש למטה."
+  },
+  {
+   "kind": "localize",
+   "text": "The microphone is blocked for this page. Allow the microphone in your browser settings, or type your search below.",
+   "lang": "es",
+   "out": "The microphone is blocked for this page. Allow the microphone in your browser settings, or type your search below."
+  },
+  {
+   "kind": "localize",
+   "text": "I didn't catch the new wake word. Say: change my wake word to, then the word you want.",
+   "lang": "en",
+   "out": "I didn't catch the new wake word. Say: change my wake word to, then the word you want."
+  },
+  {
+   "kind": "localize",
+   "text": "I didn't catch the new wake word. Say: change my wake word to, then the word you want.",
+   "lang": "he",
+   "out": "I didn't catch the new wake word. Say: change my wake word to, then the word you want."
+  },
+  {
+   "kind": "localize",
+   "text": "I didn't catch the new wake word. Say: change my wake word to, then the word you want.",
+   "lang": "es",
+   "out": "I didn't catch the new wake word. Say: change my wake word to, then the word you want."
+  },
+  {
+   "kind": "localize",
+   "text": "Back to normal reading speed.",
+   "lang": "en",
+   "out": "Back to normal reading speed."
+  },
+  {
+   "kind": "localize",
+   "text": "Back to normal reading speed.",
+   "lang": "he",
+   "out": "חזרה למהירות הקראה רגילה."
+  },
+  {
+   "kind": "localize",
+   "text": "Back to normal reading speed.",
+   "lang": "es",
+   "out": "Back to normal reading speed."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, reading faster.",
+   "lang": "en",
+   "out": "Okay, reading faster."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, reading faster.",
+   "lang": "he",
+   "out": "בסדר, הקראה מהירה יותר."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, reading faster.",
+   "lang": "es",
+   "out": "Okay, reading faster."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, reading fastest.",
+   "lang": "en",
+   "out": "Okay, reading fastest."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, reading fastest.",
+   "lang": "he",
+   "out": "בסדר, הקראה הכי מהירה."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, reading fastest.",
+   "lang": "es",
+   "out": "Okay, reading fastest."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, reading slower.",
+   "lang": "en",
+   "out": "Okay, reading slower."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, reading slower.",
+   "lang": "he",
+   "out": "בסדר, הקראה איטית יותר."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, reading slower.",
+   "lang": "es",
+   "out": "Okay, reading slower."
+  },
+  {
+   "kind": "localize",
+   "text": "I am already reading at my fastest.",
+   "lang": "en",
+   "out": "I am already reading at my fastest."
+  },
+  {
+   "kind": "localize",
+   "text": "I am already reading at my fastest.",
+   "lang": "he",
+   "out": "ההקראה כבר במהירות הגבוהה ביותר."
+  },
+  {
+   "kind": "localize",
+   "text": "I am already reading at my fastest.",
+   "lang": "es",
+   "out": "I am already reading at my fastest."
+  },
+  {
+   "kind": "localize",
+   "text": "I am already reading at my slowest.",
+   "lang": "en",
+   "out": "I am already reading at my slowest."
+  },
+  {
+   "kind": "localize",
+   "text": "I am already reading at my slowest.",
+   "lang": "he",
+   "out": "ההקראה כבר במהירות הנמוכה ביותר."
+  },
+  {
+   "kind": "localize",
+   "text": "I am already reading at my slowest.",
+   "lang": "es",
+   "out": "I am already reading at my slowest."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, just the price from now on. Say full details to hear everything again.",
+   "lang": "en",
+   "out": "Okay, just the price from now on. Say full details to hear everything again."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, just the price from now on. Say full details to hear everything again.",
+   "lang": "he",
+   "out": "בסדר, מעכשיו רק המחיר. אמרו כל הפרטים כדי לשמוע שוב הכול."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, just the price from now on. Say full details to hear everything again.",
+   "lang": "es",
+   "out": "Okay, just the price from now on. Say full details to hear everything again."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, full details again.",
+   "lang": "en",
+   "out": "Okay, full details again."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, full details again.",
+   "lang": "he",
+   "out": "בסדר, שוב כל הפרטים."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, full details again.",
+   "lang": "es",
+   "out": "Okay, full details again."
+  },
+  {
+   "kind": "localize",
+   "text": "Vibration on.",
+   "lang": "en",
+   "out": "Vibration on."
+  },
+  {
+   "kind": "localize",
+   "text": "Vibration on.",
+   "lang": "he",
+   "out": "רטט מופעל."
+  },
+  {
+   "kind": "localize",
+   "text": "Vibration on.",
+   "lang": "es",
+   "out": "Vibration on."
+  },
+  {
+   "kind": "localize",
+   "text": "Vibration off.",
+   "lang": "en",
+   "out": "Vibration off."
+  },
+  {
+   "kind": "localize",
+   "text": "Vibration off.",
+   "lang": "he",
+   "out": "רטט כבוי."
+  },
+  {
+   "kind": "localize",
+   "text": "Vibration off.",
+   "lang": "es",
+   "out": "Vibration off."
+  },
+  {
+   "kind": "localize",
+   "text": "I don't have your helper's number yet. Say: my helper's number is, then the number.",
+   "lang": "en",
+   "out": "I don't have your helper's number yet. Say: my helper's number is, then the number."
+  },
+  {
+   "kind": "localize",
+   "text": "I don't have your helper's number yet. Say: my helper's number is, then the number.",
+   "lang": "he",
+   "out": "I don't have your helper's number yet. Say: my helper's number is, then the number."
+  },
+  {
+   "kind": "localize",
+   "text": "I don't have your helper's number yet. Say: my helper's number is, then the number.",
+   "lang": "es",
+   "out": "I don't have your helper's number yet. Say: my helper's number is, then the number."
+  },
+  {
+   "kind": "localize",
+   "text": "There is nothing to send yet. Search for something first, then say send this to my helper.",
+   "lang": "en",
+   "out": "There is nothing to send yet. Search for something first, then say send this to my helper."
+  },
+  {
+   "kind": "localize",
+   "text": "There is nothing to send yet. Search for something first, then say send this to my helper.",
+   "lang": "he",
+   "out": "There is nothing to send yet. Search for something first, then say send this to my helper."
+  },
+  {
+   "kind": "localize",
+   "text": "There is nothing to send yet. Search for something first, then say send this to my helper.",
+   "lang": "es",
+   "out": "There is nothing to send yet. Search for something first, then say send this to my helper."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, I did not send it.",
+   "lang": "en",
+   "out": "Okay, I did not send it."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, I did not send it.",
+   "lang": "he",
+   "out": "בסדר, לא שלחתי."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, I did not send it.",
+   "lang": "es",
+   "out": "Okay, I did not send it."
+  },
+  {
+   "kind": "localize",
+   "text": "Done — I forgot your helper's number.",
+   "lang": "en",
+   "out": "Done — I forgot your helper's number."
+  },
+  {
+   "kind": "localize",
+   "text": "Done — I forgot your helper's number.",
+   "lang": "he",
+   "out": "בוצע — שכחתי את המספר של העוזר שלך."
+  },
+  {
+   "kind": "localize",
+   "text": "Done — I forgot your helper's number.",
+   "lang": "es",
+   "out": "Done — I forgot your helper's number."
+  },
+  {
+   "kind": "localize",
+   "text": "Opening Messages with the message written. Press Send when you are ready.",
+   "lang": "en",
+   "out": "Opening Messages with the message written. Press Send when you are ready."
+  },
+  {
+   "kind": "localize",
+   "text": "Opening Messages with the message written. Press Send when you are ready.",
+   "lang": "he",
+   "out": "פותח את אפליקציית ההודעות עם ההודעה כתובה. לחצו על כפתור השליחה כשתהיו מוכנים."
+  },
+  {
+   "kind": "localize",
+   "text": "Opening Messages with the message written. Press Send when you are ready.",
+   "lang": "es",
+   "out": "Opening Messages with the message written. Press Send when you are ready."
+  },
+  {
+   "kind": "localize",
+   "text": "I didn't catch the number. Say: my helper's number is, then the number.",
+   "lang": "en",
+   "out": "I didn't catch the number. Say: my helper's number is, then the number."
+  },
+  {
+   "kind": "localize",
+   "text": "I didn't catch the number. Say: my helper's number is, then the number.",
+   "lang": "he",
+   "out": "I didn't catch the number. Say: my helper's number is, then the number."
+  },
+  {
+   "kind": "localize",
+   "text": "I didn't catch the number. Say: my helper's number is, then the number.",
+   "lang": "es",
+   "out": "I didn't catch the number. Say: my helper's number is, then the number."
+  },
+  {
+   "kind": "localize",
+   "text": "I can't hear you in the app. Trying the phone's own listening instead.",
+   "lang": "en",
+   "out": "I can't hear you in the app. Trying the phone's own listening instead."
+  },
+  {
+   "kind": "localize",
+   "text": "I can't hear you in the app. Trying the phone's own listening instead.",
+   "lang": "he",
+   "out": "לא שומעים אתכם באפליקציה. מנסים במקום זאת את ההאזנה של הטלפון עצמו."
+  },
+  {
+   "kind": "localize",
+   "text": "I can't hear you in the app. Trying the phone's own listening instead.",
+   "lang": "es",
+   "out": "I can't hear you in the app. Trying the phone's own listening instead."
+  },
+  {
+   "kind": "localize",
+   "text": "I can't hear you in the app, so I'll switch to the live voice call instead.",
+   "lang": "en",
+   "out": "I can't hear you in the app, so I'll switch to the live voice call instead."
+  },
+  {
+   "kind": "localize",
+   "text": "I can't hear you in the app, so I'll switch to the live voice call instead.",
+   "lang": "he",
+   "out": "לא שומעים אתכם באפליקציה, אז נעבור לשיחה הקולית החיה במקום."
+  },
+  {
+   "kind": "localize",
+   "text": "I can't hear you in the app, so I'll switch to the live voice call instead.",
+   "lang": "es",
+   "out": "I can't hear you in the app, so I'll switch to the live voice call instead."
+  },
+  {
+   "kind": "localize",
+   "text": "The phone's built-in listening is blocked in this app, so I'll switch to the live voice call instead.",
+   "lang": "en",
+   "out": "The phone's built-in listening is blocked in this app, so I'll switch to the live voice call instead."
+  },
+  {
+   "kind": "localize",
+   "text": "The phone's built-in listening is blocked in this app, so I'll switch to the live voice call instead.",
+   "lang": "he",
+   "out": "ההאזנה המובנית של הטלפון חסומה באפליקציה הזו, אז נעבור לשיחה הקולית החיה במקום."
+  },
+  {
+   "kind": "localize",
+   "text": "The phone's built-in listening is blocked in this app, so I'll switch to the live voice call instead.",
+   "lang": "es",
+   "out": "The phone's built-in listening is blocked in this app, so I'll switch to the live voice call instead."
+  },
+  {
+   "kind": "localize",
+   "text": "I didn't catch the new wake word.",
+   "lang": "en",
+   "out": "I didn't catch the new wake word."
+  },
+  {
+   "kind": "localize",
+   "text": "I didn't catch the new wake word.",
+   "lang": "he",
+   "out": "לא קלטתי את מילת ההפעלה החדשה."
+  },
+  {
+   "kind": "localize",
+   "text": "I didn't catch the new wake word.",
+   "lang": "es",
+   "out": "I didn't catch the new wake word."
+  },
+  {
+   "kind": "localize",
+   "text": "Opening the camera.",
+   "lang": "en",
+   "out": "Opening the camera."
+  },
+  {
+   "kind": "localize",
+   "text": "Opening the camera.",
+   "lang": "he",
+   "out": "פותח את המצלמה."
+  },
+  {
+   "kind": "localize",
+   "text": "Opening the camera.",
+   "lang": "es",
+   "out": "Opening the camera."
+  },
+  {
+   "kind": "localize",
+   "text": "What should I add to your shopping list?",
+   "lang": "en",
+   "out": "What should I add to your shopping list?"
+  },
+  {
+   "kind": "localize",
+   "text": "What should I add to your shopping list?",
+   "lang": "he",
+   "out": "מה להוסיף לרשימת הקניות שלכם?"
+  },
+  {
+   "kind": "localize",
+   "text": "What should I add to your shopping list?",
+   "lang": "es",
+   "out": "What should I add to your shopping list?"
+  },
+  {
+   "kind": "localize",
+   "text": "What should I remove from your shopping list?",
+   "lang": "en",
+   "out": "What should I remove from your shopping list?"
+  },
+  {
+   "kind": "localize",
+   "text": "What should I remove from your shopping list?",
+   "lang": "he",
+   "out": "מה להסיר מרשימת הקניות שלכם?"
+  },
+  {
+   "kind": "localize",
+   "text": "What should I remove from your shopping list?",
+   "lang": "es",
+   "out": "What should I remove from your shopping list?"
+  },
+  {
+   "kind": "localize",
+   "text": "Are you sure you want to clear your whole shopping list?",
+   "lang": "en",
+   "out": "Are you sure you want to clear your whole shopping list?"
+  },
+  {
+   "kind": "localize",
+   "text": "Are you sure you want to clear your whole shopping list?",
+   "lang": "he",
+   "out": "בטוחים שאתם רוצים לנקות את כל רשימת הקניות?"
+  },
+  {
+   "kind": "localize",
+   "text": "Are you sure you want to clear your whole shopping list?",
+   "lang": "es",
+   "out": "Are you sure you want to clear your whole shopping list?"
+  },
+  {
+   "kind": "localize",
+   "text": "Your shopping list is empty.",
+   "lang": "en",
+   "out": "Your shopping list is empty."
+  },
+  {
+   "kind": "localize",
+   "text": "Your shopping list is empty.",
+   "lang": "he",
+   "out": "רשימת הקניות שלכם ריקה."
+  },
+  {
+   "kind": "localize",
+   "text": "Your shopping list is empty.",
+   "lang": "es",
+   "out": "Your shopping list is empty."
+  },
+  {
+   "kind": "localize",
+   "text": "Your shopping list is already empty.",
+   "lang": "en",
+   "out": "Your shopping list is already empty."
+  },
+  {
+   "kind": "localize",
+   "text": "Your shopping list is already empty.",
+   "lang": "he",
+   "out": "רשימת הקניות שלכם כבר ריקה."
+  },
+  {
+   "kind": "localize",
+   "text": "Your shopping list is already empty.",
+   "lang": "es",
+   "out": "Your shopping list is already empty."
+  },
+  {
+   "kind": "localize",
+   "text": "Your shopping list is cleared.",
+   "lang": "en",
+   "out": "Your shopping list is cleared."
+  },
+  {
+   "kind": "localize",
+   "text": "Your shopping list is cleared.",
+   "lang": "he",
+   "out": "רשימת הקניות שלכם נוקתה."
+  },
+  {
+   "kind": "localize",
+   "text": "Your shopping list is cleared.",
+   "lang": "es",
+   "out": "Your shopping list is cleared."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, I kept your shopping list as it is.",
+   "lang": "en",
+   "out": "Okay, I kept your shopping list as it is."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, I kept your shopping list as it is.",
+   "lang": "he",
+   "out": "בסדר, השארתי את רשימת הקניות כמו שהיא."
+  },
+  {
+   "kind": "localize",
+   "text": "Okay, I kept your shopping list as it is.",
+   "lang": "es",
+   "out": "Okay, I kept your shopping list as it is."
+  },
+  {
+   "kind": "localize",
+   "text": "Your shopping list is empty, so there is nothing to watch for deals.",
+   "lang": "en",
+   "out": "Your shopping list is empty, so there is nothing to watch for deals."
+  },
+  {
+   "kind": "localize",
+   "text": "Your shopping list is empty, so there is nothing to watch for deals.",
+   "lang": "he",
+   "out": "רשימת הקניות שלכם ריקה, אז אין מה לעקוב אחריו כדי למצוא מבצעים."
+  },
+  {
+   "kind": "localize",
+   "text": "Your shopping list is empty, so there is nothing to watch for deals.",
+   "lang": "es",
+   "out": "Your shopping list is empty, so there is nothing to watch for deals."
+  },
+  {
+   "kind": "localize",
+   "text": "Which store should I remove from your favorites?",
+   "lang": "en",
+   "out": "Which store should I remove from your favorites?"
+  },
+  {
+   "kind": "localize",
+   "text": "Which store should I remove from your favorites?",
+   "lang": "he",
+   "out": "איזו חנות להסיר מהמועדפים שלכם?"
+  },
+  {
+   "kind": "localize",
+   "text": "Which store should I remove from your favorites?",
+   "lang": "es",
+   "out": "Which store should I remove from your favorites?"
+  },
+  {
+   "kind": "localize",
+   "text": "Which store should I add to your favorites?",
+   "lang": "en",
+   "out": "Which store should I add to your favorites?"
+  },
+  {
+   "kind": "localize",
+   "text": "Which store should I add to your favorites?",
+   "lang": "he",
+   "out": "איזו חנות להוסיף למועדפים שלכם?"
+  },
+  {
+   "kind": "localize",
+   "text": "Which store should I add to your favorites?",
+   "lang": "es",
+   "out": "Which store should I add to your favorites?"
+  },
+  {
+   "kind": "localize",
+   "text": "Which stores do you want as favorites?",
+   "lang": "en",
+   "out": "Which stores do you want as favorites?"
+  },
+  {
+   "kind": "localize",
+   "text": "Which stores do you want as favorites?",
+   "lang": "he",
+   "out": "אילו חנויות תרצו כמועדפות?"
+  },
+  {
+   "kind": "localize",
+   "text": "Which stores do you want as favorites?",
+   "lang": "es",
+   "out": "Which stores do you want as favorites?"
+  },
+  {
+   "kind": "localize",
+   "text": "Which store should I search again?",
+   "lang": "en",
+   "out": "Which store should I search again?"
+  },
+  {
+   "kind": "localize",
+   "text": "Which store should I search again?",
+   "lang": "he",
+   "out": "באיזו חנות לחפש שוב?"
+  },
+  {
+   "kind": "localize",
+   "text": "Which store should I search again?",
+   "lang": "es",
+   "out": "Which store should I search again?"
+  },
+  {
+   "kind": "localize",
+   "text": "Which store should I stop searching?",
+   "lang": "en",
+   "out": "Which store should I stop searching?"
+  },
+  {
+   "kind": "localize",
+   "text": "Which store should I stop searching?",
+   "lang": "he",
+   "out": "באיזו חנות להפסיק לחפש?"
+  },
+  {
+   "kind": "localize",
+   "text": "Which store should I stop searching?",
+   "lang": "es",
+   "out": "Which store should I stop searching?"
+  },
+  {
+   "kind": "localize",
+   "text": "Type or say a store name first.",
+   "lang": "en",
+   "out": "Type or say a store name first."
+  },
+  {
+   "kind": "localize",
+   "text": "Type or say a store name first.",
+   "lang": "he",
+   "out": "קודם הקלידו או אמרו שם של חנות."
+  },
+  {
+   "kind": "localize",
+   "text": "Type or say a store name first.",
+   "lang": "es",
+   "out": "Type or say a store name first."
+  },
+  {
+   "kind": "localize",
+   "text": "Which store? Say the store name, like Walmart.",
+   "lang": "en",
+   "out": "Which store? Say the store name, like Walmart."
+  },
+  {
+   "kind": "localize",
+   "text": "Which store? Say the store name, like Walmart.",
+   "lang": "he",
+   "out": "איזו חנות? אמרו את שם החנות, למשל וולמארט."
+  },
+  {
+   "kind": "localize",
+   "text": "Which store? Say the store name, like Walmart.",
+   "lang": "es",
+   "out": "Which store? Say the store name, like Walmart."
+  },
+  {
+   "kind": "localize",
+   "text": "Wake word on. While the app is open, say Hey AIN Shop and I will listen. It cannot listen when the app is closed.",
+   "lang": "en",
+   "out": "Wake word on. While the app is open, say Hey AIN Shop and I will listen. It cannot listen when the app is closed."
+  },
+  {
+   "kind": "localize",
+   "text": "Wake word on. While the app is open, say Hey AIN Shop and I will listen. It cannot listen when the app is closed.",
+   "lang": "he",
+   "out": "Wake word on. While the app is open, say Hey AIN Shop and I will listen. It cannot listen when the app is closed."
+  },
+  {
+   "kind": "localize",
+   "text": "Wake word on. While the app is open, say Hey AIN Shop and I will listen. It cannot listen when the app is closed.",
+   "lang": "es",
+   "out": "Wake word on. While the app is open, say Hey AIN Shop and I will listen. It cannot listen when the app is closed."
+  },
+  {
+   "kind": "localize",
+   "text": "Wake word is on, but listening could not start here. While the app is open, say Hey AIN Shop, or tap the talk button.",
+   "lang": "en",
+   "out": "Wake word is on, but listening could not start here. While the app is open, say Hey AIN Shop, or tap the talk button."
+  },
+  {
+   "kind": "localize",
+   "text": "Wake word is on, but listening could not start here. While the app is open, say Hey AIN Shop, or tap the talk button.",
+   "lang": "he",
+   "out": "Wake word is on, but listening could not start here. While the app is open, say Hey AIN Shop, or tap the talk button."
+  },
+  {
+   "kind": "localize",
+   "text": "Wake word is on, but listening could not start here. While the app is open, say Hey AIN Shop, or tap the talk button.",
+   "lang": "es",
+   "out": "Wake word is on, but listening could not start here. While the app is open, say Hey AIN Shop, or tap the talk button."
+  },
+  {
+   "kind": "localize",
+   "text": "Wake word listening is not available here. Tap the talk button instead.",
+   "lang": "en",
+   "out": "Wake word listening is not available here. Tap the talk button instead."
+  },
+  {
+   "kind": "localize",
+   "text": "Wake word listening is not available here. Tap the talk button instead.",
+   "lang": "he",
+   "out": "האזנה למילת ההפעלה לא זמינה כאן. הקישו על כפתור הדיבור במקום."
+  },
+  {
+   "kind": "localize",
+   "text": "Wake word listening is not available here. Tap the talk button instead.",
+   "lang": "es",
+   "out": "Wake word listening is not available here. Tap the talk button instead."
+  },
+  {
+   "kind": "localize",
+   "text": "Wake word off. Tap the talk button when you want me to listen.",
+   "lang": "en",
+   "out": "Wake word off. Tap the talk button when you want me to listen."
+  },
+  {
+   "kind": "localize",
+   "text": "Wake word off. Tap the talk button when you want me to listen.",
+   "lang": "he",
+   "out": "מילת ההפעלה כבויה. הקישו על כפתור הדיבור כשתרצו שאקשיב."
+  },
+  {
+   "kind": "localize",
+   "text": "Wake word off. Tap the talk button when you want me to listen.",
+   "lang": "es",
+   "out": "Wake word off. Tap the talk button when you want me to listen."
+  },
+  {
+   "kind": "localize",
+   "text": "Looking for milk.",
+   "lang": "he",
+   "out": "Looking for milk."
+  },
+  {
+   "kind": "localize",
+   "text": "שלום",
+   "lang": "he",
+   "out": "שלום"
+  },
+  {
+   "kind": "localize",
+   "text": "",
+   "lang": "he",
+   "out": ""
+  },
+  {
+   "kind": "lineuse",
+   "text": "Still checking more stores.",
+   "lang": "en",
+   "accent": null,
+   "route": "phone",
+   "out": "still_checking"
+  },
+  {
+   "kind": "lineuse",
+   "text": "Still checking more stores.",
+   "lang": "en",
+   "accent": null,
+   "route": "clip",
+   "out": "still_checking"
+  },
+  {
+   "kind": "lineuse",
+   "text": "Still checking more stores.",
+   "lang": "en",
+   "accent": "en-GB",
+   "route": "clip",
+   "out": "still_checking"
+  },
+  {
+   "kind": "lineuse",
+   "text": "ממשיכים לבדוק עוד חנויות.",
+   "lang": "he",
+   "accent": null,
+   "route": "phone",
+   "out": "still_checking"
+  },
+  {
+   "kind": "lineuse",
+   "text": "Found 12 Nike shoes at Walmart for $59.",
+   "lang": "en",
+   "accent": null,
+   "route": "phone",
+   "out": "other"
+  },
+  {
+   "kind": "lineuse",
+   "text": "Okay, forget that.",
+   "lang": "en",
+   "accent": "en-AU",
+   "route": "live",
+   "out": "forget_that"
+  },
+  {
+   "kind": "lineuse",
+   "text": "Abriendo la cámara.",
+   "lang": "es",
+   "accent": null,
+   "route": "phone",
+   "out": "other"
+  },
+  {
+   "kind": "lineuse",
+   "text": "Goodbye.",
+   "lang": "en",
+   "accent": "en-IE",
+   "route": "weird",
+   "out": "goodbye"
+  },
+  {
+   "kind": "lineuse",
+   "text": "",
+   "lang": "en",
+   "accent": null,
+   "route": "phone",
+   "out": null
+  },
+  {
+   "kind": "lineuse",
+   "text": "Hi Dana, welcome.",
+   "lang": "he",
+   "accent": null,
+   "route": "phone",
+   "out": "other"
+  },
+  {
+   "kind": "lineuseState",
+   "n": {
+    "en-US|still_checking|phone": 1,
+    "en-US|still_checking|clip": 1,
+    "en-GB|still_checking|clip": 1,
+    "he|still_checking|phone": 1,
+    "en-AU|forget_that|live": 1,
+    "en-IE|goodbye|phone": 1
+   },
+   "other": {
+    "en-US|phone": 1,
+    "es|phone": 1,
+    "he|phone": 1
+   },
+   "report": "Since DATE: 6 fixed lines and 3 other lines. Most used: 1. still checking, American, 2 times. 2. forget that, Australian, 1 time. 3. still checking, British, 1 time. 4. goodbye, en-IE, 1 time. 5. still checking, Hebrew, 1 time. Only line names and counts are kept, on this phone."
+  },
+  {
+   "kind": "lineuseMatch",
+   "text": "line counts",
+   "out": "read"
+  },
+  {
+   "kind": "lineuseMatch",
+   "text": "which lines do you say most",
+   "out": "read"
+  },
+  {
+   "kind": "lineuseMatch",
+   "text": "reset line counts",
+   "out": "reset"
+  },
+  {
+   "kind": "lineuseMatch",
+   "text": "line counts off",
+   "out": "off"
+  },
+  {
+   "kind": "lineuseMatch",
+   "text": "line counts on",
+   "out": "on"
+  },
+  {
+   "kind": "lineuseMatch",
+   "text": "Line counts please",
+   "out": "read"
+  },
+  {
+   "kind": "lineuseMatch",
+   "text": "count my lines",
+   "out": null
+  },
+  {
+   "kind": "lineuseMatch",
+   "text": "line dancing shoes",
+   "out": null
+  }
+ ]
+}

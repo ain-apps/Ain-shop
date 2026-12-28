@@ -66,6 +66,8 @@ interface LiveCallHost : LiveToolHost {
     fun memoryRule(): String = ""
     /** Dec 24 ONE mode: the live voice he chose (a man's or a woman's); null = the config default. */
     fun liveVoice(): String? = null
+    /** test 140 round 2: extra instruction text for the NEXT call (the saved accent, VoiceChoice.liveAccentLine); "" = none. */
+    fun extraInstructions(): String = ""
     /** Dec 24 memory: his own words (corrections + liked brands) for the speech-to-text hint — memory on only. */
     fun hintWords(): List<String> = emptyList()
     /** Dec 24 noise clean: test hook for OpenAI input noise reduction ("near" | "far" | "off"; null = automatic). */
@@ -239,7 +241,7 @@ class LiveCall(
         mic = com.ainshop.app.rules.MicHealth.State(); micStatus = "ok"; micHeard = false   // test 134: a fresh watch for this pipe
         val wasOn = state == State.ON
         state = State.ON; lastAct = clock(); card(); runCatching { host.voiceMode.liveStarted() }   // test 138 (= web opened → liveStarted)
-        send(LiveMessages.sessionFull(withMemory(cfg.instructions(host.langName()), host.memoryRule()), cfg.tools))
+        send(LiveMessages.sessionFull(withMemory(cfg.instructions(host.langName()), host.memoryRule()) + host.extraInstructions(), cfg.tools))
         send(LiveMessages.sessionAudioInput("transcription", cfg.transcription(host.appLang()).also { tr ->
             // Dec 24 (= web ai.js sttHint): + " Their own words: …" (240 chars max), memory on only
             val hw = host.hintWords()

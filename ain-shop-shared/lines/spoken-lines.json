@@ -7,6 +7,7 @@
   "store_ask": { "en": "{store} only, or all stores?", "rule": "R6 / test 138: asked ONCE per store lock before a list or recipe (typed, live and turn-by-turn)." },
   "store_scope": { "en": "At {store} only.", "rule": "R6 / test 138: every search narrowed by a store lock says so; never silent." },
   "named_heard_as": { "en": "I heard {heard}. The closest name I found is {name}.", "rule": "R4: a brand / character word matched only by sound (close and unique), labelled, never silent." },
-  "kind_closest": { "en": "No {asked} found. Closest kind: {n} {kind}.", "rule": "R5: nothing of the asked kind; the closest kind from the same family (parent / child), labelled." }
+  "kind_closest": { "en": "No {asked} found. Closest kind: {n} {kind}.", "rule": "R5: nothing of the asked kind; the closest kind from the same family (parent / child), labelled." },
+  "weak_first": { "en": "Still looking for better matches. These first ones may not be what you asked for.", "rule": "Test 140 (rule f): the server waited for the whole web (bounded) and the early list's top 3 are still weak (weak_top) — said before the first items, never silent." }
  }
 }

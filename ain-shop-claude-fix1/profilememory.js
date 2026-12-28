@@ -39,17 +39,32 @@
    Pure parts (parse, yesNo, correctionPair, rank, aiRule, readBackLine) are
    ported to Android rules/ProfileMemory.kt and checked by parity fixtures
    (ain-shop-shared/tools/make-parity-fixtures.mjs).
+   TEST 140 ROUND 2 (Nati, Dec 28 2026 — memory like ChatGPT/Google, LANGUAGE memory first):
+   - new fields (all on this phone): family sizes ("my son's shoe size is 3"), usual groceries
+     ("I usually buy milk and eggs"), rejected items — ONLY from his explicit words ("never show me
+     X again"; nothing is learned from picks, skips or returns), and budget = the EXISTING price
+     limit (pricelimit.js; no second copy).
+   - edit by voice: "change my budget to 40 dollars", "change my son's shoe size to 4",
+     "my shirt size is now medium".
+   - temporary mode: "don't remember this" / "temporary chat" -> NOTHING new is saved anywhere
+     (this memory, the learned words, the heard record, buys, history, teaching cases) until
+     "remember again" or the app is closed. The flag itself is never stored. Saved memory is
+     still used to help him (he can say "memory off" to stop that too).
+   - language memory: "when I say X I mean Y" (any mix of Hebrew and English words), "I pronounce
+     Nike as nikey" / "I say nikey for Nike", Hebrew "כשאני אומר X אני מתכוון ל Y" — the same
+     personal word list (words[]), phone only; sharing still needs his yes per fix (unchanged).
    window.BAIN_PROFILE */
 (function (root) {
   'use strict';
   var KEY = 'bain:profile';
-  var MAX_BRANDS = 20, MAX_AVOID = 20, MAX_WORDS = 40, MAX_BUYS = 50, MAX_NOTES = 30, MAX_HEARD = 50;
+  var MAX_BRANDS = 20, MAX_AVOID = 20, MAX_WORDS = 40, MAX_BUYS = 50, MAX_NOTES = 30, MAX_HEARD = 50, MAX_FAMILY = 20, MAX_USUAL = 40, MAX_REJECT = 30;
   var ASK_MS = 120000;   // the yes/no question stays open 2 minutes
 
   // ---------------------------------------------------------------- storage
   var mem = null;
   function ls() { try { return root.localStorage || null; } catch (e) { return null; } }
-  function blank() { return { v: 1, consent: null, at: 0, brands: [], avoid: [], words: [], buys: [], notes: [], heard: [] }; }
+  function blank() { return { v: 1, consent: null, at: 0, brands: [], avoid: [], words: [], buys: [], notes: [], heard: [], family: [], usual: [], reject: [] }; }
+  var LISTS = ['brands', 'avoid', 'words', 'buys', 'notes', 'heard', 'family', 'usual', 'reject'];
   // test 138 round 2 (Nati, Dec 27: "Make everything on, memory not only test, live too."): memory is ON
   // unless he turned it off. Stored 'consent' keeps only HIS explicit answer ('yes' / 'no'; null = never
   // answered); load() reports the EFFECTIVE value (null -> DEFAULT_CONSENT). A plain save never turns
@@ -70,7 +85,7 @@
     if (!o) return b;
     b.consent = o.consent === 'yes' || o.consent === 'no' ? o.consent : DEFAULT_CONSENT;
     b.at = Number(o.at) || 0;
-    ['brands', 'avoid', 'words', 'buys', 'notes', 'heard'].forEach(function (k) { if (Array.isArray(o[k])) b[k] = o[k].filter(function (x) { return x && typeof x === 'object'; }); });
+    LISTS.forEach(function (k) { if (Array.isArray(o[k])) b[k] = o[k].filter(function (x) { return x && typeof x === 'object'; }); });
     return b;
   }
   // explicit = this save carries HIS answer (setConsent only); every other save keeps the stored answer as it was
@@ -81,6 +96,12 @@
   }
   function consent() { return load().consent; }
   function on() { return consent() === 'yes'; }
+  // test 140 round 2: temporary mode lives only in this page's memory (never stored), so closing
+  // the app ends it. canSave() is what every save asks; on() still means "use what is saved".
+  var temp = false;
+  function temporary() { return temp; }
+  function setTemporary(b) { temp = !!b; lastSaved = null; tellAI(); return temp; }
+  function canSave() { return on() && !temp; }
   function setConsent(v) { var o = load(); o.consent = v === 'yes' ? 'yes' : v === 'no' ? 'no' : null; o.at = Date.now(); save(o, true); tellAI(); return consent(); }
   // one short line, once per phone, the first time memory saves something while it is on by default
   var TOLD_KEY = 'bain:profile:told';
@@ -116,6 +137,10 @@
   };
   function any(list, t) { for (var i = 0; i < list.length; i++) if (list[i].test(t)) return true; return false; }
   var SIZE_KINDS = '(shirt|shirts|pants|shoe|shoes|jacket|jackets|hat|hats|dress|dresses|skirt|skirts|sneakers|boots)';
+  // test 140 round 2 — family members whose sizes he may tell (one general list of relations, no names)
+  var FAMILY = '(son|daughter|wife|husband|kid|child|baby|boy|girl|mom|mother|dad|father|brother|sister|grandson|granddaughter|partner|boyfriend|girlfriend)';
+  var TEMP_ON = [/^(?:dont|do not) (?:remember|save|keep|store) (?:this|that|any of this|this conversation|this chat|what i say(?: now)?)(?: please)?$/, /^(?:start |turn on |use |go into |switch to )?(?:a )?(?:temporary|private|incognito) (?:mode|chat|conversation)(?: on)?$/, /^(?:this is |keep this |lets go )?off the record$/];
+  var TEMP_OFF = [/^(?:temporary|private|incognito) (?:mode|chat) off$/, /^(?:stop|end|turn off|exit|leave|close) (?:the )?(?:temporary|private|incognito) (?:mode|chat|conversation)$/, /^(?:you can )?(?:start )?remember(?:ing)? again$/, /^back on the record$/];
   var NOT_FORGET = /^(?:my )?(?:location|zip|zip code|history|data|account|name|sizes?|(?:shirt|pants|shoe|shoes|jacket|hat|dress|skirt) size|favorites?|favourites?|favorite stores?|list|shopping list|wake word|price limit|it|this|number \d+|item \d+|number [a-z]+|item [a-z]+)$/;
   // -> null | { kind, ... }   kinds: on off readback wipe heard_read heard_wipe why forget
   //    remember_size remember_like remember_dislike remember_word remember_buy remember_name remember_note bought
@@ -129,6 +154,20 @@
     if (any(RE.heardWipe, t)) return { kind: 'heard_wipe' };
     if (any(RE.heardRead, t)) return { kind: 'heard_read' };
     if (any(RE.why, t)) return { kind: 'why' };
+    // ---- test 140 round 2 ----
+    var m0;
+    if (any(TEMP_ON, t)) return { kind: 'temp_on' };
+    if (any(TEMP_OFF, t)) return { kind: 'temp_off' };
+    // rejected items: ONLY his explicit words (never learned from picks, skips or returns)
+    if ((m0 = /^(?:please )?(?:never|dont|do not) (?:ever )?show me (?:any )?(.+?) (?:again|anymore|any more|ever again)$/.exec(t)) || (m0 = /^i (?:never|dont|do not) want to see (?:any )?(.+?) (?:again|anymore|any more|ever again)$/.exec(t))) {
+      var rj = cleanVal(m0[1]); if (!rj || /^(?:it|this|that|them|those|these|anything|everything|prices?|the price|results?|ads?)$/.test(rj) || /\b(?:over|under|above|below|more than|less than)\b|\$|\d/.test(rj)) return null;
+      return { kind: 'reject', name: rj };
+    }
+    if ((m0 = /^(?:you can |its ok to |it is ok to )?show me (?:any )?(.+?) again$/.exec(t))) { var ur = cleanVal(m0[1]); if (ur && !/^(?:it|this|that|them|the list|the results|results|number \d+|the first one|the last one)$/.test(ur)) return { kind: 'unreject', name: ur }; return null; }
+    // edit by voice: "change my budget to 40 dollars", "change my son's shoe size to 4", "my shirt size is now medium"
+    if ((m0 = /^(?:change|update|set|make) my (.+?) to (.+)$/.exec(t)) || (m0 = /^my (.+?) is now (.+)$/.exec(t))) { var ed = editOf(m0[1], m0[2]); if (ed) return ed; return null; }
+    // language memory, said without "remember": pronunciation + Hebrew forms (the same word list)
+    var lw = langWord(t); if (lw) return lw;
     var fm = /^forget (?:that )?(?:i like |i love |i prefer |i dont like |i do not like |i hate |i bought |the word |my brand |about )?(.+)$/.exec(t);
     if (fm) { var what = cleanVal(fm[1]); if (!what || NOT_FORGET.test(what) || NOT_FORGET.test(fm[1])) return null; return { kind: 'forget', what: what === 'that' || what === 'last one' || what === 'the last one' ? 'last' : what }; }
     var bm = /^i (?:just |already )?(?:bought|purchased) (.+)$/.exec(t);
@@ -140,12 +179,21 @@
     if (/^(?:this|that|it|these|those|this one|that one|this item|that item|this product|the item|the second one|the first one|number \d+|item \d+)$/.test(r) || /^(?:im|i am) looking for\b/.test(r) || /^to\b/.test(r) || /^(?:where|which|what|how)\b/.test(r)) return null;
     var m;
     if ((m = /^my name is ([a-z\u0590-\u05ff'-]+)$/.exec(r))) return { kind: 'remember_name', name: m[1] };
+    var lw2 = langWord(r, true); if (lw2) return lw2;
+    if ((m = new RegExp('^my ' + FAMILY + 's ' + SIZE_KINDS + ' size is (.+)$').exec(r))) return { kind: 'remember_family', who: m[1], size_kind: m[2], value: sizeVal(m[3]) };
+    if ((m = new RegExp('^my ' + FAMILY + ' (?:wears|takes) (?:a )?(?:size )?(.+?) (?:in )?' + SIZE_KINDS + '$').exec(r))) return { kind: 'remember_family', who: m[1], size_kind: m[3], value: sizeVal(m[2]) };
+    if ((m = /^my budget is (.+)$/.exec(r))) { var bv = cleanVal(m[1]); return bv ? { kind: 'remember_budget', value: bv } : null; }
+    if ((m = /^(?:i (?:usually|always|regularly|normally) (?:buy|get|order)|my usual (?:groceries|shopping|items|list) (?:are|is)|my usual groceries include) (.+)$/.exec(r))) {
+      // a comma between items is kept as "and" (norm() drops commas)
+      var mc = /^(?:remember (?:that )?)?(?:i (?:usually|always|regularly|normally) (?:buy|get|order)|my usual (?:groceries|shopping|items|list) (?:are|is)|my usual groceries include) (.+)$/.exec(strip(norm(String(text == null ? '' : text).replace(/,/g, ' and '))).replace(/(?: and)+ /g, ' and ').replace(/ and$/, ''));
+      var us = cleanVal(mc ? mc[1] : m[1]); return us ? { kind: 'remember_usual', items: us } : null;
+    }
     if ((m = new RegExp('^my ' + SIZE_KINDS + ' size is (.+)$').exec(r)) || (m = new RegExp('^my size (?:in|for) ' + SIZE_KINDS + ' is (.+)$').exec(r))) return { kind: 'remember_size', size_kind: m[1], value: sizeVal(m[2]) };
     if ((m = new RegExp('^i (?:wear|take) (?:a )?(?:size )?(.+?) (?:in )?' + SIZE_KINDS + '$').exec(r))) return { kind: 'remember_size', size_kind: m[2], value: sizeVal(m[1]) };
     if ((m = /^when i say (.+?) i mean (.+)$/.exec(r)) || (m = /^(.+?) means (.+)$/.exec(r))) { var h = cleanVal(m[1]), mm = cleanVal(m[2]); if (h && mm && h !== mm) return { kind: 'remember_word', heard: h, meant: mm }; return null; }
     if ((m = /^i (?:just |already )?(?:bought|purchased) (.+)$/.exec(r))) { var b2 = cleanVal(m[1]); return b2 ? { kind: 'remember_buy', item: b2 } : null; }
     if ((m = /^i (?:dont|do not) (?:like|want|use|buy) (.+)$/.exec(r)) || (m = /^i (?:hate|avoid|dislike) (.+)$/.exec(r))) { var d = cleanVal(m[1]); return d ? { kind: 'remember_dislike', name: d } : null; }
-    if ((m = /^i (?:like|love|prefer|always buy|usually buy|really like) (.+)$/.exec(r)) || (m = /^my favou?rite (?:brand|store) is (.+)$/.exec(r))) { var l = cleanVal(m[1]); return l ? { kind: 'remember_like', name: l } : null; }
+    if ((m = /^i (?:like|love|prefer|really like) (.+)$/.exec(r)) || (m = /^my favou?rite (?:brand|store) is (.+)$/.exec(r))) { var l = cleanVal(m[1]); return l ? { kind: 'remember_like', name: l } : null; }
     if (r.length < 3) return null;
     return { kind: 'remember_note', text: r.slice(0, 120) };
   }
@@ -153,6 +201,35 @@
     var H = root.BAIN_HEARING, s = cleanVal(v);
     try { if (H && H.numbers) { var n = H.numbers('size ' + s); if (n.changes.length) s = n.text.replace(/^size /, ''); } } catch (e) {}
     return s.slice(0, 16);
+  }
+
+  // test 140 round 2: what "change my X to Y" edits. Only fields this memory (or the price limit) owns;
+  // anything else ("change my wake word to …", "change my name to …", "set my location to …") -> null,
+  // so its own command still gets the words.
+  function editOf(field, value) {
+    var f = cleanVal(field), v = cleanVal(value), m;
+    if (!f || !v) return null;
+    if (/^(?:budget|price limit|spending limit|max price|maximum price)$/.test(f)) return { kind: 'edit', field: 'budget', value: v };
+    if ((m = new RegExp('^' + FAMILY + 's ' + SIZE_KINDS + ' size$').exec(f))) return { kind: 'edit', field: 'family', who: m[1], size_kind: m[2], value: sizeVal(v) };
+    if ((m = new RegExp('^' + SIZE_KINDS + ' size$').exec(f)) || (m = new RegExp('^size (?:in|for) ' + SIZE_KINDS + '$').exec(f))) return { kind: 'edit', field: 'size', size_kind: m[1], value: sizeVal(v) };
+    if ((m = /^favou?rite (brand|store)$/.exec(f))) return { kind: 'edit', field: 'favorite_' + m[1], value: v };
+    return null;
+  }
+  // LANGUAGE memory (Nati's priority): his own words, how he says a brand, Hebrew / English mixed.
+  // -> { kind: 'remember_word', heard, meant, how: 'pron'|'told' } or null. One rule for every word.
+  // loose = the words came after "remember" (then "I say nikey for Nike" is clearly a teaching);
+  // said alone only the unmistakable forms count ("I say yes for the second one" is not a word fix).
+  function langWord(t, loose) {
+    var m, h, mm, how = 'told';
+    if ((m = /^i pronounce (.+?) (?:as|like) (.+)$/.exec(t)) || (loose && (m = /^i say (.+?) (?:as|like) (.+)$/.exec(t)))) { mm = m[1]; h = m[2]; how = 'pron'; }
+    else if (loose && (m = /^i say (.+?) (?:for|when i mean|meaning|to mean) (.+)$/.exec(t))) { h = m[1]; mm = m[2]; how = 'pron'; }
+    else if ((m = /^(?:when i say|if i say) (.+?) (?:i mean|i am saying|im saying) (.+)$/.exec(t)) || (loose && (m = /^(?:when you hear|if you hear) (.+?) (?:i mean|it means|that means|its) (.+)$/.exec(t)))) { h = m[1]; mm = m[2]; }
+    // Hebrew: "(תזכור/תזכרי ש)כשאני אומר X אני מתכוון ל Y", "כשאני אומרת X הכוונה ל Y"
+    else if ((m = /^(?:(?:תזכור|תזכרי|זכור|זכרי) (?:ש)?)?(?:כשאני|כאשר אני|אם אני) (?:אומר|אומרת) (.+?) (?:אני מתכוון|אני מתכוונת|הכוונה|זה) (?:ל|ל־|ל-)?\s?(.+)$/.exec(t))) { h = m[1]; mm = m[2]; }
+    else return null;
+    h = cleanVal(h); mm = cleanVal(mm);
+    if (!h || !mm || norm(h) === norm(mm) || h.length > 40 || mm.length > 40) return null;
+    return how === 'pron' ? { kind: 'remember_word', heard: h, meant: mm, how: how } : { kind: 'remember_word', heard: h, meant: mm };
   }
 
   // "no, I said Sam Edelman" right after "sam edleman boots": the words that changed, if they only SOUND
@@ -181,9 +258,18 @@
   function hasWord(hay, needle) { var h = ' ' + norm(hay) + ' ', n = norm(needle); return !!n && h.indexOf(' ' + n + ' ') >= 0; }
   function rank(items, state) {
     var list = (items || []).slice(), used = [], seen = {};
+    // test 140 round 2: items he EXPLICITLY said never to show again are left out (the one exception
+    // to "never hide"; only his own "never show me X again" puts a name here)
+    var rej = (state && state.reject || []).map(function (r) { return r.name; }).filter(Boolean);
+    if (rej.length && list.length) {
+      var hid = {};
+      list = list.filter(function (p) { var t = (p && (p.title || p.name)) || ''; for (var i = 0; i < rej.length; i++) if (hasWord(t, rej[i])) { hid[rej[i]] = 1; return false; } return true; });
+      Object.keys(hid).forEach(function (n) { used.push({ name: n, how: 'hidden' }); });
+    }
     var likes = (state && state.brands || []).filter(function (b) { return b.like; }).map(function (b) { return b.name; });
     var dis = (state && state.brands || []).filter(function (b) { return !b.like; }).map(function (b) { return b.name; }).concat((state && state.avoid || []).map(function (s) { return s.name; }));
     if (!list.length || (!likes.length && !dis.length)) return { list: list, used: used };
+    var hiddenUsed = used.slice();
     var scored = list.map(function (p, idx) {
       var sc = 0, t = (p && (p.title || p.name)) || '', st = (p && p.store) || '';
       likes.forEach(function (n) { if (hasWord(t, n)) { sc += 2; if (!seen['f' + n]) { seen['f' + n] = 1; used.push({ name: n, how: 'first' }); } } });
@@ -192,7 +278,7 @@
     });
     scored.sort(function (x, y) { return y.sc - x.sc || x.idx - y.idx; });
     var moved = scored.some(function (x, k) { return x.idx !== k; });
-    return { list: scored.map(function (x) { return x.p; }), used: moved ? used : [] };
+    return { list: scored.map(function (x) { return x.p; }), used: moved ? used : hiddenUsed };
   }
 
   // the instruction section for the voice assistant — ONLY with his yes; otherwise it says nothing personal
@@ -210,8 +296,13 @@
     if (state.words.length) p.push('their own words (when the written words say the first, they meant the second): ' + state.words.slice(-12).map(function (w) { return '"' + w.heard + '" = "' + w.meant + '"'; }).join('; '));
     if (state.buys.length) p.push('things they told you they bought: ' + state.buys.slice(-6).map(function (b) { return b.item; }).join(', '));
     if (state.notes.length) p.push('notes they asked you to remember: ' + state.notes.slice(-6).map(function (n) { return n.text; }).join('; '));
+    if ((state.family || []).length) p.push('family sizes: ' + state.family.slice(-8).map(function (f) { return f.who + ' ' + f.kind + ' ' + f.value; }).join(', '));
+    if (extras.budget) p.push('budget (their price limit): ' + extras.budget);
+    if ((state.usual || []).length) p.push('groceries they usually buy: ' + state.usual.slice(-12).map(function (u) { return u.item; }).join(', '));
+    if ((state.reject || []).length) p.push('things they said never to show again (leave these out): ' + state.reject.slice(-12).map(function (r) { return r.name; }).join(', '));
+    var tmp = extras.temporary ? ' TEMPORARY MODE: they asked you not to remember this conversation; the phone saves nothing new until they say "remember again" — never say you saved something.' : '';
     return 'MEMORY (the person said yes; saved on their phone, shared with you only to help them now): ' + (p.length ? p.join('. ') + '.' : 'nothing saved yet.') +
-      ' Use memory as a SOFT preference only: put liked brands and stores first when they fit, mention a disliked one last, and NEVER hide, drop or refuse other results because of memory; never search only one brand unless they ask. Add a saved size to clothing and shoe searches as a preference. If they ask whether memory changed a search, say exactly which saved thing you used, or that it did not. "Remember …", "what do you remember about me", "forget …" and "delete my memory" are done by the phone itself; just acknowledge briefly.';
+      ' Use memory as a SOFT preference only: put liked brands and stores first when they fit, mention a disliked one last, and NEVER hide, drop or refuse other results because of memory (the only exception: things they explicitly said never to show again); never search only one brand unless they ask. Add a saved size to clothing and shoe searches as a preference. If they ask whether memory changed a search, say exactly which saved thing you used, or that it did not. "Remember …", "what do you remember about me", "forget …" and "delete my memory" are done by the phone itself; just acknowledge briefly.' + tmp;
   }
 
   // what "what do you remember about me" says (pure given the state + the other modules' facts)
@@ -222,6 +313,8 @@
     if (extras.name) p.push('Your name is ' + extras.name + '.');
     var sz = extras.sizes || {}, sk = Object.keys(sz);
     if (sk.length) p.push('Your sizes: ' + sk.map(function (k) { return k + ' ' + sz[k]; }).join(', ') + '.');
+    if ((state.family || []).length) p.push('Family sizes: ' + state.family.slice(-6).map(function (f) { return 'your ' + f.who + '\'s ' + f.kind + ' size is ' + f.value; }).join(', ') + '.');
+    if (extras.budget) p.push('Your budget: ' + extras.budget + '.');
     if ((extras.favorites || []).length) p.push('Stores you like: ' + joinList(extras.favorites) + '.');
     if ((extras.excluded || []).length) p.push('Stores I never search: ' + joinList(extras.excluded) + '.');
     var likes = state.brands.filter(function (b) { return b.like; }).map(function (b) { return title(b.name); });
@@ -231,10 +324,13 @@
     if (state.words.length) p.push('Words I fix for you: ' + state.words.slice(-5).map(function (w) { return w.heard + ' means ' + w.meant; }).join(', ') + '.');
     if (state.buys.length) p.push('You told me you bought: ' + joinList(state.buys.slice(-5).reverse().map(function (b) { return b.item; })) + '.');
     if (state.notes.length) p.push('You asked me to remember: ' + state.notes.slice(-3).map(function (n) { return n.text; }).join('; ') + '.');
+    if ((state.usual || []).length) p.push('You usually buy: ' + joinList(state.usual.slice(-8).map(function (u) { return u.item; })) + '.');
+    if ((state.reject || []).length) p.push('I never show you: ' + joinList(state.reject.slice(-6).map(function (r) { return r.name; })) + '.');
     if (extras.voice) p.push('My voice: ' + extras.voice + '.');
     if (extras.listCount) p.push('Your shopping list has ' + extras.listCount + ' item' + (extras.listCount === 1 ? '' : 's') + '.');
     if (state.heard.length) p.push('I keep the last ' + state.heard.length + ' thing' + (state.heard.length === 1 ? '' : 's') + ' I heard, on this phone only.');
     if (p.length === 1) p.push('I do not remember anything about you yet.');
+    if (extras.temporary) p.push('Temporary mode is on, so I am not saving anything new until you say remember again.');
     p.push('It all stays on this phone. To remove one thing, say forget and the thing.');
     return p.join(' ');
   }
@@ -248,6 +344,8 @@
     try { var X = root.BAIN_EXCLUDED; if (X && X.list) x.excluded = X.list() || []; } catch (e) {}
     try { var V = root.BAIN_VOICECHOICE; if (V && V.current) { var c = V.current(); if (c) x.voice = typeof c === 'string' ? c : (c.name ? c.name + (c.gender === 'man' ? ', a man\'s voice' : c.gender === 'woman' ? ', a woman\'s voice' : '') : ''); } } catch (e) {}
     try { var L = root.BAIN_SHOPLIST; if (L && L.count) x.listCount = Number(L.count()) || 0; } catch (e) {}
+    try { var PL = root.BAIN_PRICELIMIT; if (PL && PL.getLimit) { var lim = PL.getLimit(); if (lim) x.budget = PL.display(lim); } } catch (e) {}
+    if (temp) x.temporary = true;
     return x;
   }
   function isStore(name) {
@@ -291,7 +389,7 @@
         return 'Got it, you don\'t like ' + title(st2 || cmd.name) + '. I\'ll put it last, but I won\'t hide it.' + (st2 ? ' If you never want it searched at all, you can tell me to exclude it.' : '');
       }
       case 'remember_word': {
-        upsert(o.words, 'heard', { heard: cmd.heard, meant: cmd.meant, at: now, how: 'told' }, MAX_WORDS); save(o); lastSaved = { list: 'words', key: cmd.heard };
+        upsert(o.words, 'heard', { heard: cmd.heard, meant: cmd.meant, at: now, how: cmd.how === 'pron' ? 'pron' : 'told' }, MAX_WORDS); save(o); lastSaved = { list: 'words', key: cmd.heard };
         return 'Got it. When I hear ' + cmd.heard + ', I\'ll take it as ' + cmd.meant + '.';
       }
       case 'remember_buy': case 'bought': {
@@ -302,15 +400,60 @@
         upsert(o.notes, 'text', { text: cmd.text, at: now }, MAX_NOTES); save(o); lastSaved = { list: 'notes', key: cmd.text };
         return 'Got it, I\'ll remember that.';
       }
+      // ---- test 140 round 2 ----
+      case 'remember_family': case 'edit_family': {
+        var fk = famKind(cmd.size_kind), fe = { who: cmd.who, kind: fk, value: cmd.value, at: now };
+        for (var fi = o.family.length - 1; fi >= 0; fi--) if (o.family[fi].who === cmd.who && o.family[fi].kind === fk) o.family.splice(fi, 1);
+        o.family.push(fe); while (o.family.length > MAX_FAMILY) o.family.shift(); save(o); lastSaved = { list: 'family', key: cmd.who + 's ' + fk + ' size' };
+        return (cmd.kind === 'edit_family' ? 'Changed: ' : 'Saved: ') + 'your ' + cmd.who + '\'s ' + fk + ' size is ' + cmd.value + '.';
+      }
+      case 'remember_budget': {
+        var PL = root.BAIN_PRICELIMIT, amt = PL && PL.parseAmount ? PL.parseAmount(cmd.value) : null, lim = amt ? PL.setLimit(amt) : null;
+        if (!lim) return 'I didn\'t catch the amount. Say: my budget is, then the amount.';
+        lastSaved = { list: 'budget', key: 'budget' };
+        return 'Saved: your budget is ' + PL.speakLimit(lim) + '. I won\'t show anything over it. Say no price limit to remove it.';
+      }
+      case 'remember_usual': {
+        var items = String(cmd.items).split(/\s*(?:,|\band\b|&)\s*/).map(cleanVal).filter(Boolean).slice(0, 12);
+        if (!items.length) return '';
+        items.forEach(function (it) { upsert(o.usual, 'item', { item: it, at: now }, MAX_USUAL); }); save(o); lastSaved = { list: 'usual', key: items[items.length - 1] };
+        return 'Got it, you usually buy ' + joinList(items) + '.';
+      }
+      case 'reject': {
+        upsert(o.reject, 'name', { name: cmd.name, at: now }, MAX_REJECT); save(o); lastSaved = { list: 'reject', key: cmd.name };
+        return 'Okay, I won\'t show you ' + cmd.name + ' again. Say show me ' + cmd.name + ' again to undo it.';
+      }
     }
     return line;
+  }
+  var FAM_KIND = { shoes: 'shoe', sneakers: 'shoe', boots: 'shoe', shirts: 'shirt', jackets: 'jacket', hats: 'hat', dresses: 'dress', skirts: 'skirt' };
+  function famKind(k) { k = String(k || ''); return FAM_KIND[k] || k; }
+  // "change my X to Y" — the field's own store; null when there is nothing to change it in
+  function applyEdit(cmd) {
+    if (cmd.field === 'budget') { var r = apply({ kind: 'remember_budget', value: cmd.value }); return r.indexOf('Saved: ') === 0 ? 'Changed. ' + r.slice(7, 8).toUpperCase() + r.slice(8) : r; }
+    if (cmd.field === 'family') return apply({ kind: 'edit_family', who: cmd.who, size_kind: cmd.size_kind, value: cmd.value });
+    if (cmd.field === 'size') { var S = root.BAIN_SIZES, z = S && S.set ? S.set(cmd.size_kind, cmd.value) : null; return z ? 'Changed: your ' + z.kind + ' size is ' + z.value + '.' : 'I didn\'t catch that size.'; }
+    if (cmd.field === 'favorite_brand') return apply({ kind: 'remember_like', name: cmd.value });
+    if (cmd.field === 'favorite_store') return apply({ kind: 'remember_like', name: cmd.value });
+    return '';
+  }
+  function unreject(name) {
+    var o = load(), w = norm(name), gone = [];
+    o.reject = o.reject.filter(function (r) { if (norm(r.name) === w) { gone.push(r.name); return false; } return true; });
+    if (!gone.length) return null;
+    save(o); return gone;
   }
   function forget(what) {
     var o = load(), gone = [];
     if (what === 'last') { if (!lastSaved) return null; what = lastSaved.key; }
-    var w = norm(what);
+    var w = norm(what).replace(/^my /, '');
+    // test 140 round 2: "forget my budget" clears the price limit it is kept in
+    if (/^(?:budget|my budget)$/.test(w)) { var PL = root.BAIN_PRICELIMIT; if (PL && PL.getLimit && PL.getLimit()) { PL.clearLimit(); lastSaved = null; return ['your budget']; } return null; }
     var drop = function (k, f) { var keep = []; o[k].forEach(function (x) { if (norm(x[f]) === w || (x[f] && hasWord(x[f], w) && w.length >= 3)) gone.push(x[f]); else keep.push(x); }); o[k] = keep; };
     drop('brands', 'name'); drop('avoid', 'name'); drop('words', 'heard'); drop('buys', 'item'); drop('notes', 'text');
+    drop('usual', 'item'); drop('reject', 'name');
+    // family: "forget my son's shoe size" / "forget my son"
+    var fkeep = []; o.family.forEach(function (x) { var lab = norm(x.who + 's ' + x.kind + ' size'); if (lab === w || norm(x.who) === w || norm(x.who + 's') === w || norm(x.who + 's sizes') === w) gone.push('your ' + x.who + '\'s ' + x.kind + ' size'); else fkeep.push(x); }); o.family = fkeep;
     if (!gone.length) { var keep2 = []; o.words.forEach(function (x) { if (norm(x.meant) === w) gone.push(x.heard); else keep2.push(x); }); o.words = keep2; }
     if (!gone.length) return null;
     save(o); lastSaved = null;
@@ -328,7 +471,7 @@
 
   // ---------------------------------------------------------------- the "what she heard" record (phone only)
   function noteHeard(text) {
-    if (!on()) return false;
+    if (!canSave()) return false;
     var t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 160); if (!t) return false;
     var o = load(); o.heard.push({ text: t, at: Date.now() }); while (o.heard.length > MAX_HEARD) o.heard.shift(); save(o); return true;
   }
@@ -349,7 +492,9 @@
     if (!lastUse || !lastUse.used || !lastUse.used.length) return 'No, nothing you asked me to remember changed those results.';
     var f = lastUse.used.filter(function (u) { return u.how === 'first'; }).map(function (u) { return title(u.name); });
     var l = lastUse.used.filter(function (u) { return u.how === 'last'; }).map(function (u) { return title(u.name); });
-    return 'Yes. ' + (f.length ? 'I put ' + joinList(f) + ' first, because you like ' + (f.length > 1 ? 'them' : 'it') + '. ' : '') + (l.length ? 'I put ' + joinList(l) + ' last, because you don\'t like ' + (l.length > 1 ? 'them' : 'it') + '. ' : '') + 'Nothing was hidden.';
+    var hd = lastUse.used.filter(function (u) { return u.how === 'hidden'; }).map(function (u) { return u.name; });
+    return 'Yes. ' + (f.length ? 'I put ' + joinList(f) + ' first, because you like ' + (f.length > 1 ? 'them' : 'it') + '. ' : '') + (l.length ? 'I put ' + joinList(l) + ' last, because you don\'t like ' + (l.length > 1 ? 'them' : 'it') + '. ' : '') +
+      (hd.length ? 'I left out ' + joinList(hd) + ', because you told me never to show ' + (hd.length > 1 ? 'them' : 'it') + ' again. Nothing else was hidden.' : 'Nothing was hidden.');
   }
   // his words, put right by his own word list (only with memory on)
   function fixHeard(text) {
@@ -360,7 +505,7 @@
   function wordList() { return on() ? load().words.slice() : []; }
   function hintWords() { return on() ? load().words.map(function (w) { return w.meant; }).concat(load().brands.filter(function (b) { return b.like; }).map(function (b) { return title(b.name); })).slice(-20) : []; }
   function noteCorrection(prev, corr) {
-    if (!on()) return null;
+    if (!canSave()) return null;
     var p = correctionPair(prev, corr); if (!p) return null;
     var o = load(); upsert(o.words, 'heard', { heard: p.heard, meant: p.meant, at: Date.now(), how: 'said' }, MAX_WORDS); save(o);
     return p;
@@ -369,7 +514,7 @@
   // (how: 'silent'). Same list, same cap (40) as his corrections — but a learned word never replaces
   // a word he said or taught, and never pushes one of those out: only an older learned word goes.
   function learnWord(heard, meant) {
-    if (!on()) return null;
+    if (!canSave()) return null;
     var h = norm(heard), m = norm(meant); if (!h || !m || h === m) return null;
     var o = load();
     for (var i = 0; i < o.words.length; i++) if (norm(o.words[i].heard) === h) { if (o.words[i].how !== 'silent') return null; o.words.splice(i, 1); break; }
@@ -382,7 +527,7 @@
     return { heard: h, meant: m };
   }
   function noteBought(item) {
-    if (!on()) return false;
+    if (!canSave()) return false;
     var it = cleanVal(norm(item)); if (!it) return false;
     var o = load(); o.buys.push({ item: it, at: Date.now() }); while (o.buys.length > MAX_BUYS) o.buys.shift(); save(o); return true;
   }
@@ -420,9 +565,11 @@
     say(n, speak); return n;
   }
   // "remember …" etc. with the consent rules
+  var TEMP_LINE = 'Temporary mode is on, so I didn\'t save that. Say remember again when you want me to save things.';
   function withConsent(cmd, speak) {
     var c = consent();
-    if (c === 'yes') { var l = apply(cmd), dn = l ? defaultNote() : ''; if (dn) l = l + ' ' + dn; if (l) say(l, speak); return l || 'saved'; }
+    if (c === 'yes' && temp) { say(TEMP_LINE, speak); return TEMP_LINE; }   // test 140 round 2: truly nothing saved
+    if (c === 'yes') { var l = cmd.kind === 'edit' ? applyEdit(cmd) : apply(cmd), dn = l ? defaultNote() : ''; if (dn) l = l + ' ' + dn; if (l) say(l, speak); return l || 'saved'; }
     if (c === 'no') { var n = 'Memory is off, so I didn\'t save that. You can switch memory back on any time.'; say(n, speak); return n; }
     return askConsent(cmd, speak);
   }
@@ -456,6 +603,19 @@
         setConsent('no'); say('Okay, memory is off. I won\'t save anything new or share it. What I saved stays on this phone until you ask me to delete it.', speak); return 'off';
       }
       case 'readback': say(readBackLine(load(), extras()), speak); return 'readback';
+      case 'temp_on': {
+        setTemporary(true);
+        say('Okay, temporary mode. I won\'t save anything from now on — not memory, not words, not what I hear — until you say remember again or close the app.', speak); return 'temp-on';
+      }
+      case 'temp_off': {
+        if (!temp) { say(on() ? 'I am already saving things on this phone.' : 'Memory is off. Say memory on if you want me to remember things.', speak); return 'temp-off'; }
+        setTemporary(false);
+        say(on() ? 'Okay, I\'ll remember things again, on this phone only.' : 'Okay, temporary mode is off. Memory is still off, so I am not saving anything.', speak); return 'temp-off';
+      }
+      case 'unreject': {
+        var ug = unreject(c.name); if (!ug) return null;
+        say('Okay, I can show you ' + ug.join(' and ') + ' again.', speak); return 'unreject';
+      }
       case 'why': say(whyLine(), speak); return 'why';
       case 'heard_read': say(heardLine(), speak); return 'heard';
       case 'heard_wipe': { var n = heardClear(); say(n ? 'Done. I deleted what I heard from this phone.' : 'There was nothing to delete.', speak); return 'heard-wipe'; }
@@ -477,6 +637,7 @@
       }
       case 'forget': {
         var g = forget(c.what);
+        // test 140 round 2: "forget that" always says back WHAT was forgotten
         if (!g) return null;   // not in this memory: another command may know it (sizes, favorites, location …)
         say('Done, I forgot ' + joinList(g.map(function (x) { return String(x); })) + '.', speak); return 'forget';
       }
@@ -511,7 +672,7 @@
     // pure (Android parity)
     norm: norm, parse: parse, yesNo: yesNo, correctionPair: correctionPair, rank: rank, aiRule: aiRule, readBackLine: readBackLine, blank: blank,
     // state
-    load: load, consent: consent, on: on, setConsent: setConsent, rawConsent: rawConsent, byDefault: byDefault, DEFAULT_CONSENT: DEFAULT_CONSENT, DEFAULT_NOTE: DEFAULT_NOTE, forget: forget, wipe: wipe, apply: apply,
+    load: load, consent: consent, on: on, canSave: canSave, temporary: temporary, setTemporary: setTemporary, editOf: editOf, langWord: langWord, famKind: famKind, unreject: unreject, applyEdit: applyEdit, setConsent: setConsent, rawConsent: rawConsent, byDefault: byDefault, DEFAULT_CONSENT: DEFAULT_CONSENT, DEFAULT_NOTE: DEFAULT_NOTE, forget: forget, wipe: wipe, apply: apply,
     // used by the other files
     command: command, answerOnly: answerOnly, askPending: askPending, answer: answer, afterSizeSaved: afterSizeSaved,
     noteHeard: noteHeard, heardLine: heardLine, heardClear: heardClear, noteCorrection: noteCorrection, noteBought: noteBought, learnWord: learnWord,

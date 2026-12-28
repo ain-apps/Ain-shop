@@ -277,26 +277,124 @@ export function sponsoredFirst(list, env) {
 // only the order changes (an unknown title may still be the right thing).
 // One general rule for every answer list (labels, index, whole web).
 export const TYPE_CONFIRMED_MIN = 3;
+// Test 140 (rules a + d): ONE final order for every answer list, whatever it
+// came from (catalogue labels, index, whole web, widened, cache, merged):
+//   1. right kind (confirmed) > kind unknown > another kind / an accessory
+//   2. in stock (or not stated) > out of stock — out of stock is never first
+//      while an in-stock item of the right kind exists
+//   3. the row whose own title names the kind (title beats label), then the
+//      row whose title holds more of his other words ("pearl")
+//   4. store fit (STORE_HINTS + deptNear): a store known for a FAR
+//      department, a party / costume shop (its ties are costume ties) or a
+//      costume / novelty title nobody asked for goes after the same kind
+//      from a same-department, neighbouring (a health shop for food) or
+//      general store.
+//      No store is favoured by name.
+//   5. the plain kind before its sub-kinds: bare "tie" = neckties before bow
+//      ties, bare "milk" = milk before plant milk / milk powder (typeFamily)
+//   6. the order the list came in (relevance, BM25, priced top 3…)
+// Stable; nothing is dropped here except the existing qualified-request rule.
+const COSTUME_TITLE = /\b(costumes?|cosplay|halloween|fancy\s+dress|dress[\s-]?up|novelty|mascot|inflatable|gag\s+gift|prank)\b/i;
+export function storeFitTier(p, reqDept, query) {
+  try {
+    if (COSTUME_TITLE.test(String((p && p.title) || '')) && !COSTUME_TITLE.test(String(query || ''))) return 1;
+    if (!reqDept) return 0;
+    const hd = P.storeHint(p && p.store, '').dept;
+    if (!hd || hd === reqDept) return 0;
+    if (hd === 'party') return 1;   // a party / costume shop's item is novelty unless he asked for party things (same idea as COSTUME_TITLE)
+    return P.deptNear(hd, reqDept) ? 0 : 1;
+  } catch (e) {}
+  return 0;
+}
+const ORDER_STOP = new Set(['a', 'an', 'the', 'for', 'my', 'me', 'i', 'im', 'of', 'and', 'with', 'to', 'in', 'on', 'some', 'size', 'make', 'making', 'buy', 'get', 'want', 'need']);
+function stemWords(t) {
+  return String(t || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
+    .filter((w) => w.length > 1 && !ORDER_STOP.has(w))
+    .map((w) => (/(sses|ches|shes|xes)$/.test(w) ? w.slice(0, -2) : /ss$/.test(w) ? w : (w.length > 4 && /ies$/.test(w)) ? w.slice(0, -3) + 'y' : (w.length > 3 && /s$/.test(w)) ? w.slice(0, -1) : w));
+}
+// His words that are a kind by themselves ("tie", "chicken"), memoised per query.
+const KIND_W_MEMO = new Map();
+function kindWordsOf(query) {
+  const q = String(query || '').toLowerCase();
+  if (KIND_W_MEMO.has(q)) return KIND_W_MEMO.get(q);
+  const out = new Set();
+  for (const w of new Set(stemWords(q))) { try { if (P.parseRequest(w).type) out.add(w); } catch (e) {} }
+  if (KIND_W_MEMO.size > 500) KIND_W_MEMO.clear();
+  KIND_W_MEMO.set(q, out);
+  return out;
+}
+export function finalOrderKeys(p, R, query) {
+  const kind = P.productKind(p);
+  const m = R && R.type ? P.typeMatches(R.type, kind, R.type_also) : 'unknown';
+  const group = m === 'yes' ? 0 : m === 'unknown' ? 1 : 2;
+  const stock = p && p.in_stock === false ? 1 : 0;
+  let sense = 0;
+  if (m === 'yes' && kind !== R.type && !(R.type_also || []).includes(kind)) sense = 1;   // a sub-kind of what was asked
+  const reqDept = R && R.type ? (P.typeInfo(R.type) || {}).dept || null : null;
+  // Test 140 (rule b, title beats label): a right-kind row whose OWN title
+  // names the kind ("Celine Pearl Necklace") goes before one that is that
+  // kind only by its label ("Horse" from a jewelry feed).
+  let says = 0;
+  if (m === 'yes') { try { const tt = P.titleType(p && p.title); says = tt && tt.type && P.typeMatches(R.type, tt.type, R.type_also) === 'yes' ? 0 : 1; } catch (e) { says = 0; } }
+  // Test 140: then the row whose title holds more of his OTHER words — the
+  // ones beside the kind ("pearl" in "pearl necklace"): plain word overlap,
+  // plural-insensitive. The kind words themselves are judged above (group /
+  // says / sense), so "tie" vs "necktie" is never re-judged here.
+  let words = 0;
+  try {
+    const kindW = kindWordsOf(query);
+    const tw = new Set(stemWords(p && p.title));
+    for (const w of new Set(stemWords(query))) if (!kindW.has(w) && tw.has(w)) words++;
+  } catch (e) {}
+  return { group, stock, says, words, sense, fit: storeFitTier(p, reqDept, query), kind, m };
+}
 export function typeRankProducts(products, query) {
   if (!Array.isArray(products) || products.length < 2) return { products: products || [], dropped: [] };
   let R = null; try { R = P.parseRequest(query); } catch (e) { R = null; }
-  if (!R || !R.type) return { products, dropped: [] };
-  const yes = [], unk = [], no = [];
-  for (const p of products) {
-    let t = null;
-    try { t = P.scentCarrierType(p && p.title) || (p && p.label && p.label.type ? p.label.type : (P.titleType(p && p.title) || {}).type || null); } catch (e) { t = null; }   // test 137: a scent carrier is never the item its scent is named after
-    const m = P.typeMatches(R.type, t, R.type_also);
-    (m === 'yes' ? yes : m === 'no' ? no : unk).push(p);
-  }
+  const keyed = products.map((p, i) => ({ p, i, k: finalOrderKeys(p, R, query) }));
+  keyed.sort((a, b) => (a.k.group - b.k.group) || (a.k.stock - b.k.stock) || (a.k.says - b.k.says) || (b.k.words - a.k.words) || (a.k.fit - b.k.fit) || (a.k.sense - b.k.sense) || (a.i - b.i));
+  const best = keyed.length ? keyed[0].k : null;
+  const headN = keyed.filter((x) => best && x.k.group === best.group && x.k.stock === best.stock && x.k.says === best.says).length;   // the best group (kind, stock, title names it): the priced top 3 may only draw from it
+  if (!R || !R.type) return { products: copyMeta(products, keyed.map((x) => x.p)), dropped: [], headN };
   // Dropping only for a QUALIFIED request (a colour, a gender or a brand word
   // beside the type: "black Nike men's sneakers") — a bare type ("shoes",
   // "3d printer") keeps every item, only the order changes.
   const extra = String(query || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean)
     .filter((w) => !String(R.type_words || '').toLowerCase().split(/\s+/).includes(w)).length;
   const qualified = (R.colors && R.colors.length) || R.gender || extra > 0;
-  if (qualified && yes.length >= TYPE_CONFIRMED_MIN) return { products: copyMeta(products, yes), dropped: unk.concat(no), type: R.type };
-  if (!yes.length) return { products, dropped: [], type: R.type };
-  return { products: copyMeta(products, yes.concat(unk, no)), dropped: [], type: R.type };
+  const yes = keyed.filter((x) => x.k.group === 0);
+  if (qualified && yes.length >= TYPE_CONFIRMED_MIN) return { products: copyMeta(products, yes.map((x) => x.p)), dropped: keyed.filter((x) => x.k.group !== 0).map((x) => x.p), type: R.type, headN };
+  return { products: copyMeta(products, keyed.map((x) => x.p)), dropped: [], type: R.type, headN };
+}
+// Test 140 (rule d): the LAST step of every answer (after the colour order and
+// the musts): stable — kind group, then stock. Out of stock is never first
+// while an in-stock (or unstated) item of the same kind group exists.
+export function stockGuard(products, query) {
+  if (!Array.isArray(products) || products.length < 2) return products || [];
+  if (!products.some((p) => p && p.in_stock === false)) return products;
+  let R = null; try { R = P.parseRequest(query); } catch (e) { R = null; }
+  const keyed = products.map((p, i) => { const k = finalOrderKeys(p, R, query); return { p, i, g: k.group, s: k.stock }; });
+  keyed.sort((a, b) => (a.g - b.g) || (a.s - b.s) || (a.i - b.i));
+  return copyMeta(products, keyed.map((x) => x.p));
+}
+// Test 140 (rule f): is the spoken top 3 good enough to answer early / to
+// skip the whole-web leg? Judged by QUALITY, not by count or store count:
+// each of the top 3 must be the right kind (when a kind was asked), not out of
+// stock (unknown stock is fine), priced (a live or a feed price), and from a
+// store that fits the department. Returns { good, reasons[] }.
+export function topQuality(products, query, n = 3) {
+  const list = Array.isArray(products) ? products.filter(Boolean).slice(0, n) : [];
+  const reasons = [];
+  if (list.length < Math.min(n, 1) || !list.length) return { good: false, reasons: ['empty'] };
+  let R = null; try { R = P.parseRequest(query); } catch (e) { R = null; }
+  for (const p of list) {
+    const k = finalOrderKeys(p, R, query);
+    if (R && R.type && k.group !== 0 && !reasons.includes('kind')) reasons.push('kind');
+    if (k.stock && !reasons.includes('stock')) reasons.push('stock');
+    if (k.fit && !reasons.includes('store')) reasons.push('store');
+    if (p.price == null && !(p.price_hint && p.price_hint.amount != null) && !reasons.includes('price')) reasons.push('price');
+  }
+  return { good: reasons.length === 0, reasons };
 }
 function copyMeta(from, to) {
   for (const k of ['dbsQueried', 'dbsMissing', 'dbsFailed', 'fixedQuery', 'synonymQueries', 'labelRequest', 'search_mode', 'belowMin']) if (k in from) to[k] = from[k];
@@ -311,7 +409,7 @@ export function typeGuardProducts(products, query) {
   if (!R.type || !Array.isArray(products)) return { kept: products || [], dropped: [] };
   const kept = [], dropped = [];
   for (const p of products) {
-    const t = P.scentCarrierType(p && p.title) || (p && p.label && p.label.type ? p.label.type : (P.titleType(p && p.title) || {}).type || null);
+    const t = P.productKind(p);   // test 140: one kind reader (head noun + label check)
     const m = P.typeMatches(R.type, t, R.type_also);
     if (m === 'no') dropped.push(p); else kept.push(p);
   }

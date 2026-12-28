@@ -176,6 +176,8 @@ object HearLearn {
     /** What the app provides. */
     interface Hooks {
         fun memoryOn(): Boolean = false
+        /** test 140 round 2: temporary mode ("don't remember this") — nothing learned, kept or sent. */
+        fun temporary(): Boolean = false
         fun wordList(): List<Hearing.Word> = emptyList()
         fun learnWord(heard: String, meant: String): Boolean = false
         fun name(): String = ""
@@ -211,6 +213,7 @@ object HearLearn {
         private fun save(o: JsonObject) = kv.put(KEY, o.toString())
 
         fun observe(transcript: String?, query: String?): Observed? {
+            if (hooks.temporary()) return null
             val learn = flag("silent") && hooks.memoryOn(); val share = shareOn()
             if (!learn && !share) return null
             val nm = hooks.name()
@@ -291,7 +294,7 @@ object HearLearn {
         }
         /** -> the pairs actually sent (0 when sharing is off). */
         fun queueShare(pairs: List<Pair2>?, ok: Boolean): Int {
-            if (!shareOn()) return 0
+            if (!shareOn() || hooks.temporary()) return 0
             val nm = hooks.name(); val st = load(); val d = today()
             if (st.get("day").asString != d) { st.addProperty("day", d); st.addProperty("sentToday", 0); st.add("sent", JsonObject()) }
             val sent = st.getAsJsonObject("sent"); var n = st.get("sentToday").asInt

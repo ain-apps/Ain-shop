@@ -343,6 +343,10 @@ export function departmentOfStore(store, strictOnly) {
 
 export function departmentOfProduct(p) {
   const r = p || {};
+  // Test 140: a row from the label database carries its own checked
+  // department (label.dept); that beats re-guessing it from title words
+  // ("Celine Pearl Necklace" is jewelry, a ceiling fan is home).
+  if (r.label && typeof r.label === 'object' && r.label.dept && DEPARTMENTS[r.label.dept]) return { dept: r.label.dept, source: 'label' };
   const catText = [r.productType || r.product_type, typeof r.googleCategory === 'object' && r.googleCategory ? r.googleCategory.name : r.googleCategory, r.category]
     .filter(Boolean).join(' > ');
   const isFeed = r.source === 'feed' || !!r.feed_network;
@@ -429,6 +433,10 @@ export function departmentGuard(products, query, opts = {}) {
   const kept = [], dropped = [];
   let unknown = 0;
   for (const p of list) {
+    // Test 140: a row the label search matched as the exact product NAME he
+    // said ("Elden Ring" = the game) is what he asked for, whatever
+    // department his words sound like.
+    if (p && p.label && p.label.named) { kept.push(p); continue; }
     const pd = departmentOfProduct(p);
     if (!pd.dept) { unknown++; kept.push(p); continue; }
     if (allow.has(pd.dept)) kept.push(p);

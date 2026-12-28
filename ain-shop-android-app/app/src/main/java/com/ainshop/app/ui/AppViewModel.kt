@@ -131,7 +131,7 @@ data class UiState(
 class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private val store = LocalStore(application)
-    private val speech = SpeechEngine(application)
+    private val speech = SpeechEngine(application).also { it.loadClipManifest(com.ainshop.app.data.AinShopApi.BASE_URL) }   // test 140 (Build 2): recorded lines when the server lists them
     private val callHandler = CallHandler(application)
     private val conversation = ConversationManager()
     private val reviewsReader = ReviewsReader(AinShopApi)
@@ -221,20 +221,32 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             if (z.shoe.isNotBlank()) sizes["shoe"] = z.shoe
             val v = voiceChoice.current()
             return ProfileMemory.Extras(name = st.userName, sizes = sizes, favorites = st.favorites, excluded = emptyList(),
-                voice = v.name + when (v.gender) { "man" -> ", a man's voice"; "woman" -> ", a woman's voice"; else -> "" }, listCount = st.shoppingList.size)
+                voice = v.name + when (v.gender) { "man" -> ", a man's voice"; "woman" -> ", a woman's voice"; else -> "" }, listCount = st.shoppingList.size,
+                budget = profilePrefs.getString(ProfileMemory.BUDGET_KEY, null)?.takeIf { it.isNotEmpty() })
         }
+        // test 140 round 2: Android has no standing price limit yet, so the budget is kept on this phone and read back / told to the live voice
+        override fun setBudget(value: String): String? {
+            val v = Hearing.numbers(value).text.trim().take(24); if (v.isEmpty() || !Regex("\\d").containsMatchIn(v)) return null
+            profilePrefs.edit().putString(ProfileMemory.BUDGET_KEY, v).apply(); return v
+        }
+        override fun clearBudget(): Boolean { val had = !profilePrefs.getString(ProfileMemory.BUDGET_KEY, null).isNullOrEmpty(); profilePrefs.edit().remove(ProfileMemory.BUDGET_KEY).apply(); return had }
         override fun clearOthers() {
+            runCatching { profilePrefs.edit().remove(ProfileMemory.BUDGET_KEY).apply() }
             runCatching { hearLearn.clear() }   // test 137: "forget everything" also forgets the words being learned
             viewModelScope.launch { store.clearSizes(); store.clearName(); st0favorites().forEach { runCatching { store.removeFavorite(it) } } }
         }
     })
     private fun st0favorites(): List<String> = _state.value.favorites
     init { voiceRules.voiceName = { voiceChoice.voiceName(it) } }
-    init { speech.personalHints = { profile.hintWords() } }   // Dec 24: his own words lead the listener's biasing list (memory on only)
+    init { speech.personalHints = { profile.hintWords() } }
+    // ---- test 140 round 2: recorded set follows his voice choice; on-phone fixed-line counters (LineUse = web lineuse.js) ----
+    private val lineUse = LineUse(PrefsKeyValue(application.getSharedPreferences("ain_lineuse", android.content.Context.MODE_PRIVATE)))
+    init { speech.voiceChoice = { voiceChoice.accent() to voiceChoice.current().gender }; speech.lineUse = lineUse }   // Dec 24: his own words lead the listener's biasing list (memory on only)
     // ---- test 137: learning his words slowly (HearLearn = web hearlearn.js; accent help OFF until his yes) ----
     private var livePrevHeard: String? = null
     private val hearLearn: HearLearn.Store = HearLearn.Store(PrefsKeyValue(profilePrefs), object : HearLearn.Hooks {
         override fun memoryOn(): Boolean = profile.on()
+        override fun temporary(): Boolean = profile.temporary()   // test 140 round 2
         override fun wordList(): List<Hearing.Word> = profile.load().words.map { Hearing.Word(it.heard, it.meant) }
         override fun learnWord(heard: String, meant: String): Boolean = profile.learnWord(heard, meant) != null
         override fun name(): String = _state.value.userName.orEmpty()
@@ -329,7 +341,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private fun walkOpened(url: String, storeName: String): Boolean {
         val walked = walkItems.getOrNull(walkIdx)?.takeIf { walkIdx >= 0 && it.url == url } ?: return false
         extras.noteBuy(Product(title = walked.title, price = walked.price, store = walked.store, url = walked.url))
-        viewModelScope.launch { store.recordHistory(HistoryEntry(walked.title, walked.price, walked.currency, walked.store, walked.url, walked.image)) }
+        if (!profile.temporary()) viewModelScope.launch { store.recordHistory(HistoryEntry(walked.title, walked.price, walked.currency, walked.store, walked.url, walked.image)) }   // test 140 round 2: temporary mode saves nothing
         walkIdx++
         speak("Opening $storeName. When you're back, say next for the next store." + (extras.ratingQuestion()?.let { " $it" } ?: ""), thenListen = true)
         return true
@@ -834,7 +846,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             saveRunLow(); speak(line, thenListen = true); return
         }
         // Dec 24: "use a man's voice" / "use a woman's voice" (the next live call uses it), then the memory commands
+        // test 140 round 2: "British man, slower" — accent + voice + speed (+ language) in one sentence, saved on this phone
+        // (= web voicechoice.js command: 2+ settings -> style; one accent alone keeps the older accent command first)
+        val style = VoiceChoice.parseStyle(heard)
+        val named = style?.let { listOfNotNull(it.accent, it.gender, it.speed, it.lang).size } ?: 0
+        if (style != null && named >= 2) { applyVoiceStyle(style); return }
+        lineUse.command(heard)?.let { line -> speak(line, thenListen = true); return }   // "line counts" / "reset line counts"
         voiceChoice.command(heard, inCall = liveCall?.active == true)?.let { line -> speak(line, thenListen = true); return }
+        if (style != null) { applyVoiceStyle(style); return }
         profile.command(heard)?.let { line -> if (line.isNotEmpty()) speak(line, thenListen = true) else if (listeningLoopActive && !s.inCall) listenOnce(); return }
         // test 137 (= web commands.js 'hearlearn'): accent help on/off/status (its own yes), "what words have you learned"
         hearLearn.command(heard, { ProfileMemory.yesNo(it) }, { if (profile.on()) profile.load().words else emptyList() })?.let { r -> syncAccentHelp(); speak(r.line, thenListen = true); return }
@@ -995,6 +1014,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         override fun localSpeaking() = speech.isSpeaking.value
         override fun memoryRule(): String = if (profile.on()) profile.rule() else ""
         override fun liveVoice(): String? = voiceChoice.realtimeVoice()
+        override fun extraInstructions(): String = voiceChoice.liveAccentLine()   // test 140 round 2: the saved accent, from the NEXT call (an approximation)
         override fun hintWords(): List<String> = profile.hintWords()
         // test 137 (= web ai.js ownFirst / memoryNote / liveObserve): learning his words slowly
         override fun learnFlag(name: String): Boolean? = hearLearn.flag(name)
@@ -1442,8 +1462,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         val favs = _state.value.favorites
         // Dec 24: memory is a SOFT order only (liked brands first, disliked last, nothing hidden) — memory on only
+        // Test 140 (rule d, = web turntalk): the server's ONE final order (right kind, in stock, store
+        // fit, plain kind first) is kept — only favourite stores move up (stable). The old cheapest-first
+        // sort put $9.95 shoe buckles / bow ties first on Android whatever the server ranked.
         val ordered = profile.rankResults(response.products.sortedWith(
-            compareByDescending<Product> { it.store in favs }.thenBy { it.price ?: Double.MAX_VALUE }
+            compareByDescending<Product> { it.store in favs }
         ), { it.title }, { it.store })
         val total = response.total.takeIf { it > 0 } ?: ordered.size
         conversation.rememberSearch(query, ordered, total)
@@ -1481,6 +1504,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         val top = ordered.take(3)
         val spoken = buildString {
+            if (response.partial && !response.weakTop.isNullOrEmpty()) append(SpokenLines.line("weak_first") + " ")   // test 140 (rule f, = web turn): a weak early list is said to be weak
             append("We found $total results for $query. Here are the top three. ")
             top.forEachIndexed { i, p ->
                 append("${i + 1}. ${shortSpoken(p)}. ")
@@ -1770,9 +1794,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val p = _state.value.results.getOrNull(index) ?: return
         _state.update { it.copy(currentIndex = index) }
         viewModelScope.launch {
-            store.recordHistory(HistoryEntry(p.title, p.price, p.currency, p.store, p.url, p.image))
+            if (!profile.temporary()) store.recordHistory(HistoryEntry(p.title, p.price, p.currency, p.store, p.url, p.image))   // test 140 round 2: temporary mode saves nothing
         }
-        extras.noteBuy(p)   // Dec 23 parity: the usual basket (weekly shop) + the rating ask count
+        if (!profile.temporary()) extras.noteBuy(p)   // test 140 round 2: temporary mode saves nothing. Dec 23 parity: the usual basket (weekly shop) + the rating ask count
         _state.update { it.copy(pendingQuestion = null) }
         _events.tryEmit(UiEvent.OpenBrowser(p.checkoutUrl?.takeIf { it.isNotBlank() } ?: p.url))
         val rate = extras.ratingQuestion()
@@ -2377,6 +2401,27 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         setLanguage(found.code)
+    }
+
+    /** test 140 round 2 (= web voicechoice.js applyStyle): saves voice + accent (VoiceChoice), speed (ResponseSpeed, one step)
+     *  and language, then says ONE line. Silent setters: the style line is the only confirmation. */
+    private fun applyVoiceStyle(st: VoiceChoice.Style) {
+        voiceChoice.applyVoice(st)
+        val cur = _state.value.speed
+        val next = when (st.speed) {
+            "slower" -> if (cur == ResponseSpeed.FAST) ResponseSpeed.NORMAL else ResponseSpeed.SLOW
+            "faster" -> if (cur == ResponseSpeed.SLOW) ResponseSpeed.NORMAL else ResponseSpeed.FAST
+            "normal" -> ResponseSpeed.NORMAL
+            else -> null
+        }
+        val level = next?.let { if (it == ResponseSpeed.SLOW) "slower" else if (it == ResponseSpeed.FAST) "faster" else "normal" }
+        val lang = st.lang ?: _state.value.language
+        viewModelScope.launch {
+            if (next != null) store.setSpeed(next)
+            if (st.lang != null) { store.setLanguage(st.lang); speech.setLanguage(st.lang) }
+            speech.accentChanged()
+            speak(voiceChoice.styleLine(st, lang, level, inCall = liveCall?.active == true), thenListen = listeningLoopActive)
+        }
     }
 
     private fun setSpeed(speed: String) {

@@ -10,7 +10,8 @@
     store_scope: "At {store} only.",
     symbol_item_shows: "the listing shows {marks}",
     symbol_none: "no symbol listed",
-    symbol_shows: "shows {marks}"
+    symbol_shows: "shows {marks}",
+    weak_first: "Still looking for better matches. These first ones may not be what you asked for."
   };
   function line(id, vars) {
     var s = LINES[id];

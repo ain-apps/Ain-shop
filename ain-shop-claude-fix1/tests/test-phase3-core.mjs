@@ -153,7 +153,9 @@ feature = 'recorded_lines';
   // every non-setting line is word for word in the code that says it
   const srcFiles = ['turntalk.js', 'name.js', 'ai.js', 'helpersend.js'].concat(VL.CATALOG.map((e) => e.src).filter(Boolean));
   const src = [...new Set(srcFiles)].map(read).join('\n').replace(/\\'/g, "'");
-  const missing = VL.CATALOG.filter((e) => e.cat !== 'setting').filter((e) => (e.en && src.indexOf(e.en) < 0) || (e.he && src.indexOf(e.he) < 0)).map((e) => e.id);
+  // test 140 round 2: a heNew Hebrew line is said through the catalog itself (turntalk localLine -> voicelines.js
+  // localize swaps the WHOLE English line), so only its English must be in code; older Hebrew stays literal in code.
+  const missing = VL.CATALOG.filter((e) => e.cat !== 'setting').filter((e) => (e.en && src.indexOf(e.en) < 0) || (e.he && !e.heNew && src.indexOf(e.he) < 0)).map((e) => e.id);
   check('3d every fixed line is word for word what the app says', missing.length === 0, missing);
   // every settings reply is in the catalog
   const cv = sandbox(['voiceprefs.js']); const V = cv.BAIN_VOICEPREFS;

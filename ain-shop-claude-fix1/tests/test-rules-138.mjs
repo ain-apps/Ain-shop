@@ -128,7 +128,7 @@ console.log('\nRule 6. Honest about scope');
 
 console.log('\nRule 7. Same build everywhere');
 {
-  check('7a test 139 (was 138) in voicemode / sw / index / shared config / Android', /BUILD = 'test 139'/.test(rd('voicemode.js')) && /test139/.test(rd('sw.js')) && /AIN Shop test 139/.test(rd('pages/index.html')) && JSON.parse(fs.readFileSync(path.resolve(ROOT, '..', 'ain-shop-shared', 'config.json'), 'utf8')).test_build === 139 && /BUILD = "test 139"/.test(rdA('live/VoiceMode.kt')));   // test 139 bump
+  check('7a test 140 (was 138; test 140 pin) in voicemode / sw / index / shared config / Android', /BUILD = 'test 140'/.test(rd('voicemode.js')) && /test140/.test(rd('sw.js')) && /AIN Shop test 140/.test(rd('pages/index.html')) && JSON.parse(fs.readFileSync(path.resolve(ROOT, '..', 'ain-shop-shared', 'config.json'), 'utf8')).test_build === 140 && /BUILD = "test 140"/.test(rdA('live/VoiceMode.kt')));   // test 140 bump
 }
 
 console.log(`\ntest 138 rules: ${pass} passed, ${fail} failed`);

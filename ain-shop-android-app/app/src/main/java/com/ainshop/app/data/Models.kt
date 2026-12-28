@@ -160,6 +160,7 @@ data class SearchResponse(
     @SerializedName("named_heard") val namedHeard: com.google.gson.JsonObject? = null,
     /** Test 139 (R5): {asked, kind} — nothing of the asked kind, the closest kind kept labelled; say holds the line. */
     @SerializedName("kind_closest") val kindClosest: com.google.gson.JsonObject? = null,
+    @SerializedName("weak_top") val weakTop: List<String>? = null,   // test 140 (rule f): the early list's top 3 are weak (kind / stock / store / price)
     @SerializedName("symbol_report") val symbolReport: Boolean? = null,
 )
 

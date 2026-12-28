@@ -41,6 +41,8 @@ class MemoryParityTest {
         favorites = o.getAsJsonArray("favorites").map { it.asString },
         excluded = o.getAsJsonArray("excluded").map { it.asString },
         voice = o.s("voice"), listCount = o.get("listCount").asInt,
+        budget = o.get("budget").let { if (it.isNull()) null else it.asString },   // test 140 round 2
+        temporary = o.get("temporary")?.let { !it.isJsonNull && it.asBoolean } ?: false,
     )
 
     @Test fun constants() {

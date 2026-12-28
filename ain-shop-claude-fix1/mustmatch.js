@@ -35,7 +35,7 @@
 import './koshersymbols.js';
 import './spokenlines.js';   // test 139 (R7): the one shared table of spoken lines (BAIN_LINES)
 import './requestintent.js';
-import { parseRequest, colorsOf, colorFit, typeMatches, titleType, scentCarrierType, findTypes, typeInfo, typeNear } from './producttypes.js';
+import { parseRequest, colorsOf, colorFit, typeMatches, titleType, scentCarrierType, findTypes, typeInfo, typeNear, productKind, ACCESSORY_KIND } from './producttypes.js';
 import { isKnownWord, hearingCommonWords, queryBrand, typoWord, productHasBrand, isOpenRequest, relevanceFloor } from './searchrouter.js';
 import { tokenize, normalizeWord } from './attributes.js';
 
@@ -145,7 +145,7 @@ function audienceOfTitle(p) {
   return kid ? 'kid' : adult ? 'adult' : 'unknown';
 }
 function kindOf(p) {
-  try { return scentCarrierType(p && p.title) || (p && p.label && p.label.type ? p.label.type : (titleType(p && p.title) || {}).type || null); } catch (e) { return null; }
+  try { return productKind(p); } catch (e) { return null; }   // test 140: one kind reader (head noun + label check)
 }
 function saysKindWord(p, I) {
   const t = ' ' + fold(p && (p.title || p.name)) + ' ';
@@ -167,7 +167,9 @@ function titleSaysKind(p, I) {
 }
 function kindVerdict(p, I) {
   if (!I.kind) return 'unknown';
-  const m = typeMatches(I.kind, kindOf(p), I.kind_also);
+  const k = kindOf(p);
+  const m = typeMatches(I.kind, k, I.kind_also);
+  if (k === ACCESSORY_KIND) return 'no';   // test 140 (rule b): the title says it is a part of the kind (shoe buckles) — never rescued by the kind word
   if (m === 'no' && saysKindWord(p, I)) return 'unknown';   // the title says the asked kind's own word: never dropped as "another kind"
   if (m === 'no' && titleSaysKind(p, I)) return 'unknown';   // test 139 (R5): ...or any of its vocabulary words
   return m;

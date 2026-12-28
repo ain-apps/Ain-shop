@@ -590,6 +590,15 @@
     "website",
     "android"
    ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/test/voice-line",
+   "purpose": "TEST ONLY (test 140, Build 2): owner setup token; makes one catalogued recorded line (voicelines.js id + take) with the server key; 404 unless the test upload sets TTS_LINES_TEST=1 and TEST_LIMITS=1. To be removed after Nati hears the clips.",
+   "status": "test",
+   "used_by": [
+    "setup"
+   ]
   }
  ],
  "generated_from": "ain-shop-shared/web/_worker.js (verified by tools/extract-contract.mjs)",

@@ -130,6 +130,7 @@
         relaxed_from: j.search.relaxed_from || null, relaxed_query: j.search.relaxed_query || null, widened_early: !!j.search.widened_early, widened_added: j.search.widened_added || 0, closest: j.search.closest || null, must_missing: j.search.must_missing || null, symbol_report: !!j.search.symbol_report, say: j.search.honest_say || undefined };
       if (typeof j.search.store_scope === 'string' && j.search.store_scope) out.results.store_scope = j.search.store_scope;
       if (j.search.named_heard) out.results.named_heard = j.search.named_heard;   // test 139 (R4): a name matched only by sound, labelled
+      if (Array.isArray(j.search.weak_top) && j.search.weak_top.length) out.results.weak_top = j.search.weak_top;   // test 140 (rule f)
       if (j.search.kind_closest) out.results.kind_closest = j.search.kind_closest;   // test 139 (R5): the closest kind, labelled   // test 139 (R6): a locked turn search says "At <store> only."    // test 138: closest / must-zero / symbol lines   // Phase 2: a widened answer is spoken as widened even when the server line is missing
       // Multi-item search (Dec 8): the results per item ride along so
       // the screen can show each item's list under its own heading.
@@ -265,13 +266,20 @@
       flushSpeechQueue();
     });
   }
+  // test 140 round 2: in Hebrew an English catalog line is said as the catalog's Hebrew sentence
+  // (whole line only — voicelines.js localize), so the Hebrew phone voice never reads English
+  // and a Hebrew recording can play. Every other line is unchanged.
+  function localLine(text) { try { var VL = root.BAIN_VOICELINES; return VL && VL.localize ? VL.localize(text, lang()) : text; } catch (e) { return text; } }
+  // test 140 round 2: count the line once (catalog id + set + route only — lineuse.js)
+  function countLine(text, route) { try { var LU = root.BAIN_LINEUSE; if (LU && LU.note) LU.note(text, lang(), route); } catch (e) {} }
   function speak(text, opts) {
     if (greetingPlaying() && text !== session.greetingLine && !(opts && opts.urgent)) return queueBehindGreeting(text);
     awakeHold(); noteNativeActivity();
     if (nativeBridge()) { speakSystem(text, null, opts); return; }   // test 136 (4A): with the wrapper the card says Speaking only when the line REALLY starts (nativeSpeechEvent)
+    text = localLine(text);
     if (session && !session.stopping && opts && opts.kind) setCard('Speaking');   // build 123: card is truthful while she reads an answer
     webSpeakingCard(text);   // build 127: the greeting and every system line say Speaking too (mic stays live for barge-in)
-    noteSpoken(text);
+    noteSpoken(text); countLine(text, 'phone');
     var c = CONVO(); if (c && c.speak) { try { c.speak(text); return; } catch (e) {} } try { if (root.BAIN_APP && root.BAIN_APP.announce) root.BAIN_APP.announce(text); } catch (e2) {}
   }
   // Build 115: system lines (greeting, nudge, handover, name lines)
@@ -294,6 +302,7 @@
     // silent prime utterance counts as "speaking" and must not delay
     // the greeting (build 122 test-name regression).
     if (opts && opts.queueIfSpeaking && nativeBridge() && speakingNow()) return queueBehindGreeting(text, onDone);
+    if (nativeBridge()) text = localLine(text);   // (no bridge: speak() below localizes once)
     awakeHold(); noteNativeActivity(); noteSpoken(text);
     try { var a = APP(); if (a && a.status) a.status(text); if (a && a.announce) a.announce(text); } catch (e) {}
     if (!nativeBridge()) { speak(text); if (onDone) onDone(false); return false; }
@@ -319,7 +328,9 @@
     // Reading speed rides along as rate (the wrapper multiplies its normal
     // rate; an older wrapper ignores the extra field).
     var msg = { action: 'speak', text: text, lang: lang(), id: id };
-    try { var VL = root.BAIN_VOICELINES; var clip = VL && VL.clipFor ? VL.clipFor(text, lang()) : null; if (clip) msg = { action: 'playClip', text: text, lang: lang(), id: id, clip: clip.id, take: clip.take, url: clip.url }; } catch (eC) {}
+    var clip = null;
+    try { var VL = root.BAIN_VOICELINES; clip = VL && VL.clipFor ? VL.clipFor(text, lang()) : null; if (clip) msg = { action: 'playClip', text: text, lang: lang(), id: id, clip: clip.id, take: clip.take, url: clip.url }; } catch (eC) {}
+    countLine(text, clip ? 'clip' : 'phone');
     try { var VPr = root.BAIN_VOICEPREFS; if (VPr && VPr.rate) { var rt = VPr.rate(); if (rt !== 1) msg.rate = rt; } } catch (eR) {}
     nativePost(msg);
     armStartWatch(id);
@@ -2897,7 +2908,8 @@
     // Phase 3 "just the price" (voiceprefs.js): name + price only.
     var VP = root.BAIN_VOICEPREFS;
     if (VP && VP.priceOnly && VP.priceOnly() && VP.priceOnlyList) { try { return widenedLeadLine(r) + VP.priceOnlyList(list, 3); } catch (eV) {} }
-    var head = widenedLeadLine(r) + (r && r.partial ? 'Here are the first results. ' : 'I found ' + total + (total === 1 ? ' result. ' : ' results. '));
+    var weakLead = (r && r.partial && Array.isArray(r.weak_top) && r.weak_top.length && root.BAIN_LINES) ? root.BAIN_LINES.line('weak_first') + ' ' : '';   // test 140 (rule f): a weak early list is said to be weak, never read as the answer
+    var head = widenedLeadLine(r) + weakLead + (r && r.partial ? 'Here are the first results. ' : 'I found ' + total + (total === 1 ? ' result. ' : ' results. '));
     var P = root.BAIN_PRICESPEECH;
     if (P && P.speakList) {
       try { var body = P.speakList(list.slice(0, 3), 0); if (body) return head + body; } catch (e) {}

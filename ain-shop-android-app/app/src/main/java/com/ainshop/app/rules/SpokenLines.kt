@@ -11,6 +11,7 @@ object SpokenLines {
     const val SYMBOL_ITEM_SHOWS = "the listing shows {marks}"
     const val SYMBOL_NONE = "no symbol listed"
     const val SYMBOL_SHOWS = "shows {marks}"
+    const val WEAK_FIRST = "Still looking for better matches. These first ones may not be what you asked for."
 
     val LINES: Map<String, String> = linkedMapOf(
         "kind_closest" to KIND_CLOSEST,
@@ -20,6 +21,7 @@ object SpokenLines {
         "symbol_item_shows" to SYMBOL_ITEM_SHOWS,
         "symbol_none" to SYMBOL_NONE,
         "symbol_shows" to SYMBOL_SHOWS,
+        "weak_first" to WEAK_FIRST,
     )
 
     fun line(id: String, vars: Map<String, Any?> = emptyMap()): String {

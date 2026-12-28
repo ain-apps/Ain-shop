@@ -186,7 +186,10 @@ tea (herbal)|food||| herbal tea, tea bags, green tea, black tea, chamomile tea, 
 essential oil|health||| essential oil, essential oils, aromatherapy oil, diffuser oil, fragrance oil, carrier oil, roll on oil
 # ---------- food ----------
 food|food||| food, snack, snacks, grocery, groceries
-milk|food||| milk, whole milk, oat milk, almond milk, soy milk, coconut milk, lactose free milk, powdered milk, evaporated milk, condensed milk
+milk|food||| milk, whole milk, lactose free milk
+# test 140 (rule a): the same words, now as CHILD kinds of milk, so a bare "milk" means drinking milk first (like tie -> bow tie)
+plant milk|food|milk|| oat milk, almond milk, soy milk, coconut milk
+milk powder|food|milk|| powdered milk, evaporated milk, condensed milk, dry milk, milk powder
 eggs|food||| eggs, egg, dozen eggs, free range eggs
 bread|food||| bread, loaf, sourdough, baguette, bagels, bagel, buns, rolls bread, tortillas, pita, english muffins
 fruit|food||| banana, bananas, apple, apples, orange, oranges, grapes, strawberries, blueberries, avocado, avocados, lemon, lemons, lime, limes, mango, pineapple, watermelon, peaches, pears, cherries, raspberries, fruit, fresh fruit, dried fruit, raisins, dates
@@ -725,6 +728,7 @@ export function titleType(title) {
   }
   const head = headPart(title);
   let hits = findTypes(head).filter((h) => h.type);
+  const fromHead = hits.length > 0;
   if (!hits.length) {
     hits = findTypes(title).filter((h) => h.type);
     // the only kind named comes after "for/compatible with" ("Ostand Q3 for iPhone 18"):
@@ -736,13 +740,83 @@ export function titleType(title) {
   }
   if (!hits.length) return null;
   let pick = pickHead(hits);
+  // Test 140 (rule b, head noun): the thing sold is the LAST noun of the item
+  // part. When a kind word is followed by a noun that is not a kind
+  // ("Shoe Buckles", "Breast Milk Collection Shell"), the kind word only
+  // describes that noun: the title is NOT that kind (unknown, never the kind).
+  if (fromHead && modifierHead(head, pick)) return null;
   // a capsule/tablet count anywhere ("Red Yeast Rice + CoQ10 120 Caps") means a
   // supplement, never the food or plant it is named after
   if (pills && (TYPES.get(pick.type) || {}).dept === 'food' && TYPES.has('supplement')) pick = { type: 'supplement', words: 'capsules' };
   return { type: pick.type, words: pick.words, all: hits.map((h) => h.type) };
 }
 
-// Label one product. feed = { productType, gpc, description, category, store, feed, link, availability, price, salePrice, currency }
+// Test 140 (rule b, head noun): the thing sold is the LAST noun of the item
+// part. A kind word followed by a PART / HOLDER / TOOL noun only describes
+// that noun ("Shoe Buckles", "Breast Milk Collection Shell", "Egg Cooker",
+// "Tie Rack"): the item is an accessory of the kind, never the kind. The noun
+// list is universal grammar (parts, holders, tools for ANY kind), not a list
+// of items: it never names a kind, and a word the dictionary knows as a kind
+// ("phone case", "shoe rack") is weighed by the dictionary first.
+// Measured on the 656k-row catalogue (tools/catalog/headnoun-eval.mjs).
+export const PART_NOUNS = new Set(['buckle', 'clip', 'lace', 'shoelace', 'insole', 'insert', 'liner', 'shell', 'cover', 'case', 'strap', 'holder', 'hanger', 'hook', 'charm', 'refill', 'replacement', 'attachment', 'part', 'accessory', 'organizer', 'rack', 'protector', 'guard', 'cleaner', 'deodorizer', 'stretcher', 'horn', 'extender', 'adapter', 'charger', 'mount', 'decal', 'sticker', 'patch', 'keychain', 'magnet', 'ornament', 'topper', 'nozzle', 'valve', 'gasket', 'maker', 'cooker', 'cutter', 'slicer', 'peeler', 'separator', 'poacher', 'frother', 'warmer', 'dispenser', 'container', 'opener', 'grinder', 'steamer', 'boiler', 'mold', 'mould', 'tray', 'carrier', 'stand', 'tag', 'pin']);
+// " by Brand" ends the item part ("... 1 Each by 3M").
+function modifierHead(head, pick) {
+  if (!pick || typeof pick.at !== 'number') return false;
+  const info = TYPES.get(pick.type);
+  if (!info) return false;
+  const toks = tokens(head);
+  let end = toks.length;
+  const by = toks.indexOf('by', 1); if (by >= 0) { if (pick.at >= by) return false; end = by; }
+  const tail = toks.slice(pick.at + pick.n, end);
+  if (!tail.length || tail.length > 3) return false;      // keyword lists are not compounds
+  if (findTypes(tail.join(' ')).some((h) => h.type)) return false;   // a later kind word was weighed by pickHead
+  const last = tail[tail.length - 1];
+  return /^[a-z]+$/.test(last) && PART_NOUNS.has(stem(last));
+}
+// Test 140: a request whose kind word only describes a part ("shoe buckles",
+// "milk frother") names no kind of its own: it is searched by its words.
+export function requestModifierOnly(text) {
+  try {
+    const head = headPart(String(text || ''));
+    const hits = findTypes(head).filter((h) => h.type);
+    if (!hits.length) return false;
+    return modifierHead(head, pickHead(hits));
+  } catch (e) { return false; }
+}
+// Test 140 (rules a/b, one place for every answer list): the kind a product
+// really is. The title's head noun outranks the stored label when the title
+// says the kind word only describes another thing (shoe buckles = not shoes),
+// and a title kind that is a CHILD of the stored label (coconut milk stored
+// as milk) is the more exact answer. An unrelated title kind never overrules
+// the label (the label used the store's own category: "Elden Ring" = a game).
+export const ACCESSORY_KIND = '(accessory)';   // never a kind in TYPES: typeMatches says 'no' for every request
+export function productKind(p) {
+  const title = p && p.title;
+  try {
+    const sc = scentCarrierType(title); if (sc) return sc;
+    const tt = titleType(title);
+    const lt = p && p.label && p.label.type ? p.label.type : null;
+    if (!tt && titleModifierOnly(title, lt)) return ACCESSORY_KIND;   // the label is distrusted: the title says it is a part
+    if (lt && tt && tt.type !== lt && TYPES.has(lt) && typeFamily(lt).includes(tt.type)) return tt.type;
+    return lt || (tt ? tt.type : null);
+  } catch (e) { return null; }
+}
+// Does the title name `kind` (or a kind of its family) only as a describing
+// word before another noun? ("Gold Colonial Shoe Buckles" for shoes)
+export function titleModifierOnly(title, kind) {
+  try {
+    const t = cleanTitle(String(title || ''));
+    const head = headPart(t);
+    const hits = findTypes(head).filter((h) => h.type);
+    if (!hits.length) return false;
+    const h = pickHead(hits);
+    if (kind && TYPES.has(kind) && !new Set(typeFamily(kind).concat(typeAncestors(kind))).has(h.type)) return false;
+    return modifierHead(head, h);
+  } catch (e) { return false; }
+}
+
+// Label one product. feed ={ productType, gpc, description, category, store, feed, link, availability, price, salePrice, currency }
 export function labelProduct(p, feed = {}) {
   const title = String(p.title || '');
   const out = { type: null, dept: null, gender: null, brand: p.brand || null, colors: [], sizes: [], is_set: 0, pack: null, price: null, currency: null, in_stock: null, vgroup: null, src: 'unknown', src_dept: 'unknown', src_gender: 'unknown' };
@@ -810,6 +884,8 @@ export function parseRequest(query) {
   const head = headPart(q.replace(/\b(i need|i want|looking for|find me|get me|show me|can you find|do you have|search for|buy|order|please|a pair of|pair of|some|a|an|the|my)\b/gi, ' '));
   let hits = findTypes(head).filter((h) => h.type);
   if (!hits.length) hits = findTypes(q).filter((h) => h.type);
+  // test 140 (rule b): "shoe buckles" / "milk frother" ask for the part, not the kind
+  if (hits.length && requestModifierOnly(head)) hits = [];
   const pick = hits.length ? pickHead(hits) : null;
   const g = genderOf(q.replace(/\bfor (my )?(mom|mother|dad|father|husband|wife|son|daughter|boyfriend|girlfriend)\b/gi, (m) => (/(mom|mother|wife|daughter|girlfriend)/i.test(m) ? ' women ' : / (son|daughter)/i.test(m) ? ' kids ' : ' men ')));
   return {

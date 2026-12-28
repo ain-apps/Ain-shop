@@ -1336,6 +1336,411 @@
    }
   },
   {
+   "kind": "parse",
+   "text": "remember my son's shoe size is 3",
+   "out": {
+    "kind": "remember_family",
+    "who": "son",
+    "size_kind": "shoe",
+    "value": "3"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember my wife wears a medium in shirts",
+   "out": {
+    "kind": "remember_family",
+    "who": "wife",
+    "size_kind": "shirts",
+    "value": "medium"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember my daughter's dress size is 6",
+   "out": {
+    "kind": "remember_family",
+    "who": "daughter",
+    "size_kind": "dress",
+    "value": "6"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember my budget is 50 dollars",
+   "out": {
+    "kind": "remember_budget",
+    "value": "50 dollars"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember my budget is fifty dollars",
+   "out": {
+    "kind": "remember_budget",
+    "value": "fifty dollars"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember I usually buy milk, eggs and bread",
+   "out": {
+    "kind": "remember_usual",
+    "items": "milk and eggs and bread"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember my usual groceries are bananas, oat milk",
+   "out": {
+    "kind": "remember_usual",
+    "items": "bananas and oat milk"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "I always buy bananas",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "remember I always get coffee and sugar",
+   "out": {
+    "kind": "remember_usual",
+    "items": "coffee and sugar"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "never show me Shein again",
+   "out": {
+    "kind": "reject",
+    "name": "shein"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "don't show me Crocs anymore",
+   "out": {
+    "kind": "reject",
+    "name": "crocs"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "I never want to see pink shoes again",
+   "out": {
+    "kind": "reject",
+    "name": "pink shoes"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "please never show me fake leather ever again",
+   "out": {
+    "kind": "reject",
+    "name": "fake leather"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "never show me anything over 50 dollars again",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "don't show me prices again",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "never show me that again",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "show me Shein again",
+   "out": {
+    "kind": "unreject",
+    "name": "shein"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "you can show me Crocs again",
+   "out": {
+    "kind": "unreject",
+    "name": "crocs"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "show me the results again",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "show me number 2 again",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "change my budget to 40 dollars",
+   "out": {
+    "kind": "edit",
+    "field": "budget",
+    "value": "40 dollars"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "change my son's shoe size to 4",
+   "out": {
+    "kind": "edit",
+    "field": "family",
+    "who": "son",
+    "size_kind": "shoe",
+    "value": "4"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "update my shirt size to large",
+   "out": {
+    "kind": "edit",
+    "field": "size",
+    "size_kind": "shirt",
+    "value": "large"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "my shoe size is now 11",
+   "out": {
+    "kind": "edit",
+    "field": "size",
+    "size_kind": "shoe",
+    "value": "11"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "set my price limit to 30",
+   "out": {
+    "kind": "edit",
+    "field": "budget",
+    "value": "30"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "change my favorite brand to Puma",
+   "out": {
+    "kind": "edit",
+    "field": "favorite_brand",
+    "value": "puma"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "change my wake word to banana",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "change my name to Dana",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "set my location to Miami",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "don't remember this",
+   "out": {
+    "kind": "temp_on"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "do not save this conversation",
+   "out": {
+    "kind": "temp_on"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "temporary chat",
+   "out": {
+    "kind": "temp_on"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "start a private chat",
+   "out": {
+    "kind": "temp_on"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "incognito mode",
+   "out": {
+    "kind": "temp_on"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "off the record",
+   "out": {
+    "kind": "temp_on"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember again",
+   "out": {
+    "kind": "temp_off"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "stop temporary mode",
+   "out": {
+    "kind": "temp_off"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "temporary mode off",
+   "out": {
+    "kind": "temp_off"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "back on the record",
+   "out": {
+    "kind": "temp_off"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "I pronounce Nike as nikey",
+   "out": {
+    "kind": "remember_word",
+    "heard": "nikey",
+    "meant": "nike",
+    "how": "pron"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember I say adidda for Adidas",
+   "out": {
+    "kind": "remember_word",
+    "heard": "adidda",
+    "meant": "adidas",
+    "how": "pron"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "remember I say hugo boss like ugo boss",
+   "out": {
+    "kind": "remember_word",
+    "heard": "ugo boss",
+    "meant": "hugo boss",
+    "how": "pron"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "when I say חלב I mean milk",
+   "out": {
+    "kind": "remember_word",
+    "heard": "חלב",
+    "meant": "milk"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "if I say sketchers I mean Skechers",
+   "out": {
+    "kind": "remember_word",
+    "heard": "sketchers",
+    "meant": "skechers"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "when you hear lulu I mean Lululemon",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "remember when you hear lulu it means Lululemon",
+   "out": {
+    "kind": "remember_word",
+    "heard": "lulu",
+    "meant": "lululemon"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "כשאני אומר נייקי אני מתכוון לNike",
+   "out": {
+    "kind": "remember_word",
+    "heard": "נייקי",
+    "meant": "nike"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "תזכרי שכשאני אומרת במבה אני מתכוונת ל Bamba",
+   "out": {
+    "kind": "remember_word",
+    "heard": "במבה",
+    "meant": "bamba"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "I say yes for the second one",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "I say hi",
+   "out": null
+  },
+  {
+   "kind": "parse",
+   "text": "forget my budget",
+   "out": {
+    "kind": "forget",
+    "what": "my budget"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "forget my son's shoe size",
+   "out": {
+    "kind": "forget",
+    "what": "my sons shoe size"
+   }
+  },
+  {
+   "kind": "parse",
+   "text": "forget milk",
+   "out": {
+    "kind": "forget",
+    "what": "milk"
+   }
+  },
+  {
    "kind": "yesno",
    "text": "yes",
    "out": "yes"
@@ -1801,6 +2206,208 @@
    }
   },
   {
+   "kind": "rank",
+   "state": {
+    "consent": "yes",
+    "brands": [
+     {
+      "name": "nike",
+      "like": true
+     },
+     {
+      "name": "shein",
+      "like": false
+     }
+    ],
+    "avoid": [
+     {
+      "name": "Walmart"
+     }
+    ],
+    "words": [
+     {
+      "heard": "nikey",
+      "meant": "nike",
+      "how": "pron"
+     },
+     {
+      "heard": "חלב",
+      "meant": "milk"
+     }
+    ],
+    "buys": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     }
+    ],
+    "notes": [
+     {
+      "text": "the door code is 1234"
+     }
+    ],
+    "heard": [
+     {
+      "text": "red ties"
+     }
+    ],
+    "family": [
+     {
+      "who": "son",
+      "kind": "shoe",
+      "value": "3"
+     },
+     {
+      "who": "wife",
+      "kind": "shirt",
+      "value": "medium"
+     }
+    ],
+    "usual": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     },
+     {
+      "item": "bread"
+     }
+    ],
+    "reject": [
+     {
+      "name": "shein"
+     },
+     {
+      "name": "pink shoes"
+     }
+    ]
+   },
+   "items": [
+    {
+     "title": "Walmart socks",
+     "store": "Walmart"
+    },
+    {
+     "title": "Adidas socks",
+     "store": "Target"
+    },
+    {
+     "title": "Nike crew socks",
+     "store": "Amazon"
+    },
+    {
+     "title": "Shein dress",
+     "store": "Shein"
+    },
+    {
+     "title": "Plain tee",
+     "store": "Kohls"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "title": "Nike crew socks",
+      "store": "Amazon"
+     },
+     {
+      "title": "Adidas socks",
+      "store": "Target"
+     },
+     {
+      "title": "Plain tee",
+      "store": "Kohls"
+     },
+     {
+      "title": "Walmart socks",
+      "store": "Walmart"
+     }
+    ],
+    "used": [
+     {
+      "name": "shein",
+      "how": "hidden"
+     },
+     {
+      "name": "Walmart",
+      "how": "last"
+     },
+     {
+      "name": "nike",
+      "how": "first"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "rank",
+   "state": {
+    "consent": "yes",
+    "brands": [],
+    "avoid": [],
+    "words": [],
+    "buys": [],
+    "notes": [],
+    "heard": [],
+    "reject": [
+     {
+      "name": "walmart"
+     }
+    ]
+   },
+   "items": [
+    {
+     "title": "Walmart socks",
+     "store": "Walmart"
+    },
+    {
+     "title": "Adidas socks",
+     "store": "Target"
+    },
+    {
+     "title": "Nike crew socks",
+     "store": "Amazon"
+    },
+    {
+     "title": "Shein dress",
+     "store": "Shein"
+    },
+    {
+     "title": "Plain tee",
+     "store": "Kohls"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "title": "Adidas socks",
+      "store": "Target"
+     },
+     {
+      "title": "Nike crew socks",
+      "store": "Amazon"
+     },
+     {
+      "title": "Shein dress",
+      "store": "Shein"
+     },
+     {
+      "title": "Plain tee",
+      "store": "Kohls"
+     }
+    ],
+    "used": [
+     {
+      "name": "walmart",
+      "how": "hidden"
+     }
+    ]
+   }
+  },
+  {
    "kind": "airule",
    "state": {
     "consent": "yes",
@@ -1860,7 +2467,7 @@
     "voice": "Marin, a woman's voice",
     "listCount": 3
    },
-   "out": "MEMORY (the person said yes; saved on their phone, shared with you only to help them now): sizes: shoes 10, shirt large. brands they like: Nike. stores they like: Target, Best Buy. brands or stores they do not like: Shein, Walmart. their own words (when the written words say the first, they meant the second): \"edleman\" = \"edelman\". things they told you they bought: milk, eggs. notes they asked you to remember: the door code is 1234. Use memory as a SOFT preference only: put liked brands and stores first when they fit, mention a disliked one last, and NEVER hide, drop or refuse other results because of memory; never search only one brand unless they ask. Add a saved size to clothing and shoe searches as a preference. If they ask whether memory changed a search, say exactly which saved thing you used, or that it did not. \"Remember …\", \"what do you remember about me\", \"forget …\" and \"delete my memory\" are done by the phone itself; just acknowledge briefly."
+   "out": "MEMORY (the person said yes; saved on their phone, shared with you only to help them now): sizes: shoes 10, shirt large. brands they like: Nike. stores they like: Target, Best Buy. brands or stores they do not like: Shein, Walmart. their own words (when the written words say the first, they meant the second): \"edleman\" = \"edelman\". things they told you they bought: milk, eggs. notes they asked you to remember: the door code is 1234. Use memory as a SOFT preference only: put liked brands and stores first when they fit, mention a disliked one last, and NEVER hide, drop or refuse other results because of memory (the only exception: things they explicitly said never to show again); never search only one brand unless they ask. Add a saved size to clothing and shoe searches as a preference. If they ask whether memory changed a search, say exactly which saved thing you used, or that it did not. \"Remember …\", \"what do you remember about me\", \"forget …\" and \"delete my memory\" are done by the phone itself; just acknowledge briefly."
   },
   {
    "kind": "readback",
@@ -1976,7 +2583,7 @@
     "voice": "",
     "listCount": 0
    },
-   "out": "MEMORY (the person said yes; saved on their phone, shared with you only to help them now): brands they like: Nike. brands or stores they do not like: Shein, Walmart. their own words (when the written words say the first, they meant the second): \"edleman\" = \"edelman\". things they told you they bought: milk, eggs. notes they asked you to remember: the door code is 1234. Use memory as a SOFT preference only: put liked brands and stores first when they fit, mention a disliked one last, and NEVER hide, drop or refuse other results because of memory; never search only one brand unless they ask. Add a saved size to clothing and shoe searches as a preference. If they ask whether memory changed a search, say exactly which saved thing you used, or that it did not. \"Remember …\", \"what do you remember about me\", \"forget …\" and \"delete my memory\" are done by the phone itself; just acknowledge briefly."
+   "out": "MEMORY (the person said yes; saved on their phone, shared with you only to help them now): brands they like: Nike. brands or stores they do not like: Shein, Walmart. their own words (when the written words say the first, they meant the second): \"edleman\" = \"edelman\". things they told you they bought: milk, eggs. notes they asked you to remember: the door code is 1234. Use memory as a SOFT preference only: put liked brands and stores first when they fit, mention a disliked one last, and NEVER hide, drop or refuse other results because of memory (the only exception: things they explicitly said never to show again); never search only one brand unless they ask. Add a saved size to clothing and shoe searches as a preference. If they ask whether memory changed a search, say exactly which saved thing you used, or that it did not. \"Remember …\", \"what do you remember about me\", \"forget …\" and \"delete my memory\" are done by the phone itself; just acknowledge briefly."
   },
   {
    "kind": "readback",
@@ -2051,7 +2658,7 @@
     "voice": "",
     "listCount": 0
    },
-   "out": "MEMORY (the person said yes; saved on their phone, shared with you only to help them now): nothing saved yet. Use memory as a SOFT preference only: put liked brands and stores first when they fit, mention a disliked one last, and NEVER hide, drop or refuse other results because of memory; never search only one brand unless they ask. Add a saved size to clothing and shoe searches as a preference. If they ask whether memory changed a search, say exactly which saved thing you used, or that it did not. \"Remember …\", \"what do you remember about me\", \"forget …\" and \"delete my memory\" are done by the phone itself; just acknowledge briefly."
+   "out": "MEMORY (the person said yes; saved on their phone, shared with you only to help them now): nothing saved yet. Use memory as a SOFT preference only: put liked brands and stores first when they fit, mention a disliked one last, and NEVER hide, drop or refuse other results because of memory (the only exception: things they explicitly said never to show again); never search only one brand unless they ask. Add a saved size to clothing and shoe searches as a preference. If they ask whether memory changed a search, say exactly which saved thing you used, or that it did not. \"Remember …\", \"what do you remember about me\", \"forget …\" and \"delete my memory\" are done by the phone itself; just acknowledge briefly."
   },
   {
    "kind": "readback",
@@ -2321,6 +2928,456 @@
     "listCount": 3
    },
    "out": "You have not said yes to memory yet, so I am not saving anything new. Your name is Nati. Your sizes: shoes 10, shirt large. Stores you like: Target and Best Buy. Stores I never search: Amazon. Brands you like: Nike. You do not like: Shein and Walmart. Words I fix for you: edleman means edelman. You told me you bought: eggs and milk. You asked me to remember: the door code is 1234. My voice: Marin, a woman's voice. Your shopping list has 3 items. I keep the last 1 thing I heard, on this phone only. It all stays on this phone. To remove one thing, say forget and the thing."
+  },
+  {
+   "kind": "airule",
+   "state": {
+    "consent": "yes",
+    "brands": [
+     {
+      "name": "nike",
+      "like": true
+     },
+     {
+      "name": "shein",
+      "like": false
+     }
+    ],
+    "avoid": [
+     {
+      "name": "Walmart"
+     }
+    ],
+    "words": [
+     {
+      "heard": "nikey",
+      "meant": "nike",
+      "how": "pron"
+     },
+     {
+      "heard": "חלב",
+      "meant": "milk"
+     }
+    ],
+    "buys": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     }
+    ],
+    "notes": [
+     {
+      "text": "the door code is 1234"
+     }
+    ],
+    "heard": [
+     {
+      "text": "red ties"
+     }
+    ],
+    "family": [
+     {
+      "who": "son",
+      "kind": "shoe",
+      "value": "3"
+     },
+     {
+      "who": "wife",
+      "kind": "shirt",
+      "value": "medium"
+     }
+    ],
+    "usual": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     },
+     {
+      "item": "bread"
+     }
+    ],
+    "reject": [
+     {
+      "name": "shein"
+     },
+     {
+      "name": "pink shoes"
+     }
+    ]
+   },
+   "extras": {
+    "name": "Nati",
+    "sizes": {
+     "shoes": "10",
+     "shirt": "large"
+    },
+    "favorites": [
+     "Target",
+     "Best Buy"
+    ],
+    "excluded": [
+     "Amazon"
+    ],
+    "voice": "Marin, a woman's voice",
+    "listCount": 3,
+    "budget": "$50"
+   },
+   "out": "MEMORY (the person said yes; saved on their phone, shared with you only to help them now): sizes: shoes 10, shirt large. brands they like: Nike. stores they like: Target, Best Buy. brands or stores they do not like: Shein, Walmart. their own words (when the written words say the first, they meant the second): \"nikey\" = \"nike\"; \"חלב\" = \"milk\". things they told you they bought: milk, eggs. notes they asked you to remember: the door code is 1234. family sizes: son shoe 3, wife shirt medium. budget (their price limit): $50. groceries they usually buy: milk, eggs, bread. things they said never to show again (leave these out): shein, pink shoes. Use memory as a SOFT preference only: put liked brands and stores first when they fit, mention a disliked one last, and NEVER hide, drop or refuse other results because of memory (the only exception: things they explicitly said never to show again); never search only one brand unless they ask. Add a saved size to clothing and shoe searches as a preference. If they ask whether memory changed a search, say exactly which saved thing you used, or that it did not. \"Remember …\", \"what do you remember about me\", \"forget …\" and \"delete my memory\" are done by the phone itself; just acknowledge briefly."
+  },
+  {
+   "kind": "readback",
+   "state": {
+    "consent": "yes",
+    "brands": [
+     {
+      "name": "nike",
+      "like": true
+     },
+     {
+      "name": "shein",
+      "like": false
+     }
+    ],
+    "avoid": [
+     {
+      "name": "Walmart"
+     }
+    ],
+    "words": [
+     {
+      "heard": "nikey",
+      "meant": "nike",
+      "how": "pron"
+     },
+     {
+      "heard": "חלב",
+      "meant": "milk"
+     }
+    ],
+    "buys": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     }
+    ],
+    "notes": [
+     {
+      "text": "the door code is 1234"
+     }
+    ],
+    "heard": [
+     {
+      "text": "red ties"
+     }
+    ],
+    "family": [
+     {
+      "who": "son",
+      "kind": "shoe",
+      "value": "3"
+     },
+     {
+      "who": "wife",
+      "kind": "shirt",
+      "value": "medium"
+     }
+    ],
+    "usual": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     },
+     {
+      "item": "bread"
+     }
+    ],
+    "reject": [
+     {
+      "name": "shein"
+     },
+     {
+      "name": "pink shoes"
+     }
+    ]
+   },
+   "extras": {
+    "name": "Nati",
+    "sizes": {
+     "shoes": "10",
+     "shirt": "large"
+    },
+    "favorites": [
+     "Target",
+     "Best Buy"
+    ],
+    "excluded": [
+     "Amazon"
+    ],
+    "voice": "Marin, a woman's voice",
+    "listCount": 3,
+    "budget": "$50"
+   },
+   "out": "Memory is on. Your name is Nati. Your sizes: shoes 10, shirt large. Family sizes: your son's shoe size is 3, your wife's shirt size is medium. Your budget: $50. Stores you like: Target and Best Buy. Stores I never search: Amazon. Brands you like: Nike. You do not like: Shein and Walmart. Words I fix for you: nikey means nike, חלב means milk. You told me you bought: eggs and milk. You asked me to remember: the door code is 1234. You usually buy: milk, eggs and bread. I never show you: shein and pink shoes. My voice: Marin, a woman's voice. Your shopping list has 3 items. I keep the last 1 thing I heard, on this phone only. It all stays on this phone. To remove one thing, say forget and the thing."
+  },
+  {
+   "kind": "airule",
+   "state": {
+    "consent": "yes",
+    "brands": [
+     {
+      "name": "nike",
+      "like": true
+     },
+     {
+      "name": "shein",
+      "like": false
+     }
+    ],
+    "avoid": [
+     {
+      "name": "Walmart"
+     }
+    ],
+    "words": [
+     {
+      "heard": "nikey",
+      "meant": "nike",
+      "how": "pron"
+     },
+     {
+      "heard": "חלב",
+      "meant": "milk"
+     }
+    ],
+    "buys": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     }
+    ],
+    "notes": [
+     {
+      "text": "the door code is 1234"
+     }
+    ],
+    "heard": [
+     {
+      "text": "red ties"
+     }
+    ],
+    "family": [
+     {
+      "who": "son",
+      "kind": "shoe",
+      "value": "3"
+     },
+     {
+      "who": "wife",
+      "kind": "shirt",
+      "value": "medium"
+     }
+    ],
+    "usual": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     },
+     {
+      "item": "bread"
+     }
+    ],
+    "reject": [
+     {
+      "name": "shein"
+     },
+     {
+      "name": "pink shoes"
+     }
+    ]
+   },
+   "extras": {
+    "name": "Nati",
+    "sizes": {
+     "shoes": "10",
+     "shirt": "large"
+    },
+    "favorites": [
+     "Target",
+     "Best Buy"
+    ],
+    "excluded": [
+     "Amazon"
+    ],
+    "voice": "Marin, a woman's voice",
+    "listCount": 3,
+    "budget": "$50",
+    "temporary": true
+   },
+   "out": "MEMORY (the person said yes; saved on their phone, shared with you only to help them now): sizes: shoes 10, shirt large. brands they like: Nike. stores they like: Target, Best Buy. brands or stores they do not like: Shein, Walmart. their own words (when the written words say the first, they meant the second): \"nikey\" = \"nike\"; \"חלב\" = \"milk\". things they told you they bought: milk, eggs. notes they asked you to remember: the door code is 1234. family sizes: son shoe 3, wife shirt medium. budget (their price limit): $50. groceries they usually buy: milk, eggs, bread. things they said never to show again (leave these out): shein, pink shoes. Use memory as a SOFT preference only: put liked brands and stores first when they fit, mention a disliked one last, and NEVER hide, drop or refuse other results because of memory (the only exception: things they explicitly said never to show again); never search only one brand unless they ask. Add a saved size to clothing and shoe searches as a preference. If they ask whether memory changed a search, say exactly which saved thing you used, or that it did not. \"Remember …\", \"what do you remember about me\", \"forget …\" and \"delete my memory\" are done by the phone itself; just acknowledge briefly. TEMPORARY MODE: they asked you not to remember this conversation; the phone saves nothing new until they say \"remember again\" — never say you saved something."
+  },
+  {
+   "kind": "readback",
+   "state": {
+    "consent": "yes",
+    "brands": [
+     {
+      "name": "nike",
+      "like": true
+     },
+     {
+      "name": "shein",
+      "like": false
+     }
+    ],
+    "avoid": [
+     {
+      "name": "Walmart"
+     }
+    ],
+    "words": [
+     {
+      "heard": "nikey",
+      "meant": "nike",
+      "how": "pron"
+     },
+     {
+      "heard": "חלב",
+      "meant": "milk"
+     }
+    ],
+    "buys": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     }
+    ],
+    "notes": [
+     {
+      "text": "the door code is 1234"
+     }
+    ],
+    "heard": [
+     {
+      "text": "red ties"
+     }
+    ],
+    "family": [
+     {
+      "who": "son",
+      "kind": "shoe",
+      "value": "3"
+     },
+     {
+      "who": "wife",
+      "kind": "shirt",
+      "value": "medium"
+     }
+    ],
+    "usual": [
+     {
+      "item": "milk"
+     },
+     {
+      "item": "eggs"
+     },
+     {
+      "item": "bread"
+     }
+    ],
+    "reject": [
+     {
+      "name": "shein"
+     },
+     {
+      "name": "pink shoes"
+     }
+    ]
+   },
+   "extras": {
+    "name": "Nati",
+    "sizes": {
+     "shoes": "10",
+     "shirt": "large"
+    },
+    "favorites": [
+     "Target",
+     "Best Buy"
+    ],
+    "excluded": [
+     "Amazon"
+    ],
+    "voice": "Marin, a woman's voice",
+    "listCount": 3,
+    "budget": "$50",
+    "temporary": true
+   },
+   "out": "Memory is on. Your name is Nati. Your sizes: shoes 10, shirt large. Family sizes: your son's shoe size is 3, your wife's shirt size is medium. Your budget: $50. Stores you like: Target and Best Buy. Stores I never search: Amazon. Brands you like: Nike. You do not like: Shein and Walmart. Words I fix for you: nikey means nike, חלב means milk. You told me you bought: eggs and milk. You asked me to remember: the door code is 1234. You usually buy: milk, eggs and bread. I never show you: shein and pink shoes. My voice: Marin, a woman's voice. Your shopping list has 3 items. I keep the last 1 thing I heard, on this phone only. Temporary mode is on, so I am not saving anything new until you say remember again. It all stays on this phone. To remove one thing, say forget and the thing."
+  },
+  {
+   "kind": "airule",
+   "state": {
+    "consent": "yes",
+    "brands": [],
+    "avoid": [],
+    "words": [],
+    "buys": [],
+    "notes": [],
+    "heard": [],
+    "reject": [
+     {
+      "name": "walmart"
+     }
+    ]
+   },
+   "extras": {
+    "name": null,
+    "sizes": {},
+    "favorites": [],
+    "excluded": [],
+    "voice": "",
+    "listCount": 0
+   },
+   "out": "MEMORY (the person said yes; saved on their phone, shared with you only to help them now): things they said never to show again (leave these out): walmart. Use memory as a SOFT preference only: put liked brands and stores first when they fit, mention a disliked one last, and NEVER hide, drop or refuse other results because of memory (the only exception: things they explicitly said never to show again); never search only one brand unless they ask. Add a saved size to clothing and shoe searches as a preference. If they ask whether memory changed a search, say exactly which saved thing you used, or that it did not. \"Remember …\", \"what do you remember about me\", \"forget …\" and \"delete my memory\" are done by the phone itself; just acknowledge briefly."
+  },
+  {
+   "kind": "readback",
+   "state": {
+    "consent": "yes",
+    "brands": [],
+    "avoid": [],
+    "words": [],
+    "buys": [],
+    "notes": [],
+    "heard": [],
+    "reject": [
+     {
+      "name": "walmart"
+     }
+    ]
+   },
+   "extras": {
+    "name": null,
+    "sizes": {},
+    "favorites": [],
+    "excluded": [],
+    "voice": "",
+    "listCount": 0
+   },
+   "out": "Memory is on. I never show you: walmart. It all stays on this phone. To remove one thing, say forget and the thing."
   },
   {
    "kind": "consts",

@@ -174,6 +174,14 @@ class SpeechEngine(private val context: Context) {
         applyLanguage()
     }
 
+    // ---- test 140 round 2: the voice he chose BY VOICE (VoiceChoice: accent + man/woman), saved on the phone ----
+    /** (accent like "en-GB" or null, gender "woman"/"man"/"neutral"). Set by AppViewModel from VoiceChoice. */
+    var voiceChoice: () -> Pair<String?, String> = { null to "woman" }
+    /** On-phone fixed-line counters (LineUse = web lineuse.js). Null = not counting. */
+    var lineUse: LineUse? = null
+    /** Re-applies the phone voice after an accent change (English uses the accent's own voice where the phone has one). */
+    fun accentChanged() = applyLanguage()
+
     fun setSpeed(speed: ResponseSpeed) {
         this.speed = speed
         applySpeed()
@@ -181,10 +189,14 @@ class SpeechEngine(private val context: Context) {
 
     private fun applyLanguage() {
         val lang = Languages.byCode(currentLang)
-        val locale = Locale.forLanguageTag(lang.speechLocale)
+        // test 140 round 2: English + a saved accent (en-GB, en-AU, …) -> that accent's phone voice, if installed
+        val accent = runCatching { voiceChoice().first }.getOrNull()
+        val locale = if (lang.code.startsWith("en") && !accent.isNullOrEmpty()) Locale.forLanguageTag(accent) else Locale.forLanguageTag(lang.speechLocale)
         // Phase 2: a language whose voice data is missing on this phone falls back to
         // English instead of going silent.
-        val r = runCatching { tts?.setLanguage(locale) }.getOrNull()
+        var r = runCatching { tts?.setLanguage(locale) }.getOrNull()
+        // an accent voice missing on this phone -> the language's normal voice, then English (never silent)
+        if ((r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) && locale.toLanguageTag() != lang.speechLocale) r = runCatching { tts?.setLanguage(Locale.forLanguageTag(lang.speechLocale)) }.getOrNull()
         if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) runCatching { tts?.setLanguage(Locale.US) }
         try {
             tts?.setAudioAttributes(
@@ -204,29 +216,119 @@ class SpeechEngine(private val context: Context) {
     }
 
     /** Speak text aloud. When done, `onDone` runs on the main thread. */
-    fun speak(text: String, onDone: (() -> Unit)? = null) {
-        if (text.isBlank()) { onDone?.invoke(); return }
+    fun speak(text0: String, onDone: (() -> Unit)? = null) {
+        if (text0.isBlank()) { onDone?.invoke(); return }
+        val text = VoiceLines.localize(text0, currentLang)   // test 140 round 2: Hebrew says the catalog's Hebrew sentence (whole line only)
         if (!ttsReady) {
             if (ttsFailed) { onVoiceUnavailable?.invoke(text); onDone?.invoke(); return }
             pendingLine = text to onDone   // spoken the moment the engine is ready (the newest line wins)
             return
         }
         onDoneCallback = onDone
-        synchronized(recent) { recent.add(com.ainshop.app.rules.EchoGuard.SpokenLine(text, System.currentTimeMillis())) }
+        synchronized(recent) { recent.add(com.ainshop.app.rules.EchoGuard.SpokenLine(text, System.currentTimeMillis())) }   // same text whether a clip or the phone voice says it: the echo guard is unchanged
         val utteranceId = UUID.randomUUID().toString()
+        val clip = clipUrlFor(text)
+        runCatching { lineUse?.note(text, currentLang, voiceChoice().first, if (clip != null) "clip" else "phone") }   // catalog id + set + route only
+        if (clip != null) { playClip(clip, text, utteranceId); return }
         scope.launch {
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         }
     }
 
+    // ---- test 140 (Build 2): recorded fixed lines (= iPhone playClip / web voicelines.js clipFor) ----
+    // A clip plays only when the WHOLE line is a catalog sentence (VoiceLines, generated from
+    // voicelines.js) AND the server's /voice/manifest.json lists a recording for it. Takes rotate.
+    // Any failure (no manifest, download, decode) speaks the same text with the phone voice.
+    @Volatile private var clipManifest: Map<String, Map<String, Int>>? = null
+    @Volatile private var clipBase: String = ""
+    @Volatile private var clipOldLayout: Boolean = false
+    private val clipTurn = HashMap<String, Int>()
+    private var clipPlayer: android.media.MediaPlayer? = null
+
+    /** Reads /voice/manifest.json once (background). No manifest = every line stays the phone voice. */
+    fun loadClipManifest(baseUrl: String) {
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                val c = java.net.URL(baseUrl.trimEnd('/') + "/voice/manifest.json").openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 5000; c.readTimeout = 5000
+                if (c.responseCode != 200) { c.disconnect(); return@runCatching }
+                val body = c.inputStream.bufferedReader().use { it.readText() }; c.disconnect()
+                val o = com.google.gson.JsonParser.parseString(body).asJsonObject
+                val m = HashMap<String, Map<String, Int>>()
+                // test 140 round 2: { sets: { "en-US": {...}, "en-GB": {...}, "en-AU": {...}, "he": {...} } }
+                // (a round-1 style { en, he } manifest is read as en-US / he with its old folders)
+                val sets = o.get("sets")?.takeIf { it.isJsonObject }?.asJsonObject
+                clipOldLayout = sets == null
+                for (set in VoiceLines.SETS) {
+                    val lo = (if (sets != null) sets.get(set) else o.get(if (set == "en-US") "en" else if (set == "he") "he" else "-"))?.takeIf { it.isJsonObject }?.asJsonObject ?: continue
+                    m[set] = lo.entrySet().associate { it.key to (runCatching { it.value.asInt }.getOrDefault(0)) }.filterValues { it > 0 }
+                }
+                val base = runCatching { o.get("base").asString }.getOrDefault("/voice/")
+                clipBase = baseUrl.trimEnd('/') + (if (base.startsWith("/")) base else "/$base").trimEnd('/')
+                clipManifest = m
+            }
+        }
+    }
+
+    /** The clip address for this whole line, or null (phone voice). */
+    fun clipUrlFor(text: String): String? {
+        val m = clipManifest ?: return null
+        val (accent, gender) = runCatching { voiceChoice() }.getOrDefault(null to "woman")
+        val set = VoiceLines.setFor(currentLang, accent, gender) ?: return null   // a man's voice / an accent with no set: phone voice
+        val e = VoiceLines.lookup(text, VoiceLines.setLang(set)) ?: return null
+        val n = m[set]?.get(e.id) ?: 0
+        if (n <= 0) return null   // missing in HIS set: phone voice (never another set, never another language)
+        val take = ((clipTurn[set + "|" + e.id] ?: 0) % n) + 1
+        clipTurn[set + "|" + e.id] = take
+        val dir = if (clipOldLayout) VoiceLines.setLang(set) else set
+        return "$clipBase/$dir/${e.id}-$take.m4a"
+    }
+
+    private fun clipDone() {
+        _isSpeaking.value = false
+        lastSpeechEndedAt = System.currentTimeMillis()
+        val cb = onDoneCallback
+        onDoneCallback = null
+        cb?.invoke()
+    }
+
+    private fun playClip(url: String, text: String, utteranceId: String) {
+        stopClip()
+        val fallback = { stopClip(); scope.launch { tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId) }; Unit }
+        runCatching {
+            val p = android.media.MediaPlayer()
+            clipPlayer = p
+            p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            p.setDataSource(url)
+            p.setOnPreparedListener { mp ->
+                if (clipPlayer !== mp) return@setOnPreparedListener
+                if (Build.VERSION.SDK_INT >= 23) runCatching { mp.playbackParams = mp.playbackParams.setSpeed(speed.rate) }
+                _isSpeaking.value = true
+                mp.start()
+            }
+            p.setOnCompletionListener { mp -> if (clipPlayer === mp) { stopClip(); clipDone() } }
+            p.setOnErrorListener { mp, _, _ -> if (clipPlayer === mp) fallback(); true }
+            p.prepareAsync()
+        }.onFailure { fallback() }
+    }
+
+    private fun stopClip() {
+        val p = clipPlayer ?: return
+        clipPlayer = null
+        runCatching { p.stop() }; runCatching { p.release() }
+    }
+
     /** Speak after the current speech finishes (for queued sentences). */
-    fun speakQueued(text: String) {
-        if (!ttsReady || text.isBlank()) return
+    fun speakQueued(text0: String) {
+        if (!ttsReady || text0.isBlank()) return
+        val text = VoiceLines.localize(text0, currentLang)
+        runCatching { lineUse?.note(text, currentLang, voiceChoice().first, "phone") }
         val utteranceId = UUID.randomUUID().toString()
         tts?.speak(text, TextToSpeech.QUEUE_ADD, null, utteranceId)
     }
 
     fun stopSpeaking() {
+        stopClip()   // test 140: a recorded clip is cut at once too (barge-in)
         tts?.stop()
         if (_isSpeaking.value) lastSpeechEndedAt = System.currentTimeMillis()
         _isSpeaking.value = false

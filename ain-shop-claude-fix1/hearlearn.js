@@ -177,6 +177,8 @@
   }
   function save(o) { set(KEY, JSON.stringify(o)); }
   function memOn() { var P = PM(); try { return !!(P && P.on && P.on()); } catch (e) { return false; } }
+  // test 140 round 2: temporary mode ("don't remember this") — nothing learned, kept or sent
+  function tempOn() { var P = PM(); try { return !!(P && P.temporary && P.temporary()); } catch (e) { return false; } }
   function myName() { try { var N = root.BAIN_NAME; return N && N.name ? N.name() || '' : ''; } catch (e) { return ''; } }
 
   var pend = null;   // { pairs, at } — the last silent pairs, waiting for his next words (ok / wrong)
@@ -184,6 +186,7 @@
   // the AI searched `query` for words the transcriber wrote as `transcript`
   // (learns on the phone only with memory on; with accent help on, the pair also waits for its ok flag)
   function observe(transcript, query) {
+    if (tempOn()) return null;
     var learn = flag('silent') && memOn(), share = shareOn();
     if (!learn && !share) return null;
     var nm = myName();
@@ -257,7 +260,7 @@
   function appLang() { try { var I = root.BAIN_I18N; var l = I && (typeof I.lang === 'function' ? I.lang() : I.lang); return /^[a-z]{2}$/.test(String(l || '')) ? String(l) : ''; } catch (e) { return ''; } }
   // -> the pairs actually sent (0 when sharing is off)
   function queueShare(pairs, ok) {
-    if (!shareOn() || typeof root.fetch !== 'function') return 0;
+    if (!shareOn() || tempOn() || typeof root.fetch !== 'function') return 0;
     var nm = myName(), st = load(), d = today(), out = [];
     if (st.day !== d) { st.day = d; st.sentToday = 0; st.sent = {}; }
     (pairs || []).forEach(function (p) {

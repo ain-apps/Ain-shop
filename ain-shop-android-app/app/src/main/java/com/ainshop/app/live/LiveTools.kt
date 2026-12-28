@@ -166,6 +166,8 @@ class LiveTools(
             // test 139 (R4 / R5, = web label_note): a sound-alike name or the closest kind, labelled
             val labelNote = if (closestNote == null && (j.namedHeard != null || j.kindClosest != null) && res.isNotEmpty()) j.say?.takeIf { it.isNotBlank() } else null
             closestNote?.let { addProperty("closest_note", it) }
+            val weakNote = if (j.partial && !j.weakTop.isNullOrEmpty() && res.isNotEmpty()) com.ainshop.app.rules.SpokenLines.line("weak_first") else null   // test 140 (rule f, = web weak_note)
+            weakNote?.let { addProperty("weak_note", it) }
             labelNote?.let { addProperty("label_note", it) }
             mustSay?.let { addProperty("must_say", it); addProperty("say_if_silent", it) }
             if (j.symbolReport == true) addProperty("symbol_report", "every item has symbol_listed from its own listing: read it exactly for each item; never say kosher or not kosher")
@@ -174,6 +176,7 @@ class LiveTools(
                 (if (mustSay != null) "NOTHING MATCHED what they asked: say must_say exactly, nothing else; " else "") +
                 (if (j.symbolReport == true) "SYMBOL: after each item say its symbol_listed exactly; " else "") +
                 (if (labelNote != null) "LABEL: say label_note first, exactly, then read the items; " else "") +
+                (if (weakNote != null) "WEAK: say weak_note first, exactly, then read the items; " else "") +
                 "read the top 3 as instructed; only these facts" +
                 (if (res.isEmpty() && !j.partial) "; NOTHING FOUND: say so plainly in one short sentence and offer to search another way or name a store — never stay silent" else "") +
                 (if (speak.isNotEmpty()) "; read them exactly as in speak_first_3 — exact price and in stock or not, in plain words" else ""))

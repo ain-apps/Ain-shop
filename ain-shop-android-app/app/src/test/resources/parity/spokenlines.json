@@ -31,6 +31,10 @@
    "text": "shows {marks}"
   },
   {
+   "id": "weak_first",
+   "text": "Still looking for better matches. These first ones may not be what you asked for."
+  },
+  {
    "id": "store_ask",
    "vars": {
     "store": "Amazon"

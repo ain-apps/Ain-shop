@@ -21,10 +21,12 @@
    privacy page) because round 1 may already have been uploaded to the test site under v40 —
    a phone holding the v40 shell must drop it and fetch the new profilememory.js.
    Test 139 (Dec 28, 2026): bumped (general rules R1-R7) — spokenlines.js joins the shell;
-   turntalk.js, ai.js, app.js, requestintent.js, hearing.js changed. */
-var V = 'ainshop-v42-test139';
+   turntalk.js, ai.js, app.js, requestintent.js, hearing.js changed.
+   Test 140 (Dec 28, 2026): bumped (free global search rules + recorded lines) — turntalk.js,
+   ai.js, spokenlines.js changed; never reuse a 139 cache name. */
+var V = 'ainshop-v43-test140';
 var SHELL = ['./', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/logo-512.png', 'icons/splash.png',
-  'boot.js', 'home.js', 'i18n.js', 'textkit.js', 'feature-gate.js', 'featuregate.js', 'freshness.js', 'voiceprefs.js', 'voicelines.js', 'spokenlines.js', 'helpersend.js', 'storegate.js',
+  'boot.js', 'home.js', 'i18n.js', 'textkit.js', 'feature-gate.js', 'featuregate.js', 'freshness.js', 'voiceprefs.js', 'voicelines.js', 'lineuse.js', 'spokenlines.js', 'helpersend.js', 'storegate.js',
   'app.js', 'checkout.js', 'intent.js', 'stores.js', 'history.js', 'watchlist.js', 'conversation.js', 'name.js', 'favorites.js', 'excludedstores.js', 'voicechoice.js',
   'wakeword.js', 'pricespeech.js', 'shoppinglist.js', 'reorder.js', 'dealssummary.js', 'shelves.js', 'langfallback.js', 'feedback.js', 'roundup.js', 'teaching.js',
   'corrections.js', 'location.js', 'barcode.js', 'orders.js', 'noisegate.js', 'show.js', 'miniplayer.js', 'callpause.js', 'reviews.js', 'coupons.js', 'storecall.js',

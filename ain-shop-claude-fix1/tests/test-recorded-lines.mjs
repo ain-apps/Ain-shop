@@ -61,16 +61,23 @@ const C = VL.CATALOG;
   const notInCode = [];
   C.forEach((e) => {
     const files = e.src ? [e.src] : DEFAULT_SRC;
-    ['en', 'he'].forEach((l) => { if (e[l] && !files.some((f) => srcOf(f).indexOf(e[l]) >= 0)) notInCode.push(e.id + '.' + l); });
+    ['en', 'he'].forEach((l) => { if (l === 'he' && e.heNew) return; if (e[l] && !files.some((f) => srcOf(f).indexOf(e[l]) >= 0)) notInCode.push(e.id + '.' + l); });
   });
   // voiceprefs.js builds its replies from parts; test-phase3-core 3e runs
   // those commands and checks each reply is a catalog line. All others are literal.
   const literalMissing = notInCode.filter((x) => !C.find((e) => e.id === x.split('.')[0] && e.cat === 'setting' && !e.src));
-  check('1j every sentence is word for word in its source file (en + he)', literalMissing.length === 0, literalMissing);
-  // Hebrew is never invented: only where an existing translation is in code (checked in 1j);
-  // the new lines without one are English-only.
-  const newEnOnly = NEW_IDS.filter((id) => !['camera', 'searching'].includes(id));
-  check('1l new lines without an existing translation are en-only', newEnOnly.every((id) => { const e = C.find((x) => x.id === id); return e && e.en && !e.he; }));
+  check('1j every sentence is word for word in its source file (en + older he; round-2 Hebrew is said via the catalog, 1j2)', literalMissing.length === 0, literalMissing);
+  // test 140 round 2 (Nati approved a 63-line Hebrew set): the round-2 Hebrew is spoken THROUGH the catalog —
+  // turntalk.js localLine() swaps the WHOLE English line for its catalog Hebrew (voicelines.js localize) — so the
+  // exact-whole-sentence rule still holds: the Hebrew said = the Hebrew recorded.
+  const tt0 = read('turntalk.js');
+  check('1j2 round-2 Hebrew lines are said via the catalog (turntalk localLine -> VL.localize, before the echo note and the clip)', /function localLine\(text\) \{[^\n]*VL\.localize\(text, lang\(\)\)/.test(tt0) && /if \(nativeBridge\(\)\) text = localLine\(text\);[^\n]*\n\s*awakeHold\(\); noteNativeActivity\(\); noteSpoken\(text\);/.test(tt0) && /text = localLine\(text\);\n[^\n]*setCard\('Speaking'\)/.test(tt0));
+  // Hebrew is never invented: every English-only line is now either a marked NEW translation (heNew, for Nati to
+  // check) or marked deferred (heDeferred: it tells him to say an English-only command, so no Hebrew was made up).
+  const enOnlyBefore = C.filter((e) => e.en && (!e.he || e.heNew));
+  check('1l every line that had no Hebrew is now heNew (needs Nati\'s check) or heDeferred (no Hebrew)', enOnlyBefore.every((e) => (e.heNew && e.he) || (e.heDeferred && !e.he)) && C.filter((e) => e.heNew).length === 46 && C.filter((e) => e.heDeferred).length === 6, enOnlyBefore.filter((e) => !((e.heNew && e.he) || (e.heDeferred && !e.he))).map((e) => e.id));
+  check('1l2 deferred = exactly the lines that quote an English-only command (wake word / helper number)', JSON.stringify(C.filter((e) => e.heDeferred).map((e) => e.id).sort()) === JSON.stringify(['helper_none', 'helper_nothing', 'helper_unclear', 'wake_on', 'wake_on_failed', 'wake_unclear']));
+  check('1l3 no older Hebrew line is marked new (only round-2 translations)', ['listen', 'nudge', 'searching', 'greet', 'greet_call', 'ask_name', 'name_skip', 'name_cleared', 'name_again', 'name_unknown', 'camera'].every((id) => { const e = C.find((x) => x.id === id); return e.he && !e.heNew; }));
   check('1m Hebrew "searching" has no English recording (English says "Looking for <words>.")', !C.find((e) => e.id === 'searching').en);
   check('1n all ' + NEW_IDS.length + ' new lines are in the catalog', NEW_IDS.every((id) => C.some((e) => e.id === id)), NEW_IDS.filter((id) => !C.some((e) => e.id === id)));
   check('1o catalog size: 37 old + ' + NEW_IDS.length + ' new = ' + (37 + NEW_IDS.length), C.length === 37 + NEW_IDS.length, C.length);
@@ -148,36 +155,37 @@ console.log('\n5. Script + manifest tool (temp fixture)');
   try {
     fs.copyFileSync(path.join(ROOT, 'voicelines.js'), path.join(tmp, 'voicelines.js'));
     const put = (rel, bytes = 16) => { fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true }); fs.writeFileSync(path.join(tmp, rel), Buffer.alloc(bytes, 1)); };
-    check('5a no voice/ folder -> empty manifest (phone voice everywhere)', JSON.stringify(buildManifest(tmp).manifest) === '{"base":"/voice/"}');
-    ['en/still_checking-1.m4a', 'en/still_checking-2.m4a', 'en/still_checking-3.m4a', 'en/almost_there-1.m4a', 'en/almost_there-3.m4a',
-      'en/goodbye-1.m4a', 'en/goodbye-2.m4a', 'en/not_a_line-1.m4a', 'en/camera-1.m4a', 'he/camera-1.m4a', 'he/searching-1.m4a',
-      'he/goodbye-1.m4a', 'fr/camera-1.m4a'].forEach((f) => put('voice/' + f));
-    put('voice/en/list_empty-1.m4a', 0);   // empty file
-    put('voice/en/notes.txt'); put('voice/en/Camera-1.M4A'); put('voice/en/camera-1.wav');
+    // test 140 round 2: one folder per recorded SET (voice/en-US, voice/en-GB, voice/en-AU, voice/he)
+    check('5a no voice/ folder -> empty manifest (phone voice everywhere)', JSON.stringify(buildManifest(tmp).manifest) === '{"base":"/voice/","voice":"marin","sets":{}}');
+    ['en-US/still_checking-1.m4a', 'en-US/still_checking-2.m4a', 'en-US/still_checking-3.m4a', 'en-US/almost_there-1.m4a', 'en-US/almost_there-3.m4a',
+      'en-US/goodbye-1.m4a', 'en-US/goodbye-2.m4a', 'en-US/not_a_line-1.m4a', 'en-US/camera-1.m4a', 'he/camera-1.m4a', 'he/searching-1.m4a',
+      'he/searching_x-1.m4a', 'en-GB/searching-1.m4a', 'en-GB/camera-1.m4a', 'fr/camera-1.m4a', 'en/camera-1.m4a'].forEach((f) => put('voice/' + f));
+    put('voice/en-US/list_empty-1.m4a', 0);   // empty file
+    put('voice/en-US/notes.txt'); put('voice/en-US/Camera-1.M4A'); put('voice/en-US/camera-1.wav');
     const { manifest, report } = buildManifest(tmp);
-    check('5b complete takes counted', manifest.en.still_checking === 3 && manifest.en.camera === 1 && manifest.he.camera === 1 && manifest.he.searching === 1, manifest);
-    check('5c a gap stops the count (almost_there 1,3 -> 1) and is reported', manifest.en.almost_there === 1 && report.gaps.some((g) => g.startsWith('en/almost_there')), report.gaps);
-    check('5d unknown id / line with no Hebrew / unsupported language are reported, not listed', !('not_a_line' in manifest.en) && !('goodbye' in (manifest.he || {})) && !manifest.fr && ['en/not_a_line-1.m4a', 'he/goodbye-1.m4a', 'fr/camera-1.m4a'].every((u) => report.unknown.includes(u)), report.unknown);
-    check('5e more takes than the catalog asks are reported (goodbye 2 > 1)', manifest.en.goodbye === 2 && report.extra.some((x) => x.startsWith('en/goodbye')), report.extra);
-    check('5f empty file is skipped and reported', !('list_empty' in manifest.en) && report.empty.includes('en/list_empty-1.m4a'));
-    check('5g other files / wrong case / wrong format ignored', Object.keys(manifest.en).sort().join(',') === 'almost_there,camera,goodbye,still_checking');
+    const M = manifest.sets;
+    check('5b complete takes counted per set', M['en-US'].still_checking === 3 && M['en-US'].camera === 1 && M.he.camera === 1 && M.he.searching === 1 && M['en-GB'].camera === 1, manifest);
+    check('5c a gap stops the count (almost_there 1,3 -> 1) and is reported', M['en-US'].almost_there === 1 && report.gaps.some((g) => g.startsWith('en-US/almost_there')), report.gaps);
+    check('5d unknown id / Hebrew-only line in an English set / stray folders are reported, not listed', !('not_a_line' in M['en-US']) && !('searching' in M['en-GB']) && !M.fr && !M.en && ['en-US/not_a_line-1.m4a', 'en-GB/searching-1.m4a'].every((u) => report.unknown.includes(u)) && ['en', 'fr'].every((d) => report.strayDirs.includes(d)), report);
+    check('5e more takes than the catalog asks are reported (goodbye 2 > 1)', M['en-US'].goodbye === 2 && report.extra.some((x) => x.startsWith('en-US/goodbye')), report.extra);
+    check('5f empty file is skipped and reported', !('list_empty' in M['en-US']) && report.empty.includes('en-US/list_empty-1.m4a'));
+    check('5g other files / wrong case / wrong format ignored', Object.keys(M['en-US']).sort().join(',') === 'almost_there,camera,goodbye,still_checking');
     // the CLI writes the same manifest
     const run = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'make-voice-manifest.mjs'), '--root', tmp], { encoding: 'utf8' });
     const written = fs.existsSync(path.join(tmp, 'voice', 'manifest.json')) ? JSON.parse(fs.readFileSync(path.join(tmp, 'voice', 'manifest.json'), 'utf8')) : null;
     check('5h CLI writes voice/manifest.json = buildManifest()', run.status === 0 && written && JSON.stringify(written) === JSON.stringify(manifest), run.stderr || run.stdout);
     const chk = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'make-voice-manifest.mjs'), '--root', tmp, '--check'], { encoding: 'utf8' });
-    check('5i --check reports without writing', chk.status === 0 && /recorded clips counted: 9/.test(chk.stdout), chk.stdout);
+    check('5i --check reports without writing, with the missing count per set', chk.status === 0 && /recorded clips counted: 10/.test(chk.stdout) && /missing in en-AU: 62/.test(chk.stdout) && /missing in he: 56/.test(chk.stdout), chk.stdout);
     // the written manifest drives clipFor
     const V = sandbox({ AIN_NATIVE_CAPS: { clips: true } }); V.setManifest(written);
-    check('5j written manifest plays the recorded line', V.clipFor('Opening the camera.', 'en').url === '/voice/en/camera-1.m4a' && V.clipFor('Almost there — still checking.', 'en').take === 1 && V.clipFor('Your shopping list is empty.', 'en') === null);
+    check('5j written manifest plays the recorded line from its set folder', V.clipFor('Opening the camera.', 'en').url === '/voice/en-US/camera-1.m4a' && V.clipFor('Almost there — still checking.', 'en').take === 1 && V.clipFor('Your shopping list is empty.', 'en') === null);
     const scr = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'make-voice-manifest.mjs'), '--script'], { encoding: 'utf8' });
     const rows = scr.stdout.split('\n').filter((l) => /\.m4a\t/.test(l));
-    const want = C.reduce((n, e) => n + (e.en ? e.takes || 1 : 0) + (e.he ? e.takes || 1 : 0), 0);
-    check('5k --script prints one row per take (file name + sentence), en + he', scr.status === 0 && rows.length === want && rows.includes('still_checking-3.m4a\tStill checking more stores.') && rows.includes('searching-3.m4a\tמחפש בחנויות…'), rows.length + ' vs ' + want);
+    const want = C.reduce((n, e) => n + (e.en ? 3 * (e.takes || 1) : 0) + (e.he ? e.takes || 1 : 0), 0);   // 3 English sets + Hebrew
+    check('5k --script prints one row per take for all 4 sets (file name + sentence)', scr.status === 0 && rows.length === want && want === 269 && rows.includes('still_checking-3.m4a\tStill checking more stores.') && rows.includes('searching-3.m4a\tמחפש בחנויות…') && rows.includes('still_checking-1.m4a\tממשיכים לבדוק עוד חנויות.'), rows.length + ' vs ' + want);
     const s = stats(loadCatalog(ROOT));
-    check('5l stats agree with the script', s.en.clips + s.he.clips === want && s.en.clips === VL.script('en').length && s.he.clips === VL.script('he').length, s);
-    console.log('       en: ' + s.en.lines + ' lines, ' + s.en.clips + ' clips, ' + s.en.chars + ' chars, ~' + s.en.minutes + ' min, ~' + Math.round(s.en.bytes / 1024) + ' KB');
-    console.log('       he: ' + s.he.lines + ' lines, ' + s.he.clips + ' clips, ' + s.he.chars + ' chars, ~' + s.he.minutes + ' min, ~' + Math.round(s.he.bytes / 1024) + ' KB');
+    check('5l stats agree with the script (per set)', s['en-US'].clips + s['en-GB'].clips + s['en-AU'].clips + s.he.clips === want && s['en-GB'].clips === VL.script('en-GB').length && s.he.clips === VL.script('he').length && s.he.lines === 57, s);
+    for (const k of Object.keys(s)) console.log('       ' + k + ': ' + s[k].lines + ' lines, ' + s[k].clips + ' clips, ' + s[k].chars + ' chars, ~' + s[k].minutes + ' min, ~' + Math.round(s[k].bytes / 1024) + ' KB');
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 

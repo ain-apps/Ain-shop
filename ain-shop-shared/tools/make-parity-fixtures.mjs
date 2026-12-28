@@ -405,7 +405,16 @@ const PARSE_TEXTS = ['remember I like Nike', 'Remember that I love Target', "rem
   'delete my memory', 'erase my memory', 'forget everything about me', 'clear the memory', 'delete my data',
   'what did you hear', 'read me what you heard', 'delete what you heard', 'clear the hearing log',
   'did you use my memory', 'why these results', 'did memory change that',
-  'find me red shoes', 'show me shirts in my size', 'yes', 'no', 'ok please', 'hey ain shop remember I like Adidas please'];
+  'find me red shoes', 'show me shirts in my size', 'yes', 'no', 'ok please', 'hey ain shop remember I like Adidas please',
+  // test 140 round 2 (unseen phrasings: family sizes, budget, usual groceries, explicit rejects, edits, temporary mode, language memory)
+  "remember my son's shoe size is 3", 'remember my wife wears a medium in shirts', "remember my daughter's dress size is 6", 'remember my budget is 50 dollars', 'remember my budget is fifty dollars',
+  'remember I usually buy milk, eggs and bread', 'remember my usual groceries are bananas, oat milk', 'I always buy bananas', 'remember I always get coffee and sugar',
+  'never show me Shein again', "don't show me Crocs anymore", 'I never want to see pink shoes again', 'please never show me fake leather ever again', 'never show me anything over 50 dollars again', "don't show me prices again", 'never show me that again',
+  'show me Shein again', 'you can show me Crocs again', 'show me the results again', 'show me number 2 again',
+  'change my budget to 40 dollars', "change my son's shoe size to 4", 'update my shirt size to large', 'my shoe size is now 11', 'set my price limit to 30', 'change my favorite brand to Puma', 'change my wake word to banana', 'change my name to Dana', 'set my location to Miami',
+  "don't remember this", 'do not save this conversation', 'temporary chat', 'start a private chat', 'incognito mode', 'off the record', 'remember again', 'stop temporary mode', 'temporary mode off', 'back on the record',
+  'I pronounce Nike as nikey', 'remember I say adidda for Adidas', 'remember I say hugo boss like ugo boss', 'when I say חלב I mean milk', 'if I say sketchers I mean Skechers', 'when you hear lulu I mean Lululemon', 'remember when you hear lulu it means Lululemon',
+  'כשאני אומר נייקי אני מתכוון לNike', 'תזכרי שכשאני אומרת במבה אני מתכוונת ל Bamba', 'I say yes for the second one', 'I say hi', 'forget my budget', "forget my son's shoe size", 'forget milk'];
 const YN_TEXTS = ['yes', 'Yeah', 'yep', 'sure', 'ok', 'okay', 'yes please', 'go ahead', 'of course', 'please do', 'alright', 'no', 'nope', 'nah', 'no thanks', "don't", 'not now', 'never', 'maybe', 'yes I want red shoes', 'no I said red shoes', 'ok please', ''];
 const CORR = [['sam edleman boots size 10', 'sam edelman boots size 10'], ['bed shoes', 'red shoes'], ['addidas sneakers', 'adidas sneakers'], ['sketchers', 'skechers'], ['red shoes', 'blue shoes'], ['', 'x'],
   ['find me sox', 'find me socks'], ['size 10 boots', 'size 11 boots'], ['steve maddin boots', 'steve madden boots'], ['lamp', 'a completely different long request'], ['same words', 'same words']];
@@ -413,8 +422,14 @@ const ST_A = { consent: 'yes', brands: [{ name: 'nike', like: true }, { name: 's
 const ST_EMPTY_YES = { consent: 'yes', brands: [], avoid: [], words: [], buys: [], notes: [], heard: [] };
 const ST_NO = Object.assign({}, ST_A, { consent: 'no' });
 const ST_NULL = Object.assign({}, ST_A, { consent: null });
+// test 140 round 2: the new lists
+const ST_R2 = Object.assign({}, ST_A, { family: [{ who: 'son', kind: 'shoe', value: '3' }, { who: 'wife', kind: 'shirt', value: 'medium' }], usual: [{ item: 'milk' }, { item: 'eggs' }, { item: 'bread' }], reject: [{ name: 'shein' }, { name: 'pink shoes' }], words: [{ heard: 'nikey', meant: 'nike', how: 'pron' }, { heard: 'חלב', meant: 'milk' }] });
+const ST_R2_ONLY_REJECT = Object.assign({}, ST_EMPTY_YES, { reject: [{ name: 'walmart' }] });
+
 const EX_A = { name: 'Nati', sizes: { shoes: '10', shirt: 'large' }, favorites: ['Target', 'Best Buy'], excluded: ['Amazon'], voice: "Marin, a woman's voice", listCount: 3 };
 const EX_0 = { name: null, sizes: {}, favorites: [], excluded: [], voice: '', listCount: 0 };
+const EX_R2 = Object.assign({}, EX_A, { budget: '$50' });
+const EX_R2_TEMP = Object.assign({}, EX_A, { budget: '$50', temporary: true });
 const RANK_ITEMS = [{ title: 'Walmart socks', store: 'Walmart' }, { title: 'Adidas socks', store: 'Target' }, { title: 'Nike crew socks', store: 'Amazon' }, { title: 'Shein dress', store: 'Shein' }, { title: 'Plain tee', store: 'Kohls' }];
 const memory = []
   .concat(NUM_TEXTS.map((t) => ({ kind: 'numbers', text: t, out: plain(HM.numbers(t)) })))
@@ -422,8 +437,8 @@ const memory = []
   .concat(PARSE_TEXTS.map((t) => ({ kind: 'parse', text: t, out: plain(PM.parse(t)) })))
   .concat(YN_TEXTS.map((t) => ({ kind: 'yesno', text: t, out: PM.yesNo(t) })))
   .concat(CORR.map(([a, b]) => ({ kind: 'correction', prev: a, corr: b, out: plain(PM.correctionPair(a, b)) })))
-  .concat([ST_A, ST_EMPTY_YES, ST_NO].map((st) => ({ kind: 'rank', state: st, items: RANK_ITEMS, out: plain(PM.rank(RANK_ITEMS, st)) })))
-  .concat([[ST_A, EX_A], [ST_A, EX_0], [ST_EMPTY_YES, EX_0], [ST_NO, EX_A], [ST_NULL, EX_A]].flatMap(([st, ex]) => [
+  .concat([ST_A, ST_EMPTY_YES, ST_NO, ST_R2, ST_R2_ONLY_REJECT].map((st) => ({ kind: 'rank', state: st, items: RANK_ITEMS, out: plain(PM.rank(RANK_ITEMS, st)) })))
+  .concat([[ST_A, EX_A], [ST_A, EX_0], [ST_EMPTY_YES, EX_0], [ST_NO, EX_A], [ST_NULL, EX_A], [ST_R2, EX_R2], [ST_R2, EX_R2_TEMP], [ST_R2_ONLY_REJECT, EX_0]].flatMap(([st, ex]) => [
     { kind: 'airule', state: st, extras: ex, out: PM.aiRule(st, ex) },
     { kind: 'readback', state: st, extras: ex, out: PM.readBackLine(st, ex) }]))
   .concat([{ kind: 'consts', ASK_LINE: PM.ASK_LINE, KEY: PM.KEY }]);
@@ -679,7 +694,39 @@ const spokenlines = [
     ['kind_closest', { asked: 'earbuds', n: 3, kind: 'headphones' }], ['kind_closest', {}], ['nope', { a: 1 }]].map(([id, v]) => ({ id, vars: plain(v), out: LNW.line(id, v) })),
 ];
 
-const files = { 'echoverdict.json': echoverdict, 'namesound.json': namesound, 'spokenlines.json': spokenlines, 'requestintent.json': requestintent, 'michealth.json': michealth, 'noisegate.json': noisegate, 'extras.json': extras, 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
+// ---------------- test 140 round 2: voice style ("British man, slower"), recorded sets, line counters ----------------
+const cS = ctx(); let r2lang = 'en'; cS.BAIN_APP = { S: { get lang() { return r2lang; } }, setLang: (l) => { r2lang = l; return l; } };
+for (const f of ['voiceprefs.js', 'voicelines.js', 'voicechoice.js', 'lineuse.js']) load(cS, f);
+const VCS = cS.BAIN_VOICECHOICE, VLS = cS.BAIN_VOICELINES, LUS = cS.BAIN_LINEUSE;
+const STYLE_TEXTS = ['British man, slower', 'British man slower please', 'australian woman', 'Hebrew woman faster', 'speak with a british accent', 'slower British accent', "a british man's voice", "men's shoes", 'british tea', 'slow cooker',
+  'english muffins', 'American Girl doll', 'American girl', 'speak hebrew', 'speak slower', 'sound like a british guy', 'British English, slower', 'Irish man', "use a man's voice and talk faster", 'australian voice',
+  'Aussie lady voice please', 'a calm British woman', 'American woman, normal speed', 'British woman, Australian man', 'faster and slower man', "I'd like a slower Australian man's voice", 'south african man', 'give me a British voice', 'british', 'woman',
+  'בעברית קול של אישה', 'make it an English woman', 'talk more slowly British lady', 'uk female voice', 'canadian guy', 'canadian guy voice', 'indian accent faster', 'the british museum', 'man united shirt', 'slow fast'];
+const round2 = [];
+STYLE_TEXTS.forEach((t) => round2.push({ kind: 'style', text: t, out: plain(VCS.parseStyle(t)) }));
+// the one confirmation line, from a fresh phone (marin, no accent, normal speed, English) — Android computes the same
+['British man, slower', 'australian woman', 'Hebrew woman faster', 'slower British accent', 'Irish man', "use a man's voice and talk faster", 'uk female voice'].forEach((t) => {
+  const c2 = ctx(); let l2 = 'en'; c2.BAIN_APP = { S: { get lang() { return l2; } }, setLang: (l) => { l2 = l; return l; } };
+  for (const f of ['voiceprefs.js', 'voicelines.js', 'voicechoice.js']) load(c2, f);
+  const st = c2.BAIN_VOICECHOICE.parseStyle(t);
+  round2.push({ kind: 'styleLine', text: t, out: c2.BAIN_VOICECHOICE.applyStyle(st), voice: c2.BAIN_VOICECHOICE.current().voice, accent: c2.BAIN_VOICECHOICE.current().accent || null });
+});
+[['en', null, 'woman'], ['en', 'en-US', 'woman'], ['en-US', 'en-GB', 'woman'], ['en', 'en-AU', 'woman'], ['en', 'en-IE', 'woman'], ['he', 'en-GB', 'woman'], ['he-IL', null, 'woman'], ['en', 'en-GB', 'man'], ['he', null, 'man'], ['en', null, 'neutral'], ['es', null, 'woman'], ['en', 'en-ZA', 'woman'], ['en', '', '']]
+  .forEach(([lang, accent, gender]) => round2.push({ kind: 'setfor', lang, accent, gender, out: VLS.setFor(lang, { accent, gender }) }));
+VLS.CATALOG.forEach((e) => { if (e.en) ['en', 'he', 'es'].forEach((l) => round2.push({ kind: 'localize', text: e.en, lang: l, out: VLS.localize(e.en, l) })); });
+['Looking for milk.', 'שלום', ''].forEach((t) => round2.push({ kind: 'localize', text: t, lang: 'he', out: VLS.localize(t, 'he') }));
+// counters: one sequence of spoken lines -> what is stored (never the words of a dynamic line)
+const LU_SEQ = [['Still checking more stores.', 'en', null, 'phone'], ['Still checking more stores.', 'en', null, 'clip'], ['Still checking more stores.', 'en', 'en-GB', 'clip'], ['ממשיכים לבדוק עוד חנויות.', 'he', null, 'phone'],
+  ['Found 12 Nike shoes at Walmart for $59.', 'en', null, 'phone'], ['Okay, forget that.', 'en', 'en-AU', 'live'], ['Abriendo la cámara.', 'es', null, 'phone'], ['Goodbye.', 'en', 'en-IE', 'weird'], ['', 'en', null, 'phone'], ['Hi Dana, welcome.', 'he', null, 'phone']];
+LU_SEQ.forEach(([text, lang, accent, route]) => {
+  cS.localStorage.setItem('ain.voiceChoice', JSON.stringify({ voice: 'marin', accent }));
+  round2.push({ kind: 'lineuse', text, lang, accent, route, out: LUS.note(text, lang, route) });
+});
+const luState = JSON.parse(cS.localStorage.getItem(LUS.KEY));
+round2.push({ kind: 'lineuseState', n: luState.n, other: luState.other, report: LUS.reportLine().replace(/^Since \S+:/, 'Since DATE:') });
+['line counts', 'which lines do you say most', 'reset line counts', 'line counts off', 'line counts on', 'Line counts please', 'count my lines', 'line dancing shoes'].forEach((t) => round2.push({ kind: 'lineuseMatch', text: t, out: LUS.match(t) }));
+
+const files = { 'round2.json': round2, 'echoverdict.json': echoverdict, 'namesound.json': namesound, 'spokenlines.json': spokenlines, 'requestintent.json': requestintent, 'michealth.json': michealth, 'noisegate.json': noisegate, 'extras.json': extras, 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
   'buyfacts.json': buyfacts, 'reviews.json': reviews, 'firstsentence.json': firstsentence, 'name.json': name, 'greet.json': greet, 'runninglow.json': runninglow, 'memory.json': memory, 'yesno.json': yesno, 'learn.json': learn };
 
 let stale = [];

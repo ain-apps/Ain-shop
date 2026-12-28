@@ -11,8 +11,10 @@ import { searchIndex } from './feedindex.js'; // CJ feed index (Job 10): free pr
 import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandidates, verdictFor, searchFeedCandidates } from './searchcore.js'; // D.1 step 1: new search core
 import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize, normalizeSpokenQuery, relaxedSearchQueries } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
 import { planForCountry, PRESERVE_PARAMS, resolveQueryNode, nodeVocabTokens } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
-import { labelsCandidates, labelSearchMode, typeGuardProducts, typeRankProducts } from './labelsearch.js';
-import { colorGate } from './producttypes.js'; // test 137: exact colour respected (white != colorful), every answer // Dec 23 catalog labels: TEST label search (BAIN_DB_LABELS), undo = SEARCH_MODE 'old'
+import { labelsCandidates, labelSearchMode, typeGuardProducts, typeRankProducts, topQuality, stockGuard } from './labelsearch.js';
+import { colorGate } from './producttypes.js';
+import * as PT from './producttypes.js';
+import { handleVoiceLine } from './voicegen.js'; // test 140 (Build 2): test-only recorded-line generator, off unless TTS_LINES_TEST=1 // test 140: rewordQuery reads the plain kind name // test 137: exact colour respected (white != colorful), every answer // Dec 23 catalog labels: TEST label search (BAIN_DB_LABELS), undo = SEARCH_MODE 'old'
 import { intentOf, applyMusts, keepMustsInVariants } from './mustmatch.js'; // test 138: Rule 2 (one intent) + Rule 3 (musts hard on every answer)
 import { routeIntent, recipeIntro, departmentGuard, relevanceFloor, queryDepartment, nothingFoundSay, typoClose, DEPARTMENTS, wholeItemGate, nothingFoundBrandSay, synonymWords, synonymQueries, typoFixQuery, presentInProducts, soundFixQuery, brandOnlyClarify, recipeRouteFrom, ingredientGuard, isOpenRequest, openFloor } from './searchrouter.js'; // apply-five item 1 (Dec 22): intent router, department guard, relevance floor
 export { relaxedSearchQueries, correctionText }; // build 123: tested directly
@@ -50,6 +52,7 @@ export const DEFAULTS = {
   // (category stores first) — a live search drops from ~20.5 to ~12.1 cents by costmodel.js, with fewer stores searched. Owner's choice.
   deepLegsMax: 0,
   searchModel: 'gpt-4.1', deepSearchModel: 'gpt-5-mini', quickSearchModel: 'gpt-4.1-mini', deepTimeoutMs: 22000, searchContext: 'low', visionModel: 'gpt-4.1-mini',
+  weakTopWaitMs: 12000,   // test 140 (rule f): a weak early list waits up to 12 s for the whole-web leg already running (never past firstResultsCapMs)
   widenProbeMs: 1500, widenAfterMs: 9000,   // Phase 2 (Dec 20): a slow exact search starts the widened (size-first) search side by side after 1.5 s; by 9 s a widened answer with products is spoken instead of more "still checking"
   searchCacheS: 300, detailsCacheS: 21600, pageTimeoutMs: 3500, maxResults: 100, firstResultsCapMs: 20000, thinWaveMin: 40, webFillMin: 10, indexFirstMin: 10, indexRichMin: 80, indexRichStores: 4,   // build 120 chunk C: an index answer stands alone only when rich (>=80 items, >=4 stores, priced top 3); thinner than that, the whole-web leg also runs (background merge, same caps) — see indexRichness()   // v44 (2026-12-09, user approved "keep making it better compared to other apps"): maxResults was 20 (hold 24) so a search could never return more than 24 — now 100 (hold 104), a step toward the hundreds he wants. 100, not 200-300, because enrich reads store pages 4 at a time at up to 3.5 s each: a 100-item hold costs ~90 s of background page reads, while 300 would cost ~4 minutes and risk the worker's background budget; the first answer (top 3, spoken fast) is unaffected — it still comes from the first finished job. thinWaveMin was 12, now 40, so a thin first round still triggers wave 2 against the bigger cap. Feed supply rises with it (feedMatches 8 -> 40) so the extra slots can actually fill from the D1 index instead of only from live pages.
   // v45 (2026-12-09, user decided: stay on D1 only, make it work like Shopify): indexFirstMin is how many VERIFIED D1 products the index must hold before a search answers from the index at once instead of going live — 10, so thin index coverage (bras 0, baby bottles ~0 real, drywall 0) still falls through to the live web path, while strong coverage (perfume 5,044, shoes 1,995) answers in seconds.
@@ -1020,10 +1023,20 @@ export const CATEGORY_STORES = [
 // store, so two grocery stores are deep-searched too (~2 legs, ~4-5 cents
 // more per ingredient web search; catalog/cache answers stay free).
 export const GROCERY_STORES = ['kroger.com', 'wholefoodsmarket.com'];
+// Test 140 (rule e): ANY food request (not only a recipe ingredient) is bought
+// at a grocery store: the two grocery stores join the plan, and the default
+// stores that sell no groceries (electronics, furniture, home improvement) are
+// left out of a food search — fewer paid legs, never more (8 deep legs -> 5).
+export const NO_GROCERY_STORES = ['bestbuy.com', 'wayfair.com', 'homedepot.com', 'lowes.com', 'menards.com'];
+export function isFoodRequest(q) {
+  if (!q) return false;
+  if (q.department) return q.department === 'food';
+  try { return queryDepartment(String(q.query || '')).dept === 'food'; } catch (e) { return false; }
+}
 export function categoryStores(q) {
   const s = String((q && q.query) || '');
   const out = [];
-  if (q && q.ingredient === true && q.department === 'food') for (const d of GROCERY_STORES) out.push(d);
+  if (isFoodRequest(q)) for (const d of GROCERY_STORES) out.push(d);
   for (const c of CATEGORY_STORES) if (c.re.test(s)) for (const d of c.stores) if (!out.includes(d)) out.push(d);
   return out.slice(0, 3);
 }
@@ -1036,8 +1049,9 @@ export function searchPlan(q, L) {
   // list stays — Build 111's 8 defaults + the Dec 8 wide-search category
   // stores. The table's US list (5) predates them; swapping it in would
   // drop stores a US search deep-searched before this patch.
+  const food = base.country === 'US' && !named.length && !q.fast && isFoodRequest(q);   // test 140 (rule e)
   const deep = (base.country === 'US' && !named.length && !q.fast)
-    ? [...DEFAULT_STORES, ...categoryStores(q).filter(d => !DEFAULT_STORES.includes(d))]
+    ? [...DEFAULT_STORES.filter(d => !food || !NO_GROCERY_STORES.includes(d)), ...categoryStores(q).filter(d => !DEFAULT_STORES.includes(d))]
     : base.deep;
   // measured 2026-10-26: one careful search PER STORE (links taken from real results, at most 2 searches each) in parallel finds
   // 7-14 real products in 10-20 s; one search over all stores took 30-40 s. A quick open search adds local stores when a place is named.
@@ -2819,7 +2833,12 @@ export function indexRichness(list, q, L) {
   if (items.length < minTotal) reasons.push('total');
   if (stores.size < minStores) reasons.push('stores');
   if (pricedTop < Math.min(3, items.length)) reasons.push('prices');
-  return { total: items.length, stores: stores.size, priced_top: pricedTop, thin: reasons.length > 0, reasons };
+  // Test 140 (rule f): a long list from many stores is NOT rich when its spoken
+  // top 3 are weak (wrong kind / out of stock / a shop of another department /
+  // no price) — "shoes" = 100 items from 4 stores with shoe buckles first.
+  let top = null;
+  try { if (q && q.query && items.length) { top = topQuality(typeRankProducts(items.slice(), q.query).products, q.query); if (!top.good) reasons.push('top_quality'); } } catch (e) {}
+  return { total: items.length, stores: stores.size, priced_top: pricedTop, thin: reasons.length > 0, reasons, top_weak: top ? top.reasons : [] };
 }
 // Build 124 (Dec 15, Nati: "The feeds is weak but what about
 // searching across the web? Anywhere."): verified live build 123 —
@@ -3126,6 +3145,26 @@ export function progressOf(web) {
 // alive after the answer is sent.
 const countOf = (j) => (j && Array.isArray(j.products) ? j.products.length : 0);
 const usable = (r) => !!(r && r.j && !r.j.error && !r.j.clarify && (r.status == null || r.status === 200));
+// Test 140 (rule f): an early (partial) answer is spoken at once only when its
+// top 3 are good (labelsearch.topQuality: right kind, priced, not out of
+// stock, a store that fits). A weak top waits for the whole-web leg that is
+// ALREADY running (no extra search, no extra cost) — at most weakTopWaitMs,
+// and never past the existing first-results cap (firstResultsCapMs) counted
+// from the start of the request. The phone keeps saying its own wait lines
+// meanwhile. Returns the finished answer, or null (the partial stands).
+export async function weakTopWait(bgP, early, q, L, t0, sleep) {
+  try {
+    const tq = topQuality(typeRankProducts((early || []).slice(), q && q.query).products, q && q.query);
+    if (tq.good) return null;
+    const cap = Number((L && L.firstResultsCapMs) || 20000);
+    const want = Number((L && L.weakTopWaitMs) != null ? L.weakTopWaitMs : 12000);
+    const left = Math.min(want, cap - (Date.now() - (t0 || Date.now())));
+    if (!(left > 0)) return null;
+    const got = await raceTimeout(Promise.resolve(bgP), left, sleep);
+    if (got.done && got.x && Array.isArray(got.x.products) && got.x.products.length) return Object.assign({}, got.x, { waited_for_web: true, weak_early: tq.reasons });
+  } catch (e) {}
+  return null;
+}
 function raceTimeout(p, ms, sleep) {
   const s = sleep || ((t) => new Promise((res) => setTimeout(res, t)));
   return Promise.race([p.then((x) => ({ done: true, x })), s(Math.max(0, ms)).then(() => ({ done: false }))]);
@@ -3286,7 +3325,10 @@ export function guardAnswer(j, query, department, opts) {
         if (!of.kept.length) { if (!j.partial) { j.nothing_found = true; j.say = nothingFoundSay(query); } return j; }
       }
     }
-    if (j.products[0] && j.products[0].label) { try { j.department = queryDepartment(query, { department: department && DEPARTMENTS[department] ? department : undefined }).dept || null; } catch (e) {} typeRankInto(j, query); return j; }
+    // Test 140 (rule c): label answers NO LONGER skip the checks below — the
+    // department guard, relevance floor and whole-item / accessory gate run on
+    // every answer, whatever source it came from (the label shortcut let
+    // "Gold Colonial Shoe Buckles" through for "shoes").
     // Free order item 1 (Dec 23): a typo word the answer's own titles never
     // use ("soks") is judged as its one close shopping word ("socks"), so the
     // floor does not drop the real socks. A word the titles DO use is real
@@ -3294,7 +3336,10 @@ export function guardAnswer(j, query, department, opts) {
     // still says his own words.
     const said = query;
     try { const tf = typoFixQuery(query, { present: presentInProducts(j.products) }); if (tf.query) { query = tf.query; j.typo_fixed = tf.fixes; } } catch (e) {}
-    const qd = queryDepartment(query, { department: department && DEPARTMENTS[department] ? department : undefined });
+    let qd = queryDepartment(query, { department: department && DEPARTMENTS[department] ? department : undefined });
+    // Test 140: the department of the kind he named is always allowed
+    // ("model truck" = a toy even though "truck" sounds automotive).
+    try { const kd = PT.parseRequest(query).dept; if (kd && DEPARTMENTS[kd] && qd.allowed.length && !qd.allowed.includes(kd)) qd = Object.assign({}, qd, { allowed: qd.allowed.concat(kd) }); } catch (e) {}
     const g = departmentGuard(j.products, query, { queryDept: qd });
     const f0 = relevanceFloor(g.kept, query, { queryDept: qd });
     // Phase 2 (Dec 22): brand + item kind must match, size ranked first (searchrouter.wholeItemGate)
@@ -3314,6 +3359,8 @@ export function guardAnswer(j, query, department, opts) {
       if (!f.kept.length) {
         j.total = 0;
         if (!j.partial) { j.nothing_found = true; j.say = wg.brand && wg.dropped.length ? nothingFoundBrandSay(said) : nothingFoundSay(said); }
+        // test 140 (rule g): WHY nothing was left, for diagnosis (titles of the dropped rows, at most 5)
+        try { j.dropped_sample = g.dropped.slice(0, 3).map((x) => ({ title: String(x.title || '').slice(0, 80), why: 'department:' + (x.dept || '?') })).concat(f.dropped.slice(0, 2).map((x) => ({ title: String((x && (x.title || (x.p && x.p.title))) || x || '').slice(0, 80), why: 'relevance_or_kind' }))); } catch (e) {}
       }
     }
     typeRankInto(j, query);   // test 136 (6B): confirmed type first; 3+ confirmed = unknown / other kinds dropped
@@ -3346,11 +3393,15 @@ export function typeRankInto(j, query) {
     if (!j || !Array.isArray(j.products) || j.products.length < 2) return j;
     const r = typeRankProducts(j.products, query);
     if (!r || !Array.isArray(r.products) || !r.products.length) return j;
+    // test 140: the spoken top 3 stay priced/rated, with donors ONLY from the
+    // best group (right kind, in stock) — never a wrong-kind item promoted
+    let ordered = r.products;
+    try { const h = Math.min(r.headN || 0, ordered.length); if (h >= 3) ordered = ensurePricedRatedTop3(ordered.slice(0, h)).concat(ordered.slice(h)); } catch (e) {}
     if (r.dropped.length) {
-      j.products = r.products;
-      if (typeof j.total === 'number') j.total = Math.max(r.products.length, j.total - r.dropped.length);
+      j.products = ordered;
+      if (typeof j.total === 'number') j.total = Math.max(ordered.length, j.total - r.dropped.length);
       j.type_dropped = (j.type_dropped || 0) + r.dropped.length;
-    } else j.products = r.products;
+    } else j.products = ordered;
   } catch (e) {}
   return j;
 }
@@ -3395,8 +3446,13 @@ async function shopSearch(req, env, ctx, url) {
     // Test 138 (Rule 3): the musts of the ONE intent (kind, audience both ways, named word, colour)
     // on EVERY answer — catalog labels too; honest zero or the labelled closest list.
     try { applyMusts(j, intentOf(rankQ, b), { audienceConflict }); } catch (e) {}
+    try { if (Array.isArray(j.products) && !j.multi) j.products = stockGuard(j.products, rankQ); } catch (e) {}   // test 140 (rule d): out of stock never first
     if (b.symbol_report === true) { j.symbol_report = true; if (b.said) j.symbol_asked = String(b.said).slice(0, 120); }
     if (heardFix) j.heard_fix = heardFix;
+    // Test 140 (rule h): a caller that SENDS n (1-99) gets at most n products;
+    // total keeps the true count and more_available says the rest exist. The
+    // apps send no n and keep the whole list (they page "next 3" through it).
+    try { const want = Number(b.n); if (Number.isInteger(want) && want >= 1 && want < 100 && Array.isArray(j.products) && j.products.length > want) { j.products = j.products.slice(0, want); j.more_available = true; j.n = want; } } catch (e) {}
     return J(j);
   };
   if (b.speculative === true || b.fresh === true || b.relaxed_from) return finalize(await asR(await shopSearchOnce(mk(b), env, ctx, url)));
@@ -3480,9 +3536,48 @@ async function shopSearch(req, env, ctx, url) {
     },
     background: (p) => { try { ctx.waitUntil(p); } catch (e) {} },
   });
-  return finalize(out);
+  const firstRes = finalize(out);
+  // Test 140 (rule g): a FINAL zero gets ONE reworded retry (rewordQuery: the
+  // plain kind + its department word, every must kept; food adds "grocery" and
+  // goes to the grocery stores) through the same caps and budget as any
+  // search — then the honest zero, naming what was asked. Never for a partial
+  // (the fill is still running), a question, an error or an over-limit answer.
+  try {
+    if (b.reworded !== true && b.relaxed_from == null) {
+      let j0 = null; try { j0 = await firstRes.clone().json(); } catch (e) {}
+      const zero = j0 && !j0.partial && !j0.error && !j0.command && !j0.clarify && !j0.multi && Array.isArray(j0.products) && j0.products.length === 0;
+      if (zero) {
+        const rq = rewordQuery(original, b);
+        if (rq && rq.toLowerCase() !== String(original).toLowerCase()) {
+          const r2 = finalize(await asR(await shopSearchOnce(mk(Object.assign({}, b, { query: rq, broad_ok: true, reworded: true, relaxed_from: original })), env, ctx, url)));
+          let j2 = null; try { j2 = await r2.clone().json(); } catch (e) {}
+          try { console.log(JSON.stringify({ zero_retry: { q: String(original).slice(0, 60), reworded: rq, found: j2 && Array.isArray(j2.products) ? j2.products.length : 0, cents: (j0.cents || 0) + ((j2 && j2.cents) || 0) } })); } catch (e) {}
+          if (j2 && Array.isArray(j2.products) && j2.products.length) return J(Object.assign(j2, { reworded_from: original, reworded_query: rq, cents: (j0.cents || 0) + (j2.cents || 0) }));
+          return J(Object.assign(j0, { retried_as: rq, cents: (j0.cents || 0) + ((j2 && j2.cents) || 0) }), firstRes.status);
+        }
+      }
+    }
+  } catch (e) {}
+  return firstRes;
+}
+// Test 140 (rule g): one general rewording for a zero answer — every word he
+// said is kept (so every must stays: colour, who it is for, brand, size) and
+// the plain shopping word of the request's department is added ("eggs" ->
+// "eggs grocery", which also routes to the grocery stores). No word list per
+// item. Returns null when there is nothing different to try.
+const DEPT_WORD = { food: 'grocery', clothing: 'clothing', beauty: 'beauty', health: 'health', baby: 'baby', home: 'home', kitchen: 'kitchen', electronics: 'electronics', toys: 'toy', sports: 'sports', tools: 'tool', garden: 'garden', pets: 'pet', office: 'office', cleaning: 'household', automotive: 'car', jewelry: 'jewelry', appliances: 'appliance', video_games: 'video game', party: 'party', outdoors: 'outdoor' };
+export function rewordQuery(original, b) {
+  const q = String(original || '').replace(/\s+/g, ' ').trim();
+  if (!q) return null;
+  let dept = null;
+  try { dept = (b && b.department) || queryDepartment(q).dept || null; } catch (e) {}
+  if (!dept) { try { dept = PT.parseRequest(q).dept || null; } catch (e) {} }
+  const word = dept ? DEPT_WORD[dept] || '' : '';
+  if (!word || new RegExp('\\b' + word + '\\b', 'i').test(q)) return null;
+  return q + ' ' + word;
 }
 async function shopSearchOnce(req, env, ctx, url, meta) {
+  const t0 = Date.now();   // test 140 (rule f): the weak-top wait stays inside the first-results time cap
   if (!sameOrigin(req, url) && !isTestLinkOrigin(req)) return J({ error: 'forbidden' }, 403);   // v43: the test link on GitHub Pages may call this one endpoint cross-origin
   let b = {}; try { b = await req.json(); } catch (e) {}
   const q = cleanQuery(b); if (!q.query) return J({ error: 'bad_request' }, 400);
@@ -3605,7 +3700,10 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   // v31z: bumped for apply-five item 1 (department guard + relevance floor)
   // so no junk answer cached under the old rules is served again; a
   // department hint (recipe/project part) is part of the key only when set.
-  const ck = 'sc:v31z:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast].concat(q.department ? [q.department] : []).concat(labelSearchMode(env, { search_mode: q.search_mode }) === 'labels' ? ['labels-v1'] : [])))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
+  // test 140: bumped ('sc:v140:') — one final order for every source, label
+  // answers through every guard, grocery stores for food: no answer cached
+  // under the old order (out of stock first, shoe buckles first) is served.
+  const ck = 'sc:v140:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast].concat(q.department ? [q.department] : []).concat(labelSearchMode(env, { search_mode: q.search_mode }) === 'labels' ? ['labels-v1'] : [])))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   if (meta && typeof meta === 'object') meta.ck = ck;   // Phase 2: the outer shopSearch may park a widened answer under this same key
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
@@ -3854,7 +3952,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
           if (!debug) { ctx.waitUntil(usageCount(env, 'search', '')); ctx.waitUntil(usageCount(env, 'query', normName(q.query))); }
           const partialRes = Object.assign({}, res, { partial: true, web_pending: true, progress: progressOf({ plan: searchPlan(q, L), legsDone: [] }) });   // real pending stores for the hunt narration
           await store(env).put(ck, JSON.stringify(Object.assign({}, partialRes, { cents: 0 })), { expirationTtl: L.searchCacheS }).catch(() => {});
-          ctx.waitUntil((async () => {
+          const bg2 = (async () => {
             try {
               const wantWalmart2 = wantsStore(q, 'Walmart') && !excludedStore(q, 'Walmart');
               const [web2, wm2] = await Promise.all([webSearch(env, key, q, L, { capMs: 0 }), wantWalmart2 ? walmartAffiliate(env, q, L) : Promise.resolve(null)]);
@@ -3875,14 +3973,19 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
               if (!debug && memUse) await memoryRememberSearch(env, merged).catch(() => {});
               if (!debug) { const mk4 = await monthMemoryKey(q); if (mk4 && memUse) await monthMemoryRemember(env, mk4, merged, merged.length); }
               await settle(env, d, L.searchReserveCents, cents2);
+              return Object.assign({}, fullRes, { cents: cents2 });
             } catch (e) {
               // The web leg died: keep the index answer, marked final
               // so the phone stops polling — never delete a good list.
               try { await store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: L.searchCacheS }); } catch (_) {}
               try { await settle(env, d, L.searchReserveCents, 0); } catch (_) {}
+              return null;
             }
-          })());
-          return J(partialRes);
+          })();
+          ctx.waitUntil(bg2);
+          const done2 = await weakTopWait(bg2, list, q, L, t0);
+          if (done2) return J(done2);
+          return J(Object.assign({}, partialRes, rich.top_weak && rich.top_weak.length ? { weak_top: rich.top_weak } : {}));
         }
         // Caps/budget refused: fall through to the final index answer
         // below (short cache, no month memory — a later search may
@@ -3930,7 +4033,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
     if (!debug) { ctx.waitUntil(usageCount(env, 'search', '')); ctx.waitUntil(usageCount(env, 'query', normName(q.query))); }
     const partialRes = Object.assign({}, seedRes, { partial: true, web_pending: true, progress: progressOf({ plan: searchPlan(q, L), legsDone: [] }) });
     await store(env).put(ck, JSON.stringify(Object.assign({}, partialRes, { cents: 0 })), { expirationTtl: L.searchCacheS }).catch(() => {});
-    ctx.waitUntil((async () => {
+    const bg3 = (async () => {
       try {
         const wantWalmart3 = wantsStore(q, 'Walmart') && !excludedStore(q, 'Walmart');
         const [web3, wm3] = await Promise.all([webSearch(env, key, q, L, { capMs: 0 }), wantWalmart3 ? walmartAffiliate(env, q, L) : Promise.resolve(null)]);
@@ -3949,12 +4052,18 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
         if (!debug && !stillThin && memUse) await memoryRememberSearch(env, merged3).catch(() => {});
         if (!debug && !stillThin) { const mk5 = await monthMemoryKey(q); if (mk5 && memUse) await monthMemoryRemember(env, mk5, merged3, merged3.length); }
         await settle(env, d, L.searchReserveCents, cents3);
+        return Object.assign({}, fullRes3, { cents: cents3 });
       } catch (e) {
         try { await store(env).put(ck, JSON.stringify(Object.assign({}, seedRes, { cents: 0, popular: popular })), { expirationTtl: L.searchCacheS }); } catch (_) {}
         try { await settle(env, d, L.searchReserveCents, 0); } catch (_) {}
+        return null;
       }
-    })());
-    return J(partialRes);
+    })();
+    ctx.waitUntil(bg3);
+    const done3 = await weakTopWait(bg3, seedList, q, L, t0);
+    if (done3) return J(done3);
+    let weak3 = null; try { const tq3 = topQuality(typeRankProducts(seedList.slice(), q.query).products, q.query); if (!tq3.good) weak3 = tq3.reasons; } catch (e) {}
+    return J(Object.assign({}, partialRes, weak3 ? { weak_top: weak3 } : {}));
   }
   if (speculative) {
     // Build 116: cheap paths had nothing — clean miss, no live search,
@@ -5678,6 +5787,7 @@ export async function aiTurn(req, env, ctx, url) {
   let say = composeSearchSpeech(sr.products || [], sr.total, sayQuery, !!sr.partial, brevityOpt ? Object.assign({}, widenInfo || {}, brevityOpt) : widenInfo);   // Phase 3: "just the price" (phone sends brevity:'price')
   if (sr.must_missing && !(sr.products || []).length && sr.say) say = sr.say;   // test 138: honest zero names the missing must
   else if ((sr.closest || sr.named_heard || sr.kind_closest) && sr.say && (sr.products || []).length) say = sr.say + ' ' + say;   // test 138: labelled closest   // test 139: sound-alike name (R4) / closest kind (R5), labelled
+  if (sr.partial && Array.isArray(sr.weak_top) && sr.weak_top.length && (sr.products || []).length) say = globalThis.BAIN_LINES.line('weak_first') + ' ' + say;   // test 140 (rule f): a weak early list is said to be weak
   if (lockStore && (sr.products || []).length) say = globalThis.BAIN_LINES.line('store_scope', { store: lockStore }) + ' ' + say;   // test 139 (R6): never silent about the lock
   // Build 116: speculative hit/miss, counted server-side (usage_day).
   // A hit = the page's stable-partial query is exactly the query the
@@ -5686,7 +5796,7 @@ export async function aiTurn(req, env, ctx, url) {
   const specHint = typeof b.speculative_query === 'string' ? b.speculative_query.slice(0, 200) : '';
   const specHit = !!(specHint && specMatchQuery(specHint, parsed.args.query) && (sr.cached || sr.from_memory));
   if (specHint) ctx.waitUntil(usageCount(env, specHit ? 'spec_hit' : 'spec_miss', ''));
-  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, progress: sr.progress || null, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit, relaxed_from: sr.relaxed_from || null, relaxed_query: sr.relaxed_query || null, widened_early: !!sr.widened_early, widened_added: sr.widened_added || 0, closest: sr.closest || null, must_missing: sr.must_missing || null, symbol_report: !!sr.symbol_report, honest_say: (sr.closest || sr.must_missing || sr.named_heard || sr.kind_closest) ? (sr.say || null) : null, named_heard: sr.named_heard || null, kind_closest: sr.kind_closest || null, store_scope: lockStore || undefined }, idle_s: idleS, turn_model: L.turnModel });   // test 138: the honest fields reach the phone voice   // test 139: + sound-alike name (R4), closest kind (R5), store scope (R6)
+  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, progress: sr.progress || null, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit, relaxed_from: sr.relaxed_from || null, relaxed_query: sr.relaxed_query || null, widened_early: !!sr.widened_early, widened_added: sr.widened_added || 0, closest: sr.closest || null, must_missing: sr.must_missing || null, symbol_report: !!sr.symbol_report, honest_say: (sr.closest || sr.must_missing || sr.named_heard || sr.kind_closest) ? (sr.say || null) : null, named_heard: sr.named_heard || null, kind_closest: sr.kind_closest || null, store_scope: lockStore || undefined, weak_top: Array.isArray(sr.weak_top) && sr.weak_top.length ? sr.weak_top : undefined }, idle_s: idleS, turn_model: L.turnModel });   // test 138: the honest fields reach the phone voice   // test 139: + sound-alike name (R4), closest kind (R5), store scope (R6)
 }
 
 async function api(req, env, ctx, url) {
@@ -5744,6 +5854,7 @@ async function api(req, env, ctx, url) {
     if (url.pathname === '/api/shop/barcode') return await shopBarcode(req, env, ctx, url);
     if (url.pathname === '/api/join') return await joinApi(req, env, url);
     if (url.pathname.startsWith('/api/admin/')) return await admin(req, env, url);
+    if (url.pathname === '/api/test/voice-line') return await handleVoiceLine(req, env, { sha256hex, SETUP_HASH, getKey: () => store(env).get('openai_key'), cache: (typeof caches !== 'undefined' && caches.default) || null });   // test 140 (Build 2): TEST-ONLY, 404 unless TTS_LINES_TEST=1 + TEST_LIMITS=1, owner token, catalog lines only (voicegen.js)
     return J({ error: 'not_found' }, 404);
   } catch (e) { return J({ error: 'server_error' }, 500); }
 }

@@ -205,7 +205,7 @@ console.log('\n5. Shared learning: server side (test flag only; review threshold
 
 console.log('\n6. Build label');
 {
-  check('6a test 139 everywhere (page, service worker, voice mode)', /AIN Shop test 139/.test(read('pages/index.html')) && /test139/.test(read('sw.js')) && /BUILD = 'test 139'/.test(read('voicemode.js')));
+  check('6a test 140 everywhere (page, service worker, voice mode)', /AIN Shop test 140/.test(read('pages/index.html')) && /test140/.test(read('sw.js')) && /BUILD = 'test 140'/.test(read('voicemode.js')));
   check('6b hearlearn.js is in the offline shell', /'hearlearn\.js'/.test(read('sw.js')));
 }
 

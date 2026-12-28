@@ -19,8 +19,10 @@
    Accents, honestly: the live-call voices have no true accent variants
    (OpenAI offers ten fixed voices, none labelled by accent), so an
    accent choice changes the PHONE voice (British/Australian/... where
-   the phone has one) and she says plainly that the live-call voice
-   keeps its own accent. Never pretend otherwise.
+   the phone has one). Test 140 round 2: from the NEXT live call the
+   saved accent is also asked for in the call's instructions — an
+   approximation she says plainly may not sound fully British/Australian.
+   Recorded lines follow the accent (voicelines.js sets). Never pretend.
    Parent wiring: add { id:'voicechoice', g:'BAIN_VOICECHOICE',
    m:'command', modes:ALL } to commands.js TABLE (early — before
    favorites/shoppinglist, so "next voice" is never read as results),
@@ -139,7 +141,8 @@
   function set(what, opts) {
     var p = pref(), w = String(what == null ? '' : what).toLowerCase().trim();
     var changed = false;
-    if (w === 'default' || w === 'original' || w === 'reset') { p = { voice: DEFAULT_ID, accent: null }; changed = true; }
+    if (w === 'keep') { /* only opts below */ }
+    else if (w === 'default' || w === 'original' || w === 'reset') { p = { voice: DEFAULT_ID, accent: null }; changed = true; }
     else if (w === 'next' || w === 'previous' || w === 'prev') {
       var i = 0; CATALOG.forEach(function (v, k) { if (v.id === p.voice) i = k; });
       i = (i + (w === 'next' ? 1 : CATALOG.length - 1)) % CATALOG.length;
@@ -266,7 +269,7 @@
     var men = CATALOG.filter(function (v) { return v.gender === 'man'; }).map(function (v) { return v.name + ', ' + v.desc; }).join('; ');
     return 'I have ten voices. Women: ' + women + '. Men: ' + men + '. And Alloy, in between. ' +
       'Say "use a man\'s voice", "use a woman\'s voice", a name like "use the Cedar voice", or "next voice" to hear another one. ' +
-      'For the phone voice I can also do a British, American, Australian, Irish, Indian, Canadian or South African accent — say "British accent". ' +
+      'I can also do a British, American, Australian, Irish, Indian, Canadian or South African accent — say "British accent", or all at once, like "British man, slower". The phone voice uses a real accent voice where the phone has one; the live voice only tries it. ' +
       'Right now I am ' + current().label + '.';
   }
   function confirmLine(cur, accentOnly) {
@@ -274,11 +277,50 @@
       // OpenAI cannot swap the voice mid-call once she has spoken.
       return 'Okay, saved. I cannot change my voice in the middle of this call, so from the next call I will be ' +
         cur.label + '. This call keeps the voice it started with.' +
-        (cur.accent ? ' The ' + cur.accentLabel + ' accent is for the phone voice; the live-call voices have no accent choices, so that part will not change.' : '');
+        (cur.accent ? ' The live-call voices have no built-in accents, so from the next call I will only try the ' + cur.accentLabel + ' accent; it may not sound fully ' + cur.accentLabel + '.' : '');
     }
     // Outside a call this line is spoken BY the new phone voice: the sample.
     return 'Hi, this is my new voice. I am ' + cur.label + '. It is saved on this phone' +
       (accentOnly ? '' : ', and the live call will use it too') + '. Say "next voice" to hear another, or "list voices" for all of them.';
+  }
+
+  // ---------------- test 140 round 2: accent + voice + speed + language in ONE sentence ----------------
+  // "British man, slower", "Australian woman", "Hebrew, woman's voice, faster", "slower British accent".
+  // PURE (Android VoiceStyle.kt gives the same answers — parity fixture voicestyle.json).
+  // A sentence counts only when EVERY word is a voice-setting word or a filler word, and it names at
+  // least two settings — or one setting plus a voice word (voice / accent / speak / talk / sound).
+  // So "men's shoes", "british tea", "slow cooker", "english muffins", "American Girl doll" stay searches.
+  // Speed alone ("speak slower") is left to voiceprefs.js, a man/woman alone to the lines below.
+  var STYLE_ACCENT = { american: 'en-US', british: 'en-GB', uk: 'en-GB', australian: 'en-AU', aussie: 'en-AU', irish: 'en-IE', indian: 'en-IN', canadian: 'en-CA' };
+  var STYLE_FILL = ('a an the with and in on please use make it its be you your me to change switch set i id im want would like prefer read reading more bit little of okay ok now one person speaker then but also can could talk talking speak speaking sound sounding voice voices accent accents language just bit lets let us try go give have my in a של עם יותר בבקשה').split(' ');
+  var STYLE_CUE = { voice: 1, voices: 1, accent: 1, accents: 1, speak: 1, speaking: 1, talk: 1, talking: 1, sound: 1, sounding: 1, language: 1, 'קול': 1, 'מבטא': 1 };
+  function styleNorm(t) {
+    return String(t || '').toLowerCase().replace(/[’‘`]/g, "'").replace(/'s\b/g, '').replace(/'/g, '').replace(/[^a-z0-9\u0590-\u05ff ]/g, ' ').replace(/\bsouth african\b/g, 'southafrican').replace(/\bmore slowly\b/g, 'slower').replace(/\bmore quickly\b/g, 'faster').replace(/\bnormal (?:speed|pace)\b/g, 'normalspeed').replace(/\s+/g, ' ').trim();
+  }
+  // -> null | { accent: 'en-GB'|null, gender: 'man'|'woman'|null, speed: 'slower'|'faster'|'normal'|null, lang: 'he'|'en'|null }
+  function parseStyle(raw) {
+    var t = styleNorm(raw); if (!t || t.length > 90) return null;
+    var w = t.split(' '), out = { accent: null, gender: null, speed: null, lang: null }, n = 0, cue = false, soft = null;
+    for (var i = 0; i < w.length; i++) {
+      var x = w[i];
+      if (STYLE_ACCENT[x] || x === 'southafrican') { var a = x === 'southafrican' ? 'en-ZA' : STYLE_ACCENT[x]; if (out.accent && out.accent !== a) return null; if (!out.accent) n++; out.accent = a; continue; }
+      if (x === 'man' || x === 'male' || x === 'men' || x === 'גבר' || x === 'גברי') { if (out.gender === 'woman') return null; if (!out.gender) n++; out.gender = 'man'; continue; }
+      if (x === 'woman' || x === 'female' || x === 'women' || x === 'אישה' || x === 'נשי') { if (out.gender === 'man') return null; if (!out.gender) n++; out.gender = 'woman'; continue; }
+      if (x === 'guy' || x === 'gentleman' || x === 'boy') { soft = soft || 'man'; continue; }       // gender only with a voice word ("American Girl" is a brand)
+      if (x === 'lady' || x === 'girl') { soft = soft || 'woman'; continue; }
+      if (x === 'slower' || x === 'slow' || x === 'slowly' || x === 'לאט' || x === 'איטי') { if (out.speed && out.speed !== 'slower') return null; if (!out.speed) n++; out.speed = 'slower'; continue; }
+      if (x === 'faster' || x === 'fast' || x === 'quicker' || x === 'quickly' || x === 'מהר' || x === 'מהיר') { if (out.speed && out.speed !== 'faster') return null; if (!out.speed) n++; out.speed = 'faster'; continue; }
+      if (x === 'normalspeed') { if (!out.speed) n++; out.speed = 'normal'; continue; }
+      if (x === 'hebrew' || x === 'עברית' || x === 'בעברית') { if (out.lang && out.lang !== 'he') return null; if (!out.lang) n++; out.lang = 'he'; continue; }
+      if (x === 'english' || x === 'אנגלית' || x === 'באנגלית') { if (out.accent) continue; if (out.lang && out.lang !== 'en') return null; if (!out.lang) n++; out.lang = 'en'; continue; }   // "British English" = the accent
+      if (STYLE_CUE[x]) { cue = true; continue; }
+      if (STYLE_FILL.indexOf(x) >= 0) continue;
+      return null;   // any other word: not a voice setting (a search, a question …)
+    }
+    if (out.accent && out.lang === 'en') out.lang = null;
+    if (soft && !out.gender && cue) { out.gender = soft; n++; }
+    if (n >= 2 || (n >= 1 && cue && out.accent)) return out;   // a language alone stays with the language command
+    return null;
   }
 
   // ---------------- the voice / typed command ----------------
@@ -292,6 +334,17 @@
     if (!t || t.length > 90) return null;
     var u = t.replace(/^please /, '').replace(/ please$/, '').trim() || t;
     if (/\b(recorder|recording|voice assistant|voice control|voice command|voice search)\b/.test(u)) return null;   // a product, not her voice
+    // One sentence naming 2+ settings ("British man, slower") is a style. A single accent ("british accent",
+    // "speak with a british accent") keeps the older accent command and its words; style only if nothing else took it.
+    var st = parseStyle(raw);
+    var named = st ? ['accent', 'gender', 'speed', 'lang'].filter(function (k) { return st[k]; }).length : 0;
+    if (st && named >= 2) { speak(applyStyle(st), speakFn); return 'style'; }
+    var r = commandOne(raw, u, speakFn);
+    if (r || !st) return r;
+    speak(applyStyle(st), speakFn); return 'style';
+  }
+
+  function commandOne(raw, u, speakFn) {
 
     // Hebrew, a few plain forms (require the word for voice, קול)
     if (u.indexOf('קול') >= 0) {
@@ -370,26 +423,67 @@
         !/\b(find|search|buy|show|get|order)\b/.test(u)) {
       var c4 = set(accent.id);
       speak(inCall()
-        ? 'Okay, saved: a ' + accent.label + ' accent for the phone voice. The live-call voices have no accent choices, so this call — and the next live call — keeps its own accent. The accent you will hear is when I talk in the turn-by-turn voice.'
-        : confirmLine(c4, true) + ' That accent is for the phone voice; the live-call voices have no accent choices, so a live call keeps its own accent.',
+        ? 'Okay, saved: a ' + accent.label + ' accent. This call keeps the voice it started with. From the next live call I will try the ' + accent.label + ' accent, but the live voices are not made for accents, so it may not sound fully ' + accent.label + '. The phone voice uses a real ' + accent.label + ' voice where the phone has one.'
+        : confirmLine(c4, true) + ' In a live call I will try the ' + accent.label + ' accent too, but the live voices are not made for accents, so it may not sound fully ' + accent.label + '.',
         speakFn);
       return 'accent';
     }
     return null;
   }
 
+  // Saves every part on this phone (voice + accent here, speed in voiceprefs.js, language in app.js)
+  // and returns the one confirmation line, honest about what follows (recorded lines, live call).
+  function setName(a) { var x = accentById(a); return x ? x.label : ''; }
+  function applyStyle(st) {
+    var bits = [], notes = [], level = null;
+    if (st.lang) { try { var A = root.BAIN_APP; if (A && A.setLang) A.setLang(st.lang); } catch (e) {} }
+    var lang = 'en'; try { lang = String((root.BAIN_APP && root.BAIN_APP.S && root.BAIN_APP.S.lang) || st.lang || 'en'); } catch (e) {}
+    var he = lang.slice(0, 2) === 'he';
+    var cur = set('keep', { accent: st.accent || undefined, gender: st.gender || undefined }) || current();
+    if (st.speed) {
+      try {
+        var VP = root.BAIN_VOICEPREFS;
+        if (VP && VP.setLevel) {
+          var L = VP.LEVELS, i = L.indexOf(VP.level());
+          VP.setLevel(st.speed === 'normal' ? 'normal' : st.speed === 'slower' ? L[Math.max(0, i - 1)] : L[Math.min(L.length - 1, i + 1)]);
+          level = VP.level();
+        }
+      } catch (e) {}
+    }
+    if (he) {
+      // Hebrew after the switch (test 140 round 2 wording, a new translation for Nati to check)
+      var hb = ['עברית'];
+      if (st.gender) hb.push(cur.gender === 'man' ? 'קול של גבר' : 'קול של אישה');
+      if (level) hb.push(level === 'normal' ? 'מהירות הקראה רגילה' : level === 'slower' ? 'הקראה איטית יותר' : 'הקראה מהירה יותר');
+      return 'בסדר: ' + hb.join(', ') + '. נשמר בטלפון הזה.' + (cur.gender !== 'woman' ? ' המשפטים המוקלטים הם בקול של אישה, אז קול הטלפון יגיד אותם.' : '');
+    }
+    var an = function (w) { return (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w; };
+    if (st.accent) bits.push(an(setName(st.accent) + ' accent'));
+    if (st.gender) bits.push(cur.name + ', ' + (cur.gender === 'man' ? "a man's voice" : cur.gender === 'woman' ? "a woman's voice" : 'an in-between voice'));
+    if (level) bits.push(level === 'normal' ? 'normal reading speed' : 'reading ' + level);
+    if (st.lang === 'en') bits.unshift('English');
+    // recorded lines: every recorded set is a woman (marin) in American, British, Australian or Hebrew
+    var VL = root.BAIN_VOICELINES, rec = VL && VL.setFor ? VL.setFor(lang, { accent: cur.accent, gender: cur.gender }) : 'x';
+    if (!rec) notes.push(cur.gender !== 'woman' ? 'My recorded lines are a woman\'s voice, so the phone voice says them instead.' : 'There are no recorded lines in that accent, so the phone voice says them.');
+    var acc = cur.accent && cur.accent !== 'en-US' ? setName(cur.accent) : '';
+    if (inCall()) notes.push('This call keeps the voice it started with; the next live call uses the new voice' + (acc ? ' and will try the ' + acc + ' accent, though the live voices are not made for accents, so it may not sound fully ' + acc + '.' : '.'));
+    else if (acc) notes.push('In a live call I will try the ' + acc + ' accent too, but the live voices are not made for accents, so it may not sound fully ' + acc + '.');
+    return 'Okay: ' + (bits.join(', ') || cur.label) + '. Saved on this phone.' + (notes.length ? ' ' + notes.join(' ') : '');
+  }
+
   function forAI() {
     var cur = current();
+    var acc = cur.accent && cur.accent !== 'en-US' ? ' ACCENT (test 140 round 2, the person asked for it by voice): when you speak English, use a natural ' + cur.accentLabel + ' English accent and pronunciation, consistently. Never claim it is perfect.' : '';
     return 'VOICE CHOICE (build 120): the person can change your voice by talking — a man\'s or woman\'s voice, a named voice, "next voice", or an accent for the phone voice. ' +
       'Right now the saved voice is ' + cur.label + ' (live-call voice "' + cur.voice + '"). ' +
       'When they ask to change it, list the voices, or ask which voice this is, call set_voice (voice = a name like cedar/coral, or man/woman/next/previous/list/current; accent = British/American/Australian/Irish/Indian/Canadian/South African, or none). ' +
-      'The app saves it on the phone. IMPORTANT, say it honestly: your voice cannot change in the middle of this call — a new voice starts with the NEXT call, and accents only change the phone (turn-by-turn) voice because the live-call voices have no accent choices. Never claim you already sound different in this call.';
+      'The app saves it on the phone. IMPORTANT, say it honestly: your voice cannot change in the middle of this call — a new voice starts with the NEXT call, and the live-call voices have no built-in accents: a saved accent is asked for in your instructions from the next call (an approximation), and the phone voice uses a real accent voice where the phone has one. Never claim you already sound different in this call.' + acc;
   }
 
   var api = { command: command, list: list, accents: accents, current: current, set: set, reset: reset,
     forAI: forAI, promptSection: forAI, realtimeVoice: realtimeVoice, gender: gender,
     pickBrowserVoice: pickBrowserVoice, effectiveLang: effectiveLang, syncNative: syncNative,
-    listSentence: listSentence, KEY: KEY, CATALOG: CATALOG };
+    listSentence: listSentence, KEY: KEY, CATALOG: CATALOG, parseStyle: parseStyle, applyStyle: applyStyle, styleNorm: styleNorm };
   root.BAIN_VOICECHOICE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 

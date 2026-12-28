@@ -112,6 +112,14 @@ try {
   check('spoken lines (web spokenlines.js = Android SpokenLines.kt = lines/spoken-lines.json) are fresh', false, String(e.stdout || e.message).trim());
 }
 
+// 5d. Test 140 (Build 2): recorded-lines catalog — Android VoiceLines.kt generated from web voicelines.js
+try {
+  const out = execFileSync(process.execPath, [path.join(dir, 'tools', 'make-voice-lines.mjs'), '--check'], { encoding: 'utf8' });
+  check('recorded-lines catalog (web voicelines.js = Android VoiceLines.kt) is fresh', true, out.trim());
+} catch (e) {
+  check('recorded-lines catalog (web voicelines.js = Android VoiceLines.kt) is fresh', false, String(e.stdout || e.message).trim());
+}
+
 // 6. Search clarify contract — the server's fields the Android app must read
 const worker = read(path.join(WEB, '_worker.js'));
 {
