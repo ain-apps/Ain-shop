@@ -1,0 +1,2166 @@
+{
+  "at": "2026-12-28T20:12:30.394Z",
+  "base": "test-ain-shop.natimedwed.workers.dev",
+  "clips": [
+    {
+      "file": "voice/en-US/listen-1.m4a",
+      "chars": 42,
+      "seconds": 2.65,
+      "cents_est": 0.0669,
+      "cached": false,
+      "bytes": 22938
+    },
+    {
+      "file": "voice/en-US/nudge-1.m4a",
+      "chars": 48,
+      "seconds": 3.05,
+      "cents_est": 0.077,
+      "cached": false,
+      "bytes": 26627
+    },
+    {
+      "file": "voice/en-US/nudge-2.m4a",
+      "chars": 48,
+      "seconds": 3.25,
+      "cents_est": 0.082,
+      "cached": false,
+      "bytes": 29550
+    },
+    {
+      "file": "voice/en-US/say_again-1.m4a",
+      "chars": 19,
+      "seconds": 1.9,
+      "cents_est": 0.0478,
+      "cached": false,
+      "bytes": 16732
+    },
+    {
+      "file": "voice/en-US/what_else-1.m4a",
+      "chars": 33,
+      "seconds": 2.75,
+      "cents_est": 0.0692,
+      "cached": false,
+      "bytes": 24967
+    },
+    {
+      "file": "voice/en-US/what_else-2.m4a",
+      "chars": 33,
+      "seconds": 2.45,
+      "cents_est": 0.0617,
+      "cached": false,
+      "bytes": 19062
+    },
+    {
+      "file": "voice/en-US/still_checking-1.m4a",
+      "chars": 27,
+      "seconds": 2.1,
+      "cents_est": 0.0529,
+      "cached": false,
+      "bytes": 20644
+    },
+    {
+      "file": "voice/en-US/still_checking-2.m4a",
+      "chars": 27,
+      "seconds": 2.5,
+      "cents_est": 0.0629,
+      "cached": false,
+      "bytes": 22073
+    },
+    {
+      "file": "voice/en-US/still_checking-3.m4a",
+      "chars": 27,
+      "seconds": 2.8,
+      "cents_est": 0.0704,
+      "cached": false,
+      "bytes": 25412
+    },
+    {
+      "file": "voice/en-US/almost_there-1.m4a",
+      "chars": 30,
+      "seconds": 2.8,
+      "cents_est": 0.0705,
+      "cached": false,
+      "bytes": 22223
+    },
+    {
+      "file": "voice/en-US/almost_there-2.m4a",
+      "chars": 30,
+      "seconds": 2.5,
+      "cents_est": 0.063,
+      "cached": false,
+      "bytes": 21607
+    },
+    {
+      "file": "voice/en-US/almost_there-3.m4a",
+      "chars": 30,
+      "seconds": 2.45,
+      "cents_est": 0.0617,
+      "cached": false,
+      "bytes": 22843
+    },
+    {
+      "file": "voice/en-US/greet-1.m4a",
+      "chars": 58,
+      "seconds": 3.85,
+      "cents_est": 0.0971,
+      "cached": false,
+      "bytes": 32661
+    },
+    {
+      "file": "voice/en-US/greet_call-1.m4a",
+      "chars": 46,
+      "seconds": 3.7,
+      "cents_est": 0.0932,
+      "cached": false,
+      "bytes": 31415
+    },
+    {
+      "file": "voice/en-US/goodbye-1.m4a",
+      "chars": 8,
+      "seconds": 1,
+      "cents_est": 0.0251,
+      "cached": false,
+      "bytes": 10689
+    },
+    {
+      "file": "voice/en-US/ask_name-1.m4a",
+      "chars": 80,
+      "seconds": 5.55,
+      "cents_est": 0.14,
+      "cached": false,
+      "bytes": 46438
+    },
+    {
+      "file": "voice/en-US/name_skip-1.m4a",
+      "chars": 79,
+      "seconds": 4.65,
+      "cents_est": 0.1174,
+      "cached": false,
+      "bytes": 40552
+    },
+    {
+      "file": "voice/en-US/name_cleared-1.m4a",
+      "chars": 60,
+      "seconds": 3.6,
+      "cents_est": 0.0909,
+      "cached": false,
+      "bytes": 30604
+    },
+    {
+      "file": "voice/en-US/name_again-1.m4a",
+      "chars": 34,
+      "seconds": 2.75,
+      "cents_est": 0.0693,
+      "cached": false,
+      "bytes": 23919
+    },
+    {
+      "file": "voice/en-US/name_unknown-1.m4a",
+      "chars": 34,
+      "seconds": 2.6,
+      "cents_est": 0.0655,
+      "cached": false,
+      "bytes": 24194
+    },
+    {
+      "file": "voice/en-US/forget_that-1.m4a",
+      "chars": 18,
+      "seconds": 2.75,
+      "cents_est": 0.069,
+      "cached": false,
+      "bytes": 21144
+    },
+    {
+      "file": "voice/en-US/last_one-1.m4a",
+      "chars": 22,
+      "seconds": 1.65,
+      "cents_est": 0.0416,
+      "cached": false,
+      "bytes": 14716
+    },
+    {
+      "file": "voice/en-US/nothing_yet-1.m4a",
+      "chars": 53,
+      "seconds": 3.4,
+      "cents_est": 0.0858,
+      "cached": false,
+      "bytes": 29122
+    },
+    {
+      "file": "voice/en-US/search_failed-1.m4a",
+      "chars": 51,
+      "seconds": 3.2,
+      "cents_est": 0.0808,
+      "cached": false,
+      "bytes": 26956
+    },
+    {
+      "file": "voice/en-US/limit_reached-1.m4a",
+      "chars": 74,
+      "seconds": 5.2,
+      "cents_est": 0.1311,
+      "cached": false,
+      "bytes": 45681
+    },
+    {
+      "file": "voice/en-US/nothing_found-1.m4a",
+      "chars": 70,
+      "seconds": 4.3,
+      "cents_est": 0.1086,
+      "cached": false,
+      "bytes": 37120
+    },
+    {
+      "file": "voice/en-US/mic_blocked-1.m4a",
+      "chars": 114,
+      "seconds": 6.3,
+      "cents_est": 0.1592,
+      "cached": false,
+      "bytes": 52696
+    },
+    {
+      "file": "voice/en-US/wake_unclear-1.m4a",
+      "chars": 86,
+      "seconds": 5.85,
+      "cents_est": 0.1475,
+      "cached": false,
+      "bytes": 50797
+    },
+    {
+      "file": "voice/en-US/rate_normal-1.m4a",
+      "chars": 29,
+      "seconds": 1.7,
+      "cents_est": 0.0429,
+      "cached": false,
+      "bytes": 16960
+    },
+    {
+      "file": "voice/en-US/rate_faster-1.m4a",
+      "chars": 21,
+      "seconds": 2.1,
+      "cents_est": 0.0528,
+      "cached": false,
+      "bytes": 18300
+    },
+    {
+      "file": "voice/en-US/rate_fastest-1.m4a",
+      "chars": 22,
+      "seconds": 2.25,
+      "cents_est": 0.0566,
+      "cached": false,
+      "bytes": 19680
+    },
+    {
+      "file": "voice/en-US/rate_slower-1.m4a",
+      "chars": 21,
+      "seconds": 2.45,
+      "cents_est": 0.0616,
+      "cached": false,
+      "bytes": 22487
+    },
+    {
+      "file": "voice/en-US/rate_max-1.m4a",
+      "chars": 35,
+      "seconds": 3.3,
+      "cents_est": 0.083,
+      "cached": false,
+      "bytes": 29058
+    },
+    {
+      "file": "voice/en-US/rate_min-1.m4a",
+      "chars": 35,
+      "seconds": 4.45,
+      "cents_est": 0.1118,
+      "cached": false,
+      "bytes": 27425
+    },
+    {
+      "file": "voice/en-US/price_on-1.m4a",
+      "chars": 76,
+      "seconds": 6.15,
+      "cents_est": 0.1549,
+      "cached": false,
+      "bytes": 51260
+    },
+    {
+      "file": "voice/en-US/price_off-1.m4a",
+      "chars": 25,
+      "seconds": 2.3,
+      "cents_est": 0.0579,
+      "cached": false,
+      "bytes": 21237
+    },
+    {
+      "file": "voice/en-US/haptic_on-1.m4a",
+      "chars": 13,
+      "seconds": 1.55,
+      "cents_est": 0.0389,
+      "cached": false,
+      "bytes": 13876
+    },
+    {
+      "file": "voice/en-US/haptic_off-1.m4a",
+      "chars": 14,
+      "seconds": 2,
+      "cents_est": 0.0502,
+      "cached": false,
+      "bytes": 17648
+    },
+    {
+      "file": "voice/en-US/helper_none-1.m4a",
+      "chars": 83,
+      "seconds": 6.55,
+      "cents_est": 0.165,
+      "cached": false,
+      "bytes": 55799
+    },
+    {
+      "file": "voice/en-US/helper_nothing-1.m4a",
+      "chars": 90,
+      "seconds": 5.55,
+      "cents_est": 0.1401,
+      "cached": false,
+      "bytes": 46750
+    },
+    {
+      "file": "voice/en-US/helper_cancel-1.m4a",
+      "chars": 24,
+      "seconds": 2.25,
+      "cents_est": 0.0566,
+      "cached": false,
+      "bytes": 19890
+    },
+    {
+      "file": "voice/en-US/helper_forgot-1.m4a",
+      "chars": 37,
+      "seconds": 2.75,
+      "cents_est": 0.0693,
+      "cached": false,
+      "bytes": 23734
+    },
+    {
+      "file": "voice/en-US/helper_opening-1.m4a",
+      "chars": 73,
+      "seconds": 5.5,
+      "cents_est": 0.1386,
+      "cached": false,
+      "bytes": 47852
+    },
+    {
+      "file": "voice/en-US/helper_unclear-1.m4a",
+      "chars": 71,
+      "seconds": 5,
+      "cents_est": 0.1261,
+      "cached": false,
+      "bytes": 39140
+    },
+    {
+      "file": "voice/en-US/cant_hear_phone-1.m4a",
+      "chars": 70,
+      "seconds": 5.15,
+      "cents_est": 0.1298,
+      "cached": false,
+      "bytes": 38177
+    },
+    {
+      "file": "voice/en-US/cant_hear_call-1.m4a",
+      "chars": 75,
+      "seconds": 4.6,
+      "cents_est": 0.1161,
+      "cached": false,
+      "bytes": 38134
+    },
+    {
+      "file": "voice/en-US/listen_blocked_call-1.m4a",
+      "chars": 101,
+      "seconds": 5.6,
+      "cents_est": 0.1415,
+      "cached": false,
+      "bytes": 46992
+    },
+    {
+      "file": "voice/en-US/wake_unclear_short-1.m4a",
+      "chars": 33,
+      "seconds": 3.65,
+      "cents_est": 0.0917,
+      "cached": false,
+      "bytes": 27265
+    },
+    {
+      "file": "voice/en-US/camera-1.m4a",
+      "chars": 19,
+      "seconds": 1.75,
+      "cents_est": 0.044,
+      "cached": false,
+      "bytes": 15448
+    },
+    {
+      "file": "voice/en-US/list_ask_add-1.m4a",
+      "chars": 40,
+      "seconds": 3.2,
+      "cents_est": 0.0806,
+      "cached": false,
+      "bytes": 25305
+    },
+    {
+      "file": "voice/en-US/list_ask_remove-1.m4a",
+      "chars": 45,
+      "seconds": 2.45,
+      "cents_est": 0.0619,
+      "cached": false,
+      "bytes": 21237
+    },
+    {
+      "file": "voice/en-US/list_ask_clear-1.m4a",
+      "chars": 56,
+      "seconds": 3.55,
+      "cents_est": 0.0896,
+      "cached": false,
+      "bytes": 32224
+    },
+    {
+      "file": "voice/en-US/list_empty-1.m4a",
+      "chars": 28,
+      "seconds": 2.45,
+      "cents_est": 0.0617,
+      "cached": false,
+      "bytes": 21173
+    },
+    {
+      "file": "voice/en-US/list_already_empty-1.m4a",
+      "chars": 36,
+      "seconds": 2.75,
+      "cents_est": 0.0693,
+      "cached": false,
+      "bytes": 25770
+    },
+    {
+      "file": "voice/en-US/list_cleared-1.m4a",
+      "chars": 30,
+      "seconds": 2.15,
+      "cents_est": 0.0542,
+      "cached": false,
+      "bytes": 18807
+    },
+    {
+      "file": "voice/en-US/list_kept-1.m4a",
+      "chars": 41,
+      "seconds": 3.45,
+      "cents_est": 0.0869,
+      "cached": false,
+      "bytes": 30927
+    },
+    {
+      "file": "voice/en-US/list_empty_deals-1.m4a",
+      "chars": 68,
+      "seconds": 4.7,
+      "cents_est": 0.1185,
+      "cached": false,
+      "bytes": 39691
+    },
+    {
+      "file": "voice/en-US/fav_ask_remove-1.m4a",
+      "chars": 48,
+      "seconds": 3.4,
+      "cents_est": 0.0857,
+      "cached": false,
+      "bytes": 28282
+    },
+    {
+      "file": "voice/en-US/fav_ask_add-1.m4a",
+      "chars": 43,
+      "seconds": 2.75,
+      "cents_est": 0.0694,
+      "cached": false,
+      "bytes": 23799
+    },
+    {
+      "file": "voice/en-US/fav_ask_set-1.m4a",
+      "chars": 38,
+      "seconds": 2.7,
+      "cents_est": 0.0681,
+      "cached": false,
+      "bytes": 23221
+    },
+    {
+      "file": "voice/en-US/excl_ask_again-1.m4a",
+      "chars": 34,
+      "seconds": 2.4,
+      "cents_est": 0.0605,
+      "cached": false,
+      "bytes": 20057
+    },
+    {
+      "file": "voice/en-US/excl_ask_stop-1.m4a",
+      "chars": 36,
+      "seconds": 2.5,
+      "cents_est": 0.063,
+      "cached": false,
+      "bytes": 23552
+    },
+    {
+      "file": "voice/en-US/store_name_first-1.m4a",
+      "chars": 31,
+      "seconds": 2.4,
+      "cents_est": 0.0605,
+      "cached": false,
+      "bytes": 21648
+    },
+    {
+      "file": "voice/en-US/store_ask_which-1.m4a",
+      "chars": 46,
+      "seconds": 3.85,
+      "cents_est": 0.0969,
+      "cached": false,
+      "bytes": 32655
+    },
+    {
+      "file": "voice/en-US/wake_on-1.m4a",
+      "chars": 113,
+      "seconds": 7.95,
+      "cents_est": 0.2004,
+      "cached": false,
+      "bytes": 66242
+    },
+    {
+      "file": "voice/en-US/wake_on_failed-1.m4a",
+      "chars": 117,
+      "seconds": 7.35,
+      "cents_est": 0.1855,
+      "cached": false,
+      "bytes": 61586
+    },
+    {
+      "file": "voice/en-US/wake_unavailable-1.m4a",
+      "chars": 71,
+      "seconds": 4.5,
+      "cents_est": 0.1136,
+      "cached": false,
+      "bytes": 38054
+    },
+    {
+      "file": "voice/en-US/wake_off-1.m4a",
+      "chars": 62,
+      "seconds": 5.1,
+      "cents_est": 0.1284,
+      "cached": false,
+      "bytes": 38818
+    },
+    {
+      "file": "voice/en-GB/listen-1.m4a",
+      "chars": 42,
+      "seconds": 2.7,
+      "cents_est": 0.0681,
+      "cached": false,
+      "bytes": 24218
+    },
+    {
+      "file": "voice/en-GB/nudge-1.m4a",
+      "chars": 48,
+      "seconds": 3.45,
+      "cents_est": 0.087,
+      "cached": false,
+      "bytes": 31130
+    },
+    {
+      "file": "voice/en-GB/nudge-2.m4a",
+      "chars": 48,
+      "seconds": 2.9,
+      "cents_est": 0.0732,
+      "cached": false,
+      "bytes": 26267
+    },
+    {
+      "file": "voice/en-GB/say_again-1.m4a",
+      "chars": 19,
+      "seconds": 1.6,
+      "cents_est": 0.0403,
+      "cached": false,
+      "bytes": 15934
+    },
+    {
+      "file": "voice/en-GB/what_else-1.m4a",
+      "chars": 33,
+      "seconds": 2,
+      "cents_est": 0.0505,
+      "cached": false,
+      "bytes": 17607
+    },
+    {
+      "file": "voice/en-GB/what_else-2.m4a",
+      "chars": 33,
+      "seconds": 1.9,
+      "cents_est": 0.048,
+      "cached": false,
+      "bytes": 16807
+    },
+    {
+      "file": "voice/en-GB/still_checking-1.m4a",
+      "chars": 27,
+      "seconds": 2.25,
+      "cents_est": 0.0567,
+      "cached": false,
+      "bytes": 21683
+    },
+    {
+      "file": "voice/en-GB/still_checking-2.m4a",
+      "chars": 27,
+      "seconds": 2.3,
+      "cents_est": 0.0579,
+      "cached": false,
+      "bytes": 21194
+    },
+    {
+      "file": "voice/en-GB/still_checking-3.m4a",
+      "chars": 27,
+      "seconds": 1.95,
+      "cents_est": 0.0492,
+      "cached": false,
+      "bytes": 18698
+    },
+    {
+      "file": "voice/en-GB/almost_there-1.m4a",
+      "chars": 30,
+      "seconds": 2.8,
+      "cents_est": 0.0705,
+      "cached": false,
+      "bytes": 20177
+    },
+    {
+      "file": "voice/en-GB/almost_there-2.m4a",
+      "chars": 30,
+      "seconds": 2.65,
+      "cents_est": 0.0667,
+      "cached": false,
+      "bytes": 25284
+    },
+    {
+      "file": "voice/en-GB/almost_there-3.m4a",
+      "chars": 30,
+      "seconds": 2.6,
+      "cents_est": 0.0655,
+      "cached": false,
+      "bytes": 22275
+    },
+    {
+      "file": "voice/en-GB/greet-1.m4a",
+      "chars": 58,
+      "seconds": 4.1,
+      "cents_est": 0.1034,
+      "cached": false,
+      "bytes": 35925
+    },
+    {
+      "file": "voice/en-GB/greet_call-1.m4a",
+      "chars": 46,
+      "seconds": 3.15,
+      "cents_est": 0.0794,
+      "cached": false,
+      "bytes": 26907
+    },
+    {
+      "file": "voice/en-GB/goodbye-1.m4a",
+      "chars": 8,
+      "seconds": 0.95,
+      "cents_est": 0.0239,
+      "cached": false,
+      "bytes": 6819
+    },
+    {
+      "file": "voice/en-GB/ask_name-1.m4a",
+      "chars": 80,
+      "seconds": 5.35,
+      "cents_est": 0.1349,
+      "cached": false,
+      "bytes": 44957
+    },
+    {
+      "file": "voice/en-GB/name_skip-1.m4a",
+      "chars": 79,
+      "seconds": 4.2,
+      "cents_est": 0.1062,
+      "cached": false,
+      "bytes": 35294
+    },
+    {
+      "file": "voice/en-GB/name_cleared-1.m4a",
+      "chars": 60,
+      "seconds": 3.85,
+      "cents_est": 0.0972,
+      "cached": false,
+      "bytes": 27744
+    },
+    {
+      "file": "voice/en-GB/name_again-1.m4a",
+      "chars": 34,
+      "seconds": 3,
+      "cents_est": 0.0755,
+      "cached": false,
+      "bytes": 25108
+    },
+    {
+      "file": "voice/en-GB/name_unknown-1.m4a",
+      "chars": 34,
+      "seconds": 2.2,
+      "cents_est": 0.0555,
+      "cached": false,
+      "bytes": 21239
+    },
+    {
+      "file": "voice/en-GB/forget_that-1.m4a",
+      "chars": 18,
+      "seconds": 2.2,
+      "cents_est": 0.0553,
+      "cached": false,
+      "bytes": 18097
+    },
+    {
+      "file": "voice/en-GB/last_one-1.m4a",
+      "chars": 22,
+      "seconds": 2.7,
+      "cents_est": 0.0678,
+      "cached": false,
+      "bytes": 23479
+    },
+    {
+      "file": "voice/en-GB/nothing_yet-1.m4a",
+      "chars": 53,
+      "seconds": 3.7,
+      "cents_est": 0.0933,
+      "cached": false,
+      "bytes": 33380
+    },
+    {
+      "file": "voice/en-GB/search_failed-1.m4a",
+      "chars": 51,
+      "seconds": 3.6,
+      "cents_est": 0.0908,
+      "cached": false,
+      "bytes": 30457
+    },
+    {
+      "file": "voice/en-GB/limit_reached-1.m4a",
+      "chars": 74,
+      "seconds": 4.65,
+      "cents_est": 0.1174,
+      "cached": false,
+      "bytes": 39403
+    },
+    {
+      "file": "voice/en-GB/nothing_found-1.m4a",
+      "chars": 70,
+      "seconds": 4.25,
+      "cents_est": 0.1073,
+      "cached": false,
+      "bytes": 37645
+    },
+    {
+      "file": "voice/en-GB/mic_blocked-1.m4a",
+      "chars": 114,
+      "seconds": 7.15,
+      "cents_est": 0.1805,
+      "cached": false,
+      "bytes": 59588
+    },
+    {
+      "file": "voice/en-GB/wake_unclear-1.m4a",
+      "chars": 86,
+      "seconds": 6.15,
+      "cents_est": 0.155,
+      "cached": false,
+      "bytes": 53044
+    },
+    {
+      "file": "voice/en-GB/rate_normal-1.m4a",
+      "chars": 29,
+      "seconds": 2.05,
+      "cents_est": 0.0517,
+      "cached": false,
+      "bytes": 18080
+    },
+    {
+      "file": "voice/en-GB/rate_faster-1.m4a",
+      "chars": 21,
+      "seconds": 1.85,
+      "cents_est": 0.0466,
+      "cached": false,
+      "bytes": 17816
+    },
+    {
+      "file": "voice/en-GB/rate_fastest-1.m4a",
+      "chars": 22,
+      "seconds": 1.85,
+      "cents_est": 0.0466,
+      "cached": false,
+      "bytes": 15869
+    },
+    {
+      "file": "voice/en-GB/rate_slower-1.m4a",
+      "chars": 21,
+      "seconds": 1.85,
+      "cents_est": 0.0466,
+      "cached": false,
+      "bytes": 16328
+    },
+    {
+      "file": "voice/en-GB/rate_max-1.m4a",
+      "chars": 35,
+      "seconds": 3.15,
+      "cents_est": 0.0793,
+      "cached": false,
+      "bytes": 26315
+    },
+    {
+      "file": "voice/en-GB/rate_min-1.m4a",
+      "chars": 35,
+      "seconds": 3.35,
+      "cents_est": 0.0843,
+      "cached": false,
+      "bytes": 28667
+    },
+    {
+      "file": "voice/en-GB/price_on-1.m4a",
+      "chars": 76,
+      "seconds": 4.7,
+      "cents_est": 0.1186,
+      "cached": false,
+      "bytes": 40851
+    },
+    {
+      "file": "voice/en-GB/price_off-1.m4a",
+      "chars": 25,
+      "seconds": 2.8,
+      "cents_est": 0.0704,
+      "cached": false,
+      "bytes": 24983
+    },
+    {
+      "file": "voice/en-GB/haptic_on-1.m4a",
+      "chars": 13,
+      "seconds": 2.05,
+      "cents_est": 0.0514,
+      "cached": false,
+      "bytes": 18176
+    },
+    {
+      "file": "voice/en-GB/haptic_off-1.m4a",
+      "chars": 14,
+      "seconds": 1.45,
+      "cents_est": 0.0365,
+      "cached": false,
+      "bytes": 12957
+    },
+    {
+      "file": "voice/en-GB/helper_none-1.m4a",
+      "chars": 83,
+      "seconds": 5.3,
+      "cents_est": 0.1337,
+      "cached": false,
+      "bytes": 45698
+    },
+    {
+      "file": "voice/en-GB/helper_nothing-1.m4a",
+      "chars": 90,
+      "seconds": 6.35,
+      "cents_est": 0.1601,
+      "cached": false,
+      "bytes": 51576
+    },
+    {
+      "file": "voice/en-GB/helper_cancel-1.m4a",
+      "chars": 24,
+      "seconds": 2.35,
+      "cents_est": 0.0591,
+      "cached": false,
+      "bytes": 18670
+    },
+    {
+      "file": "voice/en-GB/helper_forgot-1.m4a",
+      "chars": 37,
+      "seconds": 2.3,
+      "cents_est": 0.0581,
+      "cached": false,
+      "bytes": 20161
+    },
+    {
+      "file": "voice/en-GB/helper_opening-1.m4a",
+      "chars": 73,
+      "seconds": 5.05,
+      "cents_est": 0.1273,
+      "cached": false,
+      "bytes": 45026
+    },
+    {
+      "file": "voice/en-GB/helper_unclear-1.m4a",
+      "chars": 71,
+      "seconds": 4.65,
+      "cents_est": 0.1173,
+      "cached": false,
+      "bytes": 41507
+    },
+    {
+      "file": "voice/en-GB/cant_hear_phone-1.m4a",
+      "chars": 70,
+      "seconds": 5.3,
+      "cents_est": 0.1336,
+      "cached": false,
+      "bytes": 46696
+    },
+    {
+      "file": "voice/en-GB/cant_hear_call-1.m4a",
+      "chars": 75,
+      "seconds": 4.95,
+      "cents_est": 0.1249,
+      "cached": false,
+      "bytes": 37952
+    },
+    {
+      "file": "voice/en-GB/listen_blocked_call-1.m4a",
+      "chars": 101,
+      "seconds": 6.25,
+      "cents_est": 0.1578,
+      "cached": false,
+      "bytes": 51300
+    },
+    {
+      "file": "voice/en-GB/wake_unclear_short-1.m4a",
+      "chars": 33,
+      "seconds": 2.25,
+      "cents_est": 0.0567,
+      "cached": false,
+      "bytes": 19822
+    },
+    {
+      "file": "voice/en-GB/camera-1.m4a",
+      "chars": 19,
+      "seconds": 2.1,
+      "cents_est": 0.0528,
+      "cached": false,
+      "bytes": 16330
+    },
+    {
+      "file": "voice/en-GB/list_ask_add-1.m4a",
+      "chars": 40,
+      "seconds": 3.25,
+      "cents_est": 0.0819,
+      "cached": false,
+      "bytes": 27343
+    },
+    {
+      "file": "voice/en-GB/list_ask_remove-1.m4a",
+      "chars": 45,
+      "seconds": 3.4,
+      "cents_est": 0.0857,
+      "cached": false,
+      "bytes": 25506
+    },
+    {
+      "file": "voice/en-GB/list_ask_clear-1.m4a",
+      "chars": 56,
+      "seconds": 3.9,
+      "cents_est": 0.0983,
+      "cached": false,
+      "bytes": 35431
+    },
+    {
+      "file": "voice/en-GB/list_empty-1.m4a",
+      "chars": 28,
+      "seconds": 2.75,
+      "cents_est": 0.0692,
+      "cached": false,
+      "bytes": 26085
+    },
+    {
+      "file": "voice/en-GB/list_already_empty-1.m4a",
+      "chars": 36,
+      "seconds": 2.8,
+      "cents_est": 0.0705,
+      "cached": false,
+      "bytes": 25413
+    },
+    {
+      "file": "voice/en-GB/list_cleared-1.m4a",
+      "chars": 30,
+      "seconds": 2.25,
+      "cents_est": 0.0567,
+      "cached": false,
+      "bytes": 21663
+    },
+    {
+      "file": "voice/en-GB/list_kept-1.m4a",
+      "chars": 41,
+      "seconds": 2.9,
+      "cents_est": 0.0731,
+      "cached": false,
+      "bytes": 24886
+    },
+    {
+      "file": "voice/en-GB/list_empty_deals-1.m4a",
+      "chars": 68,
+      "seconds": 4.1,
+      "cents_est": 0.1035,
+      "cached": false,
+      "bytes": 36532
+    },
+    {
+      "file": "voice/en-GB/fav_ask_remove-1.m4a",
+      "chars": 48,
+      "seconds": 3.55,
+      "cents_est": 0.0895,
+      "cached": false,
+      "bytes": 25182
+    },
+    {
+      "file": "voice/en-GB/fav_ask_add-1.m4a",
+      "chars": 43,
+      "seconds": 3.05,
+      "cents_est": 0.0769,
+      "cached": false,
+      "bytes": 24315
+    },
+    {
+      "file": "voice/en-GB/fav_ask_set-1.m4a",
+      "chars": 38,
+      "seconds": 2.8,
+      "cents_est": 0.0706,
+      "cached": false,
+      "bytes": 23829
+    },
+    {
+      "file": "voice/en-GB/excl_ask_again-1.m4a",
+      "chars": 34,
+      "seconds": 2.05,
+      "cents_est": 0.0518,
+      "cached": false,
+      "bytes": 17997
+    },
+    {
+      "file": "voice/en-GB/excl_ask_stop-1.m4a",
+      "chars": 36,
+      "seconds": 2.3,
+      "cents_est": 0.058,
+      "cached": false,
+      "bytes": 19431
+    },
+    {
+      "file": "voice/en-GB/store_name_first-1.m4a",
+      "chars": 31,
+      "seconds": 2.65,
+      "cents_est": 0.0667,
+      "cached": false,
+      "bytes": 23364
+    },
+    {
+      "file": "voice/en-GB/store_ask_which-1.m4a",
+      "chars": 46,
+      "seconds": 3.6,
+      "cents_est": 0.0907,
+      "cached": false,
+      "bytes": 30790
+    },
+    {
+      "file": "voice/en-GB/wake_on-1.m4a",
+      "chars": 113,
+      "seconds": 7.95,
+      "cents_est": 0.2004,
+      "cached": false,
+      "bytes": 62144
+    },
+    {
+      "file": "voice/en-GB/wake_on_failed-1.m4a",
+      "chars": 117,
+      "seconds": 9.55,
+      "cents_est": 0.2405,
+      "cached": false,
+      "bytes": 79176
+    },
+    {
+      "file": "voice/en-GB/wake_unavailable-1.m4a",
+      "chars": 71,
+      "seconds": 4.15,
+      "cents_est": 0.1048,
+      "cached": false,
+      "bytes": 35229
+    },
+    {
+      "file": "voice/en-GB/wake_off-1.m4a",
+      "chars": 62,
+      "seconds": 3.8,
+      "cents_est": 0.0959,
+      "cached": false,
+      "bytes": 32222
+    },
+    {
+      "file": "voice/en-AU/listen-1.m4a",
+      "chars": 42,
+      "seconds": 2.3,
+      "cents_est": 0.0581,
+      "cached": false,
+      "bytes": 21868
+    },
+    {
+      "file": "voice/en-AU/nudge-1.m4a",
+      "chars": 48,
+      "seconds": 3.05,
+      "cents_est": 0.077,
+      "cached": false,
+      "bytes": 25829
+    },
+    {
+      "file": "voice/en-AU/nudge-2.m4a",
+      "chars": 48,
+      "seconds": 3.45,
+      "cents_est": 0.087,
+      "cached": false,
+      "bytes": 31305
+    },
+    {
+      "file": "voice/en-AU/say_again-1.m4a",
+      "chars": 19,
+      "seconds": 1.75,
+      "cents_est": 0.044,
+      "cached": false,
+      "bytes": 17033
+    },
+    {
+      "file": "voice/en-AU/what_else-1.m4a",
+      "chars": 33,
+      "seconds": 2.65,
+      "cents_est": 0.0667,
+      "cached": false,
+      "bytes": 22929
+    },
+    {
+      "file": "voice/en-AU/what_else-2.m4a",
+      "chars": 33,
+      "seconds": 2.5,
+      "cents_est": 0.063,
+      "cached": false,
+      "bytes": 22862
+    },
+    {
+      "file": "voice/en-AU/still_checking-1.m4a",
+      "chars": 27,
+      "seconds": 2.5,
+      "cents_est": 0.0629,
+      "cached": false,
+      "bytes": 20008
+    },
+    {
+      "file": "voice/en-AU/still_checking-2.m4a",
+      "chars": 27,
+      "seconds": 2.8,
+      "cents_est": 0.0704,
+      "cached": false,
+      "bytes": 25708
+    },
+    {
+      "file": "voice/en-AU/still_checking-3.m4a",
+      "chars": 27,
+      "seconds": 2.1,
+      "cents_est": 0.0529,
+      "cached": false,
+      "bytes": 20686
+    },
+    {
+      "file": "voice/en-AU/almost_there-1.m4a",
+      "chars": 30,
+      "seconds": 3,
+      "cents_est": 0.0755,
+      "cached": false,
+      "bytes": 24683
+    },
+    {
+      "file": "voice/en-AU/almost_there-2.m4a",
+      "chars": 30,
+      "seconds": 2,
+      "cents_est": 0.0505,
+      "cached": false,
+      "bytes": 19208
+    },
+    {
+      "file": "voice/en-AU/almost_there-3.m4a",
+      "chars": 30,
+      "seconds": 2.3,
+      "cents_est": 0.058,
+      "cached": false,
+      "bytes": 21327
+    },
+    {
+      "file": "voice/en-AU/greet-1.m4a",
+      "chars": 58,
+      "seconds": 4.05,
+      "cents_est": 0.1021,
+      "cached": false,
+      "bytes": 35662
+    },
+    {
+      "file": "voice/en-AU/greet_call-1.m4a",
+      "chars": 46,
+      "seconds": 3.4,
+      "cents_est": 0.0857,
+      "cached": false,
+      "bytes": 30715
+    },
+    {
+      "file": "voice/en-AU/goodbye-1.m4a",
+      "chars": 8,
+      "seconds": 1.05,
+      "cents_est": 0.0264,
+      "cached": false,
+      "bytes": 9692
+    },
+    {
+      "file": "voice/en-AU/ask_name-1.m4a",
+      "chars": 80,
+      "seconds": 5.4,
+      "cents_est": 0.1362,
+      "cached": false,
+      "bytes": 42815
+    },
+    {
+      "file": "voice/en-AU/name_skip-1.m4a",
+      "chars": 79,
+      "seconds": 5.1,
+      "cents_est": 0.1287,
+      "cached": false,
+      "bytes": 43057
+    },
+    {
+      "file": "voice/en-AU/name_cleared-1.m4a",
+      "chars": 60,
+      "seconds": 4.3,
+      "cents_est": 0.1084,
+      "cached": false,
+      "bytes": 35512
+    },
+    {
+      "file": "voice/en-AU/name_again-1.m4a",
+      "chars": 34,
+      "seconds": 2.6,
+      "cents_est": 0.0655,
+      "cached": false,
+      "bytes": 23620
+    },
+    {
+      "file": "voice/en-AU/name_unknown-1.m4a",
+      "chars": 34,
+      "seconds": 3.05,
+      "cents_est": 0.0768,
+      "cached": false,
+      "bytes": 24406
+    },
+    {
+      "file": "voice/en-AU/forget_that-1.m4a",
+      "chars": 18,
+      "seconds": 2,
+      "cents_est": 0.0503,
+      "cached": false,
+      "bytes": 19076
+    },
+    {
+      "file": "voice/en-AU/last_one-1.m4a",
+      "chars": 22,
+      "seconds": 2.05,
+      "cents_est": 0.0516,
+      "cached": false,
+      "bytes": 17883
+    },
+    {
+      "file": "voice/en-AU/nothing_yet-1.m4a",
+      "chars": 53,
+      "seconds": 3.7,
+      "cents_est": 0.0933,
+      "cached": false,
+      "bytes": 31515
+    },
+    {
+      "file": "voice/en-AU/search_failed-1.m4a",
+      "chars": 51,
+      "seconds": 3.75,
+      "cents_est": 0.0945,
+      "cached": false,
+      "bytes": 31878
+    },
+    {
+      "file": "voice/en-AU/limit_reached-1.m4a",
+      "chars": 74,
+      "seconds": 4.1,
+      "cents_est": 0.1036,
+      "cached": false,
+      "bytes": 36745
+    },
+    {
+      "file": "voice/en-AU/nothing_found-1.m4a",
+      "chars": 70,
+      "seconds": 4.8,
+      "cents_est": 0.1211,
+      "cached": false,
+      "bytes": 41087
+    },
+    {
+      "file": "voice/en-AU/mic_blocked-1.m4a",
+      "chars": 114,
+      "seconds": 7.85,
+      "cents_est": 0.198,
+      "cached": false,
+      "bytes": 65180
+    },
+    {
+      "file": "voice/en-AU/wake_unclear-1.m4a",
+      "chars": 86,
+      "seconds": 6.05,
+      "cents_est": 0.1525,
+      "cached": false,
+      "bytes": 52554
+    },
+    {
+      "file": "voice/en-AU/rate_normal-1.m4a",
+      "chars": 29,
+      "seconds": 2.3,
+      "cents_est": 0.0579,
+      "cached": false,
+      "bytes": 20175
+    },
+    {
+      "file": "voice/en-AU/rate_faster-1.m4a",
+      "chars": 21,
+      "seconds": 2.35,
+      "cents_est": 0.0591,
+      "cached": false,
+      "bytes": 21309
+    },
+    {
+      "file": "voice/en-AU/rate_fastest-1.m4a",
+      "chars": 22,
+      "seconds": 2.4,
+      "cents_est": 0.0603,
+      "cached": false,
+      "bytes": 18087
+    },
+    {
+      "file": "voice/en-AU/rate_slower-1.m4a",
+      "chars": 21,
+      "seconds": 2,
+      "cents_est": 0.0503,
+      "cached": false,
+      "bytes": 19034
+    },
+    {
+      "file": "voice/en-AU/rate_max-1.m4a",
+      "chars": 35,
+      "seconds": 3.6,
+      "cents_est": 0.0905,
+      "cached": false,
+      "bytes": 27676
+    },
+    {
+      "file": "voice/en-AU/rate_min-1.m4a",
+      "chars": 35,
+      "seconds": 3.1,
+      "cents_est": 0.078,
+      "cached": false,
+      "bytes": 24518
+    },
+    {
+      "file": "voice/en-AU/price_on-1.m4a",
+      "chars": 76,
+      "seconds": 4.95,
+      "cents_est": 0.1249,
+      "cached": false,
+      "bytes": 41933
+    },
+    {
+      "file": "voice/en-AU/price_off-1.m4a",
+      "chars": 25,
+      "seconds": 2.55,
+      "cents_est": 0.0641,
+      "cached": false,
+      "bytes": 21882
+    },
+    {
+      "file": "voice/en-AU/haptic_on-1.m4a",
+      "chars": 13,
+      "seconds": 1.85,
+      "cents_est": 0.0464,
+      "cached": false,
+      "bytes": 18269
+    },
+    {
+      "file": "voice/en-AU/haptic_off-1.m4a",
+      "chars": 14,
+      "seconds": 1.9,
+      "cents_est": 0.0477,
+      "cached": false,
+      "bytes": 12976
+    },
+    {
+      "file": "voice/en-AU/helper_none-1.m4a",
+      "chars": 83,
+      "seconds": 5.15,
+      "cents_est": 0.13,
+      "cached": false,
+      "bytes": 44049
+    },
+    {
+      "file": "voice/en-AU/helper_nothing-1.m4a",
+      "chars": 90,
+      "seconds": 6.05,
+      "cents_est": 0.1526,
+      "cached": false,
+      "bytes": 50594
+    },
+    {
+      "file": "voice/en-AU/helper_cancel-1.m4a",
+      "chars": 24,
+      "seconds": 2.3,
+      "cents_est": 0.0579,
+      "cached": false,
+      "bytes": 19019
+    },
+    {
+      "file": "voice/en-AU/helper_forgot-1.m4a",
+      "chars": 37,
+      "seconds": 3.2,
+      "cents_est": 0.0806,
+      "cached": false,
+      "bytes": 28107
+    },
+    {
+      "file": "voice/en-AU/helper_opening-1.m4a",
+      "chars": 73,
+      "seconds": 5.05,
+      "cents_est": 0.1273,
+      "cached": false,
+      "bytes": 38083
+    },
+    {
+      "file": "voice/en-AU/helper_unclear-1.m4a",
+      "chars": 71,
+      "seconds": 5.2,
+      "cents_est": 0.1311,
+      "cached": false,
+      "bytes": 46114
+    },
+    {
+      "file": "voice/en-AU/cant_hear_phone-1.m4a",
+      "chars": 70,
+      "seconds": 4.7,
+      "cents_est": 0.1186,
+      "cached": false,
+      "bytes": 41776
+    },
+    {
+      "file": "voice/en-AU/cant_hear_call-1.m4a",
+      "chars": 75,
+      "seconds": 4.05,
+      "cents_est": 0.1024,
+      "cached": false,
+      "bytes": 36688
+    },
+    {
+      "file": "voice/en-AU/listen_blocked_call-1.m4a",
+      "chars": 101,
+      "seconds": 5.95,
+      "cents_est": 0.1503,
+      "cached": false,
+      "bytes": 49840
+    },
+    {
+      "file": "voice/en-AU/wake_unclear_short-1.m4a",
+      "chars": 33,
+      "seconds": 2.25,
+      "cents_est": 0.0567,
+      "cached": false,
+      "bytes": 21864
+    },
+    {
+      "file": "voice/en-AU/camera-1.m4a",
+      "chars": 19,
+      "seconds": 1.8,
+      "cents_est": 0.0453,
+      "cached": false,
+      "bytes": 13993
+    },
+    {
+      "file": "voice/en-AU/list_ask_add-1.m4a",
+      "chars": 40,
+      "seconds": 2.85,
+      "cents_est": 0.0719,
+      "cached": false,
+      "bytes": 24580
+    },
+    {
+      "file": "voice/en-AU/list_ask_remove-1.m4a",
+      "chars": 45,
+      "seconds": 3.3,
+      "cents_est": 0.0832,
+      "cached": false,
+      "bytes": 27889
+    },
+    {
+      "file": "voice/en-AU/list_ask_clear-1.m4a",
+      "chars": 56,
+      "seconds": 3.2,
+      "cents_est": 0.0808,
+      "cached": false,
+      "bytes": 28670
+    },
+    {
+      "file": "voice/en-AU/list_empty-1.m4a",
+      "chars": 28,
+      "seconds": 2.45,
+      "cents_est": 0.0617,
+      "cached": false,
+      "bytes": 22192
+    },
+    {
+      "file": "voice/en-AU/list_already_empty-1.m4a",
+      "chars": 36,
+      "seconds": 2.85,
+      "cents_est": 0.0718,
+      "cached": false,
+      "bytes": 25316
+    },
+    {
+      "file": "voice/en-AU/list_cleared-1.m4a",
+      "chars": 30,
+      "seconds": 2.65,
+      "cents_est": 0.0667,
+      "cached": false,
+      "bytes": 23425
+    },
+    {
+      "file": "voice/en-AU/list_kept-1.m4a",
+      "chars": 41,
+      "seconds": 3.05,
+      "cents_est": 0.0769,
+      "cached": false,
+      "bytes": 26790
+    },
+    {
+      "file": "voice/en-AU/list_empty_deals-1.m4a",
+      "chars": 68,
+      "seconds": 4.3,
+      "cents_est": 0.1085,
+      "cached": false,
+      "bytes": 38486
+    },
+    {
+      "file": "voice/en-AU/fav_ask_remove-1.m4a",
+      "chars": 48,
+      "seconds": 2.85,
+      "cents_est": 0.072,
+      "cached": false,
+      "bytes": 24348
+    },
+    {
+      "file": "voice/en-AU/fav_ask_add-1.m4a",
+      "chars": 43,
+      "seconds": 3.2,
+      "cents_est": 0.0806,
+      "cached": false,
+      "bytes": 22694
+    },
+    {
+      "file": "voice/en-AU/fav_ask_set-1.m4a",
+      "chars": 38,
+      "seconds": 3.05,
+      "cents_est": 0.0768,
+      "cached": false,
+      "bytes": 26189
+    },
+    {
+      "file": "voice/en-AU/excl_ask_again-1.m4a",
+      "chars": 34,
+      "seconds": 2.3,
+      "cents_est": 0.058,
+      "cached": false,
+      "bytes": 20072
+    },
+    {
+      "file": "voice/en-AU/excl_ask_stop-1.m4a",
+      "chars": 36,
+      "seconds": 3.25,
+      "cents_est": 0.0818,
+      "cached": false,
+      "bytes": 27486
+    },
+    {
+      "file": "voice/en-AU/store_name_first-1.m4a",
+      "chars": 31,
+      "seconds": 2.65,
+      "cents_est": 0.0667,
+      "cached": false,
+      "bytes": 24022
+    },
+    {
+      "file": "voice/en-AU/store_ask_which-1.m4a",
+      "chars": 46,
+      "seconds": 4.25,
+      "cents_est": 0.1069,
+      "cached": false,
+      "bytes": 35856
+    },
+    {
+      "file": "voice/en-AU/wake_on-1.m4a",
+      "chars": 113,
+      "seconds": 7.85,
+      "cents_est": 0.1979,
+      "cached": false,
+      "bytes": 63507
+    },
+    {
+      "file": "voice/en-AU/wake_on_failed-1.m4a",
+      "chars": 117,
+      "seconds": 9.05,
+      "cents_est": 0.228,
+      "cached": false,
+      "bytes": 72901
+    },
+    {
+      "file": "voice/en-AU/wake_unavailable-1.m4a",
+      "chars": 71,
+      "seconds": 4.6,
+      "cents_est": 0.1161,
+      "cached": false,
+      "bytes": 37332
+    },
+    {
+      "file": "voice/en-AU/wake_off-1.m4a",
+      "chars": 62,
+      "seconds": 4.6,
+      "cents_est": 0.1159,
+      "cached": false,
+      "bytes": 38496
+    },
+    {
+      "file": "voice/he/listen-1.m4a",
+      "chars": 25,
+      "seconds": 2.65,
+      "cents_est": 0.0666,
+      "cached": false,
+      "bytes": 23699
+    },
+    {
+      "file": "voice/he/nudge-1.m4a",
+      "chars": 46,
+      "seconds": 4.4,
+      "cents_est": 0.1107,
+      "cached": false,
+      "bytes": 35593
+    },
+    {
+      "file": "voice/he/nudge-2.m4a",
+      "chars": 46,
+      "seconds": 4.4,
+      "cents_est": 0.1107,
+      "cached": false,
+      "bytes": 39189
+    },
+    {
+      "file": "voice/he/say_again-1.m4a",
+      "chars": 21,
+      "seconds": 2.6,
+      "cents_est": 0.0653,
+      "cached": false,
+      "bytes": 22208
+    },
+    {
+      "file": "voice/he/what_else-1.m4a",
+      "chars": 18,
+      "seconds": 2.3,
+      "cents_est": 0.0578,
+      "cached": false,
+      "bytes": 19905
+    },
+    {
+      "file": "voice/he/what_else-2.m4a",
+      "chars": 18,
+      "seconds": 2.5,
+      "cents_est": 0.0628,
+      "cached": false,
+      "bytes": 21615
+    },
+    {
+      "file": "voice/he/still_checking-1.m4a",
+      "chars": 25,
+      "seconds": 2.5,
+      "cents_est": 0.0629,
+      "cached": false,
+      "bytes": 21716
+    },
+    {
+      "file": "voice/he/still_checking-2.m4a",
+      "chars": 25,
+      "seconds": 3.1,
+      "cents_est": 0.0779,
+      "cached": false,
+      "bytes": 26644
+    },
+    {
+      "file": "voice/he/still_checking-3.m4a",
+      "chars": 25,
+      "seconds": 2.8,
+      "cents_est": 0.0704,
+      "cached": false,
+      "bytes": 24216
+    },
+    {
+      "file": "voice/he/almost_there-1.m4a",
+      "chars": 27,
+      "seconds": 3.25,
+      "cents_est": 0.0817,
+      "cached": false,
+      "bytes": 29420
+    },
+    {
+      "file": "voice/he/almost_there-2.m4a",
+      "chars": 27,
+      "seconds": 3.35,
+      "cents_est": 0.0842,
+      "cached": false,
+      "bytes": 30400
+    },
+    {
+      "file": "voice/he/almost_there-3.m4a",
+      "chars": 27,
+      "seconds": 2.85,
+      "cents_est": 0.0717,
+      "cached": false,
+      "bytes": 25991
+    },
+    {
+      "file": "voice/he/searching-1.m4a",
+      "chars": 13,
+      "seconds": 1.7,
+      "cents_est": 0.0427,
+      "cached": false,
+      "bytes": 16993
+    },
+    {
+      "file": "voice/he/searching-2.m4a",
+      "chars": 13,
+      "seconds": 3.05,
+      "cents_est": 0.0764,
+      "cached": false,
+      "bytes": 26856
+    },
+    {
+      "file": "voice/he/searching-3.m4a",
+      "chars": 13,
+      "seconds": 2.3,
+      "cents_est": 0.0577,
+      "cached": false,
+      "bytes": 18622
+    },
+    {
+      "file": "voice/he/greet-1.m4a",
+      "chars": 50,
+      "seconds": 4.8,
+      "cents_est": 0.1208,
+      "cached": false,
+      "bytes": 42381
+    },
+    {
+      "file": "voice/he/greet_call-1.m4a",
+      "chars": 33,
+      "seconds": 3.9,
+      "cents_est": 0.098,
+      "cached": false,
+      "bytes": 32935
+    },
+    {
+      "file": "voice/he/goodbye-1.m4a",
+      "chars": 8,
+      "seconds": 1.25,
+      "cents_est": 0.0314,
+      "cached": false,
+      "bytes": 10932
+    },
+    {
+      "file": "voice/he/ask_name-1.m4a",
+      "chars": 64,
+      "seconds": 6.05,
+      "cents_est": 0.1522,
+      "cached": false,
+      "bytes": 52135
+    },
+    {
+      "file": "voice/he/name_skip-1.m4a",
+      "chars": 48,
+      "seconds": 5,
+      "cents_est": 0.1257,
+      "cached": false,
+      "bytes": 44095
+    },
+    {
+      "file": "voice/he/name_cleared-1.m4a",
+      "chars": 39,
+      "seconds": 3.85,
+      "cents_est": 0.0968,
+      "cached": false,
+      "bytes": 33941
+    },
+    {
+      "file": "voice/he/name_again-1.m4a",
+      "chars": 18,
+      "seconds": 2.9,
+      "cents_est": 0.0728,
+      "cached": false,
+      "bytes": 26376
+    },
+    {
+      "file": "voice/he/name_unknown-1.m4a",
+      "chars": 26,
+      "seconds": 2.3,
+      "cents_est": 0.0579,
+      "cached": false,
+      "bytes": 20061
+    },
+    {
+      "file": "voice/he/forget_that-1.m4a",
+      "chars": 17,
+      "seconds": 2.1,
+      "cents_est": 0.0528,
+      "cached": false,
+      "bytes": 17733
+    },
+    {
+      "file": "voice/he/last_one-1.m4a",
+      "chars": 14,
+      "seconds": 2.3,
+      "cents_est": 0.0577,
+      "cached": false,
+      "bytes": 19774
+    },
+    {
+      "file": "voice/he/nothing_yet-1.m4a",
+      "chars": 40,
+      "seconds": 3.6,
+      "cents_est": 0.0906,
+      "cached": false,
+      "bytes": 32416
+    },
+    {
+      "file": "voice/he/search_failed-1.m4a",
+      "chars": 37,
+      "seconds": 4.15,
+      "cents_est": 0.1043,
+      "cached": false,
+      "bytes": 35860
+    },
+    {
+      "file": "voice/he/limit_reached-1.m4a",
+      "chars": 61,
+      "seconds": 6.65,
+      "cents_est": 0.1672,
+      "cached": false,
+      "bytes": 56883
+    },
+    {
+      "file": "voice/he/nothing_found-1.m4a",
+      "chars": 64,
+      "seconds": 6.1,
+      "cents_est": 0.1535,
+      "cached": false,
+      "bytes": 50637
+    },
+    {
+      "file": "voice/he/mic_blocked-1.m4a",
+      "chars": 84,
+      "seconds": 7.95,
+      "cents_est": 0.2,
+      "cached": false,
+      "bytes": 68252
+    },
+    {
+      "file": "voice/he/rate_normal-1.m4a",
+      "chars": 25,
+      "seconds": 3.1,
+      "cents_est": 0.0779,
+      "cached": false,
+      "bytes": 28411
+    },
+    {
+      "file": "voice/he/rate_faster-1.m4a",
+      "chars": 23,
+      "seconds": 2.8,
+      "cents_est": 0.0703,
+      "cached": false,
+      "bytes": 24096
+    },
+    {
+      "file": "voice/he/rate_fastest-1.m4a",
+      "chars": 22,
+      "seconds": 2.95,
+      "cents_est": 0.0741,
+      "cached": false,
+      "bytes": 26955
+    },
+    {
+      "file": "voice/he/rate_slower-1.m4a",
+      "chars": 23,
+      "seconds": 2.6,
+      "cents_est": 0.0653,
+      "cached": false,
+      "bytes": 21589
+    },
+    {
+      "file": "voice/he/rate_max-1.m4a",
+      "chars": 32,
+      "seconds": 3.9,
+      "cents_est": 0.098,
+      "cached": false,
+      "bytes": 33921
+    },
+    {
+      "file": "voice/he/rate_min-1.m4a",
+      "chars": 32,
+      "seconds": 4,
+      "cents_est": 0.1005,
+      "cached": false,
+      "bytes": 34271
+    },
+    {
+      "file": "voice/he/price_on-1.m4a",
+      "chars": 57,
+      "seconds": 5.9,
+      "cents_est": 0.1484,
+      "cached": false,
+      "bytes": 49085
+    },
+    {
+      "file": "voice/he/price_off-1.m4a",
+      "chars": 20,
+      "seconds": 2.45,
+      "cents_est": 0.0616,
+      "cached": false,
+      "bytes": 23371
+    },
+    {
+      "file": "voice/he/haptic_on-1.m4a",
+      "chars": 10,
+      "seconds": 2.3,
+      "cents_est": 0.0576,
+      "cached": false,
+      "bytes": 18680
+    },
+    {
+      "file": "voice/he/haptic_off-1.m4a",
+      "chars": 9,
+      "seconds": 2.05,
+      "cents_est": 0.0514,
+      "cached": false,
+      "bytes": 15564
+    },
+    {
+      "file": "voice/he/helper_cancel-1.m4a",
+      "chars": 15,
+      "seconds": 1.95,
+      "cents_est": 0.049,
+      "cached": false,
+      "bytes": 16858
+    },
+    {
+      "file": "voice/he/helper_forgot-1.m4a",
+      "chars": 35,
+      "seconds": 3.85,
+      "cents_est": 0.0968,
+      "cached": false,
+      "bytes": 31887
+    },
+    {
+      "file": "voice/he/helper_opening-1.m4a",
+      "chars": 78,
+      "seconds": 8.05,
+      "cents_est": 0.2024,
+      "cached": false,
+      "bytes": 65883
+    },
+    {
+      "file": "voice/he/cant_hear_phone-1.m4a",
+      "chars": 67,
+      "seconds": 5.75,
+      "cents_est": 0.1448,
+      "cached": false,
+      "bytes": 47959
+    },
+    {
+      "file": "voice/he/cant_hear_call-1.m4a",
+      "chars": 59,
+      "seconds": 6.8,
+      "cents_est": 0.1709,
+      "cached": false,
+      "bytes": 56971
+    },
+    {
+      "file": "voice/he/listen_blocked_call-1.m4a",
+      "chars": 79,
+      "seconds": 8.8,
+      "cents_est": 0.2212,
+      "cached": false,
+      "bytes": 74961
+    },
+    {
+      "file": "voice/he/wake_unclear_short-1.m4a",
+      "chars": 30,
+      "seconds": 3.15,
+      "cents_est": 0.0792,
+      "cached": false,
+      "bytes": 25559
+    },
+    {
+      "file": "voice/he/camera-1.m4a",
+      "chars": 15,
+      "seconds": 2.25,
+      "cents_est": 0.0565,
+      "cached": false,
+      "bytes": 20820
+    },
+    {
+      "file": "voice/he/list_ask_add-1.m4a",
+      "chars": 29,
+      "seconds": 3.5,
+      "cents_est": 0.0879,
+      "cached": false,
+      "bytes": 29602
+    },
+    {
+      "file": "voice/he/list_ask_remove-1.m4a",
+      "chars": 28,
+      "seconds": 3.25,
+      "cents_est": 0.0817,
+      "cached": false,
+      "bytes": 27583
+    },
+    {
+      "file": "voice/he/list_ask_clear-1.m4a",
+      "chars": 43,
+      "seconds": 5.05,
+      "cents_est": 0.1269,
+      "cached": false,
+      "bytes": 41594
+    },
+    {
+      "file": "voice/he/list_empty-1.m4a",
+      "chars": 23,
+      "seconds": 3,
+      "cents_est": 0.0753,
+      "cached": false,
+      "bytes": 27003
+    },
+    {
+      "file": "voice/he/list_already_empty-1.m4a",
+      "chars": 27,
+      "seconds": 4.1,
+      "cents_est": 0.1029,
+      "cached": false,
+      "bytes": 34755
+    },
+    {
+      "file": "voice/he/list_cleared-1.m4a",
+      "chars": 24,
+      "seconds": 3.3,
+      "cents_est": 0.0829,
+      "cached": false,
+      "bytes": 26550
+    },
+    {
+      "file": "voice/he/list_kept-1.m4a",
+      "chars": 38,
+      "seconds": 3.65,
+      "cents_est": 0.0918,
+      "cached": false,
+      "bytes": 30261
+    },
+    {
+      "file": "voice/he/list_empty_deals-1.m4a",
+      "chars": 63,
+      "seconds": 6.4,
+      "cents_est": 0.1609,
+      "cached": false,
+      "bytes": 54306
+    },
+    {
+      "file": "voice/he/fav_ask_remove-1.m4a",
+      "chars": 31,
+      "seconds": 4.1,
+      "cents_est": 0.103,
+      "cached": false,
+      "bytes": 36579
+    },
+    {
+      "file": "voice/he/fav_ask_add-1.m4a",
+      "chars": 31,
+      "seconds": 3.85,
+      "cents_est": 0.0967,
+      "cached": false,
+      "bytes": 33937
+    },
+    {
+      "file": "voice/he/fav_ask_set-1.m4a",
+      "chars": 26,
+      "seconds": 3.8,
+      "cents_est": 0.0954,
+      "cached": false,
+      "bytes": 32540
+    },
+    {
+      "file": "voice/he/excl_ask_again-1.m4a",
+      "chars": 20,
+      "seconds": 2.7,
+      "cents_est": 0.0678,
+      "cached": false,
+      "bytes": 24138
+    },
+    {
+      "file": "voice/he/excl_ask_stop-1.m4a",
+      "chars": 23,
+      "seconds": 2.8,
+      "cents_est": 0.0703,
+      "cached": false,
+      "bytes": 24272
+    },
+    {
+      "file": "voice/he/store_name_first-1.m4a",
+      "chars": 31,
+      "seconds": 4.35,
+      "cents_est": 0.1092,
+      "cached": false,
+      "bytes": 37626
+    },
+    {
+      "file": "voice/he/store_ask_which-1.m4a",
+      "chars": 42,
+      "seconds": 4.6,
+      "cents_est": 0.1156,
+      "cached": false,
+      "bytes": 40628
+    },
+    {
+      "file": "voice/he/wake_unavailable-1.m4a",
+      "chars": 61,
+      "seconds": 6.3,
+      "cents_est": 0.1584,
+      "cached": false,
+      "bytes": 54140
+    },
+    {
+      "file": "voice/he/wake_off-1.m4a",
+      "chars": 55,
+      "seconds": 5.55,
+      "cents_est": 0.1396,
+      "cached": false,
+      "bytes": 46614
+    }
+  ],
+  "spent_est_cents": 24.1556,
+  "stopped": null,
+  "missing": {
+    "en-US": [],
+    "en-GB": [],
+    "en-AU": [],
+    "he": []
+  }
+}
