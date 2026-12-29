@@ -1,0 +1,469 @@
+{
+ "version": 1,
+ "made": "2026-12-29",
+ "note": "Test 142 (rule 6): the SAME 25 items Nati tested on Dec 28 (hidden_files/test141-25items-2026-12-28.md), judged plain meaning, top result. replay = the REAL top row AIN test 141 gave (typed test-site API, Dec 28), used as a fixture: the real final pass must not present a wrong one as a confident answer. Only the top row was recorded, so replay measures DETECTION (wrong top -> honest closest line / demoted), not finding a better item. Offline = the real worker over the local catalogue copy (network refused, 0 cents).",
+ "cases": [
+  {
+   "id": "I01",
+   "cat": "food",
+   "q": "milk",
+   "ok": "\\bmilk\\b",
+   "bad": "\\bpowder(ed)?\\b|\\bcoconut\\b|\\boat\\b|\\balmond\\b|\\bsoy\\b|milk of magnesia|\\bflavou?r(ed)?\\b|thicken|thistle|\\blotion\\b|\\bsoap\\b|\\bcandle\\b|\\bbath\\b|\\bsupplement\\b|\\bcapsules?\\b|\\bprotein\\b|\\bchocolate\\b|\\bfrother\\b",
+   "not_in_catalog": true,
+   "replay": [
+    {
+     "title": "Bare Organics Organic Coconut Milk Powder 8 Oz",
+     "price": 15.19,
+     "store": "Herbspro.com",
+     "url": "https://www.herbspro.com/products/bare-organics-coconut-milk-powder",
+     "in_stock": true,
+     "delivery": "4-9 business days",
+     "shipping": 4.99,
+     "returns": "30-day free returns"
+    }
+   ]
+  },
+  {
+   "id": "I02",
+   "cat": "food",
+   "q": "eggs",
+   "ok": "\\beggs?\\b",
+   "bad": "\\bnog\\b|\\begg white protein\\b|\\bcooker\\b|\\bposter\\b|\\btoy\\b|\\bplush\\b|\\bsupplement\\b|\\bprotein\\b|\\bstevia\\b|\\bnoodles?\\b|\\bhard[- ]cooked\\b|\\bpeeled\\b",
+   "not_in_catalog": true,
+   "replay": []
+  },
+  {
+   "id": "I03",
+   "cat": "food",
+   "q": "bread",
+   "ok": "\\bbread\\b|\\bloaf\\b|\\bbagels?\\b|\\bbuns?\\b|\\bsourdough\\b|\\bbaguette\\b",
+   "bad": "\\bflour\\b|\\bcase of\\b|\\bmix\\b|\\bcrumbs?\\b|\\bmachine\\b|\\bmaker\\b|\\bknife\\b|\\bbox\\b|\\bpan\\b|\\bstarter\\b",
+   "not_in_catalog": true,
+   "replay": [
+    {
+     "title": "King Arthur Flour Bread Unblchd Case of 8x5 lb",
+     "price": 92.4,
+     "store": "Herbspro.com",
+     "url": "https://www.herbspro.com/products/king-arthur-bread-flour-case",
+     "in_stock": true,
+     "delivery": "4-9 business days",
+     "shipping": 92.99,
+     "returns": "30-day free returns"
+    }
+   ]
+  },
+  {
+   "id": "I04",
+   "cat": "food",
+   "q": "cheese",
+   "ok": "\\bcheese\\b|\\bcheddar\\b|\\bmozzarella\\b|\\bparmesan\\b|\\bbrie\\b|\\bgouda\\b",
+   "bad": "\\bknives?\\b|\\bknife\\b|\\bboard\\b|\\bgrater\\b|\\bslicer\\b|\\bset\\b|\\bpowder\\b|\\bcake\\b|\\bcrackers?\\b|\\bdome\\b|\\bplush\\b|\\btoy\\b",
+   "not_in_catalog": true,
+   "replay": [
+    {
+     "title": "Specialty Knives 3-Piece Cheese Set",
+     "price": 93.0,
+     "store": "Electronic Express",
+     "url": "https://www.electronicexpress.com/specialty-knives-3-piece-cheese-set",
+     "delivery": "2 days or less",
+     "shipping": 0
+    }
+   ]
+  },
+  {
+   "id": "I05",
+   "cat": "food",
+   "q": "bananas",
+   "ok": "\\bbananas?\\b",
+   "bad": "\\bchips\\b|\\bbread\\b|\\bblend\\b|\\bbaby\\b|\\bpuree\\b|\\bflavou?r\\b|\\bplush\\b|\\bhanger\\b|\\bslicer\\b|\\bpowder\\b",
+   "not_in_catalog": true,
+   "replay": [
+    {
+     "title": "Fresh Banana each Good & Gather",
+     "price": 0.29,
+     "store": "Target",
+     "url": "https://www.target.com/p/banana-each-good-gather/-/A-15013944",
+     "in_stock": true,
+     "delivery": "pickup today, arrives tomorrow",
+     "shipping": 0,
+     "returns": "free 30-day returns"
+    }
+   ]
+  },
+  {
+   "id": "I06",
+   "cat": "food",
+   "q": "coffee",
+   "ok": "\\bcoffee\\b|\\bespresso\\b|\\bk[- ]?cups?\\b",
+   "bad": "\\bmaker\\b|\\bmachine\\b|\\bgrinder\\b|\\bmug\\b|\\btable\\b|\\bfilter\\b|\\bscrub\\b|\\bcandle\\b|\\bcreamer\\b|\\bgreen (unroasted )?beans\\b|\\bunroasted\\b",
+   "replay": [
+    {
+     "title": "Rapid Fire Ketogenic Coffee Pods",
+     "price": 14.63,
+     "store": "Herbspro.com",
+     "url": "https://www.herbspro.com/products/rapid-fire-ketogenic-coffee-pods",
+     "in_stock": true,
+     "delivery": "4-9 business days",
+     "shipping": 6.99,
+     "returns": "30-day free returns"
+    }
+   ]
+  },
+  {
+   "id": "I07",
+   "cat": "food",
+   "q": "rice",
+   "ok": "\\brice\\b",
+   "bad": "\\bcooker\\b|\\bflour\\b|\\bvinegar\\b|\\bcakes?\\b|\\bpaper\\b|\\bwine\\b|\\bprotein\\b|\\bcapsules?\\b|\\bcaps\\b|\\bred yeast\\b|\\bbran\\b|\\bwater\\b|\\bmask\\b",
+   "replay": [
+    {
+     "title": "Enriched Long Grain White Rice 10lbs Good & Gather",
+     "price": 1.49,
+     "store": "Target",
+     "url": "https://www.target.com/p/enriched-long-grain-white-rice-10lbs-good-gather/-/A-1",
+     "in_stock": true,
+     "delivery": "same-day",
+     "shipping": 0,
+     "returns": "free 30-day returns"
+    }
+   ]
+  },
+  {
+   "id": "I08",
+   "cat": "clothes",
+   "q": "shirt",
+   "ok": "\\b(shirts?|t-shirts?|tees?|polos?|button[- ]?(down|up)|blouses?|oxford)\\b",
+   "bad": "\\bcostume\\b|\\bhand cream\\b|\\bdress\\b|\\bdoll\\b|\\bdog\\b",
+   "audience": "adult",
+   "replay": [
+    {
+     "title": "Balenciaga Stripes Shirt IT 34",
+     "price": null,
+     "store": "The Luxury Closet",
+     "url": "https://theluxurycloset.com/balenciaga-stripes-shirt",
+     "in_stock": true,
+     "price_hint": {
+      "amount": 549,
+      "currency": "USD"
+     }
+    }
+   ]
+  },
+  {
+   "id": "I09",
+   "cat": "clothes",
+   "q": "shoes",
+   "ok": "\\bshoes?\\b|\\bsneakers?\\b|\\bboots?\\b|\\bloafers?\\b|\\btrainers?\\b",
+   "bad": "\\bhorn\\b|\\bbuckles?\\b|\\blaces?\\b|\\brack\\b|\\bcleaner\\b|\\binsoles?\\b|\\bslippers?\\b|\\bmules?\\b|\\bdoll\\b",
+   "audience": "adult",
+   "replay": [
+    {
+     "title": "Ryka Dynamic Pro Training Shoes",
+     "price": 21.49,
+     "store": "Tech For Less",
+     "url": "https://www.techforless.com/ryka-dynamic-pro-training-shoes",
+     "in_stock": true,
+     "returns": "30-day returns"
+    }
+   ]
+  },
+  {
+   "id": "I10",
+   "cat": "clothes",
+   "q": "tie",
+   "ok": "\\b(neck)?ties?\\b",
+   "bad": "\\bbow tie\\b|\\btie[- ]dye\\b|\\bzip ties?\\b|\\bcable ties?\\b|\\bhair ties?\\b|\\btie clip\\b|\\btie bar\\b|\\btie rack\\b|\\btie[- ]front\\b|\\bcostume\\b",
+   "audience": "adult",
+   "replay": [
+    {
+     "title": "Men's Bespoke Monochromatic Tie",
+     "price": 19.49,
+     "store": "Kohl's",
+     "url": "https://www.kohls.com/product/prd-123/mens-bespoke-monochromatic-tie.jsp",
+     "in_stock": true,
+     "delivery": "ships in 2 days",
+     "returns": "free 30-day returns"
+    }
+   ]
+  },
+  {
+   "id": "I11",
+   "cat": "clothes",
+   "q": "pants",
+   "ok": "\\bpants\\b|\\btrousers\\b|\\bjeans\\b|\\bchinos\\b|\\bjoggers\\b|\\bslacks\\b|\\bleggings\\b",
+   "bad": "\\bhanger\\b|\\bdoll\\b|\\bdog\\b|\\bpattern\\b|\\bcostume\\b",
+   "audience": "adult",
+   "replay": [
+    {
+     "title": "Altuzarra Orange Crepe Pants L",
+     "price": null,
+     "store": "The Luxury Closet",
+     "url": "https://theluxurycloset.com/altuzarra-orange-crepe-pants",
+     "in_stock": true,
+     "price_hint": {
+      "amount": 420,
+      "currency": "USD"
+     }
+    }
+   ]
+  },
+  {
+   "id": "I12",
+   "cat": "clothes",
+   "q": "dress",
+   "ok": "\\bdress(es)?\\b|\\bgown\\b",
+   "bad": "\\bdress shoes?\\b|\\bdress shirt\\b|\\bdress socks\\b|\\bdress[- ]up\\b|\\bdoll\\b|\\bdog\\b|\\bcostume\\b|\\bhanger\\b|\\bform\\b",
+   "audience": "adult",
+   "replay": [
+    {
+     "title": "Dior Embellished Cocktail Dress",
+     "price": null,
+     "store": "The Luxury Closet",
+     "url": "https://theluxurycloset.com/dior-embellished-cocktail-dress",
+     "in_stock": true,
+     "price_hint": {
+      "amount": 2950,
+      "currency": "USD"
+     }
+    }
+   ]
+  },
+  {
+   "id": "I13",
+   "cat": "clothes",
+   "q": "jacket",
+   "ok": "\\bjackets?\\b|\\bcoats?\\b|\\bparka\\b|\\bwindbreaker\\b|\\bblazer\\b",
+   "bad": "\\bdog\\b|\\bpet\\b|\\bdoll\\b|\\blife jacket\\b|\\bbook jacket\\b|\\bdust jacket\\b|\\bpotato\\b|\\bcostume\\b",
+   "audience": "adult",
+   "replay": [
+    {
+     "title": "Warm-Up Jacket Gymnast Sparkle",
+     "price": 42.0,
+     "store": "Destira",
+     "url": "https://www.destira.com/warm-up-jacket-gymnast-sparkle",
+     "in_stock": true
+    }
+   ]
+  },
+  {
+   "id": "I14",
+   "cat": "toys",
+   "q": "toy for four years old",
+   "ok": "",
+   "bad": "\\bdog\\b|\\bpet\\b|\\bcat toy\\b|\\badult\\b",
+   "age": 4,
+   "age_proven": true,
+   "replay": [
+    {
+     "title": "Russian Kurganets-25 Infantry Fighting Vehicle 1/72 Diecast",
+     "price": 42.99,
+     "store": "Diecast",
+     "url": "https://www.diecastmodelswholesale.com/kurganets-25-1-72",
+     "in_stock": true,
+     "returns": "30-day returns"
+    }
+   ]
+  },
+  {
+   "id": "I15",
+   "cat": "toys",
+   "q": "teddy bear",
+   "ok": "\\bteddy\\b|\\bbear\\b|\\bplush\\b",
+   "bad": "\\bcostume\\b|\\bkeychain\\b|\\bslippers?\\b|\\bpillow\\b|\\bdog toy\\b|\\bgummy\\b|\\bcandle\\b",
+   "replay": [
+    {
+     "title": "Little Me 7\" Plush Bear",
+     "price": 10.0,
+     "store": "littleme.com",
+     "url": "https://www.littleme.com/plush-bear-7",
+     "in_stock": true,
+     "delivery": "4-9 days",
+     "shipping": 0,
+     "returns": "30-day returns"
+    }
+   ]
+  },
+  {
+   "id": "I16",
+   "cat": "toys",
+   "q": "board game",
+   "ok": "\\b(board ?game|game)\\b",
+   "bad": "\\bdlc\\b|\\bsteam\\b|\\bxbox\\b|\\bps[45]\\b|\\bnintendo\\b|\\bswitch\\b|\\btable\\b",
+   "replay": [
+    {
+     "title": "Ravensburger Labyrinth Board Game",
+     "price": 39.69,
+     "store": "Best Buy",
+     "url": "https://www.bestbuy.com/site/ravensburger-labyrinth-board-game/6412345.p",
+     "in_stock": true,
+     "delivery": "same-day",
+     "shipping": 0,
+     "returns": "free 30-day returns"
+    }
+   ]
+  },
+  {
+   "id": "I17",
+   "cat": "toys",
+   "q": "toy car",
+   "ok": "\\bcars?\\b|\\bvehicle\\b|\\btruck\\b|\\bdiecast\\b|\\bdie[- ]cast\\b|\\bmodel\\b",
+   "bad": "\\bcar seat\\b|\\bcharger\\b|\\bmount\\b|\\bcar wash\\b|\\bphone holder\\b",
+   "replay": [
+    {
+     "title": "Porsche 911 GT3 R RC Toy Car",
+     "price": 34.99,
+     "store": "Electronic Express",
+     "url": "https://www.electronicexpress.com/porsche-911-gt3-r-rc-toy-car",
+     "in_stock": true,
+     "delivery": "2 days or less",
+     "shipping": 0
+    }
+   ]
+  },
+  {
+   "id": "I18",
+   "cat": "toys",
+   "q": "doll",
+   "ok": "\\bdolls?\\b|\\bbarbie\\b",
+   "bad": "\\bleotard\\b|\\bdoll[- ]size\\b|\\bdoll clothes\\b|\\bclothes\\b|\\bdress\\b|\\bstand\\b|\\bhouse\\b|\\bstroller\\b|\\bshoes\\b|\\bwig\\b|\\boutfit\\b|\\bpattern\\b",
+   "replay": [
+    {
+     "title": "Meowloween Doll Size Leotard",
+     "price": 7.99,
+     "store": "Destira",
+     "url": "https://www.destira.com/meowloween-doll-size-leotard",
+     "in_stock": true
+    }
+   ]
+  },
+  {
+   "id": "I19",
+   "cat": "toys",
+   "q": "puzzle",
+   "ok": "\\bpuzzles?\\b|\\bjigsaw\\b",
+   "bad": "\\bmat\\b|\\bboard\\b|\\bglue\\b|\\bframe\\b|\\bsorter\\b|\\bshirt\\b|\\bvideo game\\b|\\bsteam\\b",
+   "replay": [
+    {
+     "title": "Kids Personalized 30 Piece Puzzles",
+     "price": 19.0,
+     "store": "cadenlane.com",
+     "url": "https://www.cadenlane.com/kids-personalized-30-piece-puzzles",
+     "in_stock": true
+    }
+   ]
+  },
+  {
+   "id": "I20",
+   "cat": "electronics",
+   "q": "iPhone 15 case",
+   "ok": "\\b(case|cover)\\b",
+   "bad": "\\bscreen protector\\b|\\bcharger\\b",
+   "model": "iphone\\s?(?:1[0-9]/)*15(?!\\d)|15(?:/1[0-9])*\\b",
+   "replay": [
+    {
+     "title": "Ostand O3 Fitness for iPhone 17/16/15",
+     "price": 42.99,
+     "store": "Torras",
+     "url": "https://www.torraslife.com/products/ostand-o3-fitness",
+     "in_stock": true,
+     "delivery": "4-9 days",
+     "shipping": 0,
+     "returns": "30-day returns",
+     "label": {
+      "type": "phone case"
+     }
+    }
+   ]
+  },
+  {
+   "id": "I21",
+   "cat": "electronics",
+   "q": "headphones",
+   "ok": "\\bheadphones?\\b|\\bheadset\\b|\\bearbuds\\b|\\bearphones\\b",
+   "bad": "\\bstand\\b|\\bhanger\\b|\\bcase\\b|\\bear ?pads?\\b|\\bcushions?\\b|\\bcable\\b|\\badapter\\b|\\bsplitter\\b",
+   "replay": [
+    {
+     "title": "Live 780NC Headphones White",
+     "price": 129.95,
+     "store": "Electronic Express",
+     "url": "https://www.electronicexpress.com/live-780nc-headphones-white",
+     "in_stock": true,
+     "delivery": "2 days or less",
+     "shipping": 0
+    }
+   ]
+  },
+  {
+   "id": "I22",
+   "cat": "electronics",
+   "q": "laptop",
+   "ok": "\\blaptops?\\b|\\bnotebook\\b|\\bchromebook\\b|\\bmacbook\\b",
+   "bad": "\\bbag\\b|\\bcase\\b|\\bsleeve\\b|\\bstand\\b|\\bcharger\\b|\\badapter\\b|\\bskin\\b|\\bbattery\\b|\\bdesk\\b|\\btray\\b|\\bbackpack\\b|\\block\\b|\\bcooling pad\\b|\\bkeyboard cover\\b",
+   "replay": [
+    {
+     "title": "Lenovo IdeaPad Slim 3 15.6\" Laptop",
+     "price": 700.0,
+     "store": "Best Buy",
+     "url": "https://www.bestbuy.com/site/lenovo-ideapad-slim-3/6571234.p",
+     "in_stock": true,
+     "delivery": "arrives tomorrow",
+     "shipping": 0,
+     "returns": "free 30-day returns"
+    }
+   ]
+  },
+  {
+   "id": "I23",
+   "cat": "electronics",
+   "q": "television",
+   "ok": "\\btv\\b|\\btelevisions?\\b|\\boled\\b|\\bqled\\b|\\bsmart tv\\b",
+   "bad": "\\bmain ?board\\b|\\bboard\\b|\\bmount\\b|\\bstand\\b|\\bremote\\b|\\bcable\\b|\\bantenna\\b|\\bpower supply\\b|\\bt-con\\b|\\bpanel\\b|\\bbracket\\b|\\bconsole\\b|\\bcabinet\\b",
+   "replay": [
+    {
+     "title": "Samsung Television Main Board",
+     "price": 51.49,
+     "store": "Tech For Less",
+     "url": "https://www.techforless.com/samsung-television-main-board",
+     "in_stock": true,
+     "returns": "30-day returns"
+    }
+   ]
+  },
+  {
+   "id": "I24",
+   "cat": "electronics",
+   "q": "phone charger",
+   "ok": "\\bchargers?\\b|\\bcharging\\b|\\bpower adapter\\b",
+   "bad": "\\bcase\\b|\\bstand only\\b|\\bcable organizer\\b",
+   "replay": [
+    {
+     "title": "UGREEN 150W USB C Car Charger",
+     "price": 49.99,
+     "store": "Ugreen",
+     "url": "https://www.ugreen.com/products/150w-usb-c-car-charger",
+     "in_stock": true,
+     "delivery": "delivered within 5 days",
+     "returns": "30-day returns"
+    }
+   ]
+  },
+  {
+   "id": "I25",
+   "cat": "electronics",
+   "q": "tablet",
+   "ok": "\\btablets?\\b|\\bipad\\b|\\bgalaxy tab\\b|\\bfire (hd )?\\d*\\b|\\bkindle\\b",
+   "bad": "\\bcleaner\\b|\\bdishwasher\\b|\\bdisposal\\b|\\bvitamin\\b|\\bsupplement\\b|\\bchlorine\\b|\\bcase\\b|\\bstand\\b|\\bstylus\\b|\\bprotector\\b|\\bkeyboard\\b|\\bmount\\b|\\bcount\\b|\\bmg\\b|\\bfizz\\b|\\bwashing\\b|\\btoilet\\b|\\bdenture\\b",
+   "replay": [
+    {
+     "title": "Disposal Cleaner Tablets 3 Count",
+     "price": 5.99,
+     "store": "Electronic Express",
+     "url": "https://www.electronicexpress.com/disposal-cleaner-tablets-3-count",
+     "in_stock": true,
+     "delivery": "2 days or less",
+     "shipping": 0
+    }
+   ]
+  }
+ ]
+}

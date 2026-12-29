@@ -338,7 +338,16 @@ function kindWordsOf(query) {
 }
 export function finalOrderKeys(p, R, query) {
   const kind = P.productKind(p);
-  const m = R && R.type ? P.typeMatches(R.type, kind, R.type_also) : 'unknown';
+  let m = R && R.type ? P.typeMatches(R.type, kind, R.type_also) : 'unknown';
+  // Test 142 (rule 1, request-relative main noun): the searched words only describe another
+  // noun in the title ("Pasta SAUCE" for "pasta", one broad dictionary kind for both) = not it
+  if (m === 'yes' && R.type_words) { try { if (P.saidWordDescribes(p && p.title, R.type_words, R.type) || P.saidOnlyAfterFor(p && p.title, R.type_words)) m = 'no'; } catch (e) {} }
+  // Test 142 (rule 2): an AISLE kind (dairy, pantry, fruit …) — the title must name the food asked for
+  //   (only when he named ONE food of the aisle: a bare aisle name — "bread", "fruit" — means the whole aisle)
+  if (m === 'yes' && R.type_words && P.aisleType(R.type) && !P.titleSaysWords(R.type, R.type_words)) { try { if (!P.titleSaysWords(p && p.title, R.type_words)) m = 'no'; } catch (e) {} }
+  // Test 142 (rule 1): an item made for a doll / pet / figure ("Doll Size Leotard") is not the thing he asked for —
+  // also for kinds the dictionary does not know (m 'unknown'), unless he named the doll / pet himself
+  if (m !== 'no') { try { if (P.madeForThing(p && p.title, query)) m = 'no'; } catch (e) {} }
   const group = m === 'yes' ? 0 : m === 'unknown' ? 1 : 2;
   const stock = p && p.in_stock === false ? 1 : 0;
   let sense = 0;
@@ -355,7 +364,9 @@ export function finalOrderKeys(p, R, query) {
   // says / sense), so "tie" vs "necktie" is never re-judged here.
   let words = 0;
   try {
-    const kindW = kindWordsOf(query);
+    // test 142 (rule 2, context wins): a request the dictionary reads as NO kind ("dishwasher tablets" = a cleaning form, not
+    // a tablet computer) has no kind words to skip — every word he said counts, so the title naming more of them leads
+    const kindW = R && R.type ? kindWordsOf(query) : new Set();
     const tw = new Set(stemWords(p && p.title));
     for (const w of new Set(stemWords(query))) if (!kindW.has(w) && tw.has(w)) words++;
   } catch (e) {}

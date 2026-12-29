@@ -1693,6 +1693,1302 @@
    }
   },
   {
+   "kind": "words",
+   "text": "the red one",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "answer"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the red one",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "answer"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "blue one please",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "answer"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "blue one please",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the red one or the blue one",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the red one or the blue one",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red one or the blue",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red one or the blue",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "yes",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "answer"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "yes",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "no thanks",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "answer"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "no thanks",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "okay",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "answer"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "okay",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "yes open walmart",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "yes open walmart",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "open walmart",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "open walmart",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "boots",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "boots",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "sandals please",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "sandals please",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "shoes sandals",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "shoes sandals",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "find me a desk",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "find me a desk",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "stop",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "stop",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the one",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the one",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "lamps",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "lamps",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "two lamps",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "two lamps",
+   "herText": "I found two lamps. Do you want the red one or the blue one?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the red one",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the red one",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "blue one please",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "blue one please",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the red one or the blue one",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the red one or the blue one",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red one or the blue",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red one or the blue",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "yes",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "answer"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "yes",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "no thanks",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "answer"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "no thanks",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "okay",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "answer"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "okay",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "yes open walmart",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "yes open walmart",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "open walmart",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "open walmart",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "boots",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "boots",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "sandals please",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "sandals please",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "shoes sandals",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "shoes sandals",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "find me a desk",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "find me a desk",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "stop",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "stop",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the one",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the one",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "lamps",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "lamps",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "two lamps",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "two lamps",
+   "herText": "Do you want me to open Walmart?",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the red one",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the red one",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "blue one please",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "blue one please",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the red one or the blue one",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the red one or the blue one",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red one or the blue",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "red one or the blue",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "yes",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "answer"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "yes",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "no thanks",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "answer"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "no thanks",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "okay",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "answer"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "okay",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "yes open walmart",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "yes open walmart",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "open walmart",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "open walmart",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "boots",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "answer"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "boots",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "sandals please",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "answer"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "sandals please",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "shoes sandals",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "shoes sandals",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "echo"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "find me a desk",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "find me a desk",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "stop",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": true,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "stop",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "her-own-stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the one",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "the one",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "stop-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "lamps",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "lamps",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "keep",
+    "hush": false,
+    "why": "one-word"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "two lamps",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": false,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
+   "kind": "words",
+   "text": "two lamps",
+   "herText": "Number one, Nike Pegasus. Shoes, sandals, or boots? Say stop any time.",
+   "final": true,
+   "onsetTight": true,
+   "out": {
+    "action": "cut",
+    "hush": false,
+    "why": "new-request"
+   }
+  },
+  {
    "kind": "cut",
    "responding": true,
    "item": "item_9",

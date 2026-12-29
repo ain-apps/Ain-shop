@@ -87,6 +87,12 @@ const cache = (sw.match(/var\s+V\s*=\s*'[^']*-test(\d+)'/) || [])[1];
 check('3a voicemode.js BUILD = test NNN (spoken)', !!spoken, spoken);
 check('3b pages/index.html #buildMark = AIN Shop test NNN (on screen)', !!screen, screen);
 check('3c sw.js cache name ends -testNNN', !!cache, cache);
+// test 142: the Android spoken marker (VoiceMode.BUILD) and the shared test_build must agree too (141->142 missed it once)
+const avm = read(path.join(FILES, 'ain-shop-android-app/app/src/main/java/com/ainshop/app/live/VoiceMode.kt')) || '';
+const androidSpoken = (avm.match(/const\s+val\s+BUILD\s*=\s*"test\s+(\d+)"/) || [])[1];
+const sharedCfg = (() => { try { return String(JSON.parse(read(path.join(FILES, 'ain-shop-shared/config.json')) || '{}').test_build || ''); } catch (e) { return ''; } })();
+check('3d Android VoiceMode.BUILD = test NNN == web spoken', !!androidSpoken && androidSpoken === spoken, { androidSpoken, spoken });
+check('3e shared config.json test_build == web spoken', !!sharedCfg && sharedCfg === spoken, { sharedCfg, spoken });
 
 // =====================================================================
 console.log('\n4. All five agree');

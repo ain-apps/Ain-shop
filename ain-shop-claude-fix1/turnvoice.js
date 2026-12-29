@@ -446,6 +446,8 @@ export function composeMultiSearchSpeech(results, topN, opts) {
     const cnt = (typeof g.total === 'number' && g.total > 0) ? g.total : list.length;
     if (priceOnly) { parts.push((q || 'That') + (g.relaxed_query ? ', widened to ' + g.relaxed_query : '') + ': ' + priceOnlyLines(list, 1)); return; }
     let line = 'For ' + (q || 'that') + (g.relaxed_query ? ', widened to ' + g.relaxed_query : '') + (g.partial ? ', first results:' : ', found ' + cnt + ':');
+    // Test 142 (rule 5): an item whose top is not the plain kind (or only a bulk pack) says so first
+    if (g && g.top_check && typeof g.top_check.say === 'string' && g.top_check.say) line += ' ' + g.top_check.say;
     list.slice(0, n).forEach(function (p, i) {
       const name = String(p.short_name || p.title || '').trim().slice(0, 60) || 'item';
       const price = priceSay(p);

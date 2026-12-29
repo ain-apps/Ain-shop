@@ -11,6 +11,9 @@ object SpokenLines {
     const val SYMBOL_ITEM_SHOWS = "the listing shows {marks}"
     const val SYMBOL_NONE = "no symbol listed"
     const val SYMBOL_SHOWS = "shows {marks}"
+    const val TOP_BULK = "I didn't find a normal pack of {asked}. The closest is {item}."
+    const val TOP_CLOSEST = "I didn't find plain {asked}. The closest is {item}."
+    const val TOP_LUXURY = "I didn't find a normal-priced {asked}. The closest is {item}."
     const val WEAK_FIRST = "Still looking for better matches. These first ones may not be what you asked for."
 
     val LINES: Map<String, String> = linkedMapOf(
@@ -21,6 +24,9 @@ object SpokenLines {
         "symbol_item_shows" to SYMBOL_ITEM_SHOWS,
         "symbol_none" to SYMBOL_NONE,
         "symbol_shows" to SYMBOL_SHOWS,
+        "top_bulk" to TOP_BULK,
+        "top_closest" to TOP_CLOSEST,
+        "top_luxury" to TOP_LUXURY,
         "weak_first" to WEAK_FIRST,
     )
 

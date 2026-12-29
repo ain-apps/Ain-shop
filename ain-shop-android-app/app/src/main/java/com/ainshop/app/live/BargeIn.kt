@@ -77,11 +77,45 @@ object BargeIn {
             if (onsetTight && (" " + words(herText).joinToString(" ") + " ").contains(" $t ")) return Decision("keep", "her-own-stop-word")
             return Decision("cut", "stop-word", isHushWord(t))
         }
+        if (answersHer(t, herText, onsetTight)) return Decision("cut", "answer")   // test 142 (same as bargein.js answersHer)
         if (isEchoOf(t, herText)) return Decision("keep", "echo")
         val fresh = newWords(t, herText)
         if (ws.size >= 2 && fresh.isNotEmpty() && fresh.size * 2 >= ws.size) return Decision("cut", "new-request")
         if (final && ws.size >= 3 && fresh.isNotEmpty()) return Decision("cut", "new-request-final")
         return Decision("keep", if (ws.size < 2) "one-word" else "her-words")
+    }
+
+    // Test 142: a REAL answer over her question that repeats her words — a yes / no word she did not
+    // say, or exactly ONE of the choices she offered — cuts, when it did not start on her voice.
+    private val YES_NO = setOf("yes", "yeah", "yep", "yup", "ya", "ok", "okay", "sure", "no", "nope", "nah", "correct", "right")
+    private val FILL = setOf("the", "just", "please", "one", "ones", "uh", "um", "oh", "well", "thanks", "thank", "you", "go", "with", "let", "lets", "do", "want", "take", "like", "a", "an", "i")
+    private fun lastQuestion(herText: String?): String? = Regex("[^.?!]*\\?").findAll(herText ?: "").lastOrNull()?.value
+    private fun choicesOf(q: String?): List<List<String>>? {
+        if (q == null) return null
+        val t = q.lowercase().replace(Regex("\\?\\s*$"), "")
+        if (!Regex("\\bor\\b").containsMatchIn(t)) return emptyList()
+        return t.split(Regex(",|;|\\bor\\b")).map { words(it) }.filter { it.isNotEmpty() }
+    }
+    private fun runIn(rest: List<String>, seg: List<String>): Boolean {
+        var i = 0
+        while (i + rest.size <= seg.size) {
+            var ok = true
+            for (k in rest.indices) if (!sameWord(rest[k], seg[i + k])) { ok = false; break }
+            if (ok) return true
+            i++
+        }
+        return false
+    }
+    fun answersHer(text: String?, herText: String?, onsetTight: Boolean): Boolean {
+        if (onsetTight) return false
+        val q = lastQuestion(herText); val segs = choicesOf(q) ?: return false
+        val hw = words(text); if (hw.isEmpty() || hw.size > 6) return false
+        val lw = words(q)
+        val yn = hw.filter { it in YES_NO && it !in lw }
+        val rest = hw.filter { it !in YES_NO && it !in FILL }
+        if (yn.isNotEmpty() && rest.isEmpty()) return true
+        if (rest.isEmpty() || segs.size < 2) return false
+        return segs.count { runIn(rest, it) } == 1
     }
 
     private val gson = Gson()

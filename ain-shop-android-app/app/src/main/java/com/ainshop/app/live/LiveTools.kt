@@ -173,6 +173,9 @@ class LiveTools(
             val rulesNote = j.rulesNote?.takeIf { it.isNotBlank() && res.isNotEmpty() }   // test 141 (rules 6/10/11, = web rules_note)
             rulesNote?.let { addProperty("rules_note", it) }
             labelNote?.let { addProperty("label_note", it) }
+            // test 142 (rule 5, = web top_note): the top is only the closest (not the plain kind / a bulk pack / luxury)
+            val topNote = if (closestNote == null && labelNote == null && res.isNotEmpty()) j.topCheck?.spokenLine() else null
+            topNote?.let { addProperty("top_note", it) }
             mustSay?.let { addProperty("must_say", it); addProperty("say_if_silent", it) }
             if (j.symbolReport == true) addProperty("symbol_report", "every item has symbol_listed from its own listing: read it exactly for each item; never say kosher or not kosher")
             val missing = runCatching { j.closest?.getAsJsonArray("missing")?.joinToString(" ") { it.asString } }.getOrNull().orEmpty()
@@ -180,6 +183,7 @@ class LiveTools(
                 (if (mustSay != null) "NOTHING MATCHED what they asked: say must_say exactly, nothing else; " else "") +
                 (if (j.symbolReport == true) "SYMBOL: after each item say its symbol_listed exactly; " else "") +
                 (if (labelNote != null) "LABEL: say label_note first, exactly, then read the items; " else "") +
+                (if (topNote != null) "CLOSEST TOP: say top_note first, exactly, then read the items — never call the first item what they asked for; " else "") +
                 (if (weakNote != null) "WEAK: say weak_note first, exactly, then read the items; " else "") +
                 (if (rulesNote != null) "MUST NOT CONFIRMED: say rules_note first, exactly — never call an item allergy-safe, a model fit or age-right unless its listing says so; " else "") +
                 "read the top 3 as instructed; only these facts" +

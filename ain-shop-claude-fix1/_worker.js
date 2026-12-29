@@ -12,8 +12,9 @@ import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandi
 import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize, normalizeSpokenQuery, relaxedSearchQueries } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
 import { planForCountry, PRESERVE_PARAMS, resolveQueryNode, nodeVocabTokens } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
 import { labelsCandidates, labelSearchMode, typeGuardProducts, typeRankProducts, topQuality, stockGuard, finalOrderKeys } from './labelsearch.js';
-import { applyGlobalRules, rulesNote, cleanReturns, parseShipping, stockOf } from './globalrules.js'; // test 141: the 12 global search rules, one final pass on every answer
+import { applyGlobalRules, rulesNote, cleanReturns, parseShipping, stockOf, topCheckLine } from './globalrules.js'; // test 141: the 12 global search rules, one final pass on every answer
 import { colorGate } from './producttypes.js';
+import { krogerProducts, krogerOn } from './grocery.js'; // test 142: official grocery leg (Kroger Product API) — OFF unless KROGER_* env is set; $0, food only
 import * as PT from './producttypes.js';
 // test 141: the test-140 recorded-line generator (its module and route) is deleted — the clips are static files under voice/. // test 140: rewordQuery reads the plain kind name // test 137: exact colour respected (white != colorful), every answer // Dec 23 catalog labels: TEST label search (BAIN_DB_LABELS), undo = SEARCH_MODE 'old'
 import { intentOf, applyMusts, keepMustsInVariants } from './mustmatch.js'; // test 138: Rule 2 (one intent) + Rule 3 (musts hard on every answer)
@@ -1246,6 +1247,16 @@ async function walmartAffiliate(env, q, L) {
   } catch (e) { return { error: 'walmart_api_failed', items: [] }; } finally { t.done(); }
 }
 
+// test 142: the official store-API legs side by side (Walmart affiliate when asked for Walmart; Kroger for food requests when
+// KROGER_* env is set). Both are free; the answer has the same { items, cents, error } shape the Walmart leg always had.
+async function storeApis(env, q, L, wantWalmart) {
+  const wantKroger = isFoodRequest(q) && !excludedStore(q, 'Kroger') && !(q && q.fast);
+  const [wm, kr] = await Promise.all([wantWalmart ? walmartAffiliate(env, q, L) : Promise.resolve(null), wantKroger ? krogerProducts(env, q) : Promise.resolve(null)]);
+  if (!kr || !(kr.items || []).length) return wm;
+  if (!wm) return { items: kr.items, cents: 0, source_kroger: kr.items.length };
+  return Object.assign({}, wm, { items: [].concat(wm.items || [], kr.items), source_kroger: kr.items.length });
+}
+
 // Walmart listing pages the searches cited (/browse/, /cp/, /shop/, /c/kp/ — allowed by walmart.com/robots.txt; /search is NOT
 // and is never read): their own product list (name, price, rating, picture) is read, and items matching the request are kept.
 export function walmartListingUrls(urls, max) {
@@ -2226,7 +2237,7 @@ export async function enrich(env, list, L, cited, why) {
   // at 4 = 5 waves, at 10 = 2 waves. Same rule per item — a refused page
   // is still kept with the search's price, a dead link still drops.
   const out = await mapLimit(list, 10, async (p) => {
-    if (p.source === 'walmart_affiliate') return p;
+    if (p.source === 'walmart_affiliate' || p.source === 'kroger_api') return p;   // official store APIs: their own price/stock, no page read
     const pg = await readPage(env, p.url, L);
     const isCited = citedSet.has(normUrl(p.url));
     if (!pg.ok) {
@@ -2457,7 +2468,9 @@ export async function feedMatchesForD1(query, env, maxN) {
     // feedScore, so the 300-row cap keeps the highest-scoring rows.
     // Ranking below still applies the strict whole-word verdict, so loose
     // candidates can never leak junk into the answer.
-    if (seen.size < n) {
+    // Test 142 (speed): with ONE word-group the OR query IS the AND query, and a thin AND answer
+    // (< n < 300 rows) is already the complete set — the second full-table scan added nothing.
+    if (seen.size < n && groups.length > 1) {
       const countExpr = groups.map(groupSql).join(' + ');
       const orSql = `SELECT id, title, brand, category, offers, networks FROM products WHERE ${groups.map(groupSql).join(' OR ')} ORDER BY (${countExpr}) DESC LIMIT 300`;
       const orRows = await db.prepare(orSql).bind(...allParams, ...allParams).all();
@@ -2698,6 +2711,7 @@ export async function feedCandidatesForD1(query, env, maxN, stores) {
     // full-table LIKE scans end to end. A DB that throws is recorded
     // and skipped — it never fails the search.
     const runPhase = async (build) => {
+      let phaseFailed = false;
       const outs = await Promise.all(dbs.map(async ({ name, db }) => {
         try {
           const q = build();
@@ -2705,17 +2719,22 @@ export async function feedCandidatesForD1(query, env, maxN, stores) {
           if (!status.queried.includes(name)) status.queried.push(name);
           return (r && r.results) || [];
         } catch (e) {
+          phaseFailed = true;
           if (!status.failed.includes(name)) { status.failed.push(name); console.warn('feedCandidatesForD1: D1 query failed on ' + name + ': ' + String(e && e.message || e)); }
           return [];
         }
       }));
       for (const rows of outs) addRows(rows);
+      return !phaseFailed && outs.every((rows) => rows.length < 300);   // test 142: true = every DB answered with its COMPLETE match set (a failed DB is never "complete")
     };
+    const sameGroups = (a, b) => a.length === b.length && a.every((g, i) => JSON.stringify(g) === JSON.stringify(b[i]));
     // Phase 1: every content-word group present, LIMIT 300 per DB —
     // the same shape as v45, per database.
-    await runPhase(() => ({ sql: `SELECT id, title, brand, category, offers, networks FROM products WHERE ${plan.and.map(groupSql).join(' AND ')} LIMIT 300`, params: plan.and.flatMap(groupParams) }));
+    const complete1 = await runPhase(() => ({ sql: `SELECT id, title, brand, category, offers, networks FROM products WHERE ${plan.and.map(groupSql).join(' AND ')} LIMIT 300`, params: plan.and.flatMap(groupParams) }));
     // Phase 2: widen when the MERGED set is thin — best-matching first (matched-group count).
-    if (seen.size < n) {
+    // Test 142 (speed): skipped only when it is provably the same query over complete phase-1
+    // results (one word-group, OR groups == AND groups, every DB under its 300-row cap).
+    if (seen.size < n && !(complete1 && sameGroups(plan.or, plan.and) && plan.and.length === 1)) {
       const groups = plan.or;
       const countExpr = groups.map(groupSql).join(' + ');
       const ps = groups.flatMap(groupParams);
@@ -3041,7 +3060,7 @@ export async function processSearchResults(env, web, wm, q, L, fast) {
       feedItems = await feedMatches(env, q.query, 40);
     } catch (e) { feedItems = []; }
   }
-  let list = [].concat((wm && wm.items) || [], web.items || [], feedItems).map(p => Object.assign({}, p, { url: p.source === 'walmart_affiliate' ? p.url : canonUrl(String(p.url || '')), store: storeName(p.url, p.store) }));
+  let list = [].concat((wm && wm.items) || [], web.items || [], feedItems).map(p => Object.assign({}, p, { url: (p.source === 'walmart_affiliate' || p.source === 'kroger_api') ? p.url : canonUrl(String(p.url || '')), store: storeName(p.url, p.store) }));
   const stats = { found: list.length };
   const seen = new Map();
   list = list.filter(p => { if (!looksLikeProductUrl(p.url) || !p.title) { stats.not_product = (stats.not_product || 0) + 1; return false; } if (!isStoreProductPage(p.url)) { stats.not_store_page = (stats.not_store_page || 0) + 1; return false; } const k = normUrl(p.url); if (seen.has(k)) { stats.dup = (stats.dup || 0) + 1; const kept = seen.get(k); ['rating', 'reviews', 'price', 'price_text', 'image', 'brand', 'color', 'in_stock'].forEach((f) => { if ((kept[f] == null || kept[f] === '') && p[f] != null && p[f] !== '') kept[f] = p[f]; }); return false; } seen.set(k, p); return true; });   // build 121: a duplicate leg's stated rating/price fills the kept copy's gaps
@@ -3326,7 +3345,7 @@ export async function multiItemSearch(allItems, runOne, qObj) {
     try {
       const j = await runOne(q);
       if (!j || j.error) return { query: q, asked: q, products: [], total: 0, partial: false, error: (j && j.error) || 'search_failed' };
-      return { query: (j.query && j.query.query) || q, asked: q, products: j.products || [], total: j.total || (j.products || []).length, partial: !!j.partial, progress: j.progress || null, relaxed_from: j.relaxed_from || null, relaxed_query: j.relaxed_query || null, cents: j.cents || 0 };
+      return { query: (j.query && j.query.query) || q, asked: q, products: j.products || [], total: j.total || (j.products || []).length, partial: !!j.partial, progress: j.progress || null, relaxed_from: j.relaxed_from || null, relaxed_query: j.relaxed_query || null, cents: j.cents || 0, top_check: j.top_check || null };   // test 142: each item's top check
     } catch (e) { return { query: q, asked: q, products: [], total: 0, partial: false, error: 'search_failed' }; }
   };
   const groups = await Promise.all(items.map(one));
@@ -3458,6 +3477,17 @@ export function globalRulesInto(j, query, department) {
     j.rules = gr.report;
     const note = rulesNote(gr);
     if (note) j.rules_note = note;
+    // test 142 (rule 5): the final top check's verdict; a top that is not the plain kind
+    // (or only a bulk pack) is said honestly before the items — unless an earlier honest
+    // label (closest name / closest kind / missing must) already says so
+    if (gr.top) {
+      j.top_check = { status: gr.top.status, fails: gr.top.fails || [], promoted_from: gr.top.promoted_from };
+      if (gr.top.status === 'closest' || gr.top.status === 'bulk' || gr.top.status === 'luxury') {
+        j.top_check.asked = gr.top.asked; j.top_check.item = gr.top.item;
+        const line = topCheckLine(gr.top);
+        if (line && !(j.kind_closest || j.closest || j.must_missing)) { j.top_check.say = line; j.say = j.say && !j.partial ? line + ' ' + j.say : line; }
+      }
+    }
     if (gr.report && (gr.report.merged || gr.report.dropped.allergy || gr.report.dropped.model || gr.report.dropped.age)) { try { console.log(JSON.stringify({ global_rules: { q: String(query).slice(0, 60), merged: gr.report.merged, dropped: gr.report.dropped, allergy: gr.report.allergy, model: gr.report.model, age: gr.report.age, kept: gr.products.length } })); } catch (e) {} }
     if (!gr.products.length) { j.total = 0; if (!j.partial) { j.nothing_found = true; j.say = note || nothingFoundSay(query); } }
   } catch (e) {}
@@ -3478,6 +3508,23 @@ export function typeRankInto(j, query) {
       j.type_dropped = (j.type_dropped || 0) + r.dropped.length;
     } else j.products = ordered;
   } catch (e) {}
+  return j;
+}
+// Test 142: the list-finishing chain of EVERY /api/shop/search answer (fresh, cached, partial /
+// poll, catalogue, web, widened, merged, each item of a list or recipe), in one exported place.
+export function finalizeList(j, rankQ, b, widened) {
+  b = b || {};
+  const labelRanked = !!(j.products && j.products[0] && j.products[0].label);
+  const ranked = labelRanked ? j.products : rankForRequest(j.products, rankQ, { widened });
+  if (ranked.length !== j.products.length && typeof j.total === 'number') j.total = Math.max(ranked.length, j.total - (j.products.length - ranked.length));
+  j.products = ranked;
+  guardAnswer(j, rankQ, b.department, { ingredient: b.ingredient === true });
+  colorGateInto(j, rankQ);
+  // Test 138 (Rule 3): the musts of the ONE intent (kind, audience both ways, named word, colour)
+  // on EVERY answer — catalog labels too; honest zero or the labelled closest list.
+  try { applyMusts(j, intentOf(rankQ, b), { audienceConflict }); } catch (e) {}
+  try { if (Array.isArray(j.products) && !j.multi) j.products = stockGuard(j.products, rankQ); } catch (e) {}   // test 140 (rule d): out of stock never first
+  globalRulesInto(j, rankQ, b.department);   // test 141: the 12 global rules (dedupe, allergy, model, age, audience, priced first, luxury, seller, unit price) + test 142 final top check
   return j;
 }
 async function shopSearch(req, env, ctx, url) {
@@ -3512,17 +3559,7 @@ async function shopSearch(req, env, ctx, url) {
     const rankQ = j.relaxed_from || original || (j.query && j.query.query) || b.query || '';
     // Dec 23 catalog labels (TEST): label answers are already ranked against the
     // whole request (type gate + BM25 + rerank + sponsored rule); keep that order.
-    const labelRanked = !!(j.products && j.products[0] && j.products[0].label);
-    const ranked = labelRanked ? j.products : rankForRequest(j.products, rankQ, { widened });
-    if (ranked.length !== j.products.length && typeof j.total === 'number') j.total = Math.max(ranked.length, j.total - (j.products.length - ranked.length));
-    j.products = ranked;
-    guardAnswer(j, rankQ, b.department, { ingredient: b.ingredient === true });
-    colorGateInto(j, rankQ);
-    // Test 138 (Rule 3): the musts of the ONE intent (kind, audience both ways, named word, colour)
-    // on EVERY answer — catalog labels too; honest zero or the labelled closest list.
-    try { applyMusts(j, intentOf(rankQ, b), { audienceConflict }); } catch (e) {}
-    try { if (Array.isArray(j.products) && !j.multi) j.products = stockGuard(j.products, rankQ); } catch (e) {}   // test 140 (rule d): out of stock never first
-    globalRulesInto(j, rankQ, b.department);   // test 141: the 12 global rules (dedupe, allergy, model, age, audience, priced first, luxury, seller, unit price)
+    finalizeList(j, rankQ, b, widened);   // test 142: one exported chain (the score sheet replays rows through it)
     if (b.symbol_report === true) { j.symbol_report = true; if (b.said) j.symbol_asked = String(b.said).slice(0, 120); }
     if (heardFix) j.heard_fix = heardFix;
     // Test 140 (rule h): a caller that SENDS n (1-99) gets at most n products;
@@ -3793,12 +3830,13 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   // v31z: bumped for apply-five item 1 (department guard + relevance floor)
   // so no junk answer cached under the old rules is served again; a
   // department hint (recipe/project part) is part of the key only when set.
+  // test 142: bumped ('sc:v142:') — main noun / common meaning / normal pack / final top check change the order
   // test 141: bumped ('sc:v141:') — the 12 global rules + the cache quality gate (a weak
   // answer is never served or stretched); test 140 entries are never served again.
   // test 140: bumped ('sc:v140:') — one final order for every source, label
   // answers through every guard, grocery stores for food: no answer cached
   // under the old order (out of stock first, shoe buckles first) is served.
-  const ck = 'sc:v141:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast].concat(q.department ? [q.department] : []).concat(labelSearchMode(env, { search_mode: q.search_mode }) === 'labels' ? ['labels-v1'] : [])))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
+  const ck = 'sc:v142:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast].concat(q.department ? [q.department] : []).concat(labelSearchMode(env, { search_mode: q.search_mode }) === 'labels' ? ['labels-v1'] : [])))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   if (meta && typeof meta === 'object') meta.ck = ck;   // Phase 2: the outer shopSearch may park a widened answer under this same key
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
@@ -4050,7 +4088,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
           const bg2 = (async () => {
             try {
               const wantWalmart2 = wantsStore(q, 'Walmart') && !excludedStore(q, 'Walmart');
-              const [web2, wm2] = await Promise.all([webSearch(env, key, q, L, { capMs: 0 }), wantWalmart2 ? walmartAffiliate(env, q, L) : Promise.resolve(null)]);
+              const [web2, wm2] = await Promise.all([webSearch(env, key, q, L, { capMs: 0 }), storeApis(env, q, L, wantWalmart2)]);
               let out2 = await processSearchResults(env, web2, wm2, q, L);
               let merged = mergeSearchLists(list, out2.list, q, L.maxResults || 100);
               let cents2 = web2.cents || 0; let capped2 = !!web2.cost_capped;
@@ -4136,7 +4174,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
     const bg3 = (async () => {
       try {
         const wantWalmart3 = wantsStore(q, 'Walmart') && !excludedStore(q, 'Walmart');
-        const [web3, wm3] = await Promise.all([webSearch(env, key, q, L, { capMs: 0 }), wantWalmart3 ? walmartAffiliate(env, q, L) : Promise.resolve(null)]);
+        const [web3, wm3] = await Promise.all([webSearch(env, key, q, L, { capMs: 0 }), storeApis(env, q, L, wantWalmart3)]);
         let out3 = await processSearchResults(env, web3, wm3, q, L);
         let merged3 = mergeSearchLists(seedList, out3.list, q, L.maxResults || 100);
         let cents3 = web3.cents || 0; let capped3 = !!web3.cost_capped;
@@ -4182,7 +4220,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   // v34 (speed): the searches run with a cap, so the first results can be
   // spoken in about 15 seconds instead of waiting for the slowest store.
   // A fresh check (price drops) waits for everything, as before.
-  let [web, wm] = await Promise.all([webSearch(env, key, q, L, { capMs: fresh ? 0 : L.firstResultsCapMs }), wantWalmart ? walmartAffiliate(env, q, L) : Promise.resolve(null)]);
+  let [web, wm] = await Promise.all([webSearch(env, key, q, L, { capMs: fresh ? 0 : L.firstResultsCapMs }), storeApis(env, q, L, wantWalmart)]);
   let settleDone = false;
   function settleOnce(cents) { if (settleDone) return; settleDone = true; ctx.waitUntil(settle(env, d, L.searchReserveCents, cents || 0).catch(() => {})); }   // the daily budget is settled exactly once per search, with the real cost
   if (!web.incomplete) {
@@ -5827,7 +5865,7 @@ export async function aiTurn(req, env, ctx, url) {
     return qs.map((q, i) => {
       const sr = srs[i];
       if (!sr || sr.error) return { query: q, products: [], total: 0, partial: false, error: (sr && sr.error) || 'search_failed' };
-      return { query: (sr.query && sr.query.query) || q, asked: q, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, progress: sr.progress || null, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, relaxed_from: sr.relaxed_from || null, relaxed_query: sr.relaxed_query || null, widened_early: !!sr.widened_early, widened_added: sr.widened_added || 0 };
+      return { query: (sr.query && sr.query.query) || q, asked: q, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, progress: sr.progress || null, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, relaxed_from: sr.relaxed_from || null, relaxed_query: sr.relaxed_query || null, widened_early: !!sr.widened_early, widened_added: sr.widened_added || 0, top_check: sr.top_check || null };
     });
   };
   const flatten = (results) => {
@@ -5889,7 +5927,7 @@ export async function aiTurn(req, env, ctx, url) {
   const sayQuery = widenInfo && !widenInfo.widened_added ? sr.relaxed_query : ((sr.query && sr.query.query) || parsed.args.query);
   let say = composeSearchSpeech(sr.products || [], sr.total, sayQuery, !!sr.partial, brevityOpt ? Object.assign({}, widenInfo || {}, brevityOpt) : widenInfo);   // Phase 3: "just the price" (phone sends brevity:'price')
   if (sr.must_missing && !(sr.products || []).length && sr.say) say = sr.say;   // test 138: honest zero names the missing must
-  else if ((sr.closest || sr.named_heard || sr.kind_closest) && sr.say && (sr.products || []).length) say = sr.say + ' ' + say;   // test 138: labelled closest   // test 139: sound-alike name (R4) / closest kind (R5), labelled
+  else if ((sr.closest || sr.named_heard || sr.kind_closest || (sr.top_check && sr.top_check.say)) && sr.say && (sr.products || []).length) say = sr.say + ' ' + say;   // test 138: labelled closest   // test 139: sound-alike name (R4) / closest kind (R5), labelled
   if (sr.partial && Array.isArray(sr.weak_top) && sr.weak_top.length && (sr.products || []).length) say = globalThis.BAIN_LINES.line('weak_first') + ' ' + say;   // test 140 (rule f): a weak early list is said to be weak
   if (sr.rules_note && (sr.products || []).length) say = String(sr.rules_note) + ' ' + say;   // test 141 (rules 6/10/11): an unconfirmed allergy / model / age is said before the items
   if (lockStore && (sr.products || []).length) say = globalThis.BAIN_LINES.line('store_scope', { store: lockStore }) + ' ' + say;   // test 139 (R6): never silent about the lock
@@ -5900,7 +5938,7 @@ export async function aiTurn(req, env, ctx, url) {
   const specHint = typeof b.speculative_query === 'string' ? b.speculative_query.slice(0, 200) : '';
   const specHit = !!(specHint && specMatchQuery(specHint, parsed.args.query) && (sr.cached || sr.from_memory));
   if (specHint) ctx.waitUntil(usageCount(env, specHit ? 'spec_hit' : 'spec_miss', ''));
-  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, progress: sr.progress || null, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit, relaxed_from: sr.relaxed_from || null, relaxed_query: sr.relaxed_query || null, widened_early: !!sr.widened_early, widened_added: sr.widened_added || 0, closest: sr.closest || null, must_missing: sr.must_missing || null, symbol_report: !!sr.symbol_report, honest_say: (sr.closest || sr.must_missing || sr.named_heard || sr.kind_closest) ? (sr.say || null) : null, named_heard: sr.named_heard || null, kind_closest: sr.kind_closest || null, store_scope: lockStore || undefined, weak_top: Array.isArray(sr.weak_top) && sr.weak_top.length ? sr.weak_top : undefined, rules_note: sr.rules_note || undefined, cost_capped: sr.cost_capped || undefined }, idle_s: idleS, turn_model: L.turnModel });   // test 138: the honest fields reach the phone voice   // test 139: + sound-alike name (R4), closest kind (R5), store scope (R6)
+  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, progress: sr.progress || null, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit, relaxed_from: sr.relaxed_from || null, relaxed_query: sr.relaxed_query || null, widened_early: !!sr.widened_early, widened_added: sr.widened_added || 0, closest: sr.closest || null, must_missing: sr.must_missing || null, symbol_report: !!sr.symbol_report, honest_say: (sr.closest || sr.must_missing || sr.named_heard || sr.kind_closest || (sr.top_check && sr.top_check.say)) ? (sr.say || null) : null, named_heard: sr.named_heard || null, kind_closest: sr.kind_closest || null, top_check: sr.top_check || undefined, store_scope: lockStore || undefined, weak_top: Array.isArray(sr.weak_top) && sr.weak_top.length ? sr.weak_top : undefined, rules_note: sr.rules_note || undefined, cost_capped: sr.cost_capped || undefined }, idle_s: idleS, turn_model: L.turnModel });   // test 138: the honest fields reach the phone voice   // test 139: + sound-alike name (R4), closest kind (R5), store scope (R6)
 }
 
 async function api(req, env, ctx, url) {
@@ -5914,7 +5952,7 @@ async function api(req, env, ctx, url) {
     if (url.pathname === '/api/status' || url.pathname === '/api/ai/status') {
       if (req.method !== 'GET') return J({ error: 'method_not_allowed' }, 405);
       const L = await limits(env); const wm = !!(L.walmartAffiliateOn && L.walmartConsumerId);
-      return J({ ok: true, app: 'AIN Shop', configured: !!(await store(env).get('openai_key')), model: MODEL, max_session_s: L.maxSessionS, turn_voice: true, turn_model: L.turnModel, product_sources: (wm ? ['walmart_affiliate'] : []).concat(['web_search']), paywall: { on: !!Number(L.paywallOn), price_cents: Number(L.priceCents), currency: L.priceCurrency, trial_days: Number(L.trialDays) } });
+      return J({ ok: true, app: 'AIN Shop', configured: !!(await store(env).get('openai_key')), model: MODEL, max_session_s: L.maxSessionS, turn_voice: true, turn_model: L.turnModel, product_sources: (wm ? ['walmart_affiliate'] : []).concat(krogerOn(env) ? ['kroger_api'] : [], ['web_search']), paywall: { on: !!Number(L.paywallOn), price_cents: Number(L.priceCents), currency: L.priceCurrency, trial_days: Number(L.trialDays) } });
     }
     if (url.pathname === '/api/geo' && req.method === 'GET') return geo(req);
     if (url.pathname === '/api/stores/partners' && req.method === 'GET') return J({ partners: await partnerList(env) });

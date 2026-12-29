@@ -13,6 +13,8 @@
    - First words over her (interim or final): her own words heard back (echo) never
      cut. "Stop" / "wait" / "next" / a number always cut. Two or more words with at
      least one word that is NOT in her current line = him with a new request: cut.
+     Test 142: an ANSWER to her question that repeats her words (exactly one of her choices,
+     or a yes / no she did not say), not started on her voice, also cuts (answersHer).
    - Cutting = cancel the answer, flush what is queued to play, truncate her turn to
      what was actually played, and listen at once (cutMessages).
    Pure: no DOM, no timers, no network. */
@@ -62,6 +64,44 @@
     return words(text).filter(function (w) { return w.length >= 3 && !inLine(w, rw); });
   }
 
+  // Test 142 (Nati: talk-over stops her and listens; her own echo is ignored; a REAL answer that
+  // repeats her words passes). Her line asks a question; what he says over her is a yes / no word
+  // she did not say, or EXACTLY ONE of the choices she offered ("the red one" over "the red one or
+  // the blue one?") — an answer, not her echo — when it did not start on her own voice (onsetTight
+  // false). Same idea as turntalk.js answerTo (after she stops); this is the while-she-talks side.
+  var YES_NO = { yes: 1, yeah: 1, yep: 1, yup: 1, ya: 1, ok: 1, okay: 1, sure: 1, no: 1, nope: 1, nah: 1, correct: 1, right: 1 };
+  var FILL = { the: 1, just: 1, please: 1, one: 1, ones: 1, uh: 1, um: 1, oh: 1, well: 1, thanks: 1, thank: 1, you: 1, go: 1, with: 1, let: 1, lets: 1, do: 1, want: 1, take: 1, like: 1, a: 1, an: 1, i: 1 };
+  function lastQuestion(herText) {
+    var qs = String(herText == null ? '' : herText).match(/[^.?!]*\?/g);
+    return qs && qs.length ? qs[qs.length - 1] : null;
+  }
+  function choicesOf(q) {
+    if (!q) return null;
+    var t = String(q).toLowerCase().replace(/\?\s*$/, '');
+    if (!/\bor\b/.test(t)) return [];   // a yes / no question
+    return t.split(/,|;|\bor\b/).map(words).filter(function (x) { return x.length; });
+  }
+  function runIn(rest, seg) {
+    for (var i = 0; i + rest.length <= seg.length; i++) {
+      var ok = true;
+      for (var k = 0; k < rest.length; k++) if (!sameWord(rest[k], seg[i + k])) { ok = false; break; }
+      if (ok) return true;
+    }
+    return false;
+  }
+  function answersHer(text, herText, onsetTight) {
+    if (onsetTight !== false) return false;   // started on her voice (or unknown): could be her echo
+    var q = lastQuestion(herText); var segs = choicesOf(q); if (!segs) return false;
+    var hw = words(text); if (!hw.length || hw.length > 6) return false;
+    var lw = words(q);
+    var yn = hw.filter(function (w) { return YES_NO[w] && lw.indexOf(w) < 0; });
+    var rest = hw.filter(function (w) { return !YES_NO[w] && !FILL[w]; });
+    if (yn.length && !rest.length) return true;
+    if (!rest.length || segs.length < 2) return false;
+    var hits = segs.filter(function (sg) { return runIn(rest, sg); }).length;
+    return hits === 1;
+  }
+
   // Voice detected while she talks. s = { herSpeaking, msSinceHerStart, gate: null |
   // { verdict: 'voice'|'noise'|'far'|'unknown', voicedMs, runMs }, duplex: 'full'|'guarded' }
   // -> { action: 'cut' | 'keep' | 'wait' | 'none', why }
@@ -98,6 +138,7 @@
       if (s.onsetTight && (' ' + words(s.herText).join(' ') + ' ').indexOf(' ' + t + ' ') >= 0) return { action: 'keep', hush: false, why: 'her-own-stop-word' };
       return { action: 'cut', hush: isHushWord(t), why: 'stop-word' };
     }
+    if (answersHer(t, s.herText, s.onsetTight)) return { action: 'cut', hush: false, why: 'answer' };   // test 142
     if (isEchoOf(t, s.herText)) return { action: 'keep', hush: false, why: 'echo' };
     var fresh = newWords(t, s.herText);
     // Two or more words, at least one of them new and at least half of them
@@ -125,7 +166,7 @@
   function worstCutMs(pollMs) { return VOICED_MS + (pollMs || 40); }
 
   var api = {
-    onSpeechStart: onSpeechStart, onWords: onWords, cutMessages: cutMessages, isEchoOf: isEchoOf,
+    onSpeechStart: onSpeechStart, onWords: onWords, cutMessages: cutMessages, isEchoOf: isEchoOf, answersHer: answersHer,
     isStopWord: isStopWord, isHushWord: isHushWord, newWords: newWords, worstCutMs: worstCutMs, norm: norm,
     VOICED_MS: VOICED_MS, RUN_MS: RUN_MS, ONSET_ECHO_MS: ONSET_ECHO_MS, TARGET_CUT_MS: TARGET_CUT_MS, POLL_MS: 40,
   };

@@ -141,6 +141,26 @@ data class Product(
     }
 }
 
+/** Test 142 (rule 5, Nati Dec 28): the final top check the server ran on the answer (globalrules.js topCheck).
+ *  status: ok | promoted | closest (no plain kind found) | bulk (only a case / bulk pack) | luxury (only luxury / far above
+ *  the normal price). say = the honest line the server composed; spokenLine() says the same words from the shared table. */
+data class TopCheck(
+    val status: String? = null,
+    val fails: List<String>? = null,
+    @SerializedName("promoted_from") val promotedFrom: Int? = null,
+    val asked: String? = null,
+    val item: String? = null,
+    val say: String? = null,
+) {
+    /** The honest line before the items, or null when the top passed (same as web topCheckLine). */
+    fun spokenLine(): String? {
+        say?.takeIf { it.isNotBlank() }?.let { return it }
+        val id = when (status) { "closest" -> "top_closest"; "bulk" -> "top_bulk"; "luxury" -> "top_luxury"; else -> return null }
+        if (item.isNullOrBlank()) return null
+        return com.ainshop.app.rules.SpokenLines.line(id, mapOf("asked" to (asked ?: ""), "item" to item)).takeIf { it.isNotBlank() }
+    }
+}
+
 data class SearchResponse(
     /** The server sends the query back as plain text (`query: q`). It was
      *  typed as an object before Dec 22, 2026, which made Gson throw on
@@ -182,6 +202,8 @@ data class SearchResponse(
     @SerializedName("rules_note") val rulesNote: String? = null,
     /** Test 141 (rule 5): the per-search paid-call cap was reached; the list may be shorter (honest partial). */
     @SerializedName("cost_capped") val costCapped: Boolean? = null,
+    /** Test 142 (rule 5): the server's final top check on this list (= web top_check). */
+    @SerializedName("top_check") val topCheck: TopCheck? = null,
     @SerializedName("symbol_report") val symbolReport: Boolean? = null,
 )
 

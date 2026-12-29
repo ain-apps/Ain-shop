@@ -1,13 +1,49 @@
 {
- "note": "Test 139 (R7): the ONE table of spoken lines shared by the website / iPhone (spokenlines.js) and Android (rules/SpokenLines.kt). Both files are GENERATED from this file by ain-shop-shared/tools/make-spoken-lines.mjs; never edit them by hand. --check fails when either file drifts from this table, and tests/test-rules-139.mjs fails when a table line is typed out by hand anywhere else in the web or Android source. {name} = a part filled in at run time (a store, a mark, a word he said). Scope today: the lines of the test 138/139 general rules (symbol report, store scope, labelled closest name / kind). Older lines are still kept by hand in each platform (counted in the test 139 report).",
+ "note": "Test 139 (R7): the ONE table of spoken lines shared by the website / iPhone (spokenlines.js) and Android (rules/SpokenLines.kt). Both files are GENERATED from this file by ain-shop-shared/tools/make-spoken-lines.mjs; never edit them by hand. --check fails when either file drifts from this table, and tests/test-rules-139.mjs fails when a table line is typed out by hand anywhere else in the web or Android source. {name} = a part filled in at run time (a store, a mark, a word he said). Scope today: the lines of the test 138/139 general rules (symbol report, store scope, labelled closest name / kind) + test 142 final top check (top_closest / top_bulk). Older lines are still kept by hand in each platform (counted in the test 139 report).",
  "lines": {
-  "symbol_none": { "en": "no symbol listed", "rule": "R2 / test 138 symbol report: a listing whose own text shows no mark. Never 'not kosher'." },
-  "symbol_shows": { "en": "shows {marks}", "rule": "test 138 symbol_line on each result (mustmatch.js, RequestIntent.kt)." },
-  "symbol_item_shows": { "en": "the listing shows {marks}", "rule": "R2: how one result's symbol is spoken, single searches AND each item of a list / recipe." },
-  "store_ask": { "en": "{store} only, or all stores?", "rule": "R6 / test 138: asked ONCE per store lock before a list or recipe (typed, live and turn-by-turn)." },
-  "store_scope": { "en": "At {store} only.", "rule": "R6 / test 138: every search narrowed by a store lock says so; never silent." },
-  "named_heard_as": { "en": "I heard {heard}. The closest name I found is {name}.", "rule": "R4: a brand / character word matched only by sound (close and unique), labelled, never silent." },
-  "kind_closest": { "en": "No {asked} found. Closest kind: {n} {kind}.", "rule": "R5: nothing of the asked kind; the closest kind from the same family (parent / child), labelled." },
-  "weak_first": { "en": "Still looking for better matches. These first ones may not be what you asked for.", "rule": "Test 140 (rule f): the server waited for the whole web (bounded) and the early list's top 3 are still weak (weak_top) — said before the first items, never silent." }
+  "symbol_none": {
+   "en": "no symbol listed",
+   "rule": "R2 / test 138 symbol report: a listing whose own text shows no mark. Never 'not kosher'."
+  },
+  "symbol_shows": {
+   "en": "shows {marks}",
+   "rule": "test 138 symbol_line on each result (mustmatch.js, RequestIntent.kt)."
+  },
+  "symbol_item_shows": {
+   "en": "the listing shows {marks}",
+   "rule": "R2: how one result's symbol is spoken, single searches AND each item of a list / recipe."
+  },
+  "store_ask": {
+   "en": "{store} only, or all stores?",
+   "rule": "R6 / test 138: asked ONCE per store lock before a list or recipe (typed, live and turn-by-turn)."
+  },
+  "store_scope": {
+   "en": "At {store} only.",
+   "rule": "R6 / test 138: every search narrowed by a store lock says so; never silent."
+  },
+  "named_heard_as": {
+   "en": "I heard {heard}. The closest name I found is {name}.",
+   "rule": "R4: a brand / character word matched only by sound (close and unique), labelled, never silent."
+  },
+  "kind_closest": {
+   "en": "No {asked} found. Closest kind: {n} {kind}.",
+   "rule": "R5: nothing of the asked kind; the closest kind from the same family (parent / child), labelled."
+  },
+  "weak_first": {
+   "en": "Still looking for better matches. These first ones may not be what you asked for.",
+   "rule": "Test 140 (rule f): the server waited for the whole web (bounded) and the early list's top 3 are still weak (weak_top) — said before the first items, never silent."
+  },
+  "top_closest": {
+   "en": "I didn't find plain {asked}. The closest is {item}.",
+   "rule": "Test 142 (rule 5, final top check): no result is the plain kind asked for (wrong kind, an accessory / part, a substitute form like milk powder for milk); the top is the closest, said honestly before the items. Never a confident wrong top."
+  },
+  "top_bulk": {
+   "en": "I didn't find a normal pack of {asked}. The closest is {item}.",
+   "rule": "Test 142 (rules 3 + 5): only case / bulk packs of the asked kind were found and he did not ask for bulk; said before the items."
+  },
+  "top_luxury": {
+   "en": "I didn't find a normal-priced {asked}. The closest is {item}.",
+   "rule": "Test 142 (rules 5 + 7): every right-kind result is luxury resale / far above the normal price and he did not ask for luxury or a brand; said before the items."
+  }
  }
 }

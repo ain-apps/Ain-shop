@@ -37,6 +37,23 @@
 //   rule 14 delivery said first, word for word, never guessed ("delivery not shown")
 //   rule 15 total with shipping only when the listing states the shipping
 //   rule 16 stock only as the data says ("stock not shown" when unknown)
+// Test 142 (Dec 29, Nati "Okay, do it", TEST only):
+//   rule 1/2 main noun + common meaning live in producttypes.js (the kind reader
+//           every pass uses); here they decide the kind group of each item.
+//   142-3   normal pack: a case / bulk / wholesale pack of a household item goes
+//           under the normal packs unless he asked for a pack / case / bulk / a number.
+//   142-4   toy age PROVEN: a specific age asked -> an item whose listing states
+//           an age range covering it is above one that states none; with none
+//           proven the answer says so (rules_note), never silent.
+//   142-5   the FINAL TOP CHECK (topCheck), on every answer whatever its path
+//           (catalogue, web, cache, partial, widened, merged, each list item):
+//           the first item must be the right kind, priced when any right-kind
+//           item is priced, a normal pack, not luxury / far above the normal
+//           price unless asked, age-proven when asked and one exists. The best
+//           passing item is moved up; when none is the right kind the answer
+//           says the shared top_closest line (I didn't find plain X ...) (top_check.status
+//           'closest'), never a confident wrong top. A catalogue feed price is
+//           a stale hint: it may rank (normal price) but is never said.
 // Stable; the earlier passes' kind group and stock order are never undone.
 import * as P from './producttypes.js';
 
@@ -479,6 +496,73 @@ export function offerSpoken(p, money) {
   return { head: head.join(', '), tail: tail.join(', '), missing: miss };
 }
 
+// ---------------- test 142 rule 3: normal pack ----------------
+// Bulk = the listing says case / bulk / wholesale / catering, or (household
+// consumables) a multipack of 6+, an "N x size" of 4+, or a food total over
+// 25 lb / 3 gallons. Asked = his words name a pack, a case, bulk or a number.
+const BULK_WORD_RX = /\b(bulk|wholesale|catering|food ?service|restaurant (?:size|pack)|institutional|club pack|case pack|master case|bulk pack|value case|jumbo case)\b/i;
+const CASE_OF_RX = /\bcase\s*(?:of|\/)\s*(\d{1,3})\b|\b(\d{1,3})\s*(?:\/|-)?\s*(?:per\s+)?case\b|\b(\d{1,3})\s*cs\b/i;
+const MULTI_OF_RX = /\b(?:pack|box|carton|bundle|lot) of\s*(\d{1,3})\b|\b(\d{1,3})\s*-?\s*(?:pack|pk|packs)\b/i;
+const NX_RX = /\b(\d{1,3})\s*x\s*\d+(?:\.\d+)?\s*-?\s*(?:fl\.?\s?oz|oz|lbs?|pounds?|kg|g|ml|l|liters?|gal(?:lons?)?|qt|ct|count)\b/i;
+const PACK_ASK_RX = /\b(cases?|bulk|wholesale|packs?|multi[\s-]?packs?|box(?:es)? of|cartons?|count|ct|dozens?|pallets?|family size|value size|club size|catering|\d+)\b/i;
+export function packAsked(query) { return PACK_ASK_RX.test(String(query || '')); }
+export function bulkOf(p, dept) {
+  const t = String((p && p.title) || '');
+  if (!t) return false;
+  if (BULK_WORD_RX.test(t)) return true;
+  if (!UNIT_DEPTS.has(dept)) return false;
+  let m = t.match(CASE_OF_RX); if (m && Number(m[1] || m[2] || m[3]) >= 2) return true;
+  m = t.match(MULTI_OF_RX); if (m && Number(m[1] || m[2]) >= 6) return true;
+  m = t.match(NX_RX); if (m && Number(m[1]) >= 4) return true;
+  if (dept === 'food') { const sz = parseSize(t); if (sz && ((sz.base === 'oz' && sz.amount > 400) || (sz.base === 'floz' && sz.amount > 384))) return true; }
+  return false;
+}
+// The amount used to judge a NORMAL price (ranking only): the live price, else the
+// catalogue feed hint. The hint is never said or shown as a price (rule 4).
+function rankAmount(p) {
+  if (p && typeof p.price === 'number' && isFinite(p.price) && p.price > 0) return p.price;
+  const h = p && p.price_hint && p.price_hint.amount;
+  return typeof h === 'number' && isFinite(h) && h > 0 ? h : null;
+}
+const shortName = (t) => { const s = String(t || '').replace(/\s+/g, ' ').trim(); return s.length > 70 ? s.slice(0, 70).replace(/\s+\S*$/, '') : s; };
+// ---------------- test 142 rule 5: the final top check ----------------
+// x = keyed item after the sort. Returns the failed checks, most important first.
+const TOP_CHECKS = ['kind', 'near', 'stock', 'age', 'audience', 'pack', 'price', 'luxury'];
+function topFails(x, ctx) {
+  const f = {};
+  f.kind = (ctx.hasType && x.group !== 0) || x.group === 2 ? 1 : 0;   // group 2 = proven other kind (also when the dictionary has no kind for the request)
+  // a FOOD kind found only at a neighbouring-department specialist (a health shop's "Milk Thistle",
+  // "Egg Nog Stevia", "Shea Butter") is not the plain grocery item: closest, unless a grocery-able store has it
+  f.near = ctx.food && x.near ? 1 : 0;
+  f.stock = x.p.in_stock === false ? 1 : 0;
+  f.age = ctx.age != null && ctx.ageProvenExists && x.gf !== 'yes' ? 1 : 0;
+  f.audience = x.audTier ? 1 : 0;   // the audience he named (kids / adult) or the adult default for clothing
+  f.pack = x.bulk ? 1 : 0;
+  f.price = ctx.pricedRightExists && x.p.price == null ? 1 : 0;
+  f.luxury = x.luxTier ? 1 : 0;
+  return f;
+}
+export function topCheck(kept, ctx) {
+  const out = { status: 'ok', fails: [], promoted_from: null };
+  if (!kept.length) return { status: 'empty', fails: [], promoted_from: null };
+  const N = Math.min(kept.length, 60);
+  const key = (x) => { const f = topFails(x, ctx); return TOP_CHECKS.map((k) => f[k]); };
+  let best = 0, bk = key(kept[0]);
+  const firstFails = TOP_CHECKS.filter((k, i) => bk[i]);
+  for (let i = 1; i < N && bk.some(Boolean); i++) {
+    const k = key(kept[i]);
+    let better = false;
+    for (let j = 0; j < k.length; j++) { if (k[j] !== bk[j]) { better = k[j] < bk[j]; break; } }
+    if (better) { best = i; bk = k; }
+  }
+  if (best > 0) { const [x] = kept.splice(best, 1); kept.unshift(x); out.status = 'promoted'; out.promoted_from = best; out.was = firstFails; }
+  out.fails = TOP_CHECKS.filter((k, i) => bk[i]);
+  if (out.fails.includes('kind') || out.fails.includes('near')) out.status = 'closest';
+  else if (out.fails.includes('pack') && !ctx.packAsked) out.status = 'bulk';
+  else if (out.fails.includes('luxury')) out.status = 'luxury';
+  return out;
+}
+
 // ---------------- the one final pass ----------------
 export function applyGlobalRules(products, query, opts) {
   const o = opts || {};
@@ -528,7 +612,8 @@ export function applyGlobalRules(products, query, opts) {
     report.age = age;
     const fits = kept.filter((x) => x.gf !== 'no');
     if (fits.length >= 3 || (fits.length && age < 3)) { report.dropped.age = kept.length - fits.length; kept = fits; }
-    else if (kept.some((x) => x.gf === 'no')) notes.push('age_unconfirmed');
+    // test 142 (rule 4, age PROVEN): no item states an age range covering it -> said, never silent
+    if (kept.length && !kept.some((x) => x.gf === 'yes')) notes.push('age_unconfirmed');
   }
   // 13: returns only shape the list when ASKED ("easy returns"): a stated
   // no-return / final-sale item goes last (left out only when >= 3 others
@@ -542,8 +627,10 @@ export function applyGlobalRules(products, query, opts) {
   report.audience = aud || (wearableRequest(R) ? 'adult-default' : null);
   // 7: the kind's middle price (priced rows only), luxury unless asked
   const luxAsked = LUXURY_ASK.test(String(query || '')) || brandAsked(query, kept.map((x) => x.p));
-  const prices = kept.map((x) => x.p.price).filter((v) => typeof v === 'number' && v > 0);
+  // test 142: the normal price from live prices AND catalogue hints (ranking only, never said)
+  const prices = kept.map((x) => rankAmount(x.p)).filter((v) => v != null);
   const mid = prices.length >= 4 ? median(prices) : null;
+  const pkAsk = packAsked(query);
   // 9: unit price (food / household)
   const unitOn = UNIT_DEPTS.has(reqDept) || o.unitPrices === true;
   const units = new Map();
@@ -560,7 +647,9 @@ export function applyGlobalRules(products, query, opts) {
     const kid = isKidsItem(x.p);
     x.audTier = aud === 'kids' ? (kid ? 0 : 1) : aud === 'adult' ? (kid ? 1 : 0) : (wearableRequest(R) && age == null ? (kid ? 1 : 0) : 0);
     x.priceTier = x.p.price != null ? 0 : (x.p.price_hint && x.p.price_hint.amount != null) ? 1 : 2;
-    const lux = !luxAsked && ((mid != null && typeof x.p.price === 'number' && x.p.price > mid * 3) || LUXURY_STORES.test(String(x.p.store || '')));
+    const amt = rankAmount(x.p);
+    const lux = !luxAsked && ((mid != null && amt != null && amt > mid * 3) || LUXURY_STORES.test(String(x.p.store || '')));
+    x.bulk = !pkAsk && bulkOf(x.p, reqDept) ? 1 : 0; if (x.bulk) report.bulk_down = (report.bulk_down || 0) + 1;
     x.luxTier = lux ? 1 : 0; if (lux) report.luxury_down++;
     x.sellTier = sellerTier(x.p); if (x.sellTier === 2) report.marketplace_down++;
     if (retAsk) { const rt = cleanReturns(x.p.return_policy != null ? x.p.return_policy : x.p.returns); x.retTier = !rt ? 1 : NO_RETURN.test(rt) ? 2 : 0; } else x.retTier = 0;
@@ -569,7 +658,11 @@ export function applyGlobalRules(products, query, opts) {
   // relevance first (kind, stock, his musts, audience, store fit, the title names it, his other words,
   // plain kind before sub-kinds), THEN priced before unpriced, normal price before luxury, trusted
   // store before marketplace seller, sensible unit price, then the order it came in.
-  kept.sort((a, b) => (a.group - b.group) || (a.stock - b.stock) || (a.fitTier - b.fitTier) || (a.audTier - b.audTier) || (a.retTier - b.retTier) || (a.fit - b.fit) || (a.says - b.says) || (b.words - a.words) || (a.sense - b.sense) || (a.near - b.near) || (a.priceTier - b.priceTier) || (a.luxTier - b.luxTier) || (a.sellTier - b.sellTier) || (a.unitTier - b.unitTier) || (a.i - b.i));
+  kept.sort((a, b) => (a.group - b.group) || (a.stock - b.stock) || (a.fitTier - b.fitTier) || (a.audTier - b.audTier) || (a.retTier - b.retTier) || (a.fit - b.fit) || (a.says - b.says) || (b.words - a.words) || (a.sense - b.sense) || (a.near - b.near) || (a.bulk - b.bulk) || (a.priceTier - b.priceTier) || (a.luxTier - b.luxTier) || (a.sellTier - b.sellTier) || (a.unitTier - b.unitTier) || (a.i - b.i));
+  // test 142 (rule 5): the final top check on THIS list, whatever path it came from
+  const top = topCheck(kept, { hasType: !!(R && R.type), food: reqDept === 'food' && !!(R && R.type), age, ageProvenExists: age != null && kept.some((x) => x.gf === 'yes'), pricedRightExists: kept.some((x) => x.p.price != null && (!(R && R.type) || x.group === 0)), packAsked: pkAsk });
+  if (top.status === 'closest' || top.status === 'bulk' || top.status === 'luxury') { top.asked = (R && R.type_words) || String(query || '').trim(); top.item = shortName(kept[0] && kept[0].p.title); }
+  report.top = top;
   const out = kept.map((x) => {
     const q = Object.assign({}, x.p, priceFields(x.p), offerFields(x.p));   // 13-16: return / delivery / shipping total / stock, never invented
     if (x.up) { q.unit_price = x.up; report.unit_prices++; }
@@ -580,7 +673,18 @@ export function applyGlobalRules(products, query, opts) {
     return q;
   });
   for (const k of ['dbsQueried', 'dbsMissing', 'dbsFailed', 'fixedQuery', 'synonymQueries', 'labelRequest', 'search_mode', 'belowMin']) if (k in products) out[k] = products[k];
-  return { products: out, report, notes, asks, model, age };
+  if (out[0] && (top.status === 'closest' || top.status === 'bulk')) out[0].top_closest = true;
+  return { products: out, report, notes, asks, model, age, top };
+}
+// Test 142 (rule 5): the honest line for a top that did not pass (shared table words).
+export function topCheckLine(top, lineFn) {
+  if (!top || !top.item) return null;
+  const id = top.status === 'closest' ? 'top_closest' : top.status === 'bulk' ? 'top_bulk' : top.status === 'luxury' ? 'top_luxury' : null;
+  if (!id) return null;
+  const L = globalThis.BAIN_LINES;
+  const fill = lineFn || (L && L.line ? L.line : null);
+  if (!fill) return null;
+  return fill(id, { asked: top.asked, item: top.item }) || null;
 }
 
 // Spoken honesty lines for the musts (English; the phone voice reads them

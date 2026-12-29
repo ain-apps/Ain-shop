@@ -52,7 +52,7 @@ console.log('\n1. Milk / eggs: kind grammar, cache gate, grocery links, smarter 
   check('1o the Kroger leg prompt names its product-page pattern', /kroger\.com\/p\//.test(W.searchPrompt({ query: 'eggs', country: 'US' }, 'kroger.com')));
   check('1p grocery hosts are stores, never articles', W.isStoreProductPage('https://www.kroger.com/p/best-eggs-large/0001111060903') && W.isStoreProductPage('https://www.wholefoodsmarket.com/product/top-organic-eggs-b07'));
   check('1q zero retry only when guards dropped found rows, never past the cents cap; logged when skipped', /zero && dropped && !spentOut/.test(src) && /zero_retry_skipped/.test(src) && /stores_returned_nothing/.test(src));
-  check('1r cache key bumped sc:v141 (no test-140 order served)', src.includes("'sc:v141:' + (await") && !src.includes("'sc:v140:' + (await"));
+  check('1r cache key bumped sc:v141 (no test-140 order served)', src.includes("'sc:v142:' + (await") && !src.includes("'sc:v140:' + (await"));   // test 142 re-pin (same as each bump)
 }
 
 // ---------------------------------------------------------------------
@@ -245,7 +245,7 @@ console.log('\n13. Wiring, speech, parity, version');
   check('13d globalrules.js is worker-only (not in the phone shell)', !/globalrules\.js/.test(rd('sw.js')) && !/globalrules\.js/.test(rd('pages/index.html')));
   check('13e test-140 generator deleted (module + route), clips untouched', !fs.existsSync(path.join(ROOT, 'voicegen.js')) && !/\/api\/test\/voice-line/.test(src) && fs.existsSync(path.join(ROOT, 'voice', 'manifest.json')) && !JSON.parse(fs.readFileSync(path.join(SHARED, 'api-contract.json'), 'utf8')).endpoints.some((e) => e.path === '/api/test/voice-line'));
   const pbx = (d) => fs.readFileSync(path.resolve(ROOT, '..', d, 'AINShop', 'AINShop.xcodeproj', 'project.pbxproj'), 'utf8');
-  check('13f test 141 everywhere: voicemode, sw v44, index, shared config, Android VoiceMode + ApiEndpoints, both iOS wrappers', /BUILD = 'test 141'/.test(rd('voicemode.js')) && /var V = 'ainshop-v44-test141'/.test(rd('sw.js')) && /AIN Shop test 141/.test(rd('pages/index.html')) && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 141 && /BUILD = "test 141"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 141/.test(rdA('data/ApiEndpoints.kt')) && ['ain-shop-ios-wrapper', 'ain-shop-ios-wrapper-test127'].every((d) => (pbx(d).match(/CURRENT_PROJECT_VERSION = 141;/g) || []).length === 2));
+  check('13f test 141 everywhere: voicemode, sw v44, index, shared config, Android VoiceMode + ApiEndpoints, both iOS wrappers', /BUILD = 'test 142'/.test(rd('voicemode.js')) && /var V = 'ainshop-v45-test142'/.test(rd('sw.js')) && /AIN Shop test 142/.test(rd('pages/index.html')) && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 142 && /BUILD = "test 142"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 142/.test(rdA('data/ApiEndpoints.kt')) && ['ain-shop-ios-wrapper', 'ain-shop-ios-wrapper-test127'].every((d) => (pbx(d).match(/CURRENT_PROJECT_VERSION = 142;/g) || []).length === 2));   // test 142 re-pin (same as each bump)
   const gr = rd('globalrules.js');
   check('13g no per-item hack: no rule branches on one shopping item or one exact query (allergen ingredient words are the allergy definition, not a hack)', !/[=!]==?\s*'(?:milk|eggs?|shirts?|shoes?)'/i.test(gr) && !/(?:query|q)\s*===\s*'/.test(gr) && !/\b(?:milk|eggs|shirt|shoes)\b/i.test(gr.split('\n').filter((l) => !/^\s*\/\//.test(l) && !/ALLERGY|ask:|ok:|no:/.test(l)).join('\n')));
 }

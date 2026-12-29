@@ -1506,6 +1506,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val spoken = buildString {
             if (response.partial && !response.weakTop.isNullOrEmpty()) append(SpokenLines.line("weak_first") + " ")   // test 140 (rule f, = web turn): a weak early list is said to be weak
             response.rulesNote?.takeIf { it.isNotBlank() }?.let { append("$it ") }   // test 141 (rules 6/10/11, = web turn): an unconfirmed allergy / model / age is said first
+            if (response.closest == null && response.kindClosest == null && response.namedHeard == null)
+                response.topCheck?.spokenLine()?.let { append("$it ") }   // test 142 (rule 5, = web turn say): the top is only the closest / a bulk pack / luxury, said first
             append("We found $total results for $query. Here are the top three. ")
             top.forEachIndexed { i, p ->
                 append("${i + 1}. ${shortSpoken(p)}. ")

@@ -11,6 +11,9 @@
     symbol_item_shows: "the listing shows {marks}",
     symbol_none: "no symbol listed",
     symbol_shows: "shows {marks}",
+    top_bulk: "I didn't find a normal pack of {asked}. The closest is {item}.",
+    top_closest: "I didn't find plain {asked}. The closest is {item}.",
+    top_luxury: "I didn't find a normal-priced {asked}. The closest is {item}.",
     weak_first: "Still looking for better matches. These first ones may not be what you asked for."
   };
   function line(id, vars) {

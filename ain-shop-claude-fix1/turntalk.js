@@ -132,6 +132,7 @@
       if (j.search.named_heard) out.results.named_heard = j.search.named_heard;   // test 139 (R4): a name matched only by sound, labelled
       if (Array.isArray(j.search.weak_top) && j.search.weak_top.length) out.results.weak_top = j.search.weak_top;   // test 140 (rule f)
       if (j.search.rules_note) out.results.rules_note = String(j.search.rules_note);   // test 141 (rules 6/10/11)
+      if (j.search.top_check) out.results.top_check = j.search.top_check;   // test 142 (rule 5): the final top check, its honest line rides in say / honest_say
       if (j.search.kind_closest) out.results.kind_closest = j.search.kind_closest;   // test 139 (R5): the closest kind, labelled   // test 139 (R6): a locked turn search says "At <store> only."    // test 138: closest / must-zero / symbol lines   // Phase 2: a widened answer is spoken as widened even when the server line is missing
       // Multi-item search (Dec 8): the results per item ride along so
       // the screen can show each item's list under its own heading.
@@ -687,7 +688,8 @@
     var oldRule = final && (sc || echoWords(text).length >= 3) && !(sc ? echoWords(text).join(' ') === echoWords(lastSpokenText()).join(' ') : isEcho(text));
     var B = root.BAIN_BARGEIN, d = null;
     if (!oldRule && B && B.onWords) {
-      d = B.onWords({ herSpeaking: true, text: text, herText: lastSpokenText(), final: final, onsetTight: false });
+      var tmB = null; try { tmB = startedOnHerVoice(); } catch (eT) { tmB = null; }
+      d = B.onWords({ herSpeaking: true, text: text, herText: lastSpokenText(), final: final, onsetTight: !!(tmB && tmB.tight) });   // test 142: the real on-her-voice timing (an answer over her passes only off her voice)
       if (d.action !== 'cut' || isEchoFinal(String(text).trim()) || isSysLine(String(text).trim())) return false;
       if (sc && echoWords(text).join(' ') === echoWords(lastSpokenText()).join(' ')) return false;
     } else if (!oldRule) return false;
@@ -2891,7 +2893,7 @@
       if (s0 && r && !r.error && !r.multi) {
         var list0 = r.products || [];
         if (r.must_missing && !list0.length && typeof r.say === 'string' && r.say) s0 = r.say;
-        else if ((r.closest || r.named_heard || r.kind_closest) && list0.length && typeof r.say === 'string' && r.say && s0.indexOf(r.say) < 0) s0 = r.say + ' ' + s0;   // test 139: + R4 / R5 labels
+        else if ((r.closest || r.named_heard || r.kind_closest || (r.top_check && r.top_check.say)) && list0.length && typeof r.say === 'string' && r.say && s0.indexOf(r.say) < 0) s0 = r.say + ' ' + s0;   // test 142: + the final top check's closest line   // test 139: + R4 / R5 labels
         if (r.symbol_report && list0.length) { var RIs = root.BAIN_REQINTENT; s0 = String(s0).replace(/\s+$/, '') + ' ' + list0.slice(0, 3).map(function (x, i) { return (i + 1) + ': ' + RIs.symbolSpoken(x && x.symbol_line) + '.'; }).join(' '); }   // test 139 (R2/R7): the same symbol words as each list item, from the one table
         if (r.store_scope && list0.length) s0 = scopeLead(r) + s0;
       }
@@ -3055,7 +3057,7 @@
               var nm = String((x && (x.short_name || x.title)) || '').slice(0, 24);
               return nm && sayLine.indexOf(nm.slice(0, 12)) >= 0;
             });
-          var honest138 = !!(d.results.closest || d.results.symbol_report || d.results.store_scope || d.results.named_heard || d.results.kind_closest);   // test 138: these lines are always the phone's own composed words
+          var honest138 = !!(d.results.closest || d.results.symbol_report || d.results.store_scope || d.results.named_heard || d.results.kind_closest || (d.results.top_check && d.results.top_check.say));   // test 142: + top check   // test 138: these lines are always the phone's own composed words
           // test 139 (R2/R6): a list / recipe keeps the server's per-item line (each item's own results and,
           // when asked, each listing's symbol words) and only gains the scope line in front — never the flat top 3
           var multi139 = Array.isArray(d.results.results) && d.results.results.length > 1 && sayLine;

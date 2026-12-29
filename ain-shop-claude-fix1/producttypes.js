@@ -8,6 +8,8 @@
 //
 // Line format:  type | dept | parent | flags | word, word, ...
 //   flags: set (the type IS a set), acc (an accessory/part of another thing),
+//          alt (test 142: a substitute / other FORM of its parent — plant milk, milk powder:
+//          a bare request for the parent means the plain parent, never this),
 //          men / women / kids (gender hint of the type itself)
 //   words: phrases (plural forms are handled by the stemmer); '=word' means
 //          that exact token only (no stemming); the type name is always a word.
@@ -188,8 +190,8 @@ essential oil|health||| essential oil, essential oils, aromatherapy oil, diffuse
 food|food||| food, snack, snacks, grocery, groceries
 milk|food||| milk, whole milk, lactose free milk
 # test 140 (rule a): the same words, now as CHILD kinds of milk, so a bare "milk" means drinking milk first (like tie -> bow tie)
-plant milk|food|milk|| oat milk, almond milk, soy milk, coconut milk
-milk powder|food|milk|| powdered milk, evaporated milk, condensed milk, dry milk, milk powder
+plant milk|food|milk|alt| oat milk, almond milk, soy milk, coconut milk
+milk powder|food|milk|alt| powdered milk, evaporated milk, condensed milk, dry milk, milk powder
 eggs|food||| eggs, egg, dozen eggs, free range eggs
 bread|food||| bread, loaf, sourdough, baguette, bagels, bagel, buns, rolls bread, tortillas, pita, english muffins
 fruit|food||| banana, bananas, apple, apples, orange, oranges, grapes, strawberries, blueberries, avocado, avocados, lemon, lemons, lime, limes, mango, pineapple, watermelon, peaches, pears, cherries, raspberries, fruit, fresh fruit, dried fruit, raisins, dates
@@ -481,7 +483,7 @@ for (const raw of TABLE.split('\n')) {
   const f = new Set(flags.split(',').map((x) => x.trim()).filter(Boolean));
   if (type !== '-') {
     const name = type.replace(/\s*\(.*\)$/, '');
-    if (!TYPES.has(type)) TYPES.set(type, { type, name, dept: dept || null, parent: parent || null, set: f.has('set'), acc: f.has('acc'), gender: f.has('men') ? 'men' : f.has('women') ? 'women' : f.has('kids') ? 'kids' : null, words: [] });
+    if (!TYPES.has(type)) TYPES.set(type, { type, name, dept: dept || null, parent: parent || null, set: f.has('set'), acc: f.has('acc'), alt: f.has('alt'), gender: f.has('men') ? 'men' : f.has('women') ? 'women' : f.has('kids') ? 'kids' : null, words: [] });
     const all = [name, ...words];
     for (const w of all) {
       const pk = phraseKey(w);
@@ -704,6 +706,10 @@ function pickHead(hits) {
   if (lastF && (TYPES.get(lastF.type) || {}).dept === 'food') {
     const care = from.slice(0, -1).reverse().find((h) => ['beauty', 'health'].includes((TYPES.get(h.type) || {}).dept));
     if (care) return care;
+    // test 142: a food word AFTER a food FORM ("Nutrition Bar Strawberry Yogurt", "Protein Bites Peanut
+    // Butter") is the form's flavour: the bar / bites is the item
+    const form = from.slice(0, -1).reverse().find((h) => (TYPES.get(h.type) || {}).dept === 'food' && FORM_NOUNS.has(stem(String(h.words || '').split(' ').pop())));
+    if (form && form.type !== lastF.type) return form;
   }
   return lastF;
 }
@@ -717,7 +723,20 @@ const FINISH_TAIL_RX = /\s+in\s+(?:[\w'\-]+,?\s+){0,6}(?:glass|shades?|finish|cr
 // "Case of 6", "(Pack of 12)" are pack sizes, not a phone case
 const PACK_RX = /\(?\b(?:case|pack|box) of \d+\)?/gi;
 export function cleanTitle(title) { return String(title || '').replace(SKU_RX, ' ').replace(PACK_RX, ' ').replace(TAIL_OPT_RX, '').replace(FINISH_TAIL_RX, ''); }
-export function titleType(title) {
+export function titleType(title) { return titleTypeX(title).tt; }
+// Test 142: the same reading, plus WHY a title that names a kind word is not
+// that kind ({ kind, why }) — productKind uses it to call the title another
+// kind (never "unknown", never the kind word's kind).
+const TTX_MEMO = new Map();
+export function titleTypeX(title0) {
+  const key = String(title0 || '');
+  if (TTX_MEMO.has(key)) return TTX_MEMO.get(key);
+  const r = titleTypeX0(key);
+  if (TTX_MEMO.size > 20000) TTX_MEMO.clear();
+  TTX_MEMO.set(key, r);
+  return r;
+}
+function titleTypeX0(title) {
   const pills = PILLS_RX.test(String(title || '')); PILLS_RX.lastIndex = 0;
   title = cleanTitle(title).replace(PILLS_RX, ' capsules ');
   // "Brett Loveseat - Honey": after " - " comes the colour/variant; when the part
@@ -735,23 +754,146 @@ export function titleType(title) {
     // the product is an accessory FOR that device, not the device
     if (hits.length && head.length < title.length) {
       const dev = hits.find((h) => ACC_OF[h.type]);
-      if (dev && TYPES.has(ACC_OF[dev.type])) return { type: ACC_OF[dev.type], words: dev.words, all: hits.map((h) => h.type) };
+      if (dev && TYPES.has(ACC_OF[dev.type])) return { tt: { type: ACC_OF[dev.type], words: dev.words, all: hits.map((h) => h.type) }, not: null };
     }
   }
-  if (!hits.length) return null;
+  if (!hits.length) return { tt: null, not: null };
   let pick = pickHead(hits);
+  // Test 142 (rules 1 + 2): the main noun of the item part decides — a compound
+  // the dictionary knows ("Coconut Milk Powder" = milk powder), the set of an
+  // earlier thing ("Knives ... Cheese Set" = knives), a form word that takes the
+  // sense of the kind before it ("Cleaner Tablets" = cleaning, "Cheese Block" = cheese)
+  if (fromHead) {
+    const rp = refinePick(hits, pick, head);
+    if (rp.other) return { tt: null, not: { kind: pick.type, why: rp.why } };
+    pick = rp.pick;
+  }
   // Test 140 (rule b, head noun): the thing sold is the LAST noun of the item
   // part. When a kind word is followed by a noun that is not a kind
   // ("Shoe Buckles", "Breast Milk Collection Shell"), the kind word only
   // describes that noun: the title is NOT that kind (unknown, never the kind).
-  if (fromHead && modifierHead(head, pick)) return null;
+  // Test 142 (rule 1): + size / shape / theme words ("Doll Size Leotard"), parts,
+  // components, tools and derivatives ("TV Main Board", "Bread Crumbs").
+  if (fromHead) { const mh = modifierWhy(head, pick); if (mh) return { tt: null, not: { kind: pick.type, why: mh } }; }
   // Test 141 (rule 1, kind grammar): "Milk of Magnesia", "Beverage Milk Flavor",
   // "Thickened ... Milk" name the kind word but are NOT that kind (general, every kind).
-  if (fromHead && kindGrammarNot(head, pick)) return null;
+  if (fromHead && kindGrammarNot(head, pick)) return { tt: null, not: { kind: pick.type, why: 'grammar' } };
   // a capsule/tablet count anywhere ("Red Yeast Rice + CoQ10 120 Caps") means a
   // supplement, never the food or plant it is named after
   if (pills && (TYPES.get(pick.type) || {}).dept === 'food' && TYPES.has('supplement')) pick = { type: 'supplement', words: 'capsules' };
-  return { type: pick.type, words: pick.words, all: hits.map((h) => h.type) };
+  return { tt: { type: pick.type, words: pick.words, all: hits.map((h) => h.type) }, not: null };
+}
+
+// ---------------- test 142: main noun (rule 1) + common meaning (rule 2) ----------------
+// Universal English compound grammar, never a list of items: in "A B" the last
+// noun B is the thing and A describes it. The word classes below are general
+// (sizes / shapes / themes, parts / components, tools, derivatives, forms); none
+// of them is a product kind, and a phrase the dictionary knows as a kind is
+// always weighed by the dictionary first (findTypes runs before these).
+// A word right after the kind that makes the kind a DESCRIPTION when another
+// noun follows ("Doll Size Leotard", "Cat Shaped Pillow", "Dinosaur Themed Cake");
+// followed by a size / number it is a size spec ("Shoes Size 10") and is ignored.
+const DESCRIBE_TAIL = new Set(['size', 'sized', 'scale', 'scaled', 'style', 'styled', 'shape', 'shaped', 'themed', 'theme', 'print', 'printed', 'inspired', 'look', 'lookalike', 'motif', 'pattern', 'patterned', 'design', 'designed', 'logo', 'graphic']);
+// An activity done TO the kind ("Bread Making Kit", "Milk Frothing Pitcher", "Cheese Serving Board").
+const ACTION_GERUND = new Set(['making', 'brewing', 'baking', 'frothing', 'serving', 'cutting', 'slicing', 'grating', 'steaming', 'cooking', 'warming', 'storing', 'carrying', 'cleaning', 'drying', 'chopping', 'rolling', 'peeling', 'decorating']);
+// Head nouns that are never the kind before them: components / parts of a device,
+// tools / holders used with a thing, and derivatives / products made from a food.
+export const HEAD_NOUNS = new Set([
+  // components and parts
+  'board', 'mainboard', 'motherboard', 'panel', 'remote', 'bracket', 'module', 'motor', 'sensor', 'fuse', 'battery', 'screen', 'antenna', 'cord', 'harness', 'socket', 'hinge', 'knob', 'handle', 'lamp', 'bulb', 'filter', 'pad', 'mat', 'skin', 'sleeve',
+  // tools and things used with it
+  'knife', 'pan', 'bin', 'keeper', 'saver', 'dome', 'grater', 'scoop', 'spoon', 'ladle', 'spatula', 'whisk', 'timer', 'thermometer', 'machine', 'pitcher', 'mug', 'server', 'strainer', 'colander', 'pot', 'trap', 'bait', 'repellent', 'leash', 'bed', 'costume', 'cosplay', 'template', 'stencil', 'poster', 'figurine', 'statue',
+]);
+// Derivatives / products made FROM a food: only after a FOOD kind (the food word says what it is
+// made of or tastes of: "Coconut Milk Powder", "Bread Crumbs", "Lemon Oil", "Banana Chips");
+// after a beauty / health kind the same word is that item's form ("Bronzer Powder", "Collagen Powder").
+export const FOOD_DERIV_NOUNS = new Set(['powder', 'crumb', 'starter', 'seasoning', 'substitute', 'replacer', 'creamer', 'mix', 'sauce', 'chip', 'vinegar', 'paper', 'cake', 'cracker', 'candy', 'wine', 'protein', 'jerky', 'soup', 'dip', 'spread', 'syrup', 'tea', 'oil', 'extract', 'flour', 'butter', 'liqueur', 'lotion', 'soap', 'shampoo', 'scrub', 'mask', 'candle']);
+const TAIL_STOP = new Set(['in', 'on', 'from', 'by', 'for', 'with', 'and', 'or', 'w', 'featuring', 'includes', 'including']);
+// Collective nouns: "<earlier thing> ... <kind> Set" is a set OF the earlier thing.
+const COLLECTIVE = new Set(['set', 'kit']);
+// Form / unit nouns that take their sense from a kind of ANOTHER department right
+// before them: "Cleaner Tablets" (cleaning), "Cheese Block" (cheese), "Dishwasher Pods".
+const FORM_NOUNS = new Set(['tablet', 'pod', 'stick', 'bar', 'block', 'sheet', 'cube', 'ball', 'roll', 'strip', 'bomb', 'chip', 'drop', 'wafer', 'brick', 'pellet', 'packet', 'sachet', 'disc', 'disk', 'wheel', 'loaf', 'slice', 'wedge', 'log', 'round', 'nugget', 'bite']);
+const CONSUMABLE_FORMS = new Set(['tablet', 'pod', 'sheet', 'drop', 'pellet', 'packet', 'sachet', 'cube', 'bomb', 'strip']);
+const CONSUMABLE_DEPTS = new Set(['food', 'cleaning', 'health', 'beauty', 'pets', 'baby', 'garden', 'automotive']);
+const SIZE_TOKEN_RX = /^(?:\d[\d.:\/x-]*[a-z]{0,4}|x\d+[a-z]{0,3}|oz|fl|lb|lbs|ct|count|pack|pk|pc|pcs|piece|pieces|g|kg|mg|ml|l|ltr|each|ea|gallon|gal|qt|pt|inch|in|ft|cm|mm|xs|s|m|l|xl|xxl|xxxl|small|medium|large|new|original|classic|one|two|three|four|five|six|dozen|half)$/;
+const COLOR_SET = new Set(COLORS_LIST());
+const AUDIENCE_W = new Set(['men', 'mens', 'women', 'womens', 'ladies', 'kids', 'kid', 'girls', 'boys', 'girl', 'boy', 'unisex', 'adult', 'adults', 'baby', 'toddler', 'youth', 'junior', 'chart', 'guide', 'fits', 'fit', 'for', 'and', 'with']);
+function COLORS_LIST() { return ['black', 'white', 'red', 'blue', 'navy', 'green', 'yellow', 'orange', 'pink', 'purple', 'brown', 'gray', 'grey', 'beige', 'tan', 'cream', 'ivory', 'gold', 'silver', 'clear', 'multi', 'multicolor']; }
+function trimTail(tail) {
+  const t = tail.slice();
+  // test 142: a trailing model / part code ("XB12", "X200-3") says nothing about what the thing is
+  const MODEL_CODE = /^(?=[a-z0-9-]*\d)(?=[a-z0-9-]*[a-z])[a-z0-9-]{3,}$/;
+  while (t.length && (SIZE_TOKEN_RX.test(t[t.length - 1]) || COLOR_SET.has(t[t.length - 1]) || MODEL_CODE.test(t[t.length - 1]))) t.pop();
+  return t;
+}
+// The kind word's tail inside the item part (tokens after it, up to " by Brand").
+function tailOf(head, pick) {
+  const toks = tokens(head);
+  let end = toks.length;
+  const by = toks.indexOf('by', 1); if (by >= 0) { if (pick.at >= by) return { toks, tail: [] }; end = by; }
+  let tail = toks.slice(pick.at + pick.n, end);
+  const stop = tail.findIndex((w) => TAIL_STOP.has(w));
+  if (stop >= 0) tail = tail.slice(0, stop);   // "Ceiling Light in Vintage Wine": the "in ..." phrase is its finish
+  return { toks, tail };
+}
+// Rules 1 + 2 on the picked kind. Returns { pick } (maybe a better hit) or { other: true, why }.
+function refinePick(hits, pick, head) {
+  if (!pick || typeof pick.at !== 'number') return { pick };
+  const info = TYPES.get(pick.type);
+  if (!info) return { pick };
+  const { toks, tail: tail0 } = tailOf(head, pick);
+  const tail = trimTail(tail0);
+  // a compound the dictionary knows, made of the kind's last word + its tail ("coconut MILK POWDER")
+  if (tail.length && tail.length <= 2) {
+    const comp = [toks[pick.at + pick.n - 1]].concat(tail).join(' ');
+    const ch = findTypes(comp).filter((h) => h.type);
+    if (ch.length === 1 && ch[0].at === 0 && ch[0].n >= 2 && ch[0].type !== pick.type) return { pick: { type: ch[0].type, words: toks.slice(pick.at, pick.at + pick.n).concat(tail).join(' '), at: pick.at, n: pick.n + tail.length } };
+  }
+  const before = hits.filter((h) => h !== pick && typeof h.at === 'number' && h.at + h.n <= pick.at && h.type !== pick.type);
+  // "Specialty Knives 3-Piece Cheese Set": the set is of the earlier, different thing
+  if (tail.length === 1 && COLLECTIVE.has(stem(tail[0])) && before.length) {
+    const fam = new Set(typeFamily(pick.type).concat(typeAncestors(pick.type)));
+    const e = before.slice().reverse().find((h) => !fam.has(h.type) && !GENERIC.has(h.type) && (TYPES.get(h.type) || {}).dept !== info.dept);
+    if (e) return { pick: e };
+  }
+  // rule 2 (common meaning): a form word takes its sense from the kind of another department before it
+  const word = toks.slice(pick.at, pick.at + pick.n);
+  if (pick.n === 1 && FORM_NOUNS.has(stem(word[0])) && before.length) {
+    const e = before[before.length - 1];
+    const ed = (TYPES.get(e.type) || {}).dept;
+    if (ed && ed !== info.dept && !typeFamily(e.type).includes(pick.type) && !typeFamily(pick.type).includes(e.type)) {
+      if (CONSUMABLE_DEPTS.has(ed)) return { pick: e };
+      if (ed === 'appliances' && CONSUMABLE_FORMS.has(stem(word[0]))) return { other: true, why: 'form' };
+    }
+  }
+  return { pick };
+}
+// Why the picked kind word only describes another noun, or null.
+function modifierWhy(head, pick) {
+  if (modifierHead(head, pick)) return 'part';
+  if (!pick || typeof pick.at !== 'number' || !TYPES.get(pick.type)) return null;
+  const { tail: tail0 } = tailOf(head, pick);
+  if (!tail0.length) return null;
+  // "Doll Size Leotard" (another noun follows) — but "Shoes Size 10" / "Shirt Size Large" is a size spec
+  if (DESCRIBE_TAIL.has(tail0[0]) && tail0.length >= 2) {
+    const nx = tail0[1];
+    if (/^[a-z]{3,}$/.test(nx) && !SIZE_TOKEN_RX.test(nx) && !COLOR_SET.has(nx) && !DESCRIBE_TAIL.has(nx) && !AUDIENCE_W.has(nx)) return 'describes';
+  }
+  if (ACTION_GERUND.has(tail0[0]) && tail0.length >= 2) return 'activity';
+  const tail = trimTail(tail0);
+  if (!tail.length || tail.length > 3) return null;
+  if (findTypes(tail.join(' ')).some((h) => h.type)) return null;
+  const last = tail[tail.length - 1];
+  const food = (TYPES.get(pick.type) || {}).dept === 'food';
+  // the last noun of the item part, or the FIRST one right after the kind when a flavour /
+  // variant word trails ("Rice Protein Vanilla", "Milk Powder Original")
+  for (const w of last === tail[0] ? [last] : [last, tail[0]]) {
+    if (!/^[a-z]+$/.test(w)) continue;
+    if (HEAD_NOUNS.has(stem(w))) return 'head-noun';
+    if (food && FOOD_DERIV_NOUNS.has(stem(w))) return 'derivative';
+  }
+  return null;
 }
 
 // Test 140 (rule b, head noun): the thing sold is the LAST noun of the item
@@ -811,9 +953,86 @@ export function requestModifierOnly(text) {
     const head = headPart(String(text || ''));
     const hits = findTypes(head).filter((h) => h.type);
     if (!hits.length) return false;
-    const pick = pickHead(hits);
-    return modifierHead(head, pick) || kindGrammarNot(head, pick);
+    let pick = pickHead(hits);
+    const rp = refinePick(hits, pick, head);   // test 142: "dishwasher tablets" names no electronics tablet
+    if (rp.other) return true;
+    pick = rp.pick;
+    return !!modifierWhy(head, pick) || kindGrammarNot(head, pick);
   } catch (e) { return false; }
+}
+// Test 142 (rule 1, request-relative): does the title use the SEARCHED kind words only
+// to describe another noun ("Pasta SAUCE" for "pasta", "Rice VINEGAR" for "rice")? Needed
+// where one dictionary kind is broad (pantry, fruit): the kind matches, the thing does not.
+export function saidWordDescribes(title, saidWords, reqType) {
+  try {
+    const sw = tokens(String(saidWords || '')).map(stem);
+    if (!sw.length) return false;
+    const head = headPart(cleanTitle(String(title || '')));
+    const toks = tokens(head), st = toks.map(stem);
+    let at = -1;
+    for (let i = st.length - sw.length; i >= 0; i--) { if (sw.every((w, k) => st[i + k] === w)) { at = i; break; } }
+    if (at < 0) return false;
+    const pick = { type: '(said)', at, n: sw.length };
+    let end = toks.length; const by = toks.indexOf('by', 1); if (by > at) end = by;
+    let tail0 = toks.slice(at + sw.length, end);
+    const stop = tail0.findIndex((w) => TAIL_STOP.has(w)); if (stop >= 0) tail0 = tail0.slice(0, stop);
+    if (!tail0.length) return false;
+    if (DESCRIBE_TAIL.has(tail0[0]) && tail0.length >= 2) { const nx = tail0[1]; if (/^[a-z]{3,}$/.test(nx) && !SIZE_TOKEN_RX.test(nx) && !COLOR_SET.has(nx) && !DESCRIBE_TAIL.has(nx) && !AUDIENCE_W.has(nx)) return true; }
+    if (ACTION_GERUND.has(tail0[0]) && tail0.length >= 2) return true;
+    const tail = trimTail(tail0);
+    if (!tail.length || tail.length > 3) return false;
+    // a later dictionary kind in the tail was weighed by the kind reader already
+    // (another kind there was weighed by the kind reader already) — unless it is the SAME broad
+    // kind as the request ("Pasta Sauce", "Rice Vinegar" are both "pantry"): then that noun is the thing
+    const th = findTypes(tail.join(' ')).filter((h) => h.type && !sw.includes(stem(h.words)));
+    if (th.length) {
+      const fam = reqType && TYPES.has(reqType) ? new Set(typeFamily(reqType)) : null;
+      return !!(fam && th.some((h) => fam.has(h.type)));
+    }
+    const last = tail[tail.length - 1];
+    void pick;
+    const food = reqType && (TYPES.get(reqType) || {}).dept === 'food';
+    const isHead = (w) => /^[a-z]+$/.test(w) && (HEAD_NOUNS.has(stem(w)) || PART_NOUNS.has(stem(w)) || (food && FOOD_DERIV_NOUNS.has(stem(w))));
+    return isHead(last) || isHead(tail[0]);
+  } catch (e) { return false; }
+}
+// Test 142 (rule 1, the "for" form): the searched words come only AFTER "for / fits / compatible with" and the thing
+// before it is something else — "Trailer For 1/18 Scale Diecast Cars", "Charger for Dell Laptop", "Stand for iPad".
+// An audience after "for" ("Blocks for Kids Toys", "Shoes for Men") is not this form; nor is a title that names the
+// words before the "for" too ("Laptop Bag for 15 inch Laptop" asked as "laptop bag").
+const FOR_SPLIT_RX = /\b(?:for|fits|fit for|compatible with|designed for|made for|replacement for)\b/i;
+const FOR_WHO = new Set(['her', 'him', 'his', 'hers', 'them', 'mom', 'mum', 'dad', 'mother', 'father', 'teens', 'teen', 'toddlers', 'babies', 'infant', 'infants', 'everyone', 'beginners', 'seniors', 'grandma', 'grandpa']);
+const FOR_SKIP_RX = /^(?:\d[\d/.:x-]*|scale|size|sized|inch|in|use|use with|with|most|all|the|a|an|your|new|old|model|models|series)$/;
+export function saidOnlyAfterFor(title, saidWords) {
+  try {
+    const sw = tokens(String(saidWords || '')).map(stem);
+    if (!sw.length) return false;
+    const head = cleanTitle(String(title || '')).split(/\s+by\s+/i)[0];   // the whole title (headPart already cuts at "for")
+    const m = head.match(FOR_SPLIT_RX);
+    if (!m || m.index < 3) return false;
+    const before = tokens(head.slice(0, m.index)).map(stem), after = tokens(head.slice(m.index + m[0].length));
+    if (!before.some((w) => /^[a-z]{3,}$/.test(w))) return false;
+    if (sw.every((w) => before.includes(w))) return false;            // he named it before the "for" too
+    const as = after.map(stem);
+    if (!sw.every((w) => as.includes(w))) return false;
+    const first = after.find((w) => !FOR_SKIP_RX.test(w));
+    if (!first || AUDIENCE_W.has(first) || AUDIENCE_W.has(stem(first)) || FOR_WHO.has(first)) return false;   // "for kids", "for men", "for her"
+    return true;
+  } catch (e) { return false; }
+}
+// Test 142 (rule 1, the "made for a non-person" form): "Doll Size Leotard", "18 Inch Doll Dress", "Dog Sized Raincoat",
+// "Fits 18 in. Dolls", "1:6 Scale Figure Jacket" — the item is made for a doll / pet / figure, not for him. Returns that
+// thing's word, or null. A request that names the thing itself ("doll clothes", "dog raincoat") never counts.
+const FOR_THING_W = 'dolls?|barbie|teddy|bears?|pets?|dogs?|puppy|puppies|cats?|kitten|figures?|figurines?|action figures?';
+const FOR_THING_RX = new RegExp('\\b(' + FOR_THING_W + ')[- ](?:size|sized|scale)\\b|\\b(?:for|fits?)\\s+(?:most\\s+|all\\s+)?(?:\\d{1,2}(?:\\s*(?:inch|in\\.?|")|\\s*-\\s*inch)?\\s+)?(' + FOR_THING_W + ')\\b|\\b\\d{1,2}(?:\\s*(?:inch|in\\.?|")|-inch)\\s+(dolls?)\\b|\\b1:(?:6|12|18)\\s+scale\\b', 'i');
+export function madeForThing(title, query) {
+  const m = String(title || '').match(FOR_THING_RX);
+  if (!m) return null;
+  const w = String(m[1] || m[2] || m[3] || 'figure').toLowerCase().replace(/ies$/, 'y').replace(/s$/, '');
+  const q = String(query || '').toLowerCase();
+  const fam = { doll: /doll|barbie/, barbie: /doll|barbie/, teddy: /teddy|bear|plush|stuffed/, bear: /bear|teddy|plush|stuffed/, pet: /\bpets?\b|dog|cat|pupp|kitten/, dog: /dog|pupp|\bpets?\b/, puppy: /dog|pupp|\bpets?\b/, cat: /\bcats?\b|kitten|\bpets?\b/, kitten: /\bcats?\b|kitten|\bpets?\b/, figure: /figure|figurine|1:\d/, figurine: /figure|figurine/, 'action figure': /figure/ };
+  const rx = fam[w] || new RegExp(w);
+  return rx.test(q) ? null : w;
 }
 // Test 141 (rule 1): does the title name `kind` only through the kind grammar
 // ("Milk of Magnesia" for a milk label)? Then the label is distrusted.
@@ -840,10 +1059,18 @@ export function productKind(p) {
   const title = p && p.title;
   try {
     const sc = scentCarrierType(title); if (sc) return sc;
-    const tt = titleType(title);
+    const tx = titleTypeX(title);
+    const tt = tx.tt;
     const lt = p && p.label && p.label.type ? p.label.type : null;
     if (!tt && titleModifierOnly(title, lt)) return ACCESSORY_KIND;   // the label is distrusted: the title says it is a part
     if (!tt && titleGrammarNot(title, lt)) return OTHER_KIND;          // test 141 (rule 1): "Milk of Magnesia" labelled milk is not milk
+    // Test 142 (rules 1 + 2): the title names a kind word only as a description / in another
+    // sense ("TV Main Board", "Doll Size Leotard", "Dishwasher Tablets"): another kind — the
+    // label is distrusted when it is that kind word's kind (or none), kept when unrelated
+    if (!tt && tx.not && tx.not.kind) {
+      const fam = new Set(typeFamily(tx.not.kind).concat(typeAncestors(tx.not.kind)));
+      if (!lt || fam.has(lt) || !TYPES.has(lt)) return tx.not.why === 'part' || tx.not.why === 'head-noun' ? ACCESSORY_KIND : OTHER_KIND;
+    }
     if (lt && tt && tt.type !== lt && TYPES.has(lt) && typeFamily(lt).includes(tt.type)) return tt.type;
     return lt || (tt ? tt.type : null);
   } catch (e) { return null; }
@@ -932,7 +1159,8 @@ export function parseRequest(query) {
   if (!hits.length) hits = findTypes(q).filter((h) => h.type);
   // test 140 (rule b): "shoe buckles" / "milk frother" ask for the part, not the kind
   if (hits.length && requestModifierOnly(head)) hits = [];
-  const pick = hits.length ? pickHead(hits) : null;
+  let pick = hits.length ? pickHead(hits) : null;
+  if (pick && hits.length) { try { const rp = refinePick(findTypes(head).filter((h) => h.type), pick, head); if (rp.pick && !rp.other) pick = rp.pick; } catch (e) {} }   // test 142 rules 1-2
   const g = genderOf(q.replace(/\bfor (my )?(mom|mother|dad|father|husband|wife|son|daughter|boyfriend|girlfriend)\b/gi, (m) => (/(mom|mother|wife|daughter|girlfriend)/i.test(m) ? ' women ' : / (son|daughter)/i.test(m) ? ' kids ' : ' men ')));
   return {
     type: pick ? pick.type : null,
@@ -946,11 +1174,50 @@ export function parseRequest(query) {
   };
 }
 
+// Test 142 (rule 2, common meaning): an AISLE kind — one dictionary entry that holds many
+// different foods / consumables (dairy = cheese, butter, yogurt …; pantry = rice, pasta, oil …).
+// Found from the dictionary itself (a consumable kind whose words name >= 6 different heads),
+// never a list of items. For an aisle request the title must NAME the food asked for:
+// "Shea Butter" is in the dairy aisle but is not cheese.
+const AISLE_DEPTS = new Set(['food', 'cleaning', 'health']);
+const AISLE_MEMO = new Map();
+export function aisleType(type) {
+  if (AISLE_MEMO.has(type)) return AISLE_MEMO.get(type);
+  const t = TYPES.get(type);
+  let yes = false;
+  if (t && AISLE_DEPTS.has(t.dept)) {
+    const name = stem(tokens(t.name).pop() || '');
+    const heads = new Set();
+    for (const w of t.words) { const tk = tokens(w.replace(/^=/, '')).map(stem); if (tk.length && !tk.includes(name)) heads.add(tk[tk.length - 1]); }
+    yes = heads.size >= 6;
+  }
+  AISLE_MEMO.set(type, yes);
+  return yes;
+}
+// Does the item part of the title name these words (stems, in order)?
+export function titleSaysWords(title, words) {
+  const sw = tokens(String(words || '')).map(stem);
+  if (!sw.length) return true;
+  const st = tokens(headPart(cleanTitle(String(title || '')))).map(stem);
+  for (let i = 0; i + sw.length <= st.length; i++) if (sw.every((w, k) => st[i + k] === w)) return true;
+  return false;
+}
+// Test 142: is prodType an 'alt' (substitute / other form) kind under reqType (itself not alt)?
+export function isAltOf(prodType, reqType) {
+  if (!prodType || !reqType || prodType === reqType) return false;
+  const req = TYPES.get(reqType); if (!req || req.alt) return false;
+  let t = TYPES.get(prodType); const seen = new Set();
+  while (t && !seen.has(t.type)) { if (t.alt && typeAncestors(t.type).includes(reqType)) return true; seen.add(t.type); t = t.parent ? TYPES.get(t.parent) : null; }
+  return false;
+}
 // Does a labelled product answer the request's type? 'yes' | 'no' | 'unknown'
 export function typeMatches(reqType, prodType, also) {
   if (!reqType) return 'unknown';
   if (!prodType) return 'unknown';
   if (prodType === reqType) return 'yes';
+  // Test 142 (rule 2, common meaning): a substitute / other form of the asked kind (milk powder,
+  // plant milk for "milk") is not the plain kind — 'no' here, still typeNear (the labelled closest)
+  if (isAltOf(prodType, reqType)) return 'no';
   if (typeFamily(reqType).includes(prodType)) return 'yes';
   if (Array.isArray(also) && also.some((a) => a === prodType || typeFamily(a).includes(prodType))) return 'yes';   // test 137: bare "shirt" also = t-shirt / polo shirt
   return 'no';

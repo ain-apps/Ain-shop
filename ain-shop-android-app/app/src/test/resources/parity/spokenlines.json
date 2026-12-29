@@ -31,6 +31,18 @@
    "text": "shows {marks}"
   },
   {
+   "id": "top_bulk",
+   "text": "I didn't find a normal pack of {asked}. The closest is {item}."
+  },
+  {
+   "id": "top_closest",
+   "text": "I didn't find plain {asked}. The closest is {item}."
+  },
+  {
+   "id": "top_luxury",
+   "text": "I didn't find a normal-priced {asked}. The closest is {item}."
+  },
+  {
    "id": "weak_first",
    "text": "Still looking for better matches. These first ones may not be what you asked for."
   },

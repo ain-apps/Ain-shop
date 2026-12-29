@@ -91,7 +91,8 @@ class Test141RulesTest {
         assertTrue(ret.offerSpoken().tail.contains("returns: 30-day returns"))
     }
 
-    @Test fun buildIs141() {
-        assertEquals(141, ApiEndpoints.TEST_BUILD)
+    @Test fun buildIs141OrLater() {
+        // test 142 keeps every test-141 rule; the exact build number is checked in Test142RulesTest
+        assertTrue(ApiEndpoints.TEST_BUILD >= 141)
     }
 }

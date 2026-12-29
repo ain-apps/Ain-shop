@@ -233,7 +233,7 @@ console.log('\niPhone wrapper (both copies, identical)');
   check('W3 1C: liveCall flag; speak / playClip refused (cancelled) and prepare / unprepare / wakeStart held during a live call', /case "liveCall":/.test(a) && /case "speak" where liveCallOn, "playClip" where liveCallOn:/.test(a) && /case "prepare" where liveCallOn, "unprepare" where liveCallOn:/.test(a) && /case "wakeStart" where liveCallOn:/.test(a));
   check('W4 build 114/115 paths untouched outside a live call (speakNativeLine / route guard still there)', /private func speakNativeLine\(text: String, lang: String, id: String\)/.test(a) && /guard !AINNativeListener\.micIsOwned else \{ return \}/.test(a));
   const pbx = fs.readFileSync(path.join(FILES, 'ain-shop-ios-wrapper', 'AINShop', 'AINShop.xcodeproj', 'project.pbxproj'), 'utf8');
-  check('W5 build 140 in both configurations (Dec 28: pin 136 → … → 140 (test 140), learn slowly)', (pbx.match(/CURRENT_PROJECT_VERSION = 141;/g) || []).length === 2);
+  check('W5 build 140 in both configurations (Dec 28: pin 136 → … → 140 (test 140), learn slowly)', (pbx.match(/CURRENT_PROJECT_VERSION = 142;/g) || []).length === 2);   // test 142 re-pin
 }
 
 console.log(`\nallfix-136: ${pass} passed, ${fail} failed`);
