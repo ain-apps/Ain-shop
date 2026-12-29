@@ -18,6 +18,7 @@ import { parseQueryAttrs } from './attributes.js';   // Phase 2: the list splitt
 import './freshness.js';   // Phase 3: honest price labels (side effect: globalThis.BAIN_FRESHNESS)
 import './spokenlines.js';   // test 139 (R7): the one shared table of spoken lines (BAIN_LINES)
 import './koshersymbols.js';
+import { offerSpoken } from './globalrules.js';   // test 141 (rules 13-16): delivery first, shipping total, stock, return words — one shared wording
 import './requestintent.js';   // test 139 (R2): symbolSpoken — the same symbol words for a list item as for a single result
 
 // Phase 3 (Dec 21): the spoken price says how fresh it is — a price is
@@ -397,14 +398,21 @@ export function composeSearchSpeech(products, total, query, partial, info) {
   let out = (lead ? lead + ' ' : '') + (partial ? ('Here are the first results' + (q ? ' for ' + q : '') + '.') : ('Found ' + n + (n === 1 ? ' result' : ' results') + (q ? ' for ' + q : '') + '.'));
   list.slice(0, 3).forEach(function (p, i) {
     const name = String(p.short_name || p.title || '').trim().slice(0, 60) || 'item';
-    const price = priceSay(p);
+    // test 141 (rule 4): an unpriced item says so ("price not shown"), never silent, never guessed;
+    // (rule 9) the unit price from the title's own size when the server computed one
+    const price = priceSay(p) || 'price not shown';
+    const unit = p.unit_price && p.unit_price.text && priceSay(p) ? ' (' + String(p.unit_price.text) + ')' : '';
     const store = p.store ? ' at ' + String(p.store).trim() : '';
-    const stock = p.in_stock === false ? ', out of stock' : '';
+    // test 141 (rules 13-16): delivery said first, word for word; the total with
+    // shipping only when stated; stock / return words only as the data says;
+    // the unknowns named once ("shipping and return policy not shown")
+    let off = { head: '', tail: '', missing: '' }; try { off = offerSpoken(p); } catch (e) {}
+    const stock = off.tail ? ', ' + off.tail : '';
     // Build 118 top-3: name, price, rating, store — rating ONLY when
     // the listing really has one (never invented).
     const rating = (p.rating != null && isFinite(parseFloat(p.rating)) && parseFloat(p.rating) > 0 && parseFloat(p.rating) <= 5)
       ? ', ' + parseFloat(p.rating).toFixed(1) + ' stars' : '';
-    out += ' ' + (i + 1) + '. ' + name + (price ? ', ' + price : '') + rating + store + stock + '.';
+    out += ' ' + (i + 1) + '. ' + name + (off.head ? ', ' + off.head : '') + (price ? ', ' + price : '') + unit + rating + store + stock + '.' + (off.missing ? ' ' + off.missing.charAt(0).toUpperCase() + off.missing.slice(1) + '.' : '');
   });
   return out;
 }

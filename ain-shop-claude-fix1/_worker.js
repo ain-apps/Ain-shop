@@ -11,10 +11,11 @@ import { searchIndex } from './feedindex.js'; // CJ feed index (Job 10): free pr
 import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandidates, verdictFor, searchFeedCandidates } from './searchcore.js'; // D.1 step 1: new search core
 import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize, normalizeSpokenQuery, relaxedSearchQueries } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
 import { planForCountry, PRESERVE_PARAMS, resolveQueryNode, nodeVocabTokens } from './plans.js'; // D.1 steps 1+2+7: country plan; PRESERVE_PARAMS is the list canonUrl() must keep
-import { labelsCandidates, labelSearchMode, typeGuardProducts, typeRankProducts, topQuality, stockGuard } from './labelsearch.js';
+import { labelsCandidates, labelSearchMode, typeGuardProducts, typeRankProducts, topQuality, stockGuard, finalOrderKeys } from './labelsearch.js';
+import { applyGlobalRules, rulesNote, cleanReturns, parseShipping, stockOf } from './globalrules.js'; // test 141: the 12 global search rules, one final pass on every answer
 import { colorGate } from './producttypes.js';
 import * as PT from './producttypes.js';
-import { handleVoiceLine } from './voicegen.js'; // test 140 (Build 2): test-only recorded-line generator, off unless TTS_LINES_TEST=1 // test 140: rewordQuery reads the plain kind name // test 137: exact colour respected (white != colorful), every answer // Dec 23 catalog labels: TEST label search (BAIN_DB_LABELS), undo = SEARCH_MODE 'old'
+// test 141: the test-140 recorded-line generator (its module and route) is deleted — the clips are static files under voice/. // test 140: rewordQuery reads the plain kind name // test 137: exact colour respected (white != colorful), every answer // Dec 23 catalog labels: TEST label search (BAIN_DB_LABELS), undo = SEARCH_MODE 'old'
 import { intentOf, applyMusts, keepMustsInVariants } from './mustmatch.js'; // test 138: Rule 2 (one intent) + Rule 3 (musts hard on every answer)
 import { routeIntent, recipeIntro, departmentGuard, relevanceFloor, queryDepartment, nothingFoundSay, typoClose, DEPARTMENTS, wholeItemGate, nothingFoundBrandSay, synonymWords, synonymQueries, typoFixQuery, presentInProducts, soundFixQuery, brandOnlyClarify, recipeRouteFrom, ingredientGuard, isOpenRequest, openFloor } from './searchrouter.js'; // apply-five item 1 (Dec 22): intent router, department guard, relevance floor
 export { relaxedSearchQueries, correctionText }; // build 123: tested directly
@@ -51,6 +52,11 @@ export const DEFAULTS = {
   // Phase 3 cost knob (Dec 21): 0 = off, every deep store leg runs exactly as before. 4 = at most 4 store legs
   // (category stores first) — a live search drops from ~20.5 to ~12.1 cents by costmodel.js, with fewer stores searched. Owner's choice.
   deepLegsMax: 0,
+  // Test 141 (rule 5, Nati Dec 28 — TEST only): per-search cost cap. At most searchLegCap paid web-search legs
+  // (each leg ~1 cent measured: eggs 12 legs = 12.41 c) for ONE user search — waves 1 + 2 together; the
+  // zero retry / live widening run only while the search spent less than searchCentsCap. Capped answers say
+  // cost_capped (+ partial_reason) and log one cost_cap line. 0 = off (old behaviour).
+  searchLegCap: 6, searchCentsCap: 6,
   searchModel: 'gpt-4.1', deepSearchModel: 'gpt-5-mini', quickSearchModel: 'gpt-4.1-mini', deepTimeoutMs: 22000, searchContext: 'low', visionModel: 'gpt-4.1-mini',
   weakTopWaitMs: 12000,   // test 140 (rule f): a weak early list waits up to 12 s for the whole-web leg already running (never past firstResultsCapMs)
   widenProbeMs: 1500, widenAfterMs: 9000,   // Phase 2 (Dec 20): a slow exact search starts the widened (size-first) search side by side after 1.5 s; by 9 s a widened answer with products is spoken instead of more "still checking"
@@ -612,12 +618,16 @@ export function normProduct(p) {
     title: clip(deent(p.title), 200), store: clip(deent(p.store), 60), url: String(p.url || ''), price: priceNum, currency: p.currency || 'USD',
     price_text: clip(p.price_text || (priceNum != null ? priceNum.toFixed(2) : ''), 60),
     price_source: p.price_source || 'search', checked_at: p.checked_at || null,
+    was_price: (() => { const w = typeof p.was_price === 'number' ? p.was_price : parsePrice(p.was_price); return w != null && priceNum != null && w > priceNum ? w : null; })(),   // test 141 (rule 7): the regular price only when the listing shows a sale; never invented
     rating: validRating(p.rating != null ? p.rating : (p.averageRating != null ? p.averageRating : (p.customerRating != null ? p.customerRating : (p.ratingValue != null ? p.ratingValue : p.stars))), p.bestRating),
     reviews: (() => { const rv = p.reviews != null ? p.reviews : (p.numberOfReviews != null ? p.numberOfReviews : (p.reviewCount != null ? p.reviewCount : p.ratingCount)); const n = rv != null ? parseInt(String(rv).replace(/[, ]/g, ''), 10) : NaN; return isFinite(n) && n > 0 ? n : null; })(),
     image: p.image || null, brand: clip(p.brand, 80), color: clip(p.color, 80), notes: clip(p.notes, 400),
-    in_stock: p.in_stock == null ? null : !!p.in_stock, seller: clip(p.seller, 80), source: p.source || 'web', affiliate: !!p.affiliate,
+    in_stock: stockOf(p), seller: clip(p.seller, 80), source: p.source || 'web', affiliate: !!p.affiliate,
     local: clip(p.local, 160), short: clip(deent(p.short_name || p.short || ''), 70),
-    delivery: cleanDelivery(p.delivery), delivery_source: cleanDelivery(p.delivery) ? (p.delivery_source === 'store_page' ? 'store_page' : 'search_listing') : null
+    delivery: cleanDelivery(p.delivery), delivery_source: cleanDelivery(p.delivery) ? (p.delivery_source === 'store_page' ? 'store_page' : 'search_listing') : null,
+    // test 141 (rules 13 + 15): return words / shipping cost only as the listing states them; never invented
+    returns: cleanReturns(p.return_policy != null ? p.return_policy : p.returns) || null,
+    shipping: (() => { const sh = parseShipping(p); return sh ? { cost: sh.cost, text: sh.text || (sh.cost === 0 ? 'free shipping' : '') } : null; })()
   };
 }
 export function parsePrice(s) {
@@ -709,7 +719,7 @@ export function looksLikeProductUrl(u) {
 const EDITORIAL_HOSTS = /(^|\.)(tomsguide\.com|techradar\.com|cnet\.com|theverge\.com|wired\.com|pcmag\.com|digitaltrends\.com|androidauthority\.com|gsmarena\.com|rtings\.com|wirecutter\.com|consumerreports\.org|goodhousekeeping\.com|thespruce\.com|bobvila\.com|forbes\.com|nytimes\.com|theguardian\.com|bbc\.com|bbc\.co\.uk|cnn\.com|youtube\.com|youtu\.be|reddit\.com|quora\.com|wikipedia\.org|facebook\.com|instagram\.com|tiktok\.com|pinterest\.com)$/;
 const EDITORIAL_SEG = /^(review|reviews|news|blog|blogs|guide|guides|buying-guide|buying-guides|how-to|article|articles|editorial|roundup|roundups|vs|versus|comparison|comparisons|deals|gift-guide|gift-guides|browse\.html)$/;   // "browse" alone is NOT here: Gap / Old Navy / Banana Republic sell from /browse/product.do — a real product page
 const ARTICLE_SLUG = /^(best|top|most|ultimate|complete|cheapest)-/;
-const KNOWN_STORE_HOSTS = new Set(['walmart.com', 'target.com', 'amazon.com', 'bestbuy.com', 'ikea.com', 'wayfair.com', 'homedepot.com', 'lowes.com', 'costco.com', 'macys.com', 'kohls.com', 'ebay.com', 'etsy.com', 'menards.com', 'acehardware.com', 'tractorsupply.com', 'harborfreight.com', 'dollartree.com', 'familydollar.com', 'bjs.com', 'biglots.com', 'ruralking.com', 'fleetfarm.com', 'buybuybaby.com', 'albeebaby.com', 'carters.com', 'nordstrom.com', 'herroom.com', 'electronicexpress.com']);   // Build 111: the missing US stores, so their pages are never mistaken for articles; wide search (Dec 8): the specialty stores too; Job 10: Electronic Express (CJ feed)
+const KNOWN_STORE_HOSTS = new Set(['walmart.com', 'target.com', 'amazon.com', 'bestbuy.com', 'ikea.com', 'wayfair.com', 'homedepot.com', 'lowes.com', 'costco.com', 'macys.com', 'kohls.com', 'ebay.com', 'etsy.com', 'menards.com', 'acehardware.com', 'tractorsupply.com', 'harborfreight.com', 'dollartree.com', 'familydollar.com', 'bjs.com', 'biglots.com', 'ruralking.com', 'fleetfarm.com', 'buybuybaby.com', 'albeebaby.com', 'carters.com', 'nordstrom.com', 'herroom.com', 'electronicexpress.com', 'kroger.com', 'wholefoodsmarket.com', 'samsclub.com', 'walgreens.com', 'cvs.com', 'dollargeneral.com']);   // test 141: grocery / drugstore hosts are stores, never articles   // Build 111: the missing US stores, so their pages are never mistaken for articles; wide search (Dec 8): the specialty stores too; Job 10: Electronic Express (CJ feed)
 export function isStoreProductPage(u) {
   let x; try { x = new URL(u); } catch (e) { return false; }
   if (x.protocol !== 'https:') return false;   // store product pages are https; http/ftp links are never bought from
@@ -879,6 +889,7 @@ async function readPage_(env, u, L) {
     if (/Robot or human\?|captcha/i.test(html.slice(0, 20000)) && !/__NEXT_DATA__|ld\+json/.test(html)) return { ok: false, why: 'refused' };
     const d = (/walmart\.com$/.test(storeOf(r.url || u)) && parseWalmart(html)) || parseGeneric(html);
     const dl = extractDelivery(html); if (dl && d && typeof d === 'object') d.delivery = dl;   // v14: how fast, only as the page says it
+    if (d && typeof d === 'object') { try { const pol = extractPolicies(html); if (pol.shipping) d.shipping = pol.shipping; if (pol.returns) d.returns = pol.returns; } catch (e) {} }   // test 141 (rules 13 + 15): the page's own shipping / return words, same page, no extra fetch
     return { ok: true, data: d, final_url: r.url || u };
   } catch (e) { return { ok: false, why: 'timeout' }; } finally { t.done(); }
 }
@@ -890,7 +901,7 @@ async function readPage_(env, u, L) {
 // v37 (broad search, 2026-11-29): one exception — pages in NO_FETCH (Amazon,
 // Wayfair, Best Buy, ...) are never read at all, so their items survive on the
 // search's own price when the URL is a real product page (see enrich()).
-const PATTERNS = { 'walmart.com': 'walmart.com/ip/...', 'target.com': 'target.com/p/.../A-<number>', 'bestbuy.com': 'bestbuy.com/site/...<sku>.p', 'amazon.com': 'amazon.com/.../dp/<ASIN>', 'ikea.com': 'ikea.com/<country>/<lang>/p/...', 'wayfair.com': 'wayfair.com/.../pdp/...', 'homedepot.com': 'homedepot.com/p/...', 'lowes.com': 'lowes.com/pd/...', 'menards.com': 'menards.com/main/p-...', 'acehardware.com': 'acehardware.com/...', 'tractorsupply.com': 'tractorsupply.com/.../p/...', 'harborfreight.com': 'harborfreight.com/...', 'buybuybaby.com': 'buybuybaby.com/p/...', 'albeebaby.com': 'albeebaby.com/...', 'carters.com': 'carters.com/...', 'nordstrom.com': 'nordstrom.com/s/...', 'herroom.com': 'herroom.com/...' };
+const PATTERNS = { 'walmart.com': 'walmart.com/ip/...', 'target.com': 'target.com/p/.../A-<number>', 'bestbuy.com': 'bestbuy.com/site/...<sku>.p', 'amazon.com': 'amazon.com/.../dp/<ASIN>', 'ikea.com': 'ikea.com/<country>/<lang>/p/...', 'wayfair.com': 'wayfair.com/.../pdp/...', 'homedepot.com': 'homedepot.com/p/...', 'lowes.com': 'lowes.com/pd/...', 'menards.com': 'menards.com/main/p-...', 'acehardware.com': 'acehardware.com/...', 'tractorsupply.com': 'tractorsupply.com/.../p/...', 'harborfreight.com': 'harborfreight.com/...', 'buybuybaby.com': 'buybuybaby.com/p/...', 'albeebaby.com': 'albeebaby.com/...', 'carters.com': 'carters.com/...', 'nordstrom.com': 'nordstrom.com/s/...', 'herroom.com': 'herroom.com/...', 'kroger.com': 'kroger.com/p/.../<13-digit number>', 'wholefoodsmarket.com': 'wholefoodsmarket.com/product/...' };   // test 141 (rule 1): grocery product-page patterns, so the grocery legs know what a real product link looks like
 const STORE_DOMAINS = { walmart: 'walmart.com', target: 'target.com', amazon: 'amazon.com', 'best buy': 'bestbuy.com', bestbuy: 'bestbuy.com', ikea: 'ikea.com', wayfair: 'wayfair.com', 'home depot': 'homedepot.com', homedepot: 'homedepot.com', lowes: 'lowes.com', "lowe's": 'lowes.com', costco: 'costco.com', macys: 'macys.com', "macy's": 'macys.com', kohls: 'kohls.com', "kohl's": 'kohls.com', ebay: 'ebay.com', etsy: 'etsy.com',
   // Build 111 (any store): the missing US stores, so "check Menards" (or Ace, Tractor Supply, Harbor Freight, …) maps to its site.
   // Wide search (Dec 8): the specialty stores, so "check buybuy BABY" (or Albee Baby, Carter's, Nordstrom, HerRoom) maps to its site.
@@ -905,7 +916,7 @@ export function domainFor(store) {
   for (const k of Object.keys(STORE_DOMAINS)) if (k.replace(/[^a-z0-9]/g, '') === flat) return STORE_DOMAINS[k];
   return (/\.[a-z]{2,}$/.test(s) ? s.replace(/^www\./, '') : null);
 }
-const JSON_SHAPE = '{"products":[{"title":"","short_name":"what a person hears: brand + what it is + one key detail (size, strength, count), max 7 words, no marketing words, e.g. NXMY folding reading glasses, +3.5","store":"","price":"as shown on the page, with currency symbol","url":"","rating":"stars as shown on the page, e.g. 4.5, or null when the page shows no rating - never guess","reviews":"number of reviews as shown on the page, or null","color":"","brand":"","notes":"size, material, key features from the listing","local":"store location / pickup if the page says, else empty","delivery":"how fast it can arrive or be picked up, copied word for word from the store page (e.g. Pickup today, Arrives tomorrow, Same-day delivery, Ships in 2 days) — only if the page says it, else empty; never estimate"}]}';
+const JSON_SHAPE = '{"products":[{"title":"","short_name":"what a person hears: brand + what it is + one key detail (size, strength, count), max 7 words, no marketing words, e.g. NXMY folding reading glasses, +3.5","store":"","price":"as shown on the page, with currency symbol","was_price":"the regular price ONLY if the page shows the item on sale (a higher crossed-out price), else empty","url":"","rating":"stars as shown on the page, e.g. 4.5, or null when the page shows no rating - never guess","reviews":"number of reviews as shown on the page, or null","color":"","brand":"","notes":"size, material, key features from the listing","local":"store location / pickup if the page says, else empty","delivery":"how fast it can arrive or be picked up, copied word for word from the store page (e.g. Pickup today, Arrives tomorrow, Same-day delivery, Ships in 2 days) — only if the page says it, else empty; never estimate","in_stock":"true or false ONLY if the page says in stock / out of stock, else null - never guess","shipping":"the shipping cost for this item word for word from the page (e.g. Free shipping, $5.99 shipping), else empty - never guess","returns":"the return policy words from the page (e.g. Free 30-day returns, Final sale), else empty - never guess"}]}';
 // Apply-five item 1: the whole-web leg is told the department when the
 // query has a clear one, so "banana cake" asks for food, never beauty.
 export function deptNote(q) {
@@ -1069,10 +1080,28 @@ export function searchPlan(q, L) {
     const cats = deepAllowed.filter(d => !DEFAULT_STORES.includes(d));
     deepAllowed = [...cats, ...deepAllowed.filter(d => DEFAULT_STORES.includes(d))].slice(0, cap);
   }
+  // Test 141 (rule 5): per-search leg cap (L.searchLegCap, the open search counts as one leg). The
+  // item's own category / grocery stores (at most 2) and the three big general stores go first, then
+  // the default stores that fit its department; named stores are never cut (he asked for them).
+  const legCap = (L && Number(L.searchLegCap)) || 0;
+  let capDropped = [];
+  if (legCap > 0 && !named.length && deepAllowed.length + 1 > legCap) {
+    const cats = deepAllowed.filter(d => !DEFAULT_STORES.includes(d));
+    let dept = null; try { dept = (q.department) || queryDepartment(String(q.query || '')).dept || null; } catch (e) {}
+    const pref = (DEPT_PREFERRED_STORES[dept] || []).filter(d => deepAllowed.includes(d));
+    const order = [...new Set([...cats.slice(0, 2), ...CORE_STORES.filter(d => deepAllowed.includes(d)), ...pref, ...cats.slice(2), ...deepAllowed])];
+    const keep = new Set(order.slice(0, Math.max(0, legCap - 1)));
+    capDropped = deepAllowed.filter(d => !keep.has(d));
+    deepAllowed = deepAllowed.filter(d => keep.has(d));
+  }
   const plan = deepAllowed.map(d => ({ deep: true, domains: [d] }));
   plan.push({ big: true, local: !!q.near, quick: !q.near });              // also the fallback when a careful search runs out of time
+  if (capDropped.length) plan.capDropped = capDropped;
   return plan;
 }
+// Test 141 (rule 5): the stores a capped plan keeps first.
+export const CORE_STORES = ['walmart.com', 'target.com', 'amazon.com'];
+export const DEPT_PREFERRED_STORES = { electronics: ['bestbuy.com'], video_games: ['bestbuy.com'], appliances: ['bestbuy.com', 'homedepot.com'], office: ['bestbuy.com'], home: ['wayfair.com'], kitchen: ['wayfair.com'], tools: ['homedepot.com', 'lowes.com'], garden: ['homedepot.com', 'lowes.com'], automotive: ['homedepot.com'], cleaning: ['homedepot.com'] };
 // v34 (speed: speak the first 3 fast): run jobs in parallel and take what is done
 // when the cap runs out, instead of waiting for the slowest one. Returns
 // { done: [settled values, in plan order], pending: [promises still running] }.
@@ -1137,6 +1166,7 @@ export async function webSearch(env, key, q, L, o) {
   // back thin instead of re-running every store.
   const legItems = new Array(plan.length).fill(0);
   rs.forEach(r => { if (r && typeof r._leg === 'number') legItems[r._leg] += (r.items || []).length; });
+  let legsUsed = plan.length, costCapped = false;   // test 141 (rule 5): paid legs for this one search
   async function finish(wave2ok, forceWave2) {   // the searches the cap cut short, awaited later: the FULL list, same shape; forceWave2 runs wave 2 even when the raw count looks fine — used when the FILTERED list is thin (the raw items were junk)
     const rest = await Promise.allSettled(pending);
     const r2 = rest.filter(r => r.status === 'fulfilled').map(r => r.value);
@@ -1153,9 +1183,17 @@ export async function webSearch(env, key, q, L, o) {
     // returned 0 while Target's found 2) gets a second chance instead of
     // leaving its store out of the answer. Costs only the thin legs.
     if (wave2ok && (forceWave2 || items2.length < (L.thinWaveMin || 12))) {
-      const thin = plan.map((p, i) => ({ p, i })).filter(({ p, i }) => p.deep && legItems[i] < 3);
+      let thin = plan.map((p, i) => ({ p, i })).filter(({ p, i }) => p.deep && legItems[i] < 3);
+      // Test 141 (rule 5): wave 2 only inside the per-search leg / cents cap
+      let bigAgain = bigIdx >= 0;
+      const want2 = thin.length + (bigAgain ? 1 : 0);
+      const legCap = Number(L.searchLegCap) || 0, centsCap = Number(L.searchCentsCap) || 0;
+      let left = legCap > 0 ? Math.max(0, legCap - legsUsed) : Infinity;
+      if (centsCap > 0 && cents2 >= centsCap) left = 0;
+      if (want2 > left) { bigAgain = bigAgain && left > thin.length; thin = thin.slice(0, Math.max(0, left - (bigAgain ? 1 : 0))); costCapped = true; }
+      legsUsed += thin.length + (bigAgain ? 1 : 0);
       const wave2Jobs = thin.map(({ p, i }) => oneSearch(key, L.deepSearchModel, deepPrompt(q, p.domains[0], items2), null, L, { domains: p.domains, reasoning: 'low', timeout: L.deepTimeoutMs, maxCalls: 2 }).then(tag(i), () => ({ error: 'search_failed', items: [], urls: [], _leg: i })));
-      if (bigIdx >= 0) {
+      if (bigAgain) {
         const bp = plan[bigIdx];
         wave2Jobs.push(oneSearch(key, bp.quick ? L.quickSearchModel : L.searchModel, searchPrompt(q, null, false, items2), q.loc, L, { maxTokens: 4000 }).then(tag(bigIdx), () => ({ error: 'search_failed', items: [], urls: [], _leg: bigIdx })));
       }
@@ -1164,13 +1202,14 @@ export async function webSearch(env, key, q, L, o) {
       fullText += '\n---\n' + r3.map(r => r.text || r.error || '').join('\n---\n');
       if (bigIdx >= 0 && !namedStores && r3.some(r => r && r._leg === bigIdx && offTopicRe.test(r.text || ''))) bigOffTopic = true;
     }
-    return { items: items2, urls: urls2, cents: Math.round(cents2 * 100) / 100, error: items2.length ? null : err2, text: fullText.slice(0, 6000), plan, bigOffTopic };
+    if (costCapped) { try { console.log(JSON.stringify({ cost_cap: { q: String(q.query || '').slice(0, 60), legs: legsUsed, cents: Math.round(cents2 * 100) / 100, cap_legs: Number(L.searchLegCap) || 0, cap_cents: Number(L.searchCentsCap) || 0, plan_dropped: plan.capDropped || [] } })); } catch (e) {} }
+    return { items: items2, urls: urls2, cents: Math.round(cents2 * 100) / 100, error: items2.length ? null : err2, text: fullText.slice(0, 6000), plan, bigOffTopic, legs: legsUsed, cost_capped: costCapped || !!(plan.capDropped && plan.capDropped.length) };
   }
   // Build 118 (narrate the hunt): which store legs actually finished,
   // so the phone can speak REAL progress ("found 4 so far, still
   // checking Target") and never invent a store, count, or price.
   const legsDone = rs.map(r => r && r._leg).filter(i => typeof i === 'number');
-  return { items, urls, cents: Math.round(cents * 100) / 100, error: items.length ? null : err, text, plan, incomplete: pending.length, legsDone, finish, bigOffTopic };
+  return { items, urls, cents: Math.round(cents * 100) / 100, error: items.length ? null : err, text, plan, incomplete: pending.length, legsDone, finish, bigOffTopic, legs: legsUsed, cost_capped: !!(plan.capDropped && plan.capDropped.length) };
 }
 
 // ---- adapter: Walmart Affiliate API (official; needs Walmart's approval: consumer id + private key + publisher id) ----
@@ -2225,12 +2264,14 @@ export async function enrich(env, list, L, cited, why) {
     const q = Object.assign({}, p);
     if (d.price != null && isFinite(d.price) && d.price > 0) { q.price = d.price; q.price_text = (d.currency && d.currency !== 'USD' ? d.currency + ' ' : '$') + d.price.toFixed(2); q.currency = d.currency || q.currency; q.price_source = 'store_page'; q.checked_at = now; }
     else q.price_source = 'search';
+    if (d.was != null && isFinite(d.was) && q.price != null && d.was > q.price) q.was_price = Math.round(d.was * 100) / 100; else if (q.price_source === 'store_page') delete q.was_price;   // test 141 (rule 7): a sale keeps both prices, only as the store page shows them
     ['rating', 'reviews', 'image', 'brand', 'color', 'in_stock', 'seller'].forEach(k => { if (d[k] != null && d[k] !== '') q[k] = d[k]; });
     // D.1 step 3: keep the structured evidence (category/gtin/sku/attrs)
     // on the item so toCandidate() can score from it — no new fetch.
     ['category', 'gtin', 'sku'].forEach(k => { if (d[k] != null && d[k] !== '') q[k] = d[k]; });
     if (d.attrs) q.attrs = d.attrs;
     if (d.delivery && d.delivery.text) { q.delivery = d.delivery.text; q.delivery_source = 'store_page'; }
+    if (d.shipping) q.shipping = d.shipping; if (d.returns) q.returns = d.returns;   // test 141 (rules 13 + 15)
     if (d.title && /not found|page not found|^404/i.test(d.title)) return null;
     if (d.title) {
       q.title = d.title;                                     // the store's own name for it
@@ -2860,6 +2901,16 @@ export function thinAnswer(list, q, L) {
   if (pricedTop < 3) return { thin: true, total: items.length, reasons: ['prices'] };
   return { thin: false, total: items.length, reasons: [] };
 }
+// Test 141 (rule 1, cache quality gate): an answer is WEAK when it is thin
+// (above) OR its spoken top 3 fail the quality check (wrong kind, out of
+// stock, wrong / neighbouring-department store only, no price). A weak
+// answer is cached only for the short window (searchCacheS), never stretched
+// as popular, never written to month / shared memory, and a weak cached
+// answer is never served as final: it seeds the whole-web fill instead.
+export function cacheWeak(list, q, L) {
+  if (thinAnswer(list, q, L).thin) return true;
+  try { const query = q && q.query; return !topQuality(typeRankProducts((list || []).slice(), query).products, query).good; } catch (e) { return false; }
+}
 // Merge the affiliate index list with the whole-web list: interleaved
 // by rank (affiliate first within each pair, so web stores surface
 // early instead of after every feed row), deduped by page, excluded
@@ -3207,7 +3258,10 @@ export async function widenSearch(o) {
     if (w) return Object.assign({ how: 'widened' }, tagWidened(w, widenQ));
     // nothing on any cheap path: the first two variants live, in parallel,
     // the least-widened one with products wins
-    const live = variants.slice(0, 2).map((v) => safe(() => o.runFull(v)));
+    // test 141 (rule 5): with a per-search cap, at most ONE live variant, given only the legs left
+    const budget = o.liveBudget ? o.liveBudget(firstR) : -1;
+    if (budget === 0) { try { console.log(JSON.stringify({ widen_live_skipped: { q: original.slice(0, 60), why: 'cost_cap' } })); } catch (e) {} return Object.assign({ how: 'first-empty', cost_capped: true }, firstR); }
+    const live = (budget > 0 ? variants.slice(0, 1) : variants.slice(0, 2)).map((v) => safe(() => o.runFull(v, budget > 0 ? budget : undefined)));
     for (let i = 0; i < live.length; i++) {
       const r = await live[i];
       if (usable(r) && countOf(r.j)) return Object.assign({ how: 'widened-live' }, tagWidened(r, variants[i]));
@@ -3388,6 +3442,27 @@ export function colorGateInto(j, query) {
   } catch (e) {}
   return j;
 }
+// Test 141: the 12 global rules (globalrules.js) as the LAST ordering step of
+// every answer. The kind group and stock order decided above stay the first
+// keys (finalOrderKeys); nothing is dropped except for an explicit must
+// (allergy said, model named, specific age) with >= 3 confirmed items left.
+// A must nothing confirms keeps the items and says so (rules_note).
+export function globalRulesInto(j, query, department) {
+  try {
+    if (!j || !Array.isArray(j.products) || !j.products.length || j.multi) return j;
+    let R = null; try { R = PT.parseRequest(query); } catch (e) { R = null; }
+    const gr = applyGlobalRules(j.products, query, { department, orderKeys: (p) => finalOrderKeys(p, R, query) });
+    const removed = j.products.length - gr.products.length;
+    j.products = gr.products;
+    if (removed > 0 && typeof j.total === 'number') j.total = Math.max(gr.products.length, j.total - removed);
+    j.rules = gr.report;
+    const note = rulesNote(gr);
+    if (note) j.rules_note = note;
+    if (gr.report && (gr.report.merged || gr.report.dropped.allergy || gr.report.dropped.model || gr.report.dropped.age)) { try { console.log(JSON.stringify({ global_rules: { q: String(query).slice(0, 60), merged: gr.report.merged, dropped: gr.report.dropped, allergy: gr.report.allergy, model: gr.report.model, age: gr.report.age, kept: gr.products.length } })); } catch (e) {} }
+    if (!gr.products.length) { j.total = 0; if (!j.partial) { j.nothing_found = true; j.say = note || nothingFoundSay(query); } }
+  } catch (e) {}
+  return j;
+}
 export function typeRankInto(j, query) {
   try {
     if (!j || !Array.isArray(j.products) || j.products.length < 2) return j;
@@ -3447,6 +3522,7 @@ async function shopSearch(req, env, ctx, url) {
     // on EVERY answer — catalog labels too; honest zero or the labelled closest list.
     try { applyMusts(j, intentOf(rankQ, b), { audienceConflict }); } catch (e) {}
     try { if (Array.isArray(j.products) && !j.multi) j.products = stockGuard(j.products, rankQ); } catch (e) {}   // test 140 (rule d): out of stock never first
+    globalRulesInto(j, rankQ, b.department);   // test 141: the 12 global rules (dedupe, allergy, model, age, audience, priced first, luxury, seller, unit price)
     if (b.symbol_report === true) { j.symbol_report = true; if (b.said) j.symbol_asked = String(b.said).slice(0, 120); }
     if (heardFix) j.heard_fix = heardFix;
     // Test 140 (rule h): a caller that SENDS n (1-99) gets at most n products;
@@ -3528,7 +3604,13 @@ async function shopSearch(req, env, ctx, url) {
     probeMs: L.widenProbeMs, widenAfterMs: L.widenAfterMs, indexFirstMin: L.indexFirstMin,
     runFirst: async () => asR(await shopSearchOnce(mk(b), env, ctx, url, meta)),
     runProbe: async (q) => asR(await shopSearchOnce(mk(Object.assign({}, b, { query: q, speculative: true, broad_ok: true })), env, ctx, url)),
-    runFull: async (q) => asR(await shopSearchOnce(mk(Object.assign({}, b, { query: q, broad_ok: true, relaxed_from: original })), env, ctx, url)),
+    runFull: async (q, budget) => asR(await shopSearchOnce(mk(Object.assign({}, b, { query: q, broad_ok: true, relaxed_from: original }, budget ? { leg_budget: budget } : {})), env, ctx, url)),
+    liveBudget: (firstR) => {   // test 141 (rule 5): live widening after a zero only with legs / cents left in this search's cap
+      const capC = Number(L && L.searchCentsCap) || 0, capLegs = Number(L && L.searchLegCap) || 0;
+      const j0 = firstR && firstR.j; const spent = Number(j0 && j0.cents) || 0, legs = Number(j0 && j0.paid_legs) || 0;
+      if (capC > 0 && spent >= capC) return 0;
+      return capLegs > 0 ? Math.max(0, capLegs - legs) : -1;   // -1 = no cap
+    },
     park: async (j, final) => {
       if (!meta.ck) return;
       const ttl = (L && L.searchCacheS) || 300;
@@ -3546,10 +3628,18 @@ async function shopSearch(req, env, ctx, url) {
     if (b.reworded !== true && b.relaxed_from == null) {
       let j0 = null; try { j0 = await firstRes.clone().json(); } catch (e) {}
       const zero = j0 && !j0.partial && !j0.error && !j0.command && !j0.clarify && !j0.multi && Array.isArray(j0.products) && j0.products.length === 0;
-      if (zero) {
+      // Test 141 (rule 1 + 5): retry ONLY when the guards dropped rows the stores DID return (a
+      // reworded search can recover those); when the stores returned nothing, a rewording costs
+      // ~6 c and 20-40 s for the same nothing — skipped. Never past the per-search cents cap.
+      const dropped = !!(j0 && ((Array.isArray(j0.dropped_sample) && j0.dropped_sample.length) || j0.dept_dropped || j0.floor_dropped || j0.type_dropped || j0.ingredient_dropped || j0.color_dropped || (j0.rules && j0.rules.dropped && (j0.rules.dropped.allergy || j0.rules.dropped.model || j0.rules.dropped.age))));
+      const capC = Number(L && L.searchCentsCap) || 0, capLegs = Number(L && L.searchLegCap) || 0;
+      const spentOut = capC > 0 && (Number(j0 && j0.cents) || 0) >= capC;
+      if (zero && (!dropped || spentOut)) { try { console.log(JSON.stringify({ zero_retry_skipped: { q: String(original).slice(0, 60), why: spentOut ? 'cost_cap' : 'stores_returned_nothing', cents: (j0 && j0.cents) || 0 } })); } catch (e) {} }
+      if (zero && dropped && !spentOut) {
         const rq = rewordQuery(original, b);
         if (rq && rq.toLowerCase() !== String(original).toLowerCase()) {
-          const r2 = finalize(await asR(await shopSearchOnce(mk(Object.assign({}, b, { query: rq, broad_ok: true, reworded: true, relaxed_from: original })), env, ctx, url)));
+          const legsLeft = capLegs > 0 ? Math.max(1, capLegs - (Number(j0.paid_legs) || 0)) : undefined;   // test 141 (rule 5): what is left of this search's leg cap
+          const r2 = finalize(await asR(await shopSearchOnce(mk(Object.assign({}, b, { query: rq, broad_ok: true, reworded: true, relaxed_from: original }, legsLeft ? { leg_budget: legsLeft } : {})), env, ctx, url)));
           let j2 = null; try { j2 = await r2.clone().json(); } catch (e) {}
           try { console.log(JSON.stringify({ zero_retry: { q: String(original).slice(0, 60), reworded: rq, found: j2 && Array.isArray(j2.products) ? j2.products.length : 0, cents: (j0.cents || 0) + ((j2 && j2.cents) || 0) } })); } catch (e) {}
           if (j2 && Array.isArray(j2.products) && j2.products.length) return J(Object.assign(j2, { reworded_from: original, reworded_query: rq, cents: (j0.cents || 0) + (j2.cents || 0) }));
@@ -3621,8 +3711,11 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   // Dec 10 speed (squeeze): the key read, the limits read and the
   // address hash are independent — one round of waits, not three in a
   // row. The not-configured check still comes first, as before.
-  const [key, L, ipHash] = await Promise.all([store(env).get('openai_key'), limits(env), ipHashOf(req)]);
+  let [key, L, ipHash] = await Promise.all([store(env).get('openai_key'), limits(env), ipHashOf(req)]);
   if (!key) return J({ error: 'not_configured' }, 503);
+  // test 141 (rule 5): a follow-up leg of the SAME user search (zero retry / live widening) gets only
+  // what is left of the per-search leg cap; a caller can only ever lower it, never raise it.
+  if (Number.isInteger(b.leg_budget) && b.leg_budget >= 1 && Number(L.searchLegCap) > 0) L = Object.assign({}, L, { searchLegCap: Math.min(Number(L.searchLegCap), b.leg_budget) });
   const d = day();
   // "near me": the city the phone's address points to (Cloudflare's own location of the request) unless the app sent a place
   const cf = req.cf || {};
@@ -3700,10 +3793,12 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   // v31z: bumped for apply-five item 1 (department guard + relevance floor)
   // so no junk answer cached under the old rules is served again; a
   // department hint (recipe/project part) is part of the key only when set.
+  // test 141: bumped ('sc:v141:') — the 12 global rules + the cache quality gate (a weak
+  // answer is never served or stretched); test 140 entries are never served again.
   // test 140: bumped ('sc:v140:') — one final order for every source, label
   // answers through every guard, grocery stores for food: no answer cached
   // under the old order (out of stock first, shoe buckles first) is served.
-  const ck = 'sc:v140:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast].concat(q.department ? [q.department] : []).concat(labelSearchMode(env, { search_mode: q.search_mode }) === 'labels' ? ['labels-v1'] : [])))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
+  const ck = 'sc:v141:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast].concat(q.department ? [q.department] : []).concat(labelSearchMode(env, { search_mode: q.search_mode }) === 'labels' ? ['labels-v1'] : [])))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   if (meta && typeof meta === 'object') meta.ck = ck;   // Phase 2: the outer shopSearch may park a widened answer under this same key
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
@@ -3726,7 +3821,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
     // are already being searched (or were searched and found nothing).
     return J(Object.assign(hit, { cached: true, cents: 0 }));
   }
-  if (hit && !speculative && !fresh && thinAnswer(hit.products, q, L).thin) {
+  if (hit && !speculative && !fresh && (thinAnswer(hit.products, q, L).thin || (!hit.partial && cacheWeak(hit.products, q, L)))) {   // test 141 (rule 1): a weak cached answer is never served as final
     // Build 124: thin cached answer — re-check its few prices live,
     // keep it as the seed, and fall through to the whole-web fill.
     // It must never lock in as the final answer again.
@@ -3839,7 +3934,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
       let feedAdded = 0;
       try { const seen = new Set(list.map(p => normUrl(p.url))); const fl = (await feedP).filter(p => !seen.has(normUrl(p.url))); if (fl.length) { list = list.concat(fl); feedAdded = fl.length; } } catch (e) {}
       list = ensurePricedRatedTop3(sortSearchResults(list, q.query).map(p => colorMismatch(p, q.query) ? Object.assign({}, p, { color_differs: true }) : p));   // build 120 chunk C: priced top 3 on cached/remembered answers too
-      if (list.length && thinAnswer(list, q, L).thin && !seedList.length) {
+      if (list.length && cacheWeak(list, q, L) && !seedList.length) {   // test 141: weak remembered answer = seed, never final
         // Build 124: remembered but thin — seed for the web fill,
         // not a final answer re-cached for another cycle.
         seedList = list; seedSource = 'month_memory';
@@ -3958,20 +4053,25 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
               const [web2, wm2] = await Promise.all([webSearch(env, key, q, L, { capMs: 0 }), wantWalmart2 ? walmartAffiliate(env, q, L) : Promise.resolve(null)]);
               let out2 = await processSearchResults(env, web2, wm2, q, L);
               let merged = mergeSearchLists(list, out2.list, q, L.maxResults || 100);
-              let cents2 = web2.cents || 0;
+              let cents2 = web2.cents || 0; let capped2 = !!web2.cost_capped;
               // Still thin after the merge: one wave-2 round, exactly
               // like the live path's thin-list rule.
               if (merged.length < (L.thinWaveMin || 12) && web2.finish) {
                 const full2 = await web2.finish(true, true);
                 out2 = await processSearchResults(env, full2, wm2, q, L);
                 merged = mergeSearchLists(list, out2.list, q, L.maxResults || 100);
-                cents2 = full2.cents || cents2;
+                cents2 = full2.cents || cents2; capped2 = capped2 || !!full2.cost_capped;
               }
               const fullRes = { query: q, products: merged, total: merged.length, searched_at: Date.now(), source: 'feed_index+web_search', from_memory: false, cached: false, popular: popular, cents: cents2, fresh: false,
                 index_richness: rich, index_dbs: res.index_dbs, index_dbs_missing: res.index_dbs_missing };
-              await store(env).put(ck, JSON.stringify(Object.assign({}, fullRes, { cents: 0, popular: popular })), { expirationTtl: cacheTtl });
-              if (!debug && memUse) await memoryRememberSearch(env, merged).catch(() => {});
-              if (!debug) { const mk4 = await monthMemoryKey(q); if (mk4 && memUse) await monthMemoryRemember(env, mk4, merged, merged.length); }
+              const weak2 = cacheWeak(merged, q, L);   // test 141 (rule 1): weak = short cache, no memory
+              if (weak2) fullRes.weak_cached = true;
+              if (capped2) { fullRes.cost_capped = true; fullRes.partial_reason = 'cost_cap'; }
+              await store(env).put(ck, JSON.stringify(Object.assign({}, fullRes, { cents: 0, popular: popular })), { expirationTtl: weak2 ? L.searchCacheS : cacheTtl });
+              if (!weak2) {   // test 141 (rule 1): a weak answer is never written to memory
+                if (!debug && memUse) await memoryRememberSearch(env, merged).catch(() => {});
+                if (!debug) { const mk4 = await monthMemoryKey(q); if (mk4 && memUse) await monthMemoryRemember(env, mk4, merged, merged.length); }
+              }
               await settle(env, d, L.searchReserveCents, cents2);
               return Object.assign({}, fullRes, { cents: cents2 });
             } catch (e) {
@@ -4039,15 +4139,16 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
         const [web3, wm3] = await Promise.all([webSearch(env, key, q, L, { capMs: 0 }), wantWalmart3 ? walmartAffiliate(env, q, L) : Promise.resolve(null)]);
         let out3 = await processSearchResults(env, web3, wm3, q, L);
         let merged3 = mergeSearchLists(seedList, out3.list, q, L.maxResults || 100);
-        let cents3 = web3.cents || 0;
+        let cents3 = web3.cents || 0; let capped3 = !!web3.cost_capped;
         if (merged3.length < (L.thinWaveMin || 12) && web3.finish) {
           const full3 = await web3.finish(true, true);
           out3 = await processSearchResults(env, full3, wm3, q, L);
           merged3 = mergeSearchLists(seedList, out3.list, q, L.maxResults || 100);
-          cents3 = full3.cents || cents3;
+          cents3 = full3.cents || cents3; capped3 = capped3 || !!full3.cost_capped;
         }
-        const stillThin = thinAnswer(merged3, q, L).thin;
+        const stillThin = cacheWeak(merged3, q, L);   // test 141 (rule 1): weak = short cache, no memory
         const fullRes3 = { query: q, products: merged3, total: merged3.length, searched_at: Date.now(), source: (seedSource || 'seed') + '+web_search', from_memory: false, cached: false, popular: popular, cents: cents3, fresh: false, web_filled: true };
+        if (capped3) { fullRes3.cost_capped = true; fullRes3.partial_reason = 'cost_cap'; }
         await store(env).put(ck, JSON.stringify(Object.assign({}, fullRes3, { cents: 0, popular: popular })), { expirationTtl: stillThin ? L.searchCacheS : cacheTtl });
         if (!debug && !stillThin && memUse) await memoryRememberSearch(env, merged3).catch(() => {});
         if (!debug && !stillThin) { const mk5 = await monthMemoryKey(q); if (mk5 && memUse) await monthMemoryRemember(env, mk5, merged3, merged3.length); }
@@ -4106,7 +4207,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   // not the 20 s cap.
   if (!fresh && web.incomplete > 0 && web.finish && (out.list.length >= 1 || seedList.length)) {
     const partialList = seedList.length ? mergeSearchLists(seedList, out.list, q, L.maxResults || 100) : out.list;
-    const res = { query: q, products: partialList, total: partialList.length, partial: true, progress: progressOf(web), searched_at: Date.now(), source: (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '') + 'web_search', cents: (web.cents || 0), fresh: fresh };
+    const res = { query: q, products: partialList, total: partialList.length, partial: true, progress: progressOf(web), searched_at: Date.now(), source: (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '') + 'web_search', cents: (web.cents || 0), fresh: fresh, paid_legs: web.legs || 0 };
     if (debug) { res.stats = out.stats; res.raw = web.items; res.error = web.error; res.raw_text = web.text; res.plan = web.plan; res.cited = (web.urls || []).length; res.cited_urls = (web.urls || []).slice(0, 60); res.why = out.why; res.oa_status = web.status; res.incomplete = web.incomplete; }
     await store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0 })), { expirationTtl: L.searchCacheS });
     ctx.waitUntil((async () => {
@@ -4114,8 +4215,9 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
         const full = await web.finish(true);   // v43: background only — wave 2 may run here when the first round was thin
         const out2 = await processSearchResults(env, full, wm, q, L);
         const mergedBg = seedList.length ? mergeSearchLists(seedList, out2.list, q, L.maxResults || 100) : out2.list;
-        const thinBg = thinAnswer(mergedBg, q, L).thin;
-        const fullRes = { query: q, products: mergedBg, total: mergedBg.length, searched_at: Date.now(), source: (seedList.length ? (seedSource || 'seed') + '+' : (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '')) + 'web_search', cents: (full.cents || 0), fresh: fresh, web_filled: !!seedList.length };
+        const thinBg = cacheWeak(mergedBg, q, L);   // test 141 (rule 1)
+        const fullRes = { query: q, products: mergedBg, total: mergedBg.length, searched_at: Date.now(), source: (seedList.length ? (seedSource || 'seed') + '+' : (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '')) + 'web_search', cents: (full.cents || 0), fresh: fresh, web_filled: !!seedList.length, paid_legs: full.legs || 0 };
+        if (full.cost_capped) { fullRes.cost_capped = true; fullRes.partial_reason = 'cost_cap'; }
         if (debug) { fullRes.stats = out2.stats; fullRes.raw = full.items; fullRes.error = full.error; fullRes.raw_text = full.text; fullRes.plan = full.plan; fullRes.cited = (full.urls || []).length; fullRes.cited_urls = (full.urls || []).slice(0, 60); fullRes.why = out2.why; fullRes.oa_status = full.status; fullRes.incomplete = 0; }
         await store(env).put(ck, JSON.stringify(Object.assign({}, fullRes, { cents: 0, popular: popular })), { expirationTtl: thinBg ? L.searchCacheS : cacheTtl });
         if (!debug && !thinBg && memUse) await memoryRememberSearch(env, mergedBg);   // v36 (shared pure memory): remember the top results
@@ -4156,8 +4258,9 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   }
   settleOnce(web.cents);
   const finalList = seedList.length ? mergeSearchLists(seedList, out.list, q, L.maxResults || 100) : out.list;
-  const finalThin = thinAnswer(finalList, q, L).thin;
-  const res = { query: q, products: finalList, total: finalList.length, progress: progressOf(web), searched_at: Date.now(), source: (seedList.length ? (seedSource || 'seed') + '+' : (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '')) + 'web_search', cents: (web.cents || 0), fresh: fresh, web_filled: !!seedList.length };
+  const finalThin = cacheWeak(finalList, q, L);   // test 141 (rule 1): weak = short cache, no memory
+  const res = { query: q, products: finalList, total: finalList.length, progress: progressOf(web), searched_at: Date.now(), source: (seedList.length ? (seedSource || 'seed') + '+' : (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '')) + 'web_search', cents: (web.cents || 0), fresh: fresh, web_filled: !!seedList.length, paid_legs: web.legs || 0 };
+  if (web.cost_capped) { res.cost_capped = true; res.partial_reason = 'cost_cap'; }
   if (debug) { res.stats = out.stats; res.raw = web.items; res.error = web.error; res.raw_text = web.text; res.plan = web.plan; res.cited = (web.urls || []).length; res.cited_urls = (web.urls || []).slice(0, 60); res.why = out.why; res.oa_status = web.status; res.incomplete = web.incomplete; }
   if (!fresh) ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: finalThin ? L.searchCacheS : cacheTtl }).catch(() => {}));
   if (!fresh && !debug && !finalThin && memUse) ctx.waitUntil(memoryRememberSearch(env, finalList).catch(() => {}));   // v36 (shared pure memory): remember the top results
@@ -5788,6 +5891,7 @@ export async function aiTurn(req, env, ctx, url) {
   if (sr.must_missing && !(sr.products || []).length && sr.say) say = sr.say;   // test 138: honest zero names the missing must
   else if ((sr.closest || sr.named_heard || sr.kind_closest) && sr.say && (sr.products || []).length) say = sr.say + ' ' + say;   // test 138: labelled closest   // test 139: sound-alike name (R4) / closest kind (R5), labelled
   if (sr.partial && Array.isArray(sr.weak_top) && sr.weak_top.length && (sr.products || []).length) say = globalThis.BAIN_LINES.line('weak_first') + ' ' + say;   // test 140 (rule f): a weak early list is said to be weak
+  if (sr.rules_note && (sr.products || []).length) say = String(sr.rules_note) + ' ' + say;   // test 141 (rules 6/10/11): an unconfirmed allergy / model / age is said before the items
   if (lockStore && (sr.products || []).length) say = globalThis.BAIN_LINES.line('store_scope', { store: lockStore }) + ' ' + say;   // test 139 (R6): never silent about the lock
   // Build 116: speculative hit/miss, counted server-side (usage_day).
   // A hit = the page's stable-partial query is exactly the query the
@@ -5796,7 +5900,7 @@ export async function aiTurn(req, env, ctx, url) {
   const specHint = typeof b.speculative_query === 'string' ? b.speculative_query.slice(0, 200) : '';
   const specHit = !!(specHint && specMatchQuery(specHint, parsed.args.query) && (sr.cached || sr.from_memory));
   if (specHint) ctx.waitUntil(usageCount(env, specHit ? 'spec_hit' : 'spec_miss', ''));
-  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, progress: sr.progress || null, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit, relaxed_from: sr.relaxed_from || null, relaxed_query: sr.relaxed_query || null, widened_early: !!sr.widened_early, widened_added: sr.widened_added || 0, closest: sr.closest || null, must_missing: sr.must_missing || null, symbol_report: !!sr.symbol_report, honest_say: (sr.closest || sr.must_missing || sr.named_heard || sr.kind_closest) ? (sr.say || null) : null, named_heard: sr.named_heard || null, kind_closest: sr.kind_closest || null, store_scope: lockStore || undefined, weak_top: Array.isArray(sr.weak_top) && sr.weak_top.length ? sr.weak_top : undefined }, idle_s: idleS, turn_model: L.turnModel });   // test 138: the honest fields reach the phone voice   // test 139: + sound-alike name (R4), closest kind (R5), store scope (R6)
+  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, progress: sr.progress || null, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit, relaxed_from: sr.relaxed_from || null, relaxed_query: sr.relaxed_query || null, widened_early: !!sr.widened_early, widened_added: sr.widened_added || 0, closest: sr.closest || null, must_missing: sr.must_missing || null, symbol_report: !!sr.symbol_report, honest_say: (sr.closest || sr.must_missing || sr.named_heard || sr.kind_closest) ? (sr.say || null) : null, named_heard: sr.named_heard || null, kind_closest: sr.kind_closest || null, store_scope: lockStore || undefined, weak_top: Array.isArray(sr.weak_top) && sr.weak_top.length ? sr.weak_top : undefined, rules_note: sr.rules_note || undefined, cost_capped: sr.cost_capped || undefined }, idle_s: idleS, turn_model: L.turnModel });   // test 138: the honest fields reach the phone voice   // test 139: + sound-alike name (R4), closest kind (R5), store scope (R6)
 }
 
 async function api(req, env, ctx, url) {
@@ -5854,7 +5958,6 @@ async function api(req, env, ctx, url) {
     if (url.pathname === '/api/shop/barcode') return await shopBarcode(req, env, ctx, url);
     if (url.pathname === '/api/join') return await joinApi(req, env, url);
     if (url.pathname.startsWith('/api/admin/')) return await admin(req, env, url);
-    if (url.pathname === '/api/test/voice-line') return await handleVoiceLine(req, env, { sha256hex, SETUP_HASH, getKey: () => store(env).get('openai_key'), cache: (typeof caches !== 'undefined' && caches.default) || null });   // test 140 (Build 2): TEST-ONLY, 404 unless TTS_LINES_TEST=1 + TEST_LIMITS=1, owner token, catalog lines only (voicegen.js)
     return J({ error: 'not_found' }, 404);
   } catch (e) { return J({ error: 'server_error' }, 500); }
 }

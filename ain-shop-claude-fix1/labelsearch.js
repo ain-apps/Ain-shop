@@ -306,6 +306,19 @@ export function storeFitTier(p, reqDept, query) {
   } catch (e) {}
   return 0;
 }
+// Test 141 (rule 1): a store known for a NEIGHBOURING department (a health shop
+// for a food kind, a beauty shop for health) is fine to keep, but it is not the
+// department's own store: 1 = neighbouring-department specialist, 0 = same
+// department, general or unknown store. Used for the cache / early-answer
+// quality gate and as a late order key (own stores before neighbour stores).
+export function storeNearTier(p, reqDept) {
+  try {
+    if (!reqDept) return 0;
+    const hd = P.storeHint(p && p.store, '').dept;
+    if (!hd || hd === reqDept) return 0;
+    return P.deptNear(hd, reqDept) ? 1 : 0;
+  } catch (e) { return 0; }
+}
 const ORDER_STOP = new Set(['a', 'an', 'the', 'for', 'my', 'me', 'i', 'im', 'of', 'and', 'with', 'to', 'in', 'on', 'some', 'size', 'make', 'making', 'buy', 'get', 'want', 'need']);
 function stemWords(t) {
   return String(t || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
@@ -346,7 +359,7 @@ export function finalOrderKeys(p, R, query) {
     const tw = new Set(stemWords(p && p.title));
     for (const w of new Set(stemWords(query))) if (!kindW.has(w) && tw.has(w)) words++;
   } catch (e) {}
-  return { group, stock, says, words, sense, fit: storeFitTier(p, reqDept, query), kind, m };
+  return { group, stock, says, words, sense, fit: storeFitTier(p, reqDept, query), near: storeNearTier(p, reqDept), kind, m };
 }
 export function typeRankProducts(products, query) {
   if (!Array.isArray(products) || products.length < 2) return { products: products || [], dropped: [] };
@@ -387,13 +400,18 @@ export function topQuality(products, query, n = 3) {
   const reasons = [];
   if (list.length < Math.min(n, 1) || !list.length) return { good: false, reasons: ['empty'] };
   let R = null; try { R = P.parseRequest(query); } catch (e) { R = null; }
+  let nearN = 0;
   for (const p of list) {
     const k = finalOrderKeys(p, R, query);
     if (R && R.type && k.group !== 0 && !reasons.includes('kind')) reasons.push('kind');
     if (k.stock && !reasons.includes('stock')) reasons.push('stock');
     if (k.fit && !reasons.includes('store')) reasons.push('store');
+    if (k.near) nearN++;
     if (p.price == null && !(p.price_hint && p.price_hint.amount != null) && !reasons.includes('price')) reasons.push('price');
   }
+  // Test 141 (rule 1): a top 3 drawn ONLY from neighbouring-department specialists (milk = "Milk
+  // Thistle" / "Golden Milk" from a health shop) is not a good answer: check the web too.
+  if (R && R.type && nearN && nearN === list.length && !reasons.includes('store')) reasons.push('store_near');
   return { good: reasons.length === 0, reasons };
 }
 function copyMeta(from, to) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // AIN Shop test 140 (Build 2, round 2): make the catalogued recorded lines in the
 // FOUR sets (en-US American, en-GB British, en-AU Australian, he Hebrew) through
-// the TEST worker's owner-only /api/test/voice-line (voicegen.js), convert them,
+// the TEST worker's owner-only /api/test/voice-line (voicegen.js — DELETED in test 141; only --dry-run planning still works), convert them,
 // and write voice/manifest.json. The OpenAI key never leaves the worker.
 //
 //   AIN_TTS_GEN_TOKEN_FILE=<path> (or AIN_SETUP_TOKEN=...) node tools/gen-voice-clips.mjs --base=https://test-ain-shop.natimedwed.workers.dev [--dry-run] [--set=en-GB,he] [--only=id,id] [--cap-cents=100]

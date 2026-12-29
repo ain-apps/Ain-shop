@@ -131,6 +131,7 @@
       if (typeof j.search.store_scope === 'string' && j.search.store_scope) out.results.store_scope = j.search.store_scope;
       if (j.search.named_heard) out.results.named_heard = j.search.named_heard;   // test 139 (R4): a name matched only by sound, labelled
       if (Array.isArray(j.search.weak_top) && j.search.weak_top.length) out.results.weak_top = j.search.weak_top;   // test 140 (rule f)
+      if (j.search.rules_note) out.results.rules_note = String(j.search.rules_note);   // test 141 (rules 6/10/11)
       if (j.search.kind_closest) out.results.kind_closest = j.search.kind_closest;   // test 139 (R5): the closest kind, labelled   // test 139 (R6): a locked turn search says "At <store> only."    // test 138: closest / must-zero / symbol lines   // Phase 2: a widened answer is spoken as widened even when the server line is missing
       // Multi-item search (Dec 8): the results per item ride along so
       // the screen can show each item's list under its own heading.
@@ -2909,13 +2910,14 @@
     var VP = root.BAIN_VOICEPREFS;
     if (VP && VP.priceOnly && VP.priceOnly() && VP.priceOnlyList) { try { return widenedLeadLine(r) + VP.priceOnlyList(list, 3); } catch (eV) {} }
     var weakLead = (r && r.partial && Array.isArray(r.weak_top) && r.weak_top.length && root.BAIN_LINES) ? root.BAIN_LINES.line('weak_first') + ' ' : '';   // test 140 (rule f): a weak early list is said to be weak, never read as the answer
-    var head = widenedLeadLine(r) + weakLead + (r && r.partial ? 'Here are the first results. ' : 'I found ' + total + (total === 1 ? ' result. ' : ' results. '));
+    var rulesLead = (r && typeof r.rules_note === 'string' && r.rules_note) ? r.rules_note + ' ' : '';   // test 141 (rules 6/10/11): an unconfirmed allergy / model / age is said first, never hidden
+    var head = widenedLeadLine(r) + weakLead + rulesLead + (r && r.partial ? 'Here are the first results. ' : 'I found ' + total + (total === 1 ? ' result. ' : ' results. '));
     var P = root.BAIN_PRICESPEECH;
     if (P && P.speakList) {
       try { var body = P.speakList(list.slice(0, 3), 0); if (body) return head + body; } catch (e) {}
     }
     return head + list.slice(0, 3).map(function (x, i) {
-      var price = (x && typeof x.price === 'number') ? moneyLine(x.price) : 'price not shown';
+      var price = (x && typeof x.price === 'number') ? moneyLine(x.price) + (x.unit_price && x.unit_price.text ? ' (' + x.unit_price.text + ')' : '') : 'price not shown';
       try { var F = root.BAIN_FRESHNESS; if (F && F.label && x && typeof x.price === 'number') price = F.label(x, price); } catch (eF) {}   // Phase 3: honest freshness
       var nm = (x && (x.short_name || x.title)) || 'Item';
       if (x && (x.sponsored === true || /^\s*sponsored\s*:/i.test(String(x.title || ''))) && !/^\s*sponsored\s*:/i.test(nm)) nm = 'Sponsored: ' + nm;   // Dec 25 audit: always said aloud

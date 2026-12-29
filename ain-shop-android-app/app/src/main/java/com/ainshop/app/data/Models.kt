@@ -83,6 +83,23 @@ data class Product(
     @SerializedName("checked_at") val checkedAt: Long? = null,
     /** Higher old price, when the page says one — this is what makes a deal. */
     @SerializedName("was_price") val wasPrice: Double? = null,
+    /** Test 141 (rule 9): unit price from the title's own size ($/oz, $/fl oz, $/lb, each) — server-computed, never an invented size. */
+    @SerializedName("unit_price") val unitPrice: UnitPrice? = null,
+    /** Test 141 (rule 4): "shown" | "not_shown" — an unpriced item says "price not shown", never a guess. */
+    @SerializedName("price_status") val priceStatus: String? = null,
+    /** Test 141 (rule 7): true only when the listing shows a higher regular price (was_price). */
+    @SerializedName("on_sale") val onSale: Boolean? = null,
+    /** Test 141 (rule 13): the return words from the listing, or null; return_status "shown" | "not_shown". */
+    @SerializedName("return_policy") val returnPolicy: String? = null,
+    @SerializedName("return_status") val returnStatus: String? = null,
+    /** Test 141 (rule 14): "shown" | "not_shown" — delivery is said first, word for word, never guessed. */
+    @SerializedName("delivery_status") val deliveryStatus: String? = null,
+    /** Test 141 (rule 15): shipping cost only when the listing states it (0 = free); total = price + shipping. */
+    @SerializedName("shipping_cost") val shippingCost: Double? = null,
+    @SerializedName("shipping_status") val shippingStatus: String? = null,
+    @SerializedName("total_price") val totalPrice: Double? = null,
+    /** Test 141 (rule 16): "in_stock" | "out_of_stock" | "not_shown" — never a faked "in stock". */
+    @SerializedName("stock_status") val stockStatus: String? = null,
     val local: String? = null,
     /** The server's short spoken name, when it sends one. */
     @SerializedName("short_name") val shortName: String? = null,
@@ -161,10 +178,50 @@ data class SearchResponse(
     /** Test 139 (R5): {asked, kind} — nothing of the asked kind, the closest kind kept labelled; say holds the line. */
     @SerializedName("kind_closest") val kindClosest: com.google.gson.JsonObject? = null,
     @SerializedName("weak_top") val weakTop: List<String>? = null,   // test 140 (rule f): the early list's top 3 are weak (kind / stock / store / price)
+    /** Test 141 (rules 6/10/11): an allergy / model / age must the listings do not confirm — said first, exactly (= web rules_note). */
+    @SerializedName("rules_note") val rulesNote: String? = null,
+    /** Test 141 (rule 5): the per-search paid-call cap was reached; the list may be shorter (honest partial). */
+    @SerializedName("cost_capped") val costCapped: Boolean? = null,
     @SerializedName("symbol_report") val symbolReport: Boolean? = null,
 )
 
 data class RecipeInfo(val dish: String = "", val ingredients: List<String> = emptyList())
+/** Test 141 (rules 13-16, = web globalrules.offerSpoken / pricespeech offerBits): the spoken offer details.
+ *  head = delivery word for word (said first); tail = shipping total, stock, return words;
+ *  missing = the unknowns named once ("shipping and return policy not shown"). Nothing is guessed. */
+data class OfferSpoken(val head: String, val tail: String, val missing: String)
+fun Product.offerSpoken(): OfferSpoken {
+    val missing = mutableListOf<String>(); val tail = mutableListOf<String>()
+    val head = delivery?.trim()?.take(80).orEmpty()
+    if (head.isEmpty()) missing += "delivery"
+    val sc = shippingCost?.takeIf { it >= 0 }
+    if (sc != null) {
+        val tot = totalPrice ?: price?.let { Math.round((it + sc) * 100) / 100.0 }
+        val ship = if (sc == 0.0) "free shipping" else "plus ${com.ainshop.app.util.Money.speak(sc, currency)} shipping"
+        tail += ship + (tot?.let { ", ${com.ainshop.app.util.Money.speak(it, currency)} total" } ?: "")
+    } else missing += "shipping"
+    val st = when (stockStatus) { "in_stock" -> true; "out_of_stock" -> false; "not_shown" -> null; else -> inStock }
+    when (st) { true -> tail += "in stock"; false -> tail += "out of stock"; null -> missing += "stock" }
+    val rp = returnPolicy?.trim()?.takeIf { it.isNotEmpty() } ?: returnsText().takeIf { it.isNotEmpty() }
+    if (rp != null) tail += "returns: ${rp.take(160)}" else missing += "return policy"
+    val miss = when (missing.size) { 0 -> ""; 1 -> missing[0]; else -> missing.dropLast(1).joinToString(", ") + " and " + missing.last() }
+    return OfferSpoken(head, tail.joinToString(", "), if (miss.isEmpty()) "" else "$miss not shown")
+}
+/** "1. Name, Arrives tomorrow, $4.99 at Walmart, free shipping, in stock. Return policy not shown." — one line, same order as web. */
+fun Product.spokenLine(name: String, storeName: String = store): String {
+    val o = offerSpoken()
+    val miss = if (o.missing.isEmpty()) "" else " " + o.missing.replaceFirstChar { it.uppercase() } + "."
+    return name + (if (o.head.isNotEmpty()) ", ${o.head}" else "") + ", ${spokenPrice()} at $storeName" + (if (o.tail.isNotEmpty()) ", ${o.tail}" else "") + "." + miss
+}
+/** Test 141 (rule 9): {amount, unit, text} — text is the spoken form ("$0.42 each", "$3.33 per pound"). */
+data class UnitPrice(val amount: Double? = null, val unit: String? = null, val text: String? = null)
+/** Test 141 (rules 4 + 9, = web turnvoice / pricespeech): the spoken price — exact price + " ($0.42 each)" when the
+ *  server sent a unit price, or "price not shown". Never a guessed price, never a unit price without a price. */
+fun Product.spokenPrice(): String {
+    val p = price ?: return "price not shown"
+    val unit = unitPrice?.text?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+    return com.ainshop.app.util.Money.speak(p, currency) + unit
+}
 data class SearchGroup(val query: String = "", val products: List<Product> = emptyList())
 
 /** A store's own site, read by the server ("open Walmart"). */

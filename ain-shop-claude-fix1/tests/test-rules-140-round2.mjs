@@ -87,22 +87,9 @@ console.log('\nA3. Hebrew speaks the catalog\'s Hebrew (whole line only)');
 
 // =====================================================================
 console.log('\nA4. Generator route: 4 sets, catalog allowlist, accent by instructions (owner + test gated)');
-const VG = await import('../voicegen.js');
 {
-  const sha = async (s) => { const { createHash } = await import('node:crypto'); return createHash('sha256').update(s).digest('hex'); };
-  const SETUP_HASH = await sha('owner'); const calls = [];
-  const deps = { sha256hex: sha, SETUP_HASH, getKey: async () => 'sk-not-real', fetch: async (u, o) => { calls.push(JSON.parse(o.body)); return new Response(new Uint8Array(44 + 48000), { status: 200 }); }, cache: null };
-  const env = { TTS_LINES_TEST: '1', TEST_LIMITS: '1' };
-  const mk = (b) => new Request('https://t/api/test/voice-line', { method: 'POST', headers: { 'content-type': 'application/json', 'x-setup-token': 'owner' }, body: JSON.stringify(b) });
-  VG._resetForTests();
-  const r1 = await VG.handleVoiceLine(mk({ set: 'en-GB', id: 'goodbye', take: 1 }), env, deps);
-  const r2 = await VG.handleVoiceLine(mk({ set: 'en-AU', id: 'goodbye', take: 1 }), env, deps);
-  const r3 = await VG.handleVoiceLine(mk({ set: 'he', id: 'still_checking', take: 2, text: 'ignored' }), env, deps);
-  check('A4a British / Australian / Hebrew clips: same voice marin, catalog words only', r1.status === 200 && r2.status === 200 && r3.status === 200 && calls.every((c) => c.voice === 'marin' && c.model === 'gpt-4o-mini-tts') && calls[2].input === 'ממשיכים לבדוק עוד חנויות.');
-  check('A4b accent asked in the instructions (British / Australian / native Israeli Hebrew); en-US keeps the round-1 text', /British English accent/.test(calls[0].instructions) && /Australian English accent/.test(calls[1].instructions) && /native Israeli Hebrew/.test(calls[2].instructions) && VG.SET_INSTRUCTIONS['en-US'] === VG.INSTRUCTIONS);
-  check('A4c unknown set / deferred Hebrew line / free text -> 400, nothing paid', (await VG.handleVoiceLine(mk({ set: 'en-IE', id: 'goodbye', take: 1 }), env, deps)).status === 400 && (await VG.handleVoiceLine(mk({ set: 'he', id: 'wake_on', take: 1 }), env, deps)).status === 400 && (await VG.handleVoiceLine(mk({ set: 'en-US', id: 'x', text: 'say anything' }), env, deps)).status === 400 && calls.length === 3);
-  check('A4d still OFF without the test flags, still owner-only', (await VG.handleVoiceLine(mk({ set: 'en-GB', id: 'goodbye', take: 1 }), { TTS_LINES_TEST: '1' }, deps)).status === 404 && (await VG.handleVoiceLine(new Request('https://t/api/test/voice-line', { method: 'POST', body: '{}' }), env, deps)).status === 403);
-  check('A4e the set is in the response header and the cache key (two sets never share a clip)', r1.headers.get('x-tts-set') === 'en-GB' && /line\.set \+ '\/'/.test(rd('voicegen.js')) && /line\.text \+ '\|' \+ line\.instructions/.test(rd('voicegen.js')));
+  // test 141: the generator was deleted after the clips were made (voice/README.md: "delete in the next build")
+  check('A4a-e test 141: voicegen.js deleted and its route gone (clips served as static files)', !fs.existsSync(path.join(ROOT, 'voicegen.js')) && !/\/api\/test\/voice-line|handleVoiceLine/.test(rd('_worker.js')));
 }
 
 // =====================================================================
@@ -128,24 +115,8 @@ console.log('\nA5. Cost: estimate first, hard cap $1.00, test host only');
 // =====================================================================
 console.log('\nR3. Round 3: generator token by hash (TTS_GEN_TOKEN_HASH), setup phrase lost');
 {
-  const { createHash } = await import('node:crypto');
-  const sha = async (s) => createHash('sha256').update(s).digest('hex');
-  const SETUP_HASH = await sha('owner'); const calls = [];
-  const deps = { sha256hex: sha, SETUP_HASH, getKey: async () => 'sk-not-real', fetch: async (u, o) => { calls.push(JSON.parse(o.body)); return new Response(new Uint8Array(44 + 48000), { status: 200 }); }, cache: null };
   const GEN = 'gen-token-for-tests-only';
-  const envH = { TTS_LINES_TEST: '1', TEST_LIMITS: '1', TTS_GEN_TOKEN_HASH: await sha(GEN) };
-  const envNo = { TTS_LINES_TEST: '1', TEST_LIMITS: '1' };
-  const mk = (tok) => new Request('https://t/api/test/voice-line', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, tok ? { 'x-setup-token': tok } : {}), body: JSON.stringify({ set: 'en-US', id: 'goodbye', take: 1 }) });
-  VG._resetForTests();
-  const st = async (tok, env) => (await VG.handleVoiceLine(mk(tok), env, deps)).status;
-  check('R3a generator token whose sha256 = TTS_GEN_TOKEN_HASH -> 200 (catalog clip)', (await st(GEN, envH)) === 200 && calls.length === 1);
-  check('R3b the old setup token still works alongside it', (await st('owner', envH)) === 200 && calls.length === 2);
-  check('R3c wrong / empty / hash-as-token -> 403, nothing paid', (await st('guess', envH)) === 403 && (await st('', envH)) === 403 && (await st(envH.TTS_GEN_TOKEN_HASH, envH)) === 403 && calls.length === 2);
-  check('R3d no TTS_GEN_TOKEN_HASH -> setup hash only (generator token 403, setup 200)', (await st(GEN, envNo)) === 403 && (await st('owner', envNo)) === 200 && calls.length === 3);
-  check('R3e malformed hash env (empty / short / not hex) is ignored -> setup hash only', (await st(GEN, Object.assign({}, envNo, { TTS_GEN_TOKEN_HASH: '' }))) === 403 && (await st('', Object.assign({}, envNo, { TTS_GEN_TOKEN_HASH: '' }))) === 403 && (await st(GEN, Object.assign({}, envNo, { TTS_GEN_TOKEN_HASH: 'abc' }))) === 403 && VG.genHashOf({ TTS_GEN_TOKEN_HASH: 'z'.repeat(64) }) === null && VG.genHashOf({ TTS_GEN_TOKEN_HASH: ' ' + envH.TTS_GEN_TOKEN_HASH.toUpperCase() + '\n' }) === envH.TTS_GEN_TOKEN_HASH);
-  check('R3f the hash alone never opens the route: still 404 without TTS_LINES_TEST + TEST_LIMITS', (await st(GEN, { TTS_GEN_TOKEN_HASH: envH.TTS_GEN_TOKEN_HASH, TEST_LIMITS: '1' })) === 404 && (await st(GEN, { TTS_GEN_TOKEN_HASH: envH.TTS_GEN_TOKEN_HASH, TTS_LINES_TEST: '1' })) === 404);
-  const W = rd('_worker.js');
-  check('R3g only the generator route reads TTS_GEN_TOKEN_HASH (admin / debug stay SETUP_HASH only)', !/TTS_GEN_TOKEN_HASH/.test(W) && /handleVoiceLine\(req, env, \{/.test(W) && /TTS_GEN_TOKEN_HASH/.test(rd('voicegen.js')));
+  check('R3a-g test 141: the generator route and its token hash are gone from the worker', !/TTS_GEN_TOKEN_HASH|handleVoiceLine|\/api\/test\/voice-line/.test(rd('_worker.js')));
   // gen-voice-clips.mjs: token file first, then AIN_SETUP_TOKEN; never printed
   const G = await import('../tools/gen-voice-clips.mjs');
   const td = fs.mkdtempSync(path.join(os.tmpdir(), 'ain-r3-')); const tf = path.join(td, 'tok'); fs.writeFileSync(tf, '  ' + GEN + '\n\n');

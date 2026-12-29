@@ -1505,6 +1505,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val top = ordered.take(3)
         val spoken = buildString {
             if (response.partial && !response.weakTop.isNullOrEmpty()) append(SpokenLines.line("weak_first") + " ")   // test 140 (rule f, = web turn): a weak early list is said to be weak
+            response.rulesNote?.takeIf { it.isNotBlank() }?.let { append("$it ") }   // test 141 (rules 6/10/11, = web turn): an unconfirmed allergy / model / age is said first
             append("We found $total results for $query. Here are the top three. ")
             top.forEachIndexed { i, p ->
                 append("${i + 1}. ${shortSpoken(p)}. ")
@@ -1721,11 +1722,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return EchoGuard.isEchoFinal(text, speech.recentLines(), System.currentTimeMillis(), onHer, tight, near)
     }
 
-    private fun shortSpoken(p: Product): String {
-        val price = p.price?.let { Money.speak(it, p.currency) } ?: "price not shown"
-        val stock = when (p.inStock) { true -> "in stock"; false -> "out of stock"; null -> "" }
-        return "${p.title}, $price at ${p.store}" + if (stock.isNotEmpty()) ", $stock" else ""
-    }
+    // test 141 (rules 4/9 + 13-16, = web): delivery first, exact price (+ unit price) or "price not shown",
+    // shipping total / stock / return words only as listed; the unknowns named once ("... not shown").
+    private fun shortSpoken(p: Product): String = p.spokenLine(p.title).removeSuffix(".")
 
     fun searchMore() {
         val s = _state.value

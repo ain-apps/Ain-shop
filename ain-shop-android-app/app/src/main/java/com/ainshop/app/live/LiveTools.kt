@@ -3,6 +3,8 @@ package com.ainshop.app.live
 import com.ainshop.app.data.DetailsResponse
 import com.ainshop.app.data.Product
 import com.ainshop.app.data.SearchResponse
+import com.ainshop.app.data.spokenPrice
+import com.ainshop.app.data.spokenLine
 import com.ainshop.app.rules.BuyItem
 import com.ainshop.app.rules.ClarifyResolver
 import com.ainshop.app.rules.PendingBuy
@@ -168,6 +170,8 @@ class LiveTools(
             closestNote?.let { addProperty("closest_note", it) }
             val weakNote = if (j.partial && !j.weakTop.isNullOrEmpty() && res.isNotEmpty()) com.ainshop.app.rules.SpokenLines.line("weak_first") else null   // test 140 (rule f, = web weak_note)
             weakNote?.let { addProperty("weak_note", it) }
+            val rulesNote = j.rulesNote?.takeIf { it.isNotBlank() && res.isNotEmpty() }   // test 141 (rules 6/10/11, = web rules_note)
+            rulesNote?.let { addProperty("rules_note", it) }
             labelNote?.let { addProperty("label_note", it) }
             mustSay?.let { addProperty("must_say", it); addProperty("say_if_silent", it) }
             if (j.symbolReport == true) addProperty("symbol_report", "every item has symbol_listed from its own listing: read it exactly for each item; never say kosher or not kosher")
@@ -177,6 +181,7 @@ class LiveTools(
                 (if (j.symbolReport == true) "SYMBOL: after each item say its symbol_listed exactly; " else "") +
                 (if (labelNote != null) "LABEL: say label_note first, exactly, then read the items; " else "") +
                 (if (weakNote != null) "WEAK: say weak_note first, exactly, then read the items; " else "") +
+                (if (rulesNote != null) "MUST NOT CONFIRMED: say rules_note first, exactly — never call an item allergy-safe, a model fit or age-right unless its listing says so; " else "") +
                 "read the top 3 as instructed; only these facts" +
                 (if (res.isEmpty() && !j.partial) "; NOTHING FOUND: say so plainly in one short sentence and offer to search another way or name a store — never stay silent" else "") +
                 (if (speak.isNotEmpty()) "; read them exactly as in speak_first_3 — exact price and in stock or not, in plain words" else ""))
@@ -328,10 +333,18 @@ class LiveTools(
                 "store_api" -> "from the store's own product data"
                 else -> "from a web search, may be out of date"
             })
+            p.unitPrice?.text?.takeIf { it.isNotBlank() && p.price != null }?.let { addProperty("unit_price", it) }   // test 141 (rule 9)
             p.rating?.let { addProperty("rating", it) }; p.reviews?.let { addProperty("reviews", it) }
             p.brand?.let { addProperty("brand", it) }; p.inStock?.let { addProperty("in_stock", it) }
-            if (p.delivery.isNullOrBlank()) addProperty("delivery", "not stated: say \"check the delivery time at checkout\"")
+            if (p.delivery.isNullOrBlank()) addProperty("delivery", "not shown: say \"delivery not shown\"")   // test 141 (rule 14)
             else addProperty("delivery", p.delivery)
+            // test 141 (rules 13/15/16, = web ai.js brief): only what the listing states
+            val shc = p.shippingCost?.takeIf { it >= 0 }
+            if (shc == null) addProperty("shipping", "not shown: say \"shipping not shown\"") else if (shc == 0.0) addProperty("shipping", "free shipping") else addProperty("shipping", shc)
+            if (shc != null && p.price != null) addProperty("total_price", p.totalPrice ?: (Math.round((p.price + shc) * 100) / 100.0))
+            val rpol = p.returnPolicy?.takeIf { it.isNotBlank() } ?: p.returnsText().takeIf { it.isNotBlank() }
+            addProperty("return_policy", rpol?.take(160) ?: "not shown: say \"return policy not shown\"")
+            addProperty("stock", when (p.stockStatus ?: (when (p.inStock) { true -> "in_stock"; false -> "out_of_stock"; null -> "not_shown" })) { "in_stock" -> "in stock"; "out_of_stock" -> "out of stock"; else -> "not shown: say \"stock not shown\"" })
             // test 138 (= web brief): symbol from the listing only, never a verdict; labelled closest
             p.symbolLine?.let { sl -> val said = RequestIntent.symbolSpoken(sl); addProperty("symbol_listed", if (sl == com.ainshop.app.rules.SpokenLines.SYMBOL_NONE) "no mark in the listing text (say: \"$said\")" else "the listing $sl (say exactly: \"$said\")") }   // test 139 (R7): words from the one table
             p.closestMissing?.let { addProperty("not_matching", "closest only: this item is NOT $it — say \"not $it\"") }
@@ -349,9 +362,8 @@ class LiveTools(
 
         /** "1. Name, 12 dollars and 49 cents at Walmart, in stock." — the exact words, numbers kept across pages. */
         fun speakList(ps: List<Product>, from: Int): String = ps.mapIndexed { k, p ->
-            val price = p.price?.let { Money.speak(it, p.currency) } ?: "price not shown"
-            val stock = when (p.inStock) { true -> ", in stock"; false -> ", out of stock"; null -> "" }
-            "${from + k + 1}. ${p.spokenName(80)}, $price at ${p.store.ifBlank { "the store" }}$stock."
+            // test 141 (rules 4/9 + 13-16, = web): delivery first, price, shipping total, stock, returns; unknowns "not shown"
+            "${from + k + 1}. " + p.spokenLine(p.spokenName(80), p.store.ifBlank { "the store" })
         }.joinToString(" ")
     }
 }

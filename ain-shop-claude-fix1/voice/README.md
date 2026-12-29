@@ -158,3 +158,13 @@ is true:
 - **Removal:** after the clips are in, deploy the next test version with
   `upload-test140.py --no-voice-gen` (no `TTS_LINES_TEST` binding → route
   404), and delete `voicegen.js` + its route in the next build. Never on live.
+
+## Test 141 (Dec 28, 2026): generator deleted
+
+The generator route (`POST /api/test/voice-line`) and its module were deleted
+in test 141, as planned above. The 269 clips and `voice/manifest.json` are
+unchanged and are still served as static files (`upload-test141.py` always
+ships `voice/`). Making new clips would need the route back AND Nati's yes on
+the spend — `tools/gen-voice-clips.mjs` is kept only for its plan / cost
+estimate (`--dry-run`); a real run would get a 404.
+

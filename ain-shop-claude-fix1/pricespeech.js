@@ -92,6 +92,27 @@
     return 'stock not stated';
   }
 
+  // test 141 (rules 13-16, = globalrules.offerSpoken / Android Product.offerSpoken):
+  // delivery first word for word; shipping total only when the listing states the
+  // shipping; stock / return words only as the data says; unknowns named once.
+  function offerBits(p) {
+    var head = '', tail = [], missing = [];
+    var dl = p ? clean(p.delivery, 80) : '';
+    if (dl) head = dl; else missing.push('delivery');
+    var price = p ? parsePrice(p.price) : null, cur = currencyOf(p);
+    var sc = p && typeof p.shipping_cost === 'number' ? p.shipping_cost : (p && p.shipping && typeof p.shipping.cost === 'number' ? p.shipping.cost : null);
+    if (sc != null && sc >= 0) {
+      var tot = price != null ? Math.round((price + sc) * 100) / 100 : null;
+      tail.push((sc === 0 ? 'free shipping' : 'plus ' + formatPrice(sc, cur) + ' shipping') + (tot != null ? ', ' + formatPrice(tot, cur) + ' total' : ''));
+    } else missing.push('shipping');
+    var st = p && p.stock_status ? (p.stock_status === 'in_stock' ? 'in stock' : p.stock_status === 'out_of_stock' ? 'out of stock' : 'stock not stated') : stockPhrase(p);
+    if (st === 'stock not stated') missing.push('stock'); else tail.push(st);
+    var rt = p ? clean(p.return_policy || (typeof p.returns === 'string' ? p.returns : (p.returns && p.returns.text) || ''), 160) : '';
+    if (rt) tail.push('returns: ' + rt); else missing.push('return policy');
+    var miss = missing.length ? (missing.length === 1 ? missing[0] : missing.slice(0, -1).join(', ') + ' and ' + missing[missing.length - 1]) + ' not shown' : '';
+    return { head: head, tail: tail.join(', '), missing: miss };
+  }
+
   function titleOf(p) {
     if (!p) return 'an item with no name listed';
     var t = clean(p.title || p.short_name || p.name, 140);
@@ -120,9 +141,11 @@
     var parts = [num + '. ' + title];
     var det = detailPhrase(p);
     if (det) parts.push(det);
+    var off = offerBits(p);
+    if (off.head) parts.push(off.head);   // test 141 (rule 14): delivery first, as the page says it
     var price = p ? parsePrice(p.price) : null;
     if (price == null) {
-      parts.push('price not listed');
+      parts.push('price not shown');   // test 141 (rule 4): the same words on web, server and Android
     } else {
       var cur = currencyOf(p);
       var line = formatPrice(price, cur);
@@ -132,15 +155,16 @@
       var F = root.BAIN_FRESHNESS, kind = F && F.classify ? F.classify(p) : 'legacy';
       if (F && F.label) line = F.label(p, line);
       if (old != null && old > price && (kind === 'live' || kind === 'legacy')) line += ', down from ' + formatPrice(old, cur);
+      if (p.unit_price && p.unit_price.text) line += ' (' + clean(p.unit_price.text, 40) + ')';   // test 141 (rule 9): unit price from the title's own size
       parts.push(line);
     }
     // Build 118 top-3 order: name, price, rating (real only), stock, store.
     if (p && p.rating != null && isFinite(parseFloat(p.rating)) && parseFloat(p.rating) > 0 && parseFloat(p.rating) <= 5) {
       parts.push(parseFloat(p.rating).toFixed(1) + ' stars');
     }
-    parts.push(stockPhrase(p));
     var store = p ? clean(p.store, 60) : '';
-    var text = parts.join(', ') + (store ? ' at ' + store : '') + '.';
+    // test 141 (rules 15/16/13): shipping total, stock, return words after the store
+    var text = parts.join(', ') + (store ? ' at ' + store : '') + (off.tail ? ', ' + off.tail : '') + '.' + (off.missing ? ' ' + off.missing.charAt(0).toUpperCase() + off.missing.slice(1) + '.' : '');
     return text;
   }
 
@@ -178,6 +202,7 @@
     speakList: speakList,
     pricePhrase: pricePhrase,
     stockPhrase: stockPhrase,
+    offerBits: offerBits,
     formatPrice: formatPrice,
     parsePrice: parsePrice,
     speak: speak,

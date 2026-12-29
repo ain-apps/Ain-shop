@@ -65,12 +65,12 @@ console.log('\nA. Wiring and version 129');
   check('A3 service worker SHELL lists exactly the scripts index.html loads (same set)', JSON.stringify([...shellJs].sort()) === JSON.stringify([...s].sort()),
     { missing: s.filter((f) => !shellJs.includes(f)), extra: shellJs.filter((f) => !s.includes(f)) });
   // Build 130: version checks moved from 129 to 130 (intentional bump).
-  check('A4 service worker cache renamed for 140 (the phone drops the 129 shell)', /var V = 'ainshop-v43-test140';/.test(sw) && !/var V = '[^']*test129'/.test(sw));
-  check('A5 spoken + Menu version marker is "test 140"', /var BUILD = 'test 140';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 140</.test(html) && !/AIN Shop test 129/.test(html));
-  check('A6 wrapper CURRENT_PROJECT_VERSION 140 in Debug and Release, no 129 left (Dec 28: pin 136 → … → 140 (test 140), learn slowly)', (pbx.match(/CURRENT_PROJECT_VERSION = 140;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 129;/.test(pbx));
+  check('A4 service worker cache renamed for 140 (the phone drops the 129 shell)', /var V = 'ainshop-v44-test141';/.test(sw) && !/var V = '[^']*test129'/.test(sw));
+  check('A5 spoken + Menu version marker is "test 141"', /var BUILD = 'test 141';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 141</.test(html) && !/AIN Shop test 129/.test(html));
+  check('A6 wrapper CURRENT_PROJECT_VERSION 140 in Debug and Release, no 129 left (Dec 28: pin 136 → … → 140 (test 140), learn slowly)', (pbx.match(/CURRENT_PROJECT_VERSION = 141;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 129;/.test(pbx));
   const app = makeApp({ inApp: true, webSpeech: true });
   check('A7 the whole app loads in the sandbox: all ' + s.length + ' scripts, no script error', app.failed.length === 0 && app.loaded.length === s.length, app.failed);
-  check('A8 the version question answers 130 by voice', /test 140/.test(app.ctx.BAIN_VOICEMODE.versionLine('en')));
+  check('A8 the version question answers 130 by voice', /test 141/.test(app.ctx.BAIN_VOICEMODE.versionLine('en')));
 }
 
 // =====================================================================

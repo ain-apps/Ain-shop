@@ -745,6 +745,9 @@ export function titleType(title) {
   // ("Shoe Buckles", "Breast Milk Collection Shell"), the kind word only
   // describes that noun: the title is NOT that kind (unknown, never the kind).
   if (fromHead && modifierHead(head, pick)) return null;
+  // Test 141 (rule 1, kind grammar): "Milk of Magnesia", "Beverage Milk Flavor",
+  // "Thickened ... Milk" name the kind word but are NOT that kind (general, every kind).
+  if (fromHead && kindGrammarNot(head, pick)) return null;
   // a capsule/tablet count anywhere ("Red Yeast Rice + CoQ10 120 Caps") means a
   // supplement, never the food or plant it is named after
   if (pills && (TYPES.get(pick.type) || {}).dept === 'food' && TYPES.has('supplement')) pick = { type: 'supplement', words: 'capsules' };
@@ -774,16 +777,58 @@ function modifierHead(head, pick) {
   const last = tail[tail.length - 1];
   return /^[a-z]+$/.test(last) && PART_NOUNS.has(stem(last));
 }
+// Test 141 (rule 1, kind grammar — general, never a word per item): a kind word
+//   * followed by "of ..." ("Milk of Magnesia", "Cream of Tartar") — the thing
+//     is the "of" phrase's product, not the kind (a later kind word in the "of"
+//     phrase was already weighed by pickHead: "Bag of Rice" = rice);
+//   * followed by a flavour / scent word ("Beverage Milk Flavor", "Vanilla
+//     Extract", "Coconut Scented") — a flavouring or scent, not the kind;
+//   * in a food title that says thickened / thickener ("Thickened Beverage") —
+//     a modified medical drink, not the plain kind;
+// is NOT that kind. Returns true when the title is "not that kind".
+const FLAVOR_TAIL = new Set(['flavor', 'flavour', 'flavored', 'flavoured', 'flavoring', 'flavouring', 'scent', 'scented', 'fragrance', 'fragranced', 'extract', 'essence', 'aroma', 'emulsion']);
+const THICK_RX = /\bthicken(?:er|ers|ed|ing)\b/i;
+function kindGrammarNot(head, pick) {
+  if (!pick || typeof pick.at !== 'number') return false;
+  const info = TYPES.get(pick.type);
+  if (!info) return false;
+  const toks = tokens(head);
+  const tail = toks.slice(pick.at + pick.n);
+  if (tail.length >= 2 && tail[0] === 'of') {
+    if (findTypes(tail.slice(1).join(' ')).some((h) => h.type)) return false;
+    return true;
+  }
+  if (tail.slice(0, 2).some((w) => FLAVOR_TAIL.has(w) || FLAVOR_TAIL.has(stem(w)))) return true;
+  if (toks.slice(Math.max(0, pick.at - 1), pick.at).some((w) => w === 'flavored' || w === 'flavoured' || w === 'scented')) return false;   // "Flavored Milk" IS milk (a flavoured kind), "Scented Candle" is a candle
+  if (info.dept === 'food' && THICK_RX.test(head)) return true;
+  return false;
+}
 // Test 140: a request whose kind word only describes a part ("shoe buckles",
 // "milk frother") names no kind of its own: it is searched by its words.
+// Test 141: the same for the kind grammar ("milk of magnesia" asks for that thing).
 export function requestModifierOnly(text) {
   try {
     const head = headPart(String(text || ''));
     const hits = findTypes(head).filter((h) => h.type);
     if (!hits.length) return false;
-    return modifierHead(head, pickHead(hits));
+    const pick = pickHead(hits);
+    return modifierHead(head, pick) || kindGrammarNot(head, pick);
   } catch (e) { return false; }
 }
+// Test 141 (rule 1): does the title name `kind` only through the kind grammar
+// ("Milk of Magnesia" for a milk label)? Then the label is distrusted.
+export function titleGrammarNot(title, kind) {
+  try {
+    const t = cleanTitle(String(title || ''));
+    const head = headPart(t);
+    const hits = findTypes(head).filter((h) => h.type);
+    if (!hits.length) return false;
+    const h = pickHead(hits);
+    if (kind && TYPES.has(kind) && !new Set(typeFamily(kind).concat(typeAncestors(kind))).has(h.type)) return false;
+    return kindGrammarNot(head, h);
+  } catch (e) { return false; }
+}
+export const OTHER_KIND = '(other)';   // test 141: never a kind in TYPES — typeMatches says 'no' for every request
 // Test 140 (rules a/b, one place for every answer list): the kind a product
 // really is. The title's head noun outranks the stored label when the title
 // says the kind word only describes another thing (shoe buckles = not shoes),
@@ -798,6 +843,7 @@ export function productKind(p) {
     const tt = titleType(title);
     const lt = p && p.label && p.label.type ? p.label.type : null;
     if (!tt && titleModifierOnly(title, lt)) return ACCESSORY_KIND;   // the label is distrusted: the title says it is a part
+    if (!tt && titleGrammarNot(title, lt)) return OTHER_KIND;          // test 141 (rule 1): "Milk of Magnesia" labelled milk is not milk
     if (lt && tt && tt.type !== lt && TYPES.has(lt) && typeFamily(lt).includes(tt.type)) return tt.type;
     return lt || (tt ? tt.type : null);
   } catch (e) { return null; }

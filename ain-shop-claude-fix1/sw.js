@@ -23,8 +23,10 @@
    Test 139 (Dec 28, 2026): bumped (general rules R1-R7) — spokenlines.js joins the shell;
    turntalk.js, ai.js, app.js, requestintent.js, hearing.js changed.
    Test 140 (Dec 28, 2026): bumped (free global search rules + recorded lines) — turntalk.js,
-   ai.js, spokenlines.js changed; never reuse a 139 cache name. */
-var V = 'ainshop-v43-test140';
+   ai.js, spokenlines.js changed; never reuse a 139 cache name.
+   Test 141 (Dec 28, 2026): bumped (the 12 global search rules) — turntalk.js, ai.js,
+   pricespeech.js, turnvoice.js changed; never reuse a 140 cache name. */
+var V = 'ainshop-v44-test141';
 var SHELL = ['./', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/logo-512.png', 'icons/splash.png',
   'boot.js', 'home.js', 'i18n.js', 'textkit.js', 'feature-gate.js', 'featuregate.js', 'freshness.js', 'voiceprefs.js', 'voicelines.js', 'lineuse.js', 'spokenlines.js', 'helpersend.js', 'storegate.js',
   'app.js', 'checkout.js', 'intent.js', 'stores.js', 'history.js', 'watchlist.js', 'conversation.js', 'name.js', 'favorites.js', 'excludedstores.js', 'voicechoice.js',

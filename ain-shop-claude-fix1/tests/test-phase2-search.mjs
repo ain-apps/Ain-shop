@@ -234,7 +234,7 @@ console.log('\n4. Results speech always produced');
 {
   const top = [prod('Nike Pegasus 40', { price: 129.99, price_text: '$129.99', store: 'Nike', rating: 4.6 }), prod('Brooks Ghost 15', { price: 139.95, price_text: '$139.95', store: "Dick's" }), prod('Hoka Clifton 9', { price: null, price_text: null, store: 'REI' })];
   const s1 = T.composeSearchSpeech(top, 48, 'running shoes', false);
-  check('4a results: count + top 3 names, prices, stores', /Found 48 results for running shoes/.test(s1) && /Nike Pegasus 40, \$129\.99, 4\.6 stars at Nike/.test(s1) && /Brooks Ghost 15, \$139\.95 at Dick's/.test(s1) && /Hoka Clifton 9 at REI/.test(s1), s1);
+  check('4a results: count + top 3 names, prices, stores', /Found 48 results for running shoes/.test(s1) && /Nike Pegasus 40, \$129\.99, 4\.6 stars at Nike/.test(s1) && /Brooks Ghost 15, \$139\.95 at Dick's/.test(s1) && /Hoka Clifton 9, price not shown at REI/.test(s1), s1);   // test 141 (rule 4, Nati Dec 28): an unpriced item now says "price not shown" (was silent)
   check('4b no invented rating (only the item that has one) and no invented price', (s1.match(/stars/g) || []).length === 1 && !/Hoka Clifton 9, \$/.test(s1), s1);
   const s2 = T.composeSearchSpeech([], 0, 'unicorn saddle', false);
   check('4c zero results: a spoken line, never silence', /couldn't find anything for unicorn saddle/.test(s2), s2);

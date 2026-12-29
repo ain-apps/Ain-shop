@@ -21,7 +21,8 @@ function check(name, ok, detail) { if (ok) { pass++; console.log('  ok   ' + nam
 const P = await import('../producttypes.js');
 const LS = await import('../labelsearch.js');
 const W = await import('../_worker.js');
-const VG = await import('../voicegen.js');
+// test 141: voicegen.js (the test-140 generator) was deleted after the clips were made; section 12 now checks it is gone
+const VG_GONE = !fs.existsSync(path.join(ROOT, 'voicegen.js'));
 const titles = (l) => l.map((p) => p.title);
 const prod = (title, o = {}) => Object.assign({ title, url: 'https://www.example-store.com/p/' + encodeURIComponent(title), store: o.store || 'Example Store', price: o.price === undefined ? 10 : o.price }, o);
 
@@ -103,7 +104,7 @@ console.log('\n5. Same checks on every path (rule c)');
   W.guardAnswer(j, 'necktie');
   check('5b a label answer now passes the department guard (pets row dropped for a clothing kind)', !j.products.some((p) => /Pet/.test(p.title)) || (j.dept_dropped || 0) > 0, titles(j.products));
   check('5c finalize ends with the stock guard on every answer', /applyMusts\(j, intentOf\(rankQ, b\)[^\n]*\n\s*try \{ if \(Array\.isArray\(j\.products\) && !j\.multi\) j\.products = stockGuard\(/.test(src));
-  check('5d cache key bumped to sc:v140 (no old order resurrected) + cached answers re-ranked in finalize', src.includes("'sc:v140:' + (await") && !src.includes("'sc:v31z:' + (await"));
+  check('5d cache key bumped to sc:v140 (no old order resurrected) + cached answers re-ranked in finalize', src.includes("'sc:v141:' + (await") && !src.includes("'sc:v31z:' + (await"));
   check('5e one kind reader everywhere (labelsearch rank + guard, mustmatch kind)', (rd('labelsearch.js').match(/P\.productKind\(p\)/g) || []).length >= 2 && /return productKind\(p\)/.test(rd('mustmatch.js')));
 }
 
@@ -183,32 +184,8 @@ console.log('\n11. Android keeps the server order (parity)');
 
 console.log('\n12. Recorded lines (Build 2): the test-only generator');
 {
-  const sha = async (s) => { const { createHash } = await import('node:crypto'); return createHash('sha256').update(s).digest('hex'); };
-  const SETUP_HASH = await sha('owner-token-for-tests');
-  let calls = [];
-  const fetchFake = async (url, o) => { calls.push({ url, body: JSON.parse(o.body), auth: o.headers.authorization }); const b = new Uint8Array(44 + 48000 * 2); return new Response(b, { status: 200 }); };
-  const store = new Map();
-  const cache = { match: async (r) => store.get(r.url) || null, put: async (r, res) => { store.set(r.url, res); } };
-  const deps = { sha256hex: sha, SETUP_HASH, getKey: async () => 'sk-test-not-real', fetch: fetchFake, cache };
-  const mk = (b, tok) => new Request('https://t/api/test/voice-line', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, tok ? { 'x-setup-token': tok } : {}), body: JSON.stringify(b) });
-  VG._resetForTests();
-  check('12a OFF without TTS_LINES_TEST (404, like an unknown route)', (await VG.handleVoiceLine(mk({ lang: 'en', id: 'goodbye', take: 1 }, 'owner-token-for-tests'), { TEST_LIMITS: '1' }, deps)).status === 404);
-  check('12b OFF on a non-test version even with the flag (needs TEST_LIMITS=1)', (await VG.handleVoiceLine(mk({ lang: 'en', id: 'goodbye', take: 1 }, 'owner-token-for-tests'), { TTS_LINES_TEST: '1' }, deps)).status === 404);
-  const env = { TTS_LINES_TEST: '1', TEST_LIMITS: '1' };
-  check('12c no / wrong owner token -> 403', (await VG.handleVoiceLine(mk({ lang: 'en', id: 'goodbye', take: 1 }), env, deps)).status === 403 && (await VG.handleVoiceLine(mk({ lang: 'en', id: 'goodbye', take: 1 }, 'guess'), env, deps)).status === 403);
-  check('12d free text is impossible: unknown id -> 400, nothing paid', (await VG.handleVoiceLine(mk({ lang: 'en', id: 'say anything', take: 1, text: 'buy crypto now' }, 'owner-token-for-tests'), env, deps)).status === 400 && calls.length === 0);
-  check('12e a take beyond the catalog -> 400; a line with no Hebrew (deferred) -> 400', (await VG.handleVoiceLine(mk({ lang: 'en', id: 'still_checking', take: 4 }, 'owner-token-for-tests'), env, deps)).status === 400 && (await VG.handleVoiceLine(mk({ lang: 'he', id: 'wake_on', take: 1 }, 'owner-token-for-tests'), env, deps)).status === 400);
-  const r = await VG.handleVoiceLine(mk({ lang: 'en', id: 'still_checking', take: 2, text: 'ignored' }, 'owner-token-for-tests'), env, deps);
-  check('12f a catalog clip: audio back, model gpt-4o-mini-tts, voice marin, the CATALOG words', r.status === 200 && calls.length === 1 && calls[0].body.model === 'gpt-4o-mini-tts' && calls[0].body.voice === 'marin' && calls[0].body.input === 'Still checking more stores.');
-  check('12g cost estimate header from the real audio length (2 s ~ 0.05 cents)', Math.abs(Number(r.headers.get('x-tts-cents-est')) - VG.centsEstimate(27, 2)) < 1e-6 && Number(r.headers.get('x-tts-cents-est')) < 0.1);
-  const r2 = await VG.handleVoiceLine(mk({ lang: 'en', id: 'still_checking', take: 2 }, 'owner-token-for-tests'), env, deps);
-  check('12h the same clip again comes from the cache: 0 cents, no second paid call', r2.status === 200 && r2.headers.get('x-tts-cached') === '1' && calls.length === 1);
-  check('12i the key is never in a response (errors echo no upstream body)', !/sk-test-not-real/.test(JSON.stringify([...r.headers])) && !/upstream body/.test('') && /never echo the upstream body/.test(rd('voicegen.js')));
-  VG._resetForTests();
-  let n = 0; const deps2 = Object.assign({}, deps, { cache: null, fetch: async (u, o) => { n++; return fetchFake(u, o); } });
-  let last = 0; for (let i = 0; i < VG.MAX_GEN + 3; i++) last = (await VG.handleVoiceLine(mk({ lang: 'en', id: 'goodbye', take: 1 }, 'owner-token-for-tests'), env, deps2)).status;
-  check('12j at most MAX_GEN (round 2: 300, for the 269 clips of 4 sets) paid generations per instance, then 429', VG.MAX_GEN === 300 && n === VG.MAX_GEN && last === 429, { n, last });
-  check('12k the route is wired only behind the gate', /url\.pathname === '\/api\/test\/voice-line'\) return await handleVoiceLine\(/.test(rd('_worker.js')));
+  // test 141: the generator did its job (269 clips, Dec 28) and was deleted as voice/README.md said; clips stay served as static files
+  check('12a-k test 141: voicegen.js deleted, no /api/test/voice-line route, no handleVoiceLine in the worker', VG_GONE && !/\/api\/test\/voice-line/.test(rd('_worker.js')) && !/handleVoiceLine|voicegen\.js/.test(rd('_worker.js')));
   const G = await import('../tools/gen-voice-clips.mjs');
   const { loadCatalog } = await import('../tools/make-voice-manifest.mjs');
   const pl = G.plan(loadCatalog(ROOT));
@@ -236,7 +213,7 @@ console.log('\n13. Recorded lines: players');
 console.log('\n14. Kept rules');
 {
   check('14a the new line never says kosher', !/kosher/i.test(JSON.parse(fs.readFileSync(path.join(SHARED, 'lines', 'spoken-lines.json'), 'utf8')).lines.weak_first.en));
-  check('14b no talk-to-a-person feature added', !/talk to a (real )?person|human agent/i.test(rd('voicegen.js') + rd('labelsearch.js')));
+  check('14b no talk-to-a-person feature added', !/talk to a (real )?person|human agent/i.test(rd('labelsearch.js')));
   check('14c sponsored rule untouched (relevant + said aloud)', /title: 'Sponsored: ' \+ String\(list\[i\]\.title/.test(rd('labelsearch.js')));
 }
 
@@ -275,7 +252,7 @@ console.log('\n14c. Final order: title beats label, then his other words — uns
 }
 
 console.log('\nBuild 140');
-check('15a test 140 everywhere (voicemode, sw v43, index, config, Android VoiceMode + ApiEndpoints)', /BUILD = 'test 140'/.test(rd('voicemode.js')) && /var V = 'ainshop-v43-test140'/.test(rd('sw.js')) && /AIN Shop test 140/.test(rd('pages/index.html')) && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 140 && /BUILD = "test 140"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 140/.test(rdA('data/ApiEndpoints.kt')));
+check('15a test 140 everywhere (voicemode, sw v43, index, config, Android VoiceMode + ApiEndpoints)', /BUILD = 'test 141'/.test(rd('voicemode.js')) && /var V = 'ainshop-v44-test141'/.test(rd('sw.js')) && /AIN Shop test 141/.test(rd('pages/index.html')) && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 141 && /BUILD = "test 141"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 141/.test(rdA('data/ApiEndpoints.kt')));
 
 console.log(`\ntest 140 rules: ${pass} passed, ${fail} failed (typed / simulated — not proof from a phone)`);
 process.exit(fail ? 1 : 0);
