@@ -1,5 +1,5 @@
 {
- "note": "Test 139 (R7): the ONE table of spoken lines shared by the website / iPhone (spokenlines.js) and Android (rules/SpokenLines.kt). Both files are GENERATED from this file by ain-shop-shared/tools/make-spoken-lines.mjs; never edit them by hand. --check fails when either file drifts from this table, and tests/test-rules-139.mjs fails when a table line is typed out by hand anywhere else in the web or Android source. {name} = a part filled in at run time (a store, a mark, a word he said). Scope today: the lines of the test 138/139 general rules (symbol report, store scope, labelled closest name / kind) + test 142 final top check (top_closest / top_bulk). Older lines are still kept by hand in each platform (counted in the test 139 report).",
+ "note": "Test 139 (R7): the ONE table of spoken lines shared by the website / iPhone (spokenlines.js) and Android (rules/SpokenLines.kt). Both files are GENERATED from this file by ain-shop-shared/tools/make-spoken-lines.mjs; never edit them by hand. --check fails when either file drifts from this table, and tests/test-rules-139.mjs fails when a table line is typed out by hand anywhere else in the web or Android source. {name} = a part filled in at run time (a store, a mark, a word he said). Scope today: the lines of the test 138/139 general rules (symbol report, store scope, labelled closest name / kind) + test 142 final top check (top_closest / top_bulk). Older lines are still kept by hand in each platform (counted in the test 139 report). Test 143: + source_failed / time_cap (502 fix, 12 s cap) and the cat_* category-rule lines (category-rules.json).",
  "lines": {
   "symbol_none": {
    "en": "no symbol listed",
@@ -44,6 +44,282 @@
   "top_luxury": {
    "en": "I didn't find a normal-priced {asked}. The closest is {item}.",
    "rule": "Test 142 (rules 5 + 7): every right-kind result is luxury resale / far above the normal price and he did not ask for luxury or a brand; said before the items."
+  },
+  "source_failed": {
+   "en": "I couldn't reach the stores for {asked} just now, so I can't say whether they have it. Please ask me again in a minute.",
+   "rule": "Test 143 (502 fix): every source failed (web retried once, then the catalogue); said instead of an empty error screen. Never 'nothing exists'."
+  },
+  "time_cap": {
+   "en": "This is what I found in 12 seconds; some stores were too slow to answer.",
+   "rule": "Test 143 (speed): a still-filling answer reached the 12-second cap; the list so far is final and said honestly."
+  },
+  "cat_travel": {
+   "en": "I can't book hotels, flights or rental cars. I can help you shop for things like luggage.",
+   "rule": "Test 143 category rules: travel — no booking, no payment."
+  },
+  "cat_photos": {
+   "en": "I can find frames and albums. I can't upload or print your photos.",
+   "rule": "Test 143 category rules: photos — frames only, no upload."
+  },
+  "cat_flowers": {
+   "en": "Live flowers spoil, so check the delivery date and the total with fees before you order.",
+   "rule": "Test 143 category rules: live flowers — perishable."
+  },
+  "cat_ask_date_zip": {
+   "en": "What date do you need it, and what ZIP code is it going to?",
+   "rule": "Test 143 category rules: flowers / plants / gifts / party — ask the date and ZIP when he did not say them."
+  },
+  "cat_plants": {
+   "en": "Live plants ship by weather, so check delivery to your ZIP code. Some plants are toxic to cats and dogs.",
+   "rule": "Test 143 category rules: plants."
+  },
+  "cat_ask_zip": {
+   "en": "What ZIP code is it for? Growing zones and shipping depend on it.",
+   "rule": "Test 143 category rules: plants / grass seed — ask the ZIP when he did not say it."
+  },
+  "cat_judaica": {
+   "en": "I read only what the store's listing says. Check the symbol on the package.",
+   "rule": "Test 143 category rules: Judaica — never a verdict word; the symbol report reads the listing's own text when asked."
+  },
+  "cat_pet_med": {
+   "en": "For pet medicine, follow the label and ask your vet.",
+   "rule": "Test 143 category rules: pet medicines follow the pharmacy rules."
+  },
+  "cat_pharmacy": {
+   "en": "Over-the-counter items only. I can't give medical advice, so read the label and ask a pharmacist or doctor.",
+   "rule": "Test 143 category rules: pharmacy — OTC only, no health claims."
+  },
+  "cat_rx": {
+   "en": "I can't help buy prescription medicine. Your pharmacy can help with that.",
+   "rule": "Test 143 category rules: a prescription request, or listings that say prescription only (dropped)."
+  },
+  "cat_vitamins": {
+   "en": "I can't say what a supplement does for your health. Read the label and ask your doctor.",
+   "rule": "Test 143 category rules: vitamins / supplements — no claims (Nati Dec 29: vitamins = pharmacy rules)."
+  },
+  "cat_health": {
+   "en": "Read the label and check the size before you buy. I can't give medical advice.",
+   "rule": "Test 143 category rules: medical supplies — OTC only, no claims (id 'medical' since items 9-10; line id kept)."
+  },
+  "cat_lowvision": {
+   "en": "Items whose listings say talking, tactile, braille or large print come first.",
+   "rule": "Test 143 category rules: aids for blind and low-vision users — those features ordered first (categoryrules access_first)."
+  },
+  "cat_baby": {
+   "en": "Check cpsc.gov for recalls before you buy. For car seats and cribs, check the fit too.",
+   "rule": "Test 143 category rules: baby — recall caution."
+  },
+  "cat_toys": {
+   "en": "Check the age on the box and cpsc.gov for recalls. Small parts can choke children under 3.",
+   "rule": "Test 143 category rules: toys — age and recall caution."
+  },
+  "cat_auto": {
+   "en": "Check that it fits your vehicle before you buy.",
+   "rule": "Test 143 category rules: auto parts — fit."
+  },
+  "cat_ask_vehicle": {
+   "en": "What year, make and model is the vehicle?",
+   "rule": "Test 143 category rules: auto — ask year / make / model when he did not say them."
+  },
+  "cat_paint": {
+   "en": "A gallon covers about 350 to 400 square feet. Check the VOC level; spray and oil paint may not ship.",
+   "rule": "Test 143 category rules: paint — coverage, VOC, hazmat shipping."
+  },
+  "cat_ask_paint": {
+   "en": "What color and finish, and about how big is the room?",
+   "rule": "Test 143 category rules: paint — ask colour / finish / room size when he did not say a finish."
+  },
+  "cat_ask_window": {
+   "en": "How wide and how long is the window, and do you want blackout?",
+   "rule": "Test 143 category rules: curtains — ask the size / blackout when he did not say them."
+  },
+  "cat_curtains": {
+   "en": "Check the width and length against your window.",
+   "rule": "Test 143 category rules: curtains — fit."
+  },
+  "cat_furniture": {
+   "en": "Check the size, the delivery fee and whether assembly is needed, and cpsc.gov for recalls. Anchor tall furniture to the wall.",
+   "rule": "Test 143 category rules: furniture — dimensions / delivery / assembly / recall + tip-over caution."
+  },
+  "cat_ask_bed": {
+   "en": "What bed size: twin, full, queen or king?",
+   "rule": "Test 143 category rules: bedding — ask the bed size when he did not say it."
+  },
+  "cat_grabbar": {
+   "en": "Check the weight rating, and mount it into wall studs.",
+   "rule": "Test 143 category rules: bathroom grab bars."
+  },
+  "cat_toilet": {
+   "en": "Check the rough-in size before you buy a toilet.",
+   "rule": "Test 143 category rules: bathroom toilets — fit."
+  },
+  "cat_cookware": {
+   "en": "Check that it works on your stove; induction needs a magnetic base.",
+   "rule": "Test 143 category rules: kitchen cookware."
+  },
+  "cat_small_appl": {
+   "en": "Check the size, the voltage, and whether the controls are buttons or a touch screen.",
+   "rule": "Test 143 category rules: small appliances."
+  },
+  "cat_large_appl": {
+   "en": "Check the delivery fee, installation, haul-away and the return policy before you order.",
+   "rule": "Test 143 category rules: large appliances."
+  },
+  "cat_ask_space": {
+   "en": "How wide, deep and tall is the space, and is it gas or electric?",
+   "rule": "Test 143 category rules: large appliances — ask the space when he did not give numbers."
+  },
+  "cat_bulb": {
+   "en": "Check the base type, the watts, and warm or cool light.",
+   "rule": "Test 143 category rules: light bulbs."
+  },
+  "cat_fixture": {
+   "en": "A wired-in light fixture needs an electrician.",
+   "rule": "Test 143 category rules: wired fixtures."
+  },
+  "cat_tools": {
+   "en": "Check whether the battery and charger are included.",
+   "rule": "Test 143 category rules: tools."
+  },
+  "cat_lawn_chem": {
+   "en": "Read the label's warning for children and pets, and how long to stay off the lawn.",
+   "rule": "Test 143 category rules: lawn chemicals — no safety claims."
+  },
+  "cat_outdoor": {
+   "en": "Check the weather and temperature rating in the listing.",
+   "rule": "Test 143 category rules: outdoor."
+  },
+  "cat_cleaning": {
+   "en": "Never mix cleaners, especially bleach and ammonia. Keep them away from children and pets.",
+   "rule": "Test 143 category rules: cleaning chemicals."
+  },
+  "cat_beauty": {
+   "en": "Check the ingredients and allergy warnings. A shade name is the seller's and may look different.",
+   "rule": "Test 143 category rules: beauty."
+  },
+  "cat_material": {
+   "en": "I say the material exactly as the listing does; plated is not solid gold.",
+   "rule": "Test 143 category rules: jewelry — material truth."
+  },
+  "cat_ask_ring": {
+   "en": "What ring size?",
+   "rule": "Test 143 category rules: rings — ask the size when he did not say it."
+  },
+  "cat_watch": {
+   "en": "I say the case and band material exactly as the listing does. Check the case size and band length.",
+   "rule": "Test 143 category rules: watches — material / size truth (Nati Dec 29)."
+  },
+  "cat_bag": {
+   "en": "Check the size in the listing against what you need to carry.",
+   "rule": "Test 143 category rules: bags — size (Nati Dec 29)."
+  },
+  "cat_luggage": {
+   "en": "Carry-on size limits vary by airline, so check yours. A smart bag's battery usually has to come out to fly.",
+   "rule": "Test 143 category rules: luggage — carry-on / battery (Nati Dec 29)."
+  },
+  "cat_ask_shoe_size": {
+   "en": "Tell me your shoe size and width and I'll narrow it down.",
+   "rule": "Test 143 category rules: shoes — size (Nati Dec 29)."
+  },
+  "cat_ask_size": {
+   "en": "Tell me a size and I'll narrow it down.",
+   "rule": "Test 143 category rules: clothing — size."
+  },
+  "cat_ask_grade": {
+   "en": "What grade is it for?",
+   "rule": "Test 143 category rules: school supplies — grade."
+  },
+  "cat_books": {
+   "en": "Print copies come first. Say ebook or audiobook if you want one.",
+   "rule": "Test 143 category rules: books — physical first unless asked."
+  },
+  "cat_crafts": {
+   "en": "Check the amount, like yards or count, and the age and small-parts warning.",
+   "rule": "Test 143 category rules: crafts."
+  },
+  "cat_ask_party": {
+   "en": "What date is the party, and what ZIP code should it ship to?",
+   "rule": "Test 143 category rules: party — date and ZIP."
+  },
+  "cat_seasonal": {
+   "en": "Check that it arrives before the holiday.",
+   "rule": "Test 143 category rules: seasonal / holiday."
+  },
+  "cat_helmet": {
+   "en": "Check the size. I mention a safety rating only if the listing shows one.",
+   "rule": "Test 143 category rules: sports helmets."
+  },
+  "cat_ask_instrument": {
+   "en": "What size and level, and left- or right-handed?",
+   "rule": "Test 143 category rules: instruments."
+  },
+  "cat_fit_device": {
+   "en": "Check that it fits your device; I say a fit only when the listing names your model.",
+   "rule": "Test 143 category rules: electronics accessories — fit."
+  },
+  "cat_eyeglasses": {
+   "en": "Prescription glasses and contact lenses need your eye doctor's prescription. I can find frames, readers and sunglasses; check the size and strength on the listing.",
+   "rule": "Test 143 category rules (Nati items 9-10): eyeglasses — Rx needed for lenses, no claims, size / strength read out."
+  },
+  "cat_ask_reader_strength": {
+   "en": "What strength do you need, like plus 1.5?",
+   "rule": "Test 143 category rules (Nati items 9-10): eyeglasses — reader strength."
+  },
+  "cat_hearing": {
+   "en": "I can't say whether a device fits your hearing. Over-the-counter hearing aids are for adults with mild to moderate loss; a hearing professional can check yours.",
+   "rule": "Test 143 category rules (Nati items 9-10): hearing — no claims, fit by a professional."
+  },
+  "cat_mobility": {
+   "en": "Check the weight limit and the height range on the listing. A doctor or physical therapist can help you pick the right fit.",
+   "rule": "Test 143 category rules (Nati items 9-10): mobility — no claims, weight limit and fit read out."
+  },
+  "cat_fitness": {
+   "en": "Check the weight limit and how much floor space it needs.",
+   "rule": "Test 143 category rules (Nati items 9-10): fitness — weight limit and size."
+  },
+  "cat_bike": {
+   "en": "Check the frame or wheel size for the rider's height, and check cpsc.gov for recalls.",
+   "rule": "Test 143 category rules (Nati items 9-10): bikes — fit and recall caution."
+  },
+  "cat_ask_rider": {
+   "en": "How tall is the rider?",
+   "rule": "Test 143 category rules (Nati items 9-10): bikes — rider height for the size."
+  },
+  "cat_camping": {
+   "en": "Check how many people it fits and the temperature or season rating.",
+   "rule": "Test 143 category rules (Nati items 9-10): camping — capacity and rating."
+  },
+  "cat_fishing": {
+   "en": "Check your state's fishing license rules before you fish.",
+   "rule": "Test 143 category rules (Nati items 9-10): fishing — license note."
+  },
+  "cat_hobbies": {
+   "en": "Check the skill level and the age on the box.",
+   "rule": "Test 143 category rules (Nati items 9-10): hobbies — skill level and age."
+  },
+  "cat_collectibles": {
+   "en": "I can't check whether it's authentic. Look for the seller's authenticity guarantee, the condition and the return policy.",
+   "rule": "Test 143 category rules (Nati items 9-10): collectibles — authenticity and condition, never verified by us."
+  },
+  "cat_wedding": {
+   "en": "Order early and check that delivery comes well before the wedding.",
+   "rule": "Test 143 category rules (Nati items 9-10): wedding — arrive by the date."
+  },
+  "cat_new_home": {
+   "en": "Tell me one room or one item at a time, and I'll find it.",
+   "rule": "Test 143 category rules (Nati items 9-10): new home — one room or item at a time."
+  },
+  "cat_flooring": {
+   "en": "Measure the room in square feet and add about ten percent extra. Check how much one box covers.",
+   "rule": "Test 143 category rules (Nati items 9-10): flooring — square feet, overage, box coverage."
+  },
+  "cat_ask_sqft": {
+   "en": "How many square feet is the room?",
+   "rule": "Test 143 category rules (Nati items 9-10): flooring — room size."
+  },
+  "cat_home": {
+   "en": "Check the size and the colour on the listing.",
+   "rule": "Test 143 category rules (Nati items 9-10): home decor — size and colour."
   }
  }
 }

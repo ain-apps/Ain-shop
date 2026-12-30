@@ -118,7 +118,7 @@ console.log('\n5. Rule 5 — the final top check on EVERY path');
   check('5g one exported chain: shopSearch finalize -> finalizeList -> globalRulesInto', /const finalize = \(r\) => \{[\s\S]{0,1400}finalizeList\(j, rankQ, b, widened\)/.test(src) && /export function finalizeList\(j, rankQ, b, widened\)[\s\S]{0,1400}globalRulesInto\(j, rankQ, b\.department\)/.test(src));
   check('5h top_check rides every path: multi item parts, list searches, turn answer, live tool, web turn, Android', (src.match(/top_check: /g) || []).length >= 3 && /top_check/.test(rd('turnvoice.js')) && /top_check/.test(rd('turntalk.js')) && /top_note/.test(rd('ai.js')) && /topCheck/.test(rdA('data/Models.kt')) && /topCheck\?\.spokenLine\(\)/.test(rdA('ui/AppViewModel.kt')) && /top_note/.test(rdA('live/LiveTools.kt')));
   check('5i multi-item speech adds each part\'s top line', T.composeMultiSearchSpeech([{ asked: 'milk', products: [{ title: 'Coconut Milk Powder', price: 5, store: 'Walmart' }], top_check: { say: "I didn't find plain milk. The closest is Coconut Milk Powder." } }]).includes("I didn't find plain milk"));
-  check('5j cached answers re-pass the check: cache key bumped sc:v142', src.includes("'sc:v142:' + (await") && !src.includes("'sc:v141:' + (await"));
+  check('5j cached answers re-pass the check: cache key bumped sc:v142', src.includes("'sc:v146:' + (await") && !src.includes("'sc:v141:' + (await"));
   check('5k never invented: the top line only names the item title, no price / delivery / stock words', !/\$|deliver|in stock|return/i.test(j.top_check.say));
 }
 
@@ -160,7 +160,7 @@ console.log('\n8. Speed (general, no fake progress)');
 // ---------------------------------------------------------------------
 console.log('\n9. Grocery source (free parts only; off without env; no credentials in code)');
 {
-  check('9a off without KROGER_* env (and with KROGER_ON=0)', !GR.krogerOn({}) && !GR.krogerOn({ KROGER_CLIENT_ID: 'a', KROGER_CLIENT_SECRET: 'b' }) && !GR.krogerOn({ KROGER_CLIENT_ID: 'a', KROGER_CLIENT_SECRET: 'b', KROGER_LOCATION_ID: 'c', KROGER_ON: '0' }) && GR.krogerOn({ KROGER_CLIENT_ID: 'a', KROGER_CLIENT_SECRET: 'b', KROGER_LOCATION_ID: 'c' }));
+  check('9a off without KROGER_* env (and with KROGER_ON=0)', !GR.krogerOn({}) && GR.krogerOn({ KROGER_CLIENT_ID: 'a', KROGER_CLIENT_SECRET: 'b' }) /* test 144: LOCATION_ID no longer required */ && !GR.krogerOn({ KROGER_CLIENT_ID: 'a', KROGER_CLIENT_SECRET: 'b', KROGER_LOCATION_ID: 'c', KROGER_ON: '0' }) && GR.krogerOn({ KROGER_CLIENT_ID: 'a', KROGER_CLIENT_SECRET: 'b', KROGER_LOCATION_ID: 'c' }));
   check('9b leg returns null when off (no network call)', (await GR.krogerProducts({}, { query: 'milk' })) === null && netCalls === 0);
   const m = GR.mapKrogerProduct({ productId: '0001111041600', description: 'Kroger 2% Milk', items: [{ size: '1 gal', price: { regular: 3.49, promo: 0 }, inventory: { stockLevel: 'HIGH' } }] });
   const m2 = GR.mapKrogerProduct({ productId: '7', description: 'No Price Row', items: [{}] });
@@ -178,9 +178,9 @@ console.log('\n10. Build 142 everywhere + shared lines');
 {
   const pbx = (d) => fs.readFileSync(path.join(FILES, d, 'AINShop/AINShop.xcodeproj/project.pbxproj'), 'utf8');
   check('10a voicemode / index / sw v45 / shared config / Android VoiceMode + ApiEndpoints / both iOS pbxproj = 142',
-    /BUILD = 'test 142'/.test(rd('voicemode.js')) && /AIN Shop test 142/.test(rd('pages/index.html')) && /var V = 'ainshop-v45-test142'/.test(rd('sw.js'))
-    && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 142 && /BUILD = "test 142"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 142/.test(rdA('data/ApiEndpoints.kt'))
-    && ['ain-shop-ios-wrapper', 'ain-shop-ios-wrapper-test127'].every((d) => (pbx(d).match(/CURRENT_PROJECT_VERSION = 142;/g) || []).length === 2));
+    /BUILD = 'test 146'/.test(rd('voicemode.js')) && /AIN Shop test 146/.test(rd('pages/index.html')) && /var V = 'ainshop-v49-test146'/.test(rd('sw.js'))
+    && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 146 && /BUILD = "test 146"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 146/.test(rdA('data/ApiEndpoints.kt'))
+    && ['ain-shop-ios-wrapper', 'ain-shop-ios-wrapper-test127'].every((d) => (pbx(d).match(/CURRENT_PROJECT_VERSION = 146;/g) || []).length === 2));
   const lines = JSON.parse(fs.readFileSync(path.join(SHARED, 'lines/spoken-lines.json'), 'utf8'));
   const ids = JSON.stringify(lines);
   check('10b shared lines top_closest / top_bulk / top_luxury in json + web + Android', ['top_closest', 'top_bulk', 'top_luxury'].every((id) => ids.includes(id) && rd('spokenlines.js').includes(id) && rdA('rules/SpokenLines.kt').includes(id)));

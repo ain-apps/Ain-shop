@@ -325,7 +325,7 @@ console.log('\nF. Native wrapper (test copy)');
   // Dec 23 2026: one build number for all three platforms is now 132 (130/131 already used) — pin moved 130 → 132.
   // Dec 25 2026 (mic-silence fix): Android native changed → 134 on every platform; 133 is never reused.
   // Dec 27 2026 (learn slowly): 137 on every platform; 136 is never reused.
-  check('F3 build number 140 in both configurations (never 127-139 again)', (pbx.match(/CURRENT_PROJECT_VERSION = 142;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 1(2[789]|3[0-9]);/.test(pbx));   // test 142 re-pin
+  check('F3 build number 140 in both configurations (never 127-139 again)', (pbx.match(/CURRENT_PROJECT_VERSION = 146;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 1(2[789]|3[0-9]);/.test(pbx));   // test 142 re-pin
   check('F4 still the TEST site (test-ain-shop)', /static let siteHost = "test-ain-shop\.natimedwed\.workers\.dev"/.test(wv));
 }
 

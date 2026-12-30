@@ -1,0 +1,721 @@
+{
+ "version": 1,
+ "made": "2026-12-29",
+ "note": "Test 143: the SAME 50 no-food items Nati compared on Dec 29 (hidden_files/50items-threeways-2026-12-29.md), plain meaning, top result. replay = the REAL top row AIN test 142 gave on the test site (hidden_files/ain-test142-50items-2026-12-29.md); empty replay = that search returned HTTP 502 search_failed. Written from the list, judged by the same kind judge as score-sheet-142.",
+ "cases": [
+  {
+   "id": "F01",
+   "cat": "electronics",
+   "q": "wireless mouse",
+   "ok": "\\bmouse\\b",
+   "bad": "\\bpad\\b|\\bmat\\b|\\bbungee\\b|\\bfeet\\b|\\bskates?\\b",
+   "replay": [
+    {
+     "title": "M310 Wireless Mouse - Black",
+     "price": 22.99,
+     "store": "Electronic Express"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F02",
+   "cat": "electronics",
+   "q": "keyboard",
+   "ok": "\\bkeyboards?\\b",
+   "bad": "\\bcover\\b|\\bskin\\b|\\bkeycaps?\\b|\\bwrist rest\\b|\\btray\\b|\\bcase\\b|\\bpiano\\b",
+   "replay": [
+    {
+     "title": "K120 USB Keyboard",
+     "price": 27.99,
+     "store": "Electronic Express"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F03",
+   "cat": "electronics",
+   "q": "monitor",
+   "ok": "\\bmonitors?\\b",
+   "bad": "\\bmount\\b|\\barm\\b|\\bstand\\b|\\bbaby monitor\\b|\\bheart rate\\b|\\bblood pressure\\b|\\bcable\\b|\\bprivacy\\b|\\briser\\b",
+   "replay": [
+    {
+     "title": "16 inch Glance FHD LCD Portable Monitor",
+     "price": 159.99,
+     "store": "Electronic Express"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F04",
+   "cat": "electronics",
+   "q": "printer",
+   "ok": "\\bprinters?\\b",
+   "bad": "\\bink\\b|\\btoner\\b|\\bcartridge\\b|\\bpaper\\b|\\b3d\\b|\\bstand\\b|\\bcable\\b|\\bribbon\\b|\\bfuser\\b|\\bpart\\b",
+   "replay": [
+    {
+     "title": "DeskJet 2923 All-in-One Printer Inkjet Printer",
+     "price": 39.99,
+     "store": "Electronic Express"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F05",
+   "cat": "electronics",
+   "q": "USB flash drive",
+   "ok": "\\bflash drives?\\b|\\bthumb drives?\\b|\\busb drives?\\b|\\bpen drives?\\b|\\bflash\\b.*\\bdrive\\b",
+   "bad": "\\bcase\\b|\\blanyard\\b",
+   "replay": [
+    {
+     "title": "128GB USB 3.0 Swing Flash Drive - White",
+     "price": 21.99,
+     "store": "Electronic Express"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F06",
+   "cat": "electronics",
+   "q": "external hard drive",
+   "ok": "\\b(external|portable)\\b.*\\b(hard drive|hdd|ssd|drive)\\b|\\bhard drive\\b",
+   "bad": "\\benclosure\\b|\\bcase\\b|\\bdock(ing)?\\b|\\bcaddy\\b|\\badapter\\b|\\bcable\\b|\\bbracket\\b",
+   "replay": [
+    {
+     "title": "UGREEN 40Gbps Hard Drive Enclosure with Cooling Fan",
+     "price": 109.99,
+     "store": "Ugreen"
+    }
+   ],
+   "test142_right": false
+  },
+  {
+   "id": "F07",
+   "cat": "electronics",
+   "q": "smartwatch",
+   "ok": "\\bsmart ?watch(es)?\\b",
+   "bad": "\\bband\\b|\\bstrap\\b|\\bcharger\\b|\\bscreen protector\\b|\\bcase\\b|\\bstand\\b",
+   "replay": [
+    {
+     "title": "Smartwatch - 41mm - Black/Obsidian",
+     "price": 139.5,
+     "store": "Electronic Express"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F08",
+   "cat": "electronics",
+   "q": "Bluetooth speaker",
+   "ok": "\\bspeakers?\\b",
+   "bad": "\\bstand\\b|\\bmount\\b|\\bcase\\b|\\bcable\\b|\\bwire\\b|\\bgrille\\b",
+   "replay": [
+    {
+     "title": "Bluetooth Can Speaker",
+     "price": 14.99,
+     "store": "Electronic Express"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F09",
+   "cat": "electronics",
+   "q": "webcam",
+   "ok": "\\bweb ?cam(era)?s?\\b",
+   "bad": "\\bassembly\\b|\\bcover\\b|\\bmount\\b|\\bcable\\b|\\blaptop\\b|\\breplacement\\b|\\bmodule\\b|\\bboard\\b",
+   "replay": [
+    {
+     "title": "Dell R8P09 Laptop Webcam Assembly",
+     "price": 23.97,
+     "store": "Tech For Less"
+    }
+   ],
+   "test142_right": false
+  },
+  {
+   "id": "F10",
+   "cat": "electronics",
+   "q": "router",
+   "ok": "\\brouters?\\b",
+   "bad": "\\bbits?\\b|\\btable\\b|\\bwood\\b|\\bcnc\\b|\\bantenna\\b|\\bmount\\b|\\bplunge\\b",
+   "replay": [
+    {
+     "title": "OnHub Router (Blue)",
+     "price": 114.99,
+     "store": "Electronic Express"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F11",
+   "cat": "office",
+   "q": "printer paper",
+   "ok": "\\bpaper\\b",
+   "bad": "\\bphoto paper\\b|\\btransfer\\b|\\bsticker\\b|\\blabel\\b|\\bvinyl\\b|\\bwall ?paper\\b|\\bsand ?paper\\b",
+   "replay": [
+    {
+     "title": "HP D9R31A Everyday Matte Polypropylene Printer Paper",
+     "price": 450.97,
+     "store": "Tech For Less"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F12",
+   "cat": "office",
+   "q": "notebook",
+   "ok": "\\bnotebooks?\\b|\\bcomposition book\\b|\\bnotepads?\\b",
+   "bad": "\\blaptop\\b|\\blatitude\\b|\\bthinkpad\\b|\\bchromebook\\b|\\bcore i\\d\\b|\\bram\\b|\\bssd\\b|\\bintel\\b|\\bamd\\b|\\bnvidia\\b|\\bwindows\\b|\\bbattery\\b|\\bcharger\\b|\\badapter\\b|\\bscreen\\b|\\bsleeve\\b|\\bbag\\b|\\bcase\\b|\\b\\d{2}(\\.\\d)?\"",
+   "replay": [
+    {
+     "title": "Dell Latitude 7000 7440 14\" Notebook",
+     "price": 670.97,
+     "store": "Tech For Less"
+    }
+   ],
+   "test142_right": false
+  },
+  {
+   "id": "F13",
+   "cat": "office",
+   "q": "ballpoint pen",
+   "ok": "\\bpens?\\b",
+   "bad": "\\brefills?\\b|\\bcase\\b|\\bholder\\b|\\bpouch\\b|\\bstylus\\b|\\bvape\\b|\\binsulin\\b|\\bpen tool\\b",
+   "replay": [
+    {
+     "title": "Aigner Logo Resin Silver Tone Ballpoint Pen",
+     "price": null,
+     "store": "The Luxury Closet"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F14",
+   "cat": "office",
+   "q": "sticky notes",
+   "ok": "\\bsticky notes?\\b|\\bpost-?it\\b|\\bnotes?\\b",
+   "bad": "\\bholder\\b|\\bdispenser\\b|\\bmusic\\b",
+   "replay": [],
+   "test142_right": false
+  },
+  {
+   "id": "F15",
+   "cat": "office",
+   "q": "file folder",
+   "ok": "\\bfolders?\\b",
+   "bad": "\\bcabinet\\b|\\bsoftware\\b",
+   "replay": [],
+   "test142_right": false
+  },
+  {
+   "id": "F16",
+   "cat": "office",
+   "q": "envelope",
+   "ok": "\\benvelopes?\\b",
+   "bad": "\\bpouch\\b|\\bclutch\\b|\\bbag\\b|\\bpurse\\b|\\bwallet\\b|\\bpen\\b|\\bpillow\\b|\\bduvet\\b|\\bsleeping\\b",
+   "replay": [
+    {
+     "title": "Montblanc Blue Leather Envelope 1-Pen Pouch",
+     "price": null,
+     "store": "The Luxury Closet"
+    }
+   ],
+   "test142_right": false
+  },
+  {
+   "id": "F17",
+   "cat": "office",
+   "q": "stapler",
+   "ok": "\\bstaplers?\\b",
+   "bad": "\\bstaples\\b(?!.*stapler)|\\bremover\\b|\\bsurgical\\b|\\bskin\\b",
+   "replay": [],
+   "test142_right": false
+  },
+  {
+   "id": "F18",
+   "cat": "office",
+   "q": "paper clips",
+   "ok": "\\bpaper ?clips?\\b|\\bclips?\\b",
+   "bad": "\\bhair\\b|\\bmoney\\b|\\bbinder clips?\\b|\\bcar\\b|\\bvideo\\b|\\bnose\\b|\\bear\\b",
+   "replay": [],
+   "test142_right": false
+  },
+  {
+   "id": "F19",
+   "cat": "office",
+   "q": "binder",
+   "ok": "\\bbinders?\\b",
+   "bad": "\\bclip\\b|\\bchest\\b|\\bbreast\\b|\\bcompression\\b|\\bglue\\b|\\bpaint\\b|\\bcard binder\\b|\\bbook binder\\b",
+   "replay": [],
+   "test142_right": false
+  },
+  {
+   "id": "F20",
+   "cat": "office",
+   "q": "highlighter",
+   "ok": "\\bhighlighters?\\b",
+   "bad": "\\bmakeup\\b|\\bglow\\b|\\bpowder\\b|\\bpalette\\b|\\bcheek\\b|\\bface\\b|\\bskin\\b|\\bstick\\b|\\bbronzer\\b|\\bshimmer\\b|\\bliquid\\b|\\bluminizer\\b|\\billuminat",
+   "replay": [
+    {
+     "title": "Soft Glow Highlighter",
+     "price": 6,
+     "store": "eCosmetics.com"
+    }
+   ],
+   "test142_right": false
+  },
+  {
+   "id": "F21",
+   "cat": "books",
+   "q": "cookbook",
+   "ok": "\\bcook ?books?\\b|\\brecipes?\\b.*\\bbook\\b|\\bbook\\b",
+   "bad": "\\bcase\\b|\\bfold\\b|\\bcover\\b|\\bstand\\b|\\bholder\\b|\\bbook ?ends?\\b|\\btablet\\b|\\bcd\\b|\\bebook\\b|\\bkindle\\b",
+   "replay": [
+    {
+     "title": "Samsung EF-BT310BBEGUJ Carrying Case (Book Fold)",
+     "price": 5.69,
+     "store": "Tech For Less"
+    }
+   ],
+   "test142_right": false
+  },
+  {
+   "id": "F22",
+   "cat": "books",
+   "q": "children's picture book",
+   "ok": "\\bpicture books?\\b|\\bbooks?\\b|\\bboard book\\b",
+   "bad": "\\bcd\\b|\\bdvd\\b|\\bvinyl\\b|\\blp\\b|\\bcase\\b|\\bfold\\b|\\bebook\\b|\\baudio\\b|\\bstand\\b|\\bbookends?\\b|\\bshelf\\b",
+   "replay": [
+    {
+     "title": "Nine x Nine NXN034DLP The Revolutionary Army Of The Infant Jesus -",
+     "price": 38.49,
+     "store": "Tech For Less"
+    }
+   ],
+   "test142_right": false
+  },
+  {
+   "id": "F23",
+   "cat": "books",
+   "q": "dictionary",
+   "ok": "\\bdictionar(y|ies)\\b",
+   "bad": "\\bsoftware\\b|\\bapp\\b|\\belectronic\\b|\\bebook\\b|\\bcd\\b|\\bcase\\b",
+   "replay": [],
+   "test142_right": false
+  },
+  {
+   "id": "F24",
+   "cat": "books",
+   "q": "Bible",
+   "ok": "\\bbibles?\\b",
+   "bad": "\\bcase\\b|\\bcover\\b|\\bfold\\b|\\btabs?\\b|\\bhighlighters?\\b|\\bbag\\b|\\btote\\b|\\bcd\\b|\\bdvd\\b|\\bebook\\b|\\bgame\\b",
+   "replay": [
+    {
+     "title": "Samsung EF-BT310BBEGUJ Carrying Case (Book Fold)",
+     "price": 5.69,
+     "store": "Tech For Less"
+    }
+   ],
+   "test142_right": false
+  },
+  {
+   "id": "F25",
+   "cat": "books",
+   "q": "novel",
+   "ok": "\\bnovels?\\b|\\bbook\\b|\\bpaperback\\b|\\bhardcover\\b",
+   "bad": "\\bcase\\b|\\bfold\\b|\\bcover\\b|\\btablet\\b|\\bcd\\b|\\bdvd\\b|\\bebook\\b|\\bkindle\\b|\\bgame\\b|\\blight\\b|\\bstand\\b",
+   "replay": [
+    {
+     "title": "Samsung EF-BT310BBEGUJ Carrying Case (Book Fold)",
+     "price": 5.69,
+     "store": "Tech For Less"
+    }
+   ],
+   "test142_right": false
+  },
+  {
+   "id": "F26",
+   "cat": "books",
+   "q": "coloring book",
+   "ok": "\\bcolou?ring books?\\b|\\bcolou?ring\\b.*\\bbook\\b|\\bactivity book\\b",
+   "bad": "\\bcase\\b|\\bfold\\b|\\bswitch\\b|\\bgame\\b|\\bapp\\b|\\bpencils?\\b(?!.*book)|\\bcrayons?\\b(?!.*book)|\\bmarkers?\\b(?!.*book)",
+   "replay": [
+    {
+     "title": "Samsung EF-BT310BBEGUJ Carrying Case (Book Fold)",
+     "price": 5.69,
+     "store": "Tech For Less"
+    }
+   ],
+   "test142_right": false
+  },
+  {
+   "id": "F27",
+   "cat": "books",
+   "q": "atlas",
+   "ok": "\\batlas\\b|\\bmaps?\\b.*\\bbook\\b|\\bworld\\b.*\\bmap",
+   "bad": "\\bgame\\b|\\bsoftware\\b|\\bdigital\\b|\\bcopco\\b|\\bstone\\b|\\bvertebra\\b|\\bshrug\\b|\\bcrypto\\b|\\bcase\\b|\\bbook ?ends?\\b|\\bgame\\b|\\bsteam\\b|\\bmoonsigil\\b|\\bpc\\b|\\bxbox\\b|\\bplaystation\\b|\\bnintendo\\b",
+   "replay": [
+    {
+     "title": "Moonsigil Atlas",
+     "price": 12.52,
+     "store": "YUPLAY"
+    }
+   ],
+   "test142_right": false
+  },
+  {
+   "id": "F28",
+   "cat": "books",
+   "q": "textbook",
+   "ok": "\\btext ?books?\\b|\\bbook\\b|\\bedition\\b",
+   "bad": "\\bcase\\b|\\bfold\\b|\\bcover\\b|\\btablet\\b|\\bstand\\b|\\bebook\\b|\\bcd\\b",
+   "replay": [
+    {
+     "title": "Samsung EF-BT310BBEGUJ Carrying Case (Book Fold)",
+     "price": 5.69,
+     "store": "Tech For Less"
+    }
+   ],
+   "test142_right": false
+  },
+  {
+   "id": "F29",
+   "cat": "books",
+   "q": "comic book",
+   "ok": "\\bcomics?\\b|\\bgraphic novel\\b|\\bmanga\\b",
+   "bad": "\\bcase\\b|\\bfold\\b|\\bbags? (and|&) boards\\b|\\bstorage\\b|\\bbox\\b|\\bguide\\b|\\bsleeves?\\b|\\bfont\\b|\\bshirt\\b|\\bt-shirt\\b|\\btee\\b|\\bhoodie\\b",
+   "replay": [
+    {
+     "title": "Samsung EF-BT310BBEGUJ Carrying Case (Book Fold)",
+     "price": 5.69,
+     "store": "Tech For Less"
+    }
+   ],
+   "test142_right": false
+  },
+  {
+   "id": "F30",
+   "cat": "books",
+   "q": "journal",
+   "ok": "\\bjournals?\\b|\\bdiar(y|ies)\\b|\\bnotebooks?\\b",
+   "bad": "\\bbearing\\b|\\bsoftware\\b|\\bsubscription\\b|\\bmagazine\\b",
+   "replay": [
+    {
+     "title": "Faith Hope Love Journal with Ballpoint Pen and Charm",
+     "price": 7.99,
+     "store": "Rainbow Shops"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F31",
+   "cat": "clothes",
+   "q": "shirt",
+   "ok": "\\bshirts?\\b|\\btee\\b|\\bt-shirt\\b|\\bblouse\\b|\\bpolo\\b",
+   "bad": "\\bpet\\b|\\bdog\\b|\\bcat\\b|\\bdoll\\b|\\bhanger\\b|\\bstays?\\b|\\bbox\\b|\\bpin\\b|\\bpattern\\b",
+   "replay": [
+    {
+     "title": "80's Fishnet Shirt",
+     "price": null,
+     "store": "Abracadabra NYC"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F32",
+   "cat": "clothes",
+   "q": "shoes",
+   "ok": "\\bshoes?\\b|\\bsneakers?\\b|\\bboots?\\b|\\bloafers?\\b|\\bsandals?\\b|\\bheels?\\b|\\bflats?\\b|\\bslip-ons?\\b",
+   "bad": "\\blaces?\\b|\\binsoles?\\b|\\bpolish\\b|\\bhorn\\b|\\brack\\b|\\bcleaner\\b|\\bbag\\b|\\bcharms?\\b|\\bdoll\\b|\\bpet\\b|\\bdog\\b|\\bstretcher\\b|\\btrees?\\b",
+   "replay": [
+    {
+     "title": "Men's Lightweight Water Shoes",
+     "price": 36.99,
+     "store": "Dream Pairs, Bruno Marc, Nortiv 8 & Allswift Shoes"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F33",
+   "cat": "clothes",
+   "q": "tie",
+   "ok": "\\bties?\\b|\\bneck ?ties?\\b|\\bbow ?ties?\\b",
+   "bad": "\\bpet\\b|\\bdog\\b|\\bcat\\b|\\bhair\\b|\\bzip\\b|\\bcable\\b|\\btie[- ]dye\\b|\\btie[- ]down\\b|\\bclip\\b|\\bbar\\b|\\brack\\b|\\bback\\b|\\bstrap\\b|\\bfront\\b|\\btwist\\b",
+   "replay": [
+    {
+     "title": "Rainbow Pet Tie",
+     "price": null,
+     "store": "Abracadabra NYC"
+    }
+   ],
+   "test142_right": false
+  },
+  {
+   "id": "F34",
+   "cat": "clothes",
+   "q": "pants",
+   "ok": "\\bpants?\\b|\\btrousers?\\b|\\bjeans\\b|\\bchinos?\\b|\\bslacks\\b|\\bjoggers?\\b|\\bleggings\\b",
+   "bad": "\\bpet\\b|\\bdog\\b|\\bdoll\\b|\\bhanger\\b|\\bpattern\\b|\\bpanty\\b",
+   "replay": [
+    {
+     "title": "Altuzarra Orange Crepe Buttoned Pants L",
+     "price": null,
+     "store": "The Luxury Closet"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F35",
+   "cat": "clothes",
+   "q": "dress",
+   "ok": "\\bdress(es)?\\b|\\bgown\\b",
+   "bad": "\\bshirt\\b|\\bshoes?\\b|\\bdress socks\\b|\\bpet\\b|\\bdog\\b|\\bdoll\\b|\\bhanger\\b|\\bform\\b|\\bpattern\\b|\\bbelt\\b|\\bdress[- ]up\\b|\\bwatch\\b",
+   "replay": [
+    {
+     "title": "Dior Embellished Cocktail Dress",
+     "price": null,
+     "store": "The Luxury Closet"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F36",
+   "cat": "clothes",
+   "q": "jacket",
+   "ok": "\\bjackets?\\b|\\bcoat\\b|\\bparka\\b|\\bblazer\\b|\\bwindbreaker\\b",
+   "bad": "\\bpet\\b|\\bdog\\b|\\bdoll\\b|\\blife jacket\\b|\\bbook\\b|\\bpotato\\b|\\bcable\\b|\\bdust jacket\\b|\\bhanger\\b",
+   "replay": [
+    {
+     "title": "Warm-Up Jacket - Gymnast Sparkle",
+     "price": 42,
+     "store": "Destira"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F37",
+   "cat": "clothes",
+   "q": "hat",
+   "ok": "\\bhats?\\b|\\bcaps?\\b|\\bbeanie\\b|\\bfedora\\b|\\bbucket\\b",
+   "bad": "\\bpet\\b|\\bdog\\b|\\bdoll\\b|\\bhard hat\\b|\\bhat ?box\\b|\\brack\\b|\\bhanger\\b|\\bpin\\b|\\bcap(ped)? (nut|screw)\\b|\\blens cap\\b|\\bvalve\\b|\\bcable\\b",
+   "replay": [
+    {
+     "title": "Warren Hat",
+     "price": 26.95,
+     "store": "Abracadabra NYC"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F38",
+   "cat": "clothes",
+   "q": "socks",
+   "ok": "\\bsocks?\\b",
+   "bad": "\\bpet\\b|\\bdog\\b|\\bdoll\\b|\\bwind ?sock\\b|\\bsock monkey\\b|\\bsock ?aid\\b|\\bspark\\b|\\bsocket\\b",
+   "replay": [
+    {
+     "title": "Ragg Crew Socks - Carousel",
+     "price": 12.99,
+     "store": "Electronic Express"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F39",
+   "cat": "clothes",
+   "q": "gloves",
+   "ok": "\\bgloves?\\b|\\bmittens?\\b",
+   "bad": "\\bnitrile\\b|\\bexam\\b|\\bdisposable\\b|\\bglove box\\b|\\bdoll\\b|\\bpet\\b|\\bdog\\b|\\bgrooming\\b|\\blatex\\b|\\bvinyl\\b",
+   "replay": [
+    {
+     "title": "Lasercut Training Gloves",
+     "price": 16.99,
+     "store": "Electronic Express"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F40",
+   "cat": "clothes",
+   "q": "belt",
+   "ok": "\\bbelts?\\b",
+   "bad": "\\bconveyor\\b|\\bdrive belt\\b|\\btiming\\b|\\bserpentine\\b|\\bsander\\b|\\bvacuum\\b|\\bseat ?belt\\b|\\bdoll\\b|\\bpet\\b|\\bdog\\b|\\bbuckle\\b(?!.*belt)|\\bmassager\\b|\\bstrap\\b|\\bsauna\\b|\\bwaist trainer\\b|\\btool belt\\b|\\bbelt clip\\b|\\bbelt bag\\b",
+   "replay": [
+    {
+     "title": "Men's Leather Double Prong Dress Belts",
+     "price": 28.99,
+     "store": "Dream Pairs, Bruno Marc, Nortiv 8 & Allswift Shoes"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F41",
+   "cat": "toys_home",
+   "q": "teddy bear",
+   "ok": "\\bteddy\\b|\\bbear\\b",
+   "bad": "\\bgummy\\b|\\bbook\\b|\\bcostume\\b|\\bpajama\\b|\\bshirt\\b|\\bcandy\\b|\\bpet\\b|\\bdog\\b|\\bdecal\\b|\\bsticker\\b|\\bpattern\\b|\\bposter\\b",
+   "replay": [
+    {
+     "title": "Little Me 7\" Plush Bear",
+     "price": 10,
+     "store": "littleme.com"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F42",
+   "cat": "toys_home",
+   "q": "board game",
+   "ok": "\\bboard games?\\b|\\bgame\\b|\\bchess\\b|\\bcheckers\\b|\\bmonopoly\\b|\\bscrabble\\b|\\bbackgammon\\b",
+   "bad": "\\bdigital\\b|\\bsteam\\b|\\bpc\\b|\\bxbox\\b|\\bplaystation\\b|\\bps\\d\\b|\\bnintendo\\b|\\bswitch\\b|\\bdownload\\b|\\bcode\\b|\\bsleeves?\\b|\\btable\\b|\\bstorage\\b|\\binsert\\b|\\borganizer\\b|\\bvideo\\b|\\bapp\\b",
+   "replay": [
+    {
+     "title": "A Game of Thrones: The Board Game - Digital Edition",
+     "price": 6.06,
+     "store": "YUPLAY"
+    }
+   ],
+   "test142_right": false
+  },
+  {
+   "id": "F43",
+   "cat": "toys_home",
+   "q": "toy car",
+   "ok": "\\bcars?\\b|\\bvehicles?\\b|\\btrucks?\\b",
+   "bad": "\\bcar seat\\b|\\bcharger\\b|\\bmount\\b|\\bcar wash\\b|\\bcover\\b|\\bfreshener\\b|\\bpart\\b|\\bmat\\b",
+   "replay": [
+    {
+     "title": "Porsche 911 GT3 R RC Toy Car - Speed Yellow",
+     "price": 34.99,
+     "store": "Electronic Express"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F44",
+   "cat": "toys_home",
+   "q": "doll",
+   "ok": "\\bdolls?\\b",
+   "bad": "\\bclothes\\b|\\boutfit\\b|\\bdress\\b|\\bleotard\\b|\\bshoes\\b|\\bhouse\\b|\\bstroller\\b|\\bfurniture\\b|\\bwig\\b|\\bstand\\b|\\bpattern\\b|\\bcase\\b|\\bdoll size\\b|\\baccessor",
+   "replay": [
+    {
+     "title": "The Nutcracker Sugar Plum Ballerina Doll",
+     "price": 33.99,
+     "store": "Electronic Express"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F45",
+   "cat": "toys_home",
+   "q": "puzzle",
+   "ok": "\\bpuzzles?\\b|\\bjigsaw\\b",
+   "bad": "\\bmat\\b|\\bboard\\b(?!.*puzzle)|\\bglue\\b|\\bframe\\b|\\bsorter\\b|\\bstorage\\b|\\bbook\\b|\\bapp\\b|\\bdigital\\b|\\bgame\\b.*\\b(steam|pc|switch)\\b",
+   "replay": [
+    {
+     "title": "Kids Personalized 30 Piece Puzzles",
+     "price": 19,
+     "store": "cadenlane.com"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F46",
+   "cat": "toys_home",
+   "q": "lamp",
+   "ok": "\\blamps?\\b|\\blight\\b",
+   "bad": "\\breplacement\\b|\\bprojector\\b|\\bbulb\\b|\\bshade\\b|\\bharp\\b|\\bpart\\b|\\bmodule\\b|\\bsocket\\b|\\bcord\\b|\\bheat lamp\\b|\\buv\\b|\\bcuring\\b|\\bnail\\b|\\bhousing\\b|\\bballast\\b|\\bcage\\b",
+   "replay": [
+    {
+     "title": "Panasonic ETLAD7700LW Replacement Lamp",
+     "price": 105.49,
+     "store": "Tech For Less"
+    }
+   ],
+   "test142_right": false
+  },
+  {
+   "id": "F47",
+   "cat": "toys_home",
+   "q": "chair",
+   "ok": "\\bchairs?\\b|\\bseat\\b|\\brecliner\\b|\\bstool\\b|\\bsofa\\b",
+   "bad": "\\bcover\\b|\\bcushion\\b|\\bmat\\b|\\bwheels?\\b|\\bcasters?\\b|\\bglides?\\b|\\bpad\\b|\\bpart\\b|\\bcylinder\\b|\\barm ?rest\\b|\\bslipcover\\b|\\bdoll\\b|\\bcar seat\\b|\\bpet\\b",
+   "replay": [
+    {
+     "title": "Protege Dove Oversized Chair",
+     "price": 569,
+     "store": "Electronic Express"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F48",
+   "cat": "toys_home",
+   "q": "blanket",
+   "ok": "\\bblankets?\\b|\\bthrow\\b|\\bquilt\\b|\\bcomforter\\b",
+   "bad": "\\bpet\\b|\\bdog\\b|\\bcat\\b|\\bdoll\\b|\\bhorse\\b|\\bemergency\\b|\\bmoving\\b|\\bwelding\\b|\\bladder\\b|\\bhanger\\b|\\bstorage\\b|\\bbag\\b",
+   "replay": [
+    {
+     "title": "Lowlands Blanket - Wetlands",
+     "price": 179.5,
+     "store": "Electronic Express"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F49",
+   "cat": "toys_home",
+   "q": "pillow",
+   "ok": "\\bpillows?\\b",
+   "bad": "\\bcases?\\b|\\bcovers?\\b|\\bshams?\\b|\\bprotector\\b|\\binserts?\\b(?!.*pillow)|\\bpet\\b|\\bdog\\b|\\bdoll\\b|\\bpattern\\b|\\bspray\\b|\\bmist\\b",
+   "replay": [
+    {
+     "title": "FlexFill plus Hyperchill Pillow - Queen",
+     "price": 49.97,
+     "store": "Electronic Express"
+    }
+   ],
+   "test142_right": true
+  },
+  {
+   "id": "F50",
+   "cat": "toys_home",
+   "q": "backpack",
+   "ok": "\\bbackpacks?\\b|\\bbookbag\\b|\\brucksack\\b|\\bdaypack\\b|\\bknapsack\\b",
+   "bad": "\\bpet\\b|\\bdog\\b|\\bdoll\\b|\\bstraps?\\b|\\bcover\\b|\\bcharm\\b|\\bkeychain\\b|\\bclip\\b|\\bpatch\\b|\\bpin\\b|\\bsprayer\\b|\\bblower\\b|\\bvacuum\\b|\\bhydration\\b",
+   "replay": [
+    {
+     "title": "Daytrip 20L Insulated Backpack - Black",
+     "price": 225,
+     "store": "Electronic Express"
+    }
+   ],
+   "test142_right": true
+  }
+ ]
+}

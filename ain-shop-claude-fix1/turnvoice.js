@@ -15,6 +15,7 @@
 // away, no code change. See the build report for the full cost note.
 
 import { parseQueryAttrs } from './attributes.js';   // Phase 2: the list splitter checks each part names a product
+import { tokens as ptTokens, findTypes as ptFindTypes, FOOD_DERIV_NOUNS as PT_DERIV, HEAD_NOUNS as PT_HEADS, PART_NOUNS as PT_PARTS, stem as ptStem } from './producttypes.js';   // test 146: a spoken list with no commas
 import './freshness.js';   // Phase 3: honest price labels (side effect: globalThis.BAIN_FRESHNESS)
 import './spokenlines.js';   // test 139 (R7): the one shared table of spoken lines (BAIN_LINES)
 import './koshersymbols.js';
@@ -69,15 +70,48 @@ const LIST_LEAD = /^(?:(?:hey|hi|ok|okay|so|um+|uh+|please|can you|could you|wou
 const PART_LEAD = /^(?:(?:and|also|plus|then|some|a|an|the|me|find|get|buy|order|i need|i want|add)\s+)+/i;
 const PART_NOT_PRODUCT = /^(?:tell|read|show|call|open|compare|check|what|how|where|which|who|why|is|are|can|could|do|does|did|remind|delete|remove|cancel|stop|go|take|send|say|repeat|put|it|that|this|them|those|these)\b/i;
 const ADJ_ONLY = new Set(['cheap', 'cheaper', 'cheapest', 'best', 'good', 'nice', 'new', 'used', 'big', 'bigger', 'small', 'smaller', 'little', 'organic', 'fresh', 'natural', 'regular', 'light', 'dark', 'hot', 'cold', 'sweet', 'plain', 'extra', 'more', 'other', 'another', 'one', 'two', 'three', 'four', 'five', 'six', 'dozen', 'pack', 'pair', 'lot', 'lots', 'thing', 'things', 'stuff', 'item', 'items', 'everything']);
-export function splitShoppingList(text, max) {
+// Test 146 (Dec 30 phone video: "bread cheese milk eggs" -> "the search didn't
+// work"): phone speech-to-text gives a spoken list with NO commas and no "and".
+// General rule, no word list per item: the words split into items only when
+// the product-kind table (producttypes.findTypes, longest phrase first) names
+// EVERY word, in 3 or more kinds ("bread cheese milk eggs", "paper towels
+// toilet paper dish soap"). One leftover word ("milk chocolate BAR", "ice
+// cream cone", "black dress shoes") keeps it one product. A kind followed by a
+// part / derivative noun the table already knows ("coffee filter", "bread
+// crumbs") stays joined. Two kinds alone ("chocolate milk", "cheese bread")
+// are never split — that is how English names one product.
+export const RUN_MIN = 3;
+const RUN_TAIL = /\s+(?:please|thanks|thank you|for me|too|as well)$/i;
+export function splitSpokenRun(text, max) {
   const cap = (typeof max === 'number' && max >= 2) ? max : LIST_MAX;
+  let t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!t || /[^\x00-\x7F]/.test(t)) return [];
+  t = t.replace(/[.!?]+$/, '').replace(LIST_LEAD, '').replace(RUN_TAIL, '').trim();
+  if (!t || /,|;|&|\band\b|\bor\b|\bplus\b|\balso\b|\bwith\b|\bfor\b|\d/i.test(t)) return [];   // separators / "for" / sizes: not a bare run
+  let toks = [], hits = [];
+  try { toks = ptTokens(t); hits = ptFindTypes(t); } catch (e) { return []; }
+  if (hits.length < RUN_MIN) return [];
+  if (hits.reduce((n, h) => n + h.n, 0) !== toks.length) return [];   // a word no kind names: one product, not a list
+  const joinNoun = (w) => { const s = ptStem(w); return PT_DERIV.has(s) || PT_HEADS.has(s) || PT_PARTS.has(s) || PT_DERIV.has(w) || PT_HEADS.has(w) || PT_PARTS.has(w); };
+  const items = [];
+  for (const h of hits) {
+    if (items.length && h.n === 1 && joinNoun(h.words)) { items[items.length - 1] += ' ' + h.words; continue; }
+    items.push(h.words);
+  }
+  const out = [];
+  for (const it of items) if (!out.some((x) => x.toLowerCase() === it.toLowerCase())) out.push(it.slice(0, 120));
+  return out.length >= RUN_MIN ? out.slice(0, cap) : [];
+}
+export function splitShoppingList(text, max, opts) {
+  const cap = (typeof max === 'number' && max >= 2) ? max : LIST_MAX;
+  const run = !(opts && opts.run === false);   // test 146: run = also split a comma-free spoken list
   let t = String(text || '').replace(/\s+/g, ' ').trim();
   if (!t || /[^\x00-\x7F]/.test(t)) return [];   // non-Latin requests go to the model's own queries
   t = t.replace(/[.!?]+$/, '');
   const kept = [];
   t = t.replace(FIXED_PAIRS, (m) => { kept.push(m); return ' \u0001' + (kept.length - 1) + '\u0001 '; });
   t = t.replace(LIST_LEAD, '').trim();
-  if (!/,|;|&|\band\b|\bplus\b|\balso\b/i.test(t)) return [];
+  if (!/,|;|&|\band\b|\bplus\b|\balso\b/i.test(t)) return (run && !kept.length) ? splitSpokenRun(t, cap) : [];
   if (/\b(set|sets|combo|bundle|kit|duo)\b/i.test(t)) return [];   // "table and chairs set" is one product
   const raw = t.split(/\s*(?:,|;|&|\band also\b|\band then\b|\band\b|\bplus\b|\balso\b)\s*/i);
   const restore = (s) => s.replace(/\u0001(\d+)\u0001/g, (_, i) => kept[+i]).replace(/\s+/g, ' ').trim();
@@ -91,9 +125,25 @@ export function splitShoppingList(text, max) {
     try { qa = parseQueryAttrs(p); } catch (e) { qa = null; }
     const words = qa ? (qa.contentWords || []).filter((w) => !ADJ_ONLY.has(w) && !/^\d+$/.test(w)) : [];
     if (!words.length) return [];   // a colour / size / adjective alone: not its own item
-    if (!parts.some((x) => x.toLowerCase() === p.toLowerCase())) parts.push(p.slice(0, 120));
+    const sub = run ? splitSpokenRun(p, cap) : [];   // test 146: "bread cheese milk and eggs" -> the comma-free run is its own items too
+    for (const x of (sub.length ? sub : [p])) if (!parts.some((y) => y.toLowerCase() === x.toLowerCase())) parts.push(x.slice(0, 120));
   }
   return parts.length >= 2 ? parts.slice(0, cap) : [];
+}
+// Test 146: the turn model could not answer (down, refused, over budget, bad
+// JSON). A turn whose words name products is still a search — the same parse
+// shape parseTurnAnswer returns, query = his words (the list splitter then makes
+// one search per item). Questions, commands and chatter ("hello", "what is my
+// order", "read that again") return null: the honest error stays. No cost.
+export function turnFallbackParse(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!t || t.length > 200) return null;
+  const body = t.replace(/[.!?]+$/, '').replace(LIST_LEAD, '').trim();
+  if (!body || PART_NOT_PRODUCT.test(body) || /\?\s*$/.test(t)) return null;
+  let named = false;
+  try { named = splitShoppingList(t, LIST_MAX).length >= 2 || ptFindTypes(body).length > 0; } catch (e) { named = false; }
+  if (!named) return null;
+  return { say: '', command: 'search', args: { query: body.slice(0, 200) }, fallback: true };
 }
 // Decide the item list for one search turn: the model's queries, the
 // splitter on the model's single query, or — when the model kept only
@@ -104,7 +154,9 @@ export function listQueriesFor(args, rawText, max) {
   const cap = (typeof max === 'number' && max >= 2) ? max : LIST_MAX;
   const a = args || {};
   const model = Array.isArray(a.queries) ? a.queries.filter(Boolean) : [];
-  const fromRaw = splitShoppingList(rawText, cap);
+  // test 146: the model's own list is never overridden by the comma-free run split (it may know "orange juice" is one item)
+  const fromRawSep = model.length >= 2 ? splitShoppingList(rawText, cap, { run: false }) : [];
+  const fromRaw = model.length >= 2 ? fromRawSep : splitShoppingList(rawText, cap);
   const low = (s) => String(s || '').toLowerCase();
   const covers = (q) => fromRaw.some((p) => low(p).indexOf(low(q)) >= 0 || low(q).indexOf(low(p)) >= 0);
   if (model.length >= 2) {
@@ -442,6 +494,7 @@ export function composeMultiSearchSpeech(results, topN, opts) {
     const q = String((g && (g.relaxed_from || g.query)) || '').trim();
     const list = Array.isArray(g && g.products) ? g.products : [];
     if (g && g.error && !list.length) { parts.push('The search for ' + (q || 'one item') + ' didn\'t work right now.'); return; }
+    if (g && g.source_failed && !list.length && typeof g.say === 'string' && g.say) { parts.push(g.say); return; }   // test 143: a failed source is said as a failure
     if (!list.length) { parts.push('Nothing found' + (q ? ' for ' + q : '') + '.'); return; }
     const cnt = (typeof g.total === 'number' && g.total > 0) ? g.total : list.length;
     if (priceOnly) { parts.push((q || 'That') + (g.relaxed_query ? ', widened to ' + g.relaxed_query : '') + ': ' + priceOnlyLines(list, 1)); return; }
@@ -459,6 +512,9 @@ export function composeMultiSearchSpeech(results, topN, opts) {
       const sym = (p && typeof p.symbol_line === 'string' && p.symbol_line) ? ', ' + symbolSpokenOf(p.symbol_line) : '';
       line += ' ' + (i + 1) + '. ' + name + (price ? ', ' + price : '') + store + stock + sym + '.';
     });
+    // test 143: one item searched — its category's safety / fit line (+ one question) after the items
+    if (groups.length === 1 && g && g.grocery_note && typeof g.grocery_note.say === 'string' && g.grocery_note.say) line += ' ' + g.grocery_note.say;   // test 144
+    if (groups.length === 1 && g && g.category_rules && typeof g.category_rules.say === 'string' && g.category_rules.say) line += ' ' + g.category_rules.say;
     parts.push(line);
   });
   return parts.join(' ');

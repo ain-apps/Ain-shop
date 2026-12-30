@@ -35,6 +35,8 @@
 //   koshersymbols.js, reminders.js, tour.js, wakeword.js, savings.js, ratings.js (Dec 23 parity) → features/Extras.kt
 //   hearing.js numbers + personalFix, profilememory.js (Dec 24 memory: parse, yes/no, corrections, soft rank, AI rule, read-back) → rules/Hearing.kt + rules/ProfileMemory.kt
 //   noisegate.js (Dec 24 noise clean) → rules/NoiseGate.kt
+//   voicereplay.js (test 145 replay rig: 60 synthetic clips) → live/VoiceReplay.kt (replay60.json)
+//   phonetrace.js (test 145 "that was wrong" trace) → data/PhoneTrace.kt (phonetrace.json)
 //   michealth.js (test 134, Dec 25: dead-mic detection, restart once, fallback once, lines) → rules/MicHealth.kt
 //   vcmd.js yesNoAny (54 languages), intent.js bareAck with it, name.js answerConfirm, turntalk.js
 //     singleWordAsk / needsRepeatBack / repeatLine / resolveRepeatAnswer, ai.js echoTag (test 136)
@@ -730,8 +732,26 @@ const luState = JSON.parse(cS.localStorage.getItem(LUS.KEY));
 round2.push({ kind: 'lineuseState', n: luState.n, other: luState.other, report: LUS.reportLine().replace(/^Since \S+:/, 'Since DATE:') });
 ['line counts', 'which lines do you say most', 'reset line counts', 'line counts off', 'line counts on', 'Line counts please', 'count my lines', 'line dancing shoes'].forEach((t) => round2.push({ kind: 'lineuseMatch', text: t, out: LUS.match(t) }));
 
+// test 145 (item 1): voice replay rig — 60 synthetic clips (frames from the REAL noisegate.js frame() over synthetic PCM,
+// recognizer words, her line) through voicereplay.js (noisegate judge/turnVerdict + bargein + intent bareAck + vcmd yesNoAny)
+// -> Android live/VoiceReplay.kt must give the identical answer for every clip (VoiceReplayParityTest).
+const { buildClips: vrBuild } = await import(pathToFileURL(path.join(WEB, 'tests', 'lib-voice-replay.mjs')).href);
+const cVR = ctx({ Float32Array, Float64Array, Int16Array, document: { addEventListener() {}, removeEventListener() {}, getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return { style: {}, setAttribute() {}, appendChild() {} }; }, body: null, documentElement: { lang: 'en' } } });
+for (const f of ['i18n.js', 'vcmd-i18n.js', 'intent.js', 'vcmd.js', 'noisegate.js', 'bargein.js', 'voicereplay.js']) load(cVR, f);
+const replay60 = vrBuild(cVR.BAIN_GATE).map((k) => ({ id: k.id, gate: k.gate, audio: k.audio, her: k.her, herMs: k.herMs, duplex: k.duplex, hop: k.hop, askedYesNo: k.askedYesNo, words: k.words, frames: k.frames, expect: k.expect, out: plain(cVR.BAIN_VOICEREPLAY.replay(k)) }));
+if (replay60.length !== 60) { console.error('replay rig must have 60 clips, has ' + replay60.length); process.exit(2); }
+
+// test 145 (item 2): phone-test trace — the same words, code alphabet and spoken line on Android (data/PhoneTrace.kt)
+const cPT = ctx(); load(cPT, 'phonetrace.js'); const PT = cPT.BAIN_PHONETRACE;
+const PT_TEXTS = ['that was wrong', 'That was wrong.', "that's wrong", 'thats wrong', 'that is wrong', 'wrong answer', 'Wrong answer!', 'that was the wrong answer', 'that was the wrong one', 'no that was wrong',
+  'hey AIN Shop that was wrong', 'that was wrong again', 'you got that wrong', 'mark that as wrong', "that's not right", 'that was a mistake', 'זה לא נכון', 'טעות', 'זה היה לא נכון',
+  'that one was wrong', 'number 2 was wrong', 'wrong', "that's right", 'right', 'what went wrong', 'wrong size shoes', 'that was wrong size', '', 'that was wrong and find me shoes'];
+const phonetrace = PT_TEXTS.map((t) => ({ kind: 'match', text: t, out: PT.match(t) }))
+  .concat([[0, 0, 0, 0, 0], [0.99, 0.5, 0.25, 0.75, 0.1], [0.049, 0.051, 0.999999, 0.33, 0.66]].map((seq) => { let i = 0; const id = PT.newId(() => seq[i++]); return { kind: 'id', seq, out: id, en: PT.line(id, 'en'), he: PT.line(id, 'he') }; }))
+  .concat([{ kind: 'consts', ALPHA: PT.ALPHA }]);
+
 const files = { 'round2.json': round2, 'echoverdict.json': echoverdict, 'namesound.json': namesound, 'spokenlines.json': spokenlines, 'requestintent.json': requestintent, 'michealth.json': michealth, 'noisegate.json': noisegate, 'extras.json': extras, 'hearing.json': hearing, 'wholeitem.json': wholeitem, 'theme.json': theme, 'bargein.json': bargein, 'waitsound.json': waitsound, 'cues.json': cues, 'clarify.json': clarify, 'fragments.json': fragments, 'bareack.json': bareack, 'strictyes.json': strictyes, 'buytarget.json': buytarget,
-  'buyfacts.json': buyfacts, 'reviews.json': reviews, 'firstsentence.json': firstsentence, 'name.json': name, 'greet.json': greet, 'runninglow.json': runninglow, 'memory.json': memory, 'yesno.json': yesno, 'learn.json': learn };
+  'buyfacts.json': buyfacts, 'reviews.json': reviews, 'firstsentence.json': firstsentence, 'name.json': name, 'greet.json': greet, 'runninglow.json': runninglow, 'memory.json': memory, 'yesno.json': yesno, 'learn.json': learn, 'replay60.json': replay60, 'phonetrace.json': phonetrace };
 
 let stale = [];
 if (!CHECK) fs.mkdirSync(OUT, { recursive: true });

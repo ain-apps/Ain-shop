@@ -590,6 +590,25 @@
     "website",
     "android"
    ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/test/trace",
+   "purpose": "Test 145 item 2: \"that was wrong\" saves a phone trace {id, at, build, platform, mode, lang, said, query, results (top 5), log}. TEST version only (404 unless TEST_LIMITS=1); 30 posts per address per day; no personal data.",
+   "status": "test",
+   "used_by": [
+    "website",
+    "android"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/test/trace",
+   "purpose": "Test 145 item 2: read one saved phone trace by its 5-letter code (?id=). TEST version only (404 unless TEST_LIMITS=1); 100 reads per address per day.",
+   "status": "test",
+   "used_by": [
+    "website"
+   ]
   }
  ],
  "generated_from": "ain-shop-shared/web/_worker.js (verified by tools/extract-contract.mjs)",

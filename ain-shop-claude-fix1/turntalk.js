@@ -133,6 +133,10 @@
       if (Array.isArray(j.search.weak_top) && j.search.weak_top.length) out.results.weak_top = j.search.weak_top;   // test 140 (rule f)
       if (j.search.rules_note) out.results.rules_note = String(j.search.rules_note);   // test 141 (rules 6/10/11)
       if (j.search.top_check) out.results.top_check = j.search.top_check;   // test 142 (rule 5): the final top check, its honest line rides in say / honest_say
+      if (j.search.category_rules) out.results.category_rules = j.search.category_rules;
+      if (j.search.grocery_note) out.results.grocery_note = j.search.grocery_note;   // test 144: nearest Kroger / no ZIP / no store near   // test 143: the category rules (safety / fit line + one question)
+      if (j.search.time_capped) { out.results.time_capped = true; out.results.time_cap_say = j.search.time_cap_say || null; }   // test 143: the 12 s cap
+      if (j.search.source_failed) { out.results.source_failed = true; if (j.search.source_say) out.results.say = j.search.source_say; }   // test 143: a failed source, said as a failure
       if (j.search.kind_closest) out.results.kind_closest = j.search.kind_closest;   // test 139 (R5): the closest kind, labelled   // test 139 (R6): a locked turn search says "At <store> only."    // test 138: closest / must-zero / symbol lines   // Phase 2: a widened answer is spoken as widened even when the server line is missing
       // Multi-item search (Dec 8): the results per item ride along so
       // the screen can show each item's list under its own heading.
@@ -2896,7 +2900,11 @@
         else if ((r.closest || r.named_heard || r.kind_closest || (r.top_check && r.top_check.say)) && list0.length && typeof r.say === 'string' && r.say && s0.indexOf(r.say) < 0) s0 = r.say + ' ' + s0;   // test 142: + the final top check's closest line   // test 139: + R4 / R5 labels
         if (r.symbol_report && list0.length) { var RIs = root.BAIN_REQINTENT; s0 = String(s0).replace(/\s+$/, '') + ' ' + list0.slice(0, 3).map(function (x, i) { return (i + 1) + ': ' + RIs.symbolSpoken(x && x.symbol_line) + '.'; }).join(' '); }   // test 139 (R2/R7): the same symbol words as each list item, from the one table
         if (r.store_scope && list0.length) s0 = scopeLead(r) + s0;
+        if (r.time_capped && typeof r.time_cap_say === 'string' && r.time_cap_say && list0.length) s0 = r.time_cap_say + ' ' + s0;   // test 143: the 12 s cap, said honestly
+        if (r.grocery_note && typeof r.grocery_note.say === 'string' && r.grocery_note.say && s0.indexOf(r.grocery_note.say) < 0) s0 = String(s0).replace(/\s+$/, '') + ' ' + r.grocery_note.say;   // test 144: Kroger store/ZIP line, said honestly
+        if (r.category_rules && typeof r.category_rules.say === 'string' && r.category_rules.say && list0.length) s0 = String(s0).replace(/\s+$/, '') + ' ' + r.category_rules.say;   // test 143: category safety / fit line + one question, after the items
       }
+      if (r && r.source_failed && !(r.products || []).length && typeof r.say === 'string' && r.say) s0 = r.say + (r.category_rules && typeof r.category_rules.say === 'string' && r.category_rules.say ? ' ' + r.category_rules.say : '');   // test 143: a failed source is said as a failure, never "nothing found"
       if (r && r.store_choice && typeof r.say === 'string') s0 = r.say;
     } catch (e138) {}
     if (s0 && r && !r.error && typeof r.limit_warning === 'string' && r.limit_warning) s0 = String(s0).replace(/\s+$/, '') + ' ' + r.limit_warning;
@@ -3057,7 +3065,7 @@
               var nm = String((x && (x.short_name || x.title)) || '').slice(0, 24);
               return nm && sayLine.indexOf(nm.slice(0, 12)) >= 0;
             });
-          var honest138 = !!(d.results.closest || d.results.symbol_report || d.results.store_scope || d.results.named_heard || d.results.kind_closest || (d.results.top_check && d.results.top_check.say));   // test 142: + top check   // test 138: these lines are always the phone's own composed words
+          var honest138 = !!(d.results.closest || d.results.symbol_report || d.results.store_scope || d.results.named_heard || d.results.kind_closest || (d.results.top_check && d.results.top_check.say) || (d.results.category_rules && d.results.category_rules.say) || d.results.time_capped || d.results.source_failed);   // test 143: + category rules / 12 s cap / failed source   // test 142: + top check   // test 138: these lines are always the phone's own composed words
           // test 139 (R2/R6): a list / recipe keeps the server's per-item line (each item's own results and,
           // when asked, each listing's symbol words) and only gains the scope line in front — never the flat top 3
           var multi139 = Array.isArray(d.results.results) && d.results.results.length > 1 && sayLine;

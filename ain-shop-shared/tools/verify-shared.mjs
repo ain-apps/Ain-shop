@@ -112,6 +112,15 @@ try {
   check('spoken lines (web spokenlines.js = Android SpokenLines.kt = lines/spoken-lines.json) are fresh', false, String(e.stdout || e.message).trim());
 }
 
+// 5c2. Test 143: one category-rules table — web categoryrules.js, Android CategoryRules.kt and the parity
+// fixture parity/categoryrules.json generated from lines/category-rules.json (+ the cat_* spoken lines)
+try {
+  const out = execFileSync(process.execPath, [path.join(dir, 'tools', 'make-category-rules.mjs'), '--check'], { encoding: 'utf8' });
+  check('category rules (web categoryrules.js = Android CategoryRules.kt = lines/category-rules.json, parity fixture) are fresh', true, out.trim());
+} catch (e) {
+  check('category rules (web categoryrules.js = Android CategoryRules.kt = lines/category-rules.json, parity fixture) are fresh', false, String(e.stdout || e.message).trim());
+}
+
 // 5d. Test 140 (Build 2): recorded-lines catalog — Android VoiceLines.kt generated from web voicelines.js
 try {
   const out = execFileSync(process.execPath, [path.join(dir, 'tools', 'make-voice-lines.mjs'), '--check'], { encoding: 'utf8' });
@@ -133,7 +142,7 @@ const modelsAll = read(path.join(AND, 'app/src/main/java/com/ainshop/app/data/Mo
 const models = modelsAll.split('data class SearchResponse(')[1].split('\n)')[0] + '\n' + modelsAll.split('data class SearchRequest(')[1].split('\n)')[0];
 check('server search sends clarify {item, options} + say + needs_type', /needs_type: true, clarify: \{ item: bc\.item, options: bc\.options \}, say: bc\.question/.test(worker));
 check('server honours broad_ok', /b\.broad_ok !== true/.test(worker));
-check('Android SearchResponse reads query as a string (server sends query: q)', /val query: String\?/.test(models));
+check('Android SearchResponse reads query as text from either shape (string or {query, raw_query}: test 143 QueryTextAdapter)', /@JsonAdapter\(QueryTextAdapter::class\)\s*val query: String\?/.test(models) && /class QueryTextAdapter/.test(modelsAll));
 check('Android SearchResponse reads clarify + say + needs_type', /val clarify: ClarifyPayload\?/.test(models) && /"needs_type"/.test(models) && /val say: String\?/.test(models));
 check('Android SearchRequest can send broad_ok', /"broad_ok"\) val broadOk/.test(models));
 

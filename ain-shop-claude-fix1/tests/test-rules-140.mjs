@@ -104,7 +104,7 @@ console.log('\n5. Same checks on every path (rule c)');
   W.guardAnswer(j, 'necktie');
   check('5b a label answer now passes the department guard (pets row dropped for a clothing kind)', !j.products.some((p) => /Pet/.test(p.title)) || (j.dept_dropped || 0) > 0, titles(j.products));
   check('5c finalize ends with the stock guard on every answer', /applyMusts\(j, intentOf\(rankQ, b\)[^\n]*\n\s*try \{ if \(Array\.isArray\(j\.products\) && !j\.multi\) j\.products = stockGuard\(/.test(src));
-  check('5d cache key bumped to sc:v140 (no old order resurrected) + cached answers re-ranked in finalize', src.includes("'sc:v142:' + (await") && !src.includes("'sc:v31z:' + (await"));   // test 142 re-pin (same as each bump)
+  check('5d cache key bumped to sc:v140 (no old order resurrected) + cached answers re-ranked in finalize', src.includes("'sc:v146:' + (await") && !src.includes("'sc:v31z:' + (await"));   // test 142 re-pin (same as each bump)
   check('5e one kind reader everywhere (labelsearch rank + guard, mustmatch kind)', (rd('labelsearch.js').match(/P\.productKind\(p\)/g) || []).length >= 2 && /return productKind\(p\)/.test(rd('mustmatch.js')));
 }
 
@@ -252,7 +252,7 @@ console.log('\n14c. Final order: title beats label, then his other words — uns
 }
 
 console.log('\nBuild 140');
-check('15a test 140 everywhere (voicemode, sw v43, index, config, Android VoiceMode + ApiEndpoints)', /BUILD = 'test 142'/.test(rd('voicemode.js')) && /var V = 'ainshop-v45-test142'/.test(rd('sw.js')) && /AIN Shop test 142/.test(rd('pages/index.html')) && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 142 && /BUILD = "test 142"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 142/.test(rdA('data/ApiEndpoints.kt')));   // test 142 re-pin (same as each bump)
+check('15a test 140 everywhere (voicemode, sw v43, index, config, Android VoiceMode + ApiEndpoints)', /BUILD = 'test 146'/.test(rd('voicemode.js')) && /var V = 'ainshop-v49-test146'/.test(rd('sw.js')) && /AIN Shop test 146/.test(rd('pages/index.html')) && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 146 && /BUILD = "test 146"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 146/.test(rdA('data/ApiEndpoints.kt')));   // test 142 re-pin (same as each bump)
 
 console.log(`\ntest 140 rules: ${pass} passed, ${fail} failed (typed / simulated — not proof from a phone)`);
 process.exit(fail ? 1 : 0);
