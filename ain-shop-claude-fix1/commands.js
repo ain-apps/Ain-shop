@@ -20,6 +20,7 @@
   var TABLE = [
     // Dec 24: memory first ONLY for its own open yes/no question (answerOnly) — then at its place below
     { id: 'profileask', g: 'BAIN_PROFILE', m: 'answerOnly', modes: ALL },
+    { id: 'phonetrace', g: 'BAIN_PHONETRACE', m: 'command', modes: ALL },   // test 145: "that was wrong" -> trace saved + its code said (phone test); never a search
     { id: 'limits', g: 'BAIN_LIMITS', m: 'command', modes: ALL },   // test 137 round 2: "what's my limit" / "how many searches do I have left" — the truth from the server
     { id: 'ratings', g: 'BAIN_RATINGS', m: 'command', modes: ALL },
     { id: 'tour', g: 'BAIN_TOUR', m: 'command', modes: ALL },

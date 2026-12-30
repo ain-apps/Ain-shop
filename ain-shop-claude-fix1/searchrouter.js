@@ -294,11 +294,20 @@ function departmentOfTitleSegment(text) {
     if (nonFood.length === 1) return nonFood[0];
     if (amb[amb.length - 1].ambig.length > 1) return null;
   }
-  const firmHits = hits.filter((h) => h.dept);
+  let firmHits = hits.filter((h) => h.dept);
   if (!firmHits.length) return null;
   // Head = last content word that is not a measurement / skip word.
   let head = w.length - 1;
   while (head > 0 && (QUERY_SKIP.has(w[head]) || /^\d/.test(w[head]) || (hits !== all && DESCRIPTORS.has(w[head])))) head--;
+  // Test 143 (counted form): a noun right after a number is how many / what form of an EARLIER named thing
+  // ("Ibuprofen 200mg Tablets", "Spiral Notebook 100 Sheets") — the earlier thing is the head. Only when an
+  // earlier word already names a department; one grammar rule, no word list.
+  const counted = (h) => h.start > 0 && /^\d/.test(w[h.start - 1]) && firmHits.some((e) => e.end <= h.start - 1);
+  if (firmHits.some(counted)) firmHits = firmHits.filter((h) => !counted(h));   // a counted noun never votes ("800mg Tablets Rx Only")
+  if (head > 1 && /^\d/.test(w[head - 1]) && firmHits.some((h) => h.end <= head - 1)) {
+    head -= 2;
+    while (head > 0 && (QUERY_SKIP.has(w[head]) || /^\d/.test(w[head]))) head--;
+  }
   const atHead = hits.find((h) => h.start <= head && h.end > head);
   if (atHead && atHead.dept) return atHead.dept;
   // A multi-word phrase anywhere beats a single word ("body butter" in

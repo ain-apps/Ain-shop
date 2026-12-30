@@ -56,6 +56,7 @@
 //           a stale hint: it may rank (normal price) but is never said.
 // Stable; the earlier passes' kind group and stock order are never undone.
 import * as P from './producttypes.js';
+import { intentVerdict } from './intentgate.js';   // test 145 (item 3): the intent-match gate
 
 const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const numWords = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16 };
@@ -525,15 +526,53 @@ function rankAmount(p) {
   return typeof h === 'number' && isFinite(h) && h > 0 ? h : null;
 }
 const shortName = (t) => { const s = String(t || '').replace(/\s+/g, ' ').trim(); return s.length > 70 ? s.slice(0, 70).replace(/\s+\S*$/, '') : s; };
+// ---------------- test 143: physical item first ----------------
+// A request for a thing (a book, a board game, a puzzle, a toy …) means the physical thing:
+// an ebook / audiobook / CD / DVD / digital edition / game key goes below every physical copy,
+// unless his words ask for that format. Read from the listing's own title, category and store
+// (a store that only sells digital keys). Never dropped — only ordered, and a top that is only a
+// digital / disc copy fails the final top check (said as the closest).
+const DIGITAL_TEXT_RX = /\b(?:e-?books?|kindle(?: edition)?|nook book|audio ?books?|audible|mp3|digital (?:edition|download|code|copy|version|deluxe|album)|downloadable|instant download|steam(?: key| gift| global)?|cd ?keys?|game ?keys?|activation (?:key|code)|dlc|(?:en|eu|row|us|na) global|global key)\b/i;
+const DISC_RX = /\b(?:audio cds?|music cds?|cd music|cds?|dvds?|blu-?rays?|vinyl|lp records?|cassettes?)\b/i;
+const DIGITAL_STORE_RX = /\b(?:yuplay|gamivo|kinguin|g2a|eneba|cdkeys|fanatical|humble ?bundle|instant gaming|gamesplanet|voidu|gamersgate|dlgamer|indiegala|2game)\b/i;
+const FORMAT_ASK_RX = /\b(?:e-?books?|kindle|nook|audio ?books?|audible|mp3|digital|download|downloadable|steam|keys?|codes?|dlc|cds?|dvds?|blu-?rays?|vinyl|records?|lps?|cassettes?|albums?|movies?|films?|songs?|music|soundtrack|video games?|pc games?|xbox|playstation|ps[345]|switch|nintendo|app)\b/i;
+const FORMAT_FREE_DEPTS = new Set(['video_games']);
+export function formatAsked(query) { return FORMAT_ASK_RX.test(String(query || '')); }
+// The format he named, when it is one format: 'digital' (ebook / kindle / download / key) or 'disc' (CD / DVD /
+// vinyl). Null when he named none or a word that fits both (audiobook, album, movie).
+const WANT_DIGITAL_RX = /\b(?:e-?books?|kindle|nook|audible|mp3|digital|download|downloadable|steam|keys?|codes?|dlc)\b/i;
+const WANT_DISC_RX = /\b(?:cds?|dvds?|blu-?rays?|vinyl|records?|lps?|cassettes?)\b/i;
+export function formatWanted(query) {
+  const q = String(query || ''); const d = WANT_DIGITAL_RX.test(q), c = WANT_DISC_RX.test(q);
+  return d && !c ? 'digital' : c && !d ? 'disc' : null;
+}
+// Audiobook / audible alone is not proof of digital: "Audiobook CD" is a disc. Strong digital words win first.
+const AUDIO_BOOK_RX = /\b(?:audio ?books?|audible)\b/i;
+export function formatOf(p) {
+  const title = String((p && p.title) || ''), cat = String((p && p.category) || ''), store = String((p && p.store) || '');
+  const strong = (t) => DIGITAL_TEXT_RX.test(t.replace(AUDIO_BOOK_RX, ' '));
+  if (DIGITAL_STORE_RX.test(store) || strong(title) || strong(cat)) return 'digital';
+  if (DISC_RX.test(title) || DISC_RX.test(cat)) return 'disc';
+  if (AUDIO_BOOK_RX.test(title) || AUDIO_BOOK_RX.test(cat)) return 'digital';
+  return 'physical';
+}
 // ---------------- test 142 rule 5: the final top check ----------------
 // x = keyed item after the sort. Returns the failed checks, most important first.
-const TOP_CHECKS = ['kind', 'near', 'stock', 'age', 'audience', 'pack', 'price', 'luxury'];
+const TOP_CHECKS = ['kind', 'intent', 'near', 'format', 'stock', 'age', 'audience', 'pack', 'price', 'luxury'];
+const INTENT_WINDOW = 5;   // test 145: the spoken top 3 + 2
+function intentOf(x, ctx) { return x.iv || (x.iv = intentVerdict(x.p && x.p.title, ctx.R)); }   // test 145: cached per item
 function topFails(x, ctx) {
   const f = {};
   f.kind = (ctx.hasType && x.group !== 0) || x.group === 2 ? 1 : 0;   // group 2 = proven other kind (also when the dictionary has no kind for the request)
   // a FOOD kind found only at a neighbouring-department specialist (a health shop's "Milk Thistle",
   // "Egg Nog Stevia", "Shea Butter") is not the plain grocery item: closest, unless a grocery-able store has it
+  // test 145 (item 3): the kind group passed, but the title names ANOTHER thing than the phrase he asked (Ladder Bag for hammer)
+  // Only when the FIRST item names another thing does this count, and then only an item that NAMES the asked thing
+  // ('yes') escapes it — an item the gate cannot judge is never promoted over it (no new guesses at the top).
+  // A deep title-word match is noise (a Dog Tug Toy at #11 for "toys for a four year old"): only the first INTENT_WINDOW items may be promoted for it.
+  f.intent = !f.kind && ctx.topIntentNo ? (intentOf(x, ctx) === 'yes' && x.pos != null && x.pos < INTENT_WINDOW ? 0 : 1) : 0;
   f.near = ctx.food && x.near ? 1 : 0;
+  f.format = x.fmtTier ? 1 : 0;   // test 143: an ebook / disc / digital copy when the physical thing was asked
   f.stock = x.p.in_stock === false ? 1 : 0;
   f.age = ctx.age != null && ctx.ageProvenExists && x.gf !== 'yes' ? 1 : 0;
   f.audience = x.audTier ? 1 : 0;   // the audience he named (kids / adult) or the adult default for clothing
@@ -545,6 +584,8 @@ function topFails(x, ctx) {
 export function topCheck(kept, ctx) {
   const out = { status: 'ok', fails: [], promoted_from: null };
   if (!kept.length) return { status: 'empty', fails: [], promoted_from: null };
+  ctx.topIntentNo = !!(ctx.R && ctx.R.type) && intentOf(kept[0], ctx) === 'no';   // test 145 (item 3)
+  kept.forEach((x, i) => { x.pos = i; });
   const N = Math.min(kept.length, 60);
   const key = (x) => { const f = topFails(x, ctx); return TOP_CHECKS.map((k) => f[k]); };
   let best = 0, bk = key(kept[0]);
@@ -557,7 +598,7 @@ export function topCheck(kept, ctx) {
   }
   if (best > 0) { const [x] = kept.splice(best, 1); kept.unshift(x); out.status = 'promoted'; out.promoted_from = best; out.was = firstFails; }
   out.fails = TOP_CHECKS.filter((k, i) => bk[i]);
-  if (out.fails.includes('kind') || out.fails.includes('near')) out.status = 'closest';
+  if (out.fails.includes('kind') || out.fails.includes('intent') || out.fails.includes('near') || out.fails.includes('format')) out.status = 'closest';
   else if (out.fails.includes('pack') && !ctx.packAsked) out.status = 'bulk';
   else if (out.fails.includes('luxury')) out.status = 'luxury';
   return out;
@@ -631,6 +672,9 @@ export function applyGlobalRules(products, query, opts) {
   const prices = kept.map((x) => rankAmount(x.p)).filter((v) => v != null);
   const mid = prices.length >= 4 ? median(prices) : null;
   const pkAsk = packAsked(query);
+  // test 143: physical first unless a format was asked (or the request is itself a video game)
+  const fmtOn = !formatAsked(query) && !FORMAT_FREE_DEPTS.has(reqDept);
+  const fmtWant = !FORMAT_FREE_DEPTS.has(reqDept) ? formatWanted(query) : null;   // he named one format: that one first
   // 9: unit price (food / household)
   const unitOn = UNIT_DEPTS.has(reqDept) || o.unitPrices === true;
   const units = new Map();
@@ -643,6 +687,7 @@ export function applyGlobalRules(products, query, opts) {
   for (const x of kept) {
     const k = finalKeys(x.p);
     x.group = k.group || 0; x.stock = k.stock || 0; x.fit = k.fit || 0; x.near = k.near || 0; x.says = k.says || 0; x.words = k.words || 0; x.sense = k.sense || 0;
+    x.fmtTier = fmtOn ? (formatOf(x.p) !== 'physical' ? 1 : 0) : fmtWant ? (formatOf(x.p) !== fmtWant ? 1 : 0) : 0; if (x.fmtTier) report.format_down = (report.format_down || 0) + 1;
     x.fitTier = (x.af.fit === 'yes' ? 0 : 1) + (x.mf === 'yes' ? 0 : x.mf === 'unknown' ? 1 : 2) + (x.gf === 'yes' ? 0 : x.gf === 'unknown' ? 1 : 2);
     const kid = isKidsItem(x.p);
     x.audTier = aud === 'kids' ? (kid ? 0 : 1) : aud === 'adult' ? (kid ? 1 : 0) : (wearableRequest(R) && age == null ? (kid ? 1 : 0) : 0);
@@ -658,9 +703,9 @@ export function applyGlobalRules(products, query, opts) {
   // relevance first (kind, stock, his musts, audience, store fit, the title names it, his other words,
   // plain kind before sub-kinds), THEN priced before unpriced, normal price before luxury, trusted
   // store before marketplace seller, sensible unit price, then the order it came in.
-  kept.sort((a, b) => (a.group - b.group) || (a.stock - b.stock) || (a.fitTier - b.fitTier) || (a.audTier - b.audTier) || (a.retTier - b.retTier) || (a.fit - b.fit) || (a.says - b.says) || (b.words - a.words) || (a.sense - b.sense) || (a.near - b.near) || (a.bulk - b.bulk) || (a.priceTier - b.priceTier) || (a.luxTier - b.luxTier) || (a.sellTier - b.sellTier) || (a.unitTier - b.unitTier) || (a.i - b.i));
+  kept.sort((a, b) => (a.group - b.group) || (a.fmtTier - b.fmtTier) || (a.stock - b.stock) || (a.fitTier - b.fitTier) || (a.audTier - b.audTier) || (a.retTier - b.retTier) || (a.fit - b.fit) || (a.says - b.says) || (b.words - a.words) || (a.sense - b.sense) || (a.near - b.near) || (a.bulk - b.bulk) || (a.priceTier - b.priceTier) || (a.luxTier - b.luxTier) || (a.sellTier - b.sellTier) || (a.unitTier - b.unitTier) || (a.i - b.i));
   // test 142 (rule 5): the final top check on THIS list, whatever path it came from
-  const top = topCheck(kept, { hasType: !!(R && R.type), food: reqDept === 'food' && !!(R && R.type), age, ageProvenExists: age != null && kept.some((x) => x.gf === 'yes'), pricedRightExists: kept.some((x) => x.p.price != null && (!(R && R.type) || x.group === 0)), packAsked: pkAsk });
+  const top = topCheck(kept, { R, hasType: !!(R && R.type), food: reqDept === 'food' && !!(R && R.type), age, ageProvenExists: age != null && kept.some((x) => x.gf === 'yes'), pricedRightExists: kept.some((x) => x.p.price != null && (!(R && R.type) || x.group === 0)), packAsked: pkAsk });
   if (top.status === 'closest' || top.status === 'bulk' || top.status === 'luxury') { top.asked = (R && R.type_words) || String(query || '').trim(); top.item = shortName(kept[0] && kept[0].p.title); }
   report.top = top;
   const out = kept.map((x) => {

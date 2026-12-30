@@ -28,8 +28,12 @@
    pricespeech.js, turnvoice.js changed; never reuse a 140 cache name.
    Test 142 (Dec 29, 2026): bumped (six general rules: main noun, common meaning, normal pack,
    toy age proven, final top check, one score sheet + talk-over answer fix) — spokenlines.js,
-   turntalk.js, ai.js, turnvoice.js, bargein.js, voicemode.js changed; never reuse a 141 cache name. */
-var V = 'ainshop-v45-test142';
+   turntalk.js, ai.js, turnvoice.js, bargein.js, voicemode.js changed; never reuse a 141 cache name.
+   Test 143 (Dec 29, 2026): bumped (shared search fixes, category rules, honest source failure /
+   12 s cap) — spokenlines.js, turntalk.js, ai.js, turnvoice.js, voicemode.js changed; never reuse a 142 cache name.
+   Test 146 (Dec 30, 2026): bumped (turn-model failure still searches; comma-free spoken lists split —
+   server only) — pages/index.html, voicemode.js (build marker) changed; never reuse a 145 cache name. */
+var V = 'ainshop-v49-test146';
 var SHELL = ['./', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/logo-512.png', 'icons/splash.png',
   'boot.js', 'home.js', 'i18n.js', 'textkit.js', 'feature-gate.js', 'featuregate.js', 'freshness.js', 'voiceprefs.js', 'voicelines.js', 'lineuse.js', 'spokenlines.js', 'helpersend.js', 'storegate.js',
   'app.js', 'checkout.js', 'intent.js', 'stores.js', 'history.js', 'watchlist.js', 'conversation.js', 'name.js', 'favorites.js', 'excludedstores.js', 'voicechoice.js',
@@ -37,7 +41,7 @@ var SHELL = ['./', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', '
   'corrections.js', 'location.js', 'barcode.js', 'orders.js', 'noisegate.js', 'show.js', 'miniplayer.js', 'callpause.js', 'reviews.js', 'coupons.js', 'storecall.js',
   'pricehistory.js', 'storeinfo.js', 'returns.js', 'sizes.js', 'memory.js', 'profilememory.js', 'usage.js', 'answers.js', 'emptysearch.js', 'returntop.js', 'koshersymbols.js', 'requestintent.js', 'savings.js',
   'ratings.js', 'push.js', 'runninglow.js', 'buywalk.js', 'sharelist.js', 'beeps.js', 'cues.js', 'wave.js', 'waitsound.js', 'bargein.js', 'wholeitem.js', 'hearvocab.js', 'hearing.js', 'hearlearn.js', 'limits.js', 'pricelimit.js', 'tracking.js', 'checkoutsteps.js', 'tour.js', 'reminders.js',
-  'smalltalk.js', 'voicemode.js', 'commands.js', 'michealth.js', 'ai.js', 'turntalk.js', 'pay.js', 'legal-common.js', 'vcmd-i18n.js', 'vcmd.js', 'menu.js', 'siri.js'];
+  'smalltalk.js', 'voicemode.js', 'phonetrace.js', 'commands.js', 'michealth.js', 'ai.js', 'turntalk.js', 'pay.js', 'legal-common.js', 'vcmd-i18n.js', 'vcmd.js', 'menu.js', 'siri.js'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== V; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener('fetch', function (e) {

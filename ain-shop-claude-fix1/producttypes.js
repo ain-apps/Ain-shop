@@ -329,19 +329,20 @@ cable|electronics||acc| cable, cables, cord, cords, usb cable, usb c cable, char
 adapter|electronics||acc| adapter, adapters, usb hub, usb c hub, hub, docking station, dock, usb adapter, usb c adapter, hdmi adapter, otg adapter, card reader, sd card reader, kvm switch, hdmi switch, hdmi splitter, displayport adapter, ethernet adapter, travel adapter, plug adapter, converter, dongle, multiport adapter, display adapter, usb switch
 power bank|electronics||| power bank, power banks, portable charger, battery pack, battery bank, magnetic power bank, magsafe battery pack, external battery, portable power station, power station, solar generator, portable battery
 battery|electronics||acc| battery, batteries, aa batteries, aaa batteries, rechargeable batteries, coin battery, 9v battery, lithium battery, replacement battery, laptop battery, battery charger
-laptop|electronics||| laptop, laptops, notebook computer, notebook pc, chromebook, macbook, macbook air, macbook pro, ultrabook, gaming laptop, 2 in 1 laptop, thinkpad, laptop computer, notebook, business laptop
+laptop|electronics||| laptop, laptops, notebook computer, notebook pc, chromebook, macbook, macbook air, macbook pro, ultrabook, gaming laptop, 2 in 1 laptop, thinkpad, laptop computer, business laptop
 desktop computer|electronics||| desktop, desktop computer, desktop pc, gaming pc, all in one computer, all in one pc, mini pc, imac, mac mini, mac studio, workstation, tower pc, computer
 tablet|electronics||| tablet, tablets, ipad, ipad air, ipad pro, ipad mini, galaxy tab, android tablet, fire tablet, kids tablet, drawing tablet, graphics tablet, e reader, ereader, kindle, surface pro
 monitor|electronics||| monitor, monitors, computer monitor, gaming monitor, 4k monitor, curved monitor, portable monitor, ultrawide monitor, display monitor, led monitor, lcd monitor, usb c monitor
 keyboard|electronics||| keyboard, keyboards, mechanical keyboard, wireless keyboard, gaming keyboard, bluetooth keyboard, keyboard and mouse, keyboard mouse combo, numeric keypad, keypad
 mouse|electronics||| mouse, mice, wireless mouse, gaming mouse, bluetooth mouse, trackball, ergonomic mouse, vertical mouse, trackpad, touchpad
 computer accessory|electronics||acc| mouse pad, mousepad, desk mat, keycaps, keycap set, wrist rest, laptop stand, laptop cooling pad, cooling pad, laptop sleeve, keyboard cover, webcam cover, monitor light bar, cable management, cable organizer, usb fan
+drive enclosure|electronics|computer accessory|acc| hard drive enclosure, ssd enclosure, drive enclosure, docking station hard drive, hard drive dock, hard drive caddy, drive caddy, hard drive tray, drive tray
 webcam|electronics||| webcam, web camera, conference camera, streaming camera, usb camera
 printer|electronics||| printer, printers, inkjet printer, laser printer, all in one printer, photo printer, label printer, receipt printer, scanner, document scanner, portable printer, sticker printer, thermal printer
 3d printer|electronics|printer|| 3d printer, 3d printers, fdm printer, resin printer, sla printer, 3d printing machine, ender, ender 3, k1, k1 max, k1c, halot, cr 10, cr10, sermoon, laser engraver, laser cutter, engraving machine, 3d scanner, cr scan, falcon laser engraver
 3d printer filament|electronics||| filament, filaments, pla filament, petg filament, abs filament, tpu filament, 3d printer filament, pla, petg, tpu, 3d printing resin, 3d printer resin, uv resin, standard resin, abs like resin, silk pla, pla plus, pla+
 3d printer part|electronics||acc| nozzle, nozzles, hotend, hot end, extruder, build plate, print bed, pei sheet, spring steel sheet, magnetic bed, glass bed, heat bed, mainboard, motherboard 3d, stepper motor, thermistor, heater cartridge, fep film, resin vat, upgrade kit, spare parts kit, belt kit, enclosure, filament dryer, spool holder, auto leveling sensor, bltouch, cr touch, display screen 3d, fan duct, hotend kit, nozzle kit
-storage drive|electronics||| hard drive, external hard drive, hdd, ssd, solid state drive, external ssd, portable ssd, nvme, m.2 ssd, usb flash drive, flash drive, thumb drive, memory card, sd card, micro sd card, microsd, nas, network attached storage, nas storage, private cloud storage, hard drive enclosure, ssd enclosure, drive enclosure, docking station hard drive
+storage drive|electronics||| hard drive, external hard drive, hdd, ssd, solid state drive, external ssd, portable ssd, nvme, m.2 ssd, usb flash drive, flash drive, thumb drive, memory card, sd card, micro sd card, microsd, nas, network attached storage, nas storage, private cloud storage
 networking|electronics||| router, routers, wifi router, wi fi router, mesh wifi, mesh system, wifi extender, range extender, access point, modem, cable modem, network switch, ethernet switch, powerline adapter, wifi adapter, bluetooth adapter, network card
 camera|electronics||| camera, cameras, digital camera, mirrorless camera, dslr, dslr camera, point and shoot camera, instant camera, film camera, action camera, gopro, 360 camera, camcorder, video camera, vlogging camera, drone, drones, fpv drone, camera drone
 camera lens|electronics|camera|acc| camera lens, lens camera, zoom lens, prime lens, telephoto lens, wide angle lens, macro lens, portrait lens, mm lens, f1.8 lens, f2.8 lens
@@ -419,7 +420,7 @@ automotive|automotive||| car parts, auto parts, brake pads, brakes, rotors, head
 pet supply|pets||| dog bed, cat bed, pet bed, dog collar, cat collar, leash, dog leash, harness dog, dog harness, pet carrier, dog crate, crate, kennel, cat litter, litter box, cat tree, scratching post, dog toy, cat toy, pet toy, pet bowl, dog bowl, aquarium, fish tank, bird cage, pet gate, dog clothes, dog sweater, pet shampoo, flea and tick, pet grooming, dog brush
 # ---------- office / school / media / party / crafts ----------
 office supply|office||| pen, pens, pencil, pencils, marker, markers, highlighter pen, notebook paper, notebooks, journal, planner, calendar, sticky notes, stapler, staples, paper clips, binder, folder, folders, envelope, envelopes, labels, label maker, printer paper, copy paper, ink cartridge, toner cartridge, ink, toner, whiteboard, dry erase board, bulletin board, scissors, tape dispenser, desk organizer, pencil case, calculator, shredder, laminator, school supplies
-book|media||| book, books, novel, paperback, hardcover, cookbook, children's book, kids book, board book, picture book, coloring book, workbook, textbook, ebook, audiobook, comic, comics, manga, graphic novel, magazine, magazine subscription, bible, dictionary, guide book, art book, journal book
+book|media||| book, books, novel, paperback, hardcover, cookbook, children's book, kids book, board book, picture book, coloring book, workbook, textbook, ebook, audiobook, comic, comics, manga, graphic novel, magazine, magazine subscription, bible, dictionary, guide book, art book, journal book, atlas, world atlas, road atlas, thesaurus, encyclopedia, almanac, hymnal, prayer book, siddur, haggadah
 music & movies|media||| vinyl record, vinyl, record lp, lp, cd album, music cd, dvd, blu ray, 4k blu ray, movie, film, box set dvd, soundtrack vinyl, instrument, guitar, acoustic guitar, electric guitar, bass guitar, ukulele, piano, digital piano, keyboard piano, drum set, drums, violin, flute, saxophone, trumpet, harmonica, microphone karaoke, guitar strings, guitar pedal, amplifier guitar, music stand
 party supply|party||| party supplies, balloons, balloon, banner, party decorations, birthday decorations, tableware party, party plates, party favors, pinata, streamers, confetti, cake topper, candles birthday, gift wrap, wrapping paper, gift bag, gift bags, gift box, greeting card, greeting cards, birthday card, christmas ornament, ornament, ornaments, christmas tree, artificial christmas tree, tree topper, stocking, christmas stocking, nativity, menorah, halloween decoration, halloween decorations, easter basket, garland
 mask|party||| mask, masks, halloween mask, masquerade mask, latex mask, animal mask, horror mask, superhero mask, venetian mask
@@ -658,6 +659,8 @@ export function sizesOf(text) {
 
 // Store/feed hints: department and gender for stores that sell one thing.
 export const STORE_HINTS = [
+  // test 143: the already-approved feeds (loaded only when their data is on disk — tools/catalog/load-approved-feeds-143.mjs)
+  [/books-?a-?million|booksamillion/i, { dept: 'media' }], [/\bfye\b|f\.y\.e\./i, { dept: 'media' }], [/parts ?geek/i, { dept: 'automotive' }], [/kaiya/i, { dept: 'baby' }], [/\bvevor\b|expondo/i, { dept: 'tools' }], [/office ?depot|officemax/i, { dept: 'office' }],
   [/rainbow/i, { dept: 'clothing', gender: 'women' }], [/gamivo|yuplay|gamefly/i, { dept: 'video_games' }], [/lighting new york|lighting-ny/i, { dept: 'home' }],
   [/luxury closet/i, { dept: 'clothing' }], [/ecosmetics|fragranceshop|perfumania/i, { dept: 'beauty' }], [/herbspro/i, { dept: 'health' }], [/abracadabra/i, { dept: 'party' }], [/watch gang/i, { dept: 'jewelry' }],
   [/jeulia|vy jewelry/i, { dept: 'jewelry' }], [/puma golf|cobra golf|pinemeadow/i, { dept: 'sports' }], [/soccergarage|soccer garage/i, { dept: 'sports' }],
@@ -736,7 +739,75 @@ export function titleTypeX(title0) {
   TTX_MEMO.set(key, r);
   return r;
 }
+// ---------------- test 143 (rules 1 + 2) ----------------
+// Rule 1 (main word): words in brackets describe a variant / style ("Carrying Case (Book Fold)",
+// "Tablet Sleeve [Book Style]"): when the words outside the brackets already name a kind, a kind
+// word inside them never decides what the item is.
+// Rule 2 (common meaning): a word with several meanings takes its USUAL meaning unless the same
+// text carries a clue for the other one. One small table of senses (not items): the usual sense
+// of "notebook" is a paper notebook (a computer only with computer words), "highlighter" is a
+// marker (makeup only with makeup words), "atlas" is a map book (a game only with game words).
+// The same reading is used for titles and for requests, so both sides always agree.
+const COMPUTER_CLUE = /\b(?:laptops?|computers?|pc|chromebooks?|intel|core\s?i[3579]|celeron|pentium|ryzen|amd|nvidia|geforce|rtx|gtx|ram|ssd|hdd|emmc|windows|win\s?1[01]|macos|macbook|latitude|thinkpad|ideapad|probook|elitebook|zbook|inspiron|vostro|xps|pavilion|envy|spectre|aspire|zenbook|vivobook|surface|motherboard|mainboard|lcd|touchpad|palmrest|hinge|bezel|battery|charger|ac adapter|\d{1,2}(?:\.\d)?\s?(?:"|”|''|inch|inches|in\b)|\d+\s?gb|\d+\s?tb|ghz|refurbished)\b/i;
+const MAKEUP_CLUE = /\b(?:makeup|make-up|cosmetics?|glow|glowy|shimmer\w*|bronz\w*|blush\w*|palettes?|powders?|pressed|baked|liquid|cream|creme|sticks?|balm|drops|face|cheeks?|cheekbones?|skin|luminous|lumini[sz]er|illuminat\w*|strobe|strobing|radiant|dewy|contour|beauty|primer|serum|spf)\b/i;
+const GAME_CLUE = /\b(?:games?|gaming|steam|keys?|global|en|eu|row|pc|xbox|playstation|ps[345]|switch|nintendo|edition|dlc|digital|download|code|online|vr|fallen|reborn)\b/i;
+export const COMMON_SENSE = [
+  { words: /^notebooks?$/, usual: 'office supply', other: 'laptop', clue: COMPUTER_CLUE },
+  { words: /^highlighters?$/, usual: 'office supply', other: 'highlighter', clue: MAKEUP_CLUE },
+  { words: /^atlas(?:es)?$/, usual: 'book', other: 'video game', clue: GAME_CLUE },
+];
+// The sense of a kind word read in `text`: the type to use, or null when the table has no entry.
+export function senseType(type, words, text) {
+  const w = String(words || '').toLowerCase().trim();
+  for (const c of COMMON_SENSE) {
+    if (!c.words.test(w)) continue;
+    if (type !== c.usual && type !== c.other) continue;
+    if (!TYPES.has(c.usual) || !TYPES.has(c.other)) return null;
+    return c.clue.test(String(text || '').replace(new RegExp('\\b' + w.replace(/[^a-z]/g, '') + '\\b', 'ig'), ' ')) ? c.other : c.usual;
+  }
+  return null;
+}
+const PAREN_RX = /\([^)]*\)|\[[^\]]*\]/g;
+// Test 143 (counted form): a kind noun right after a number is how many / what form of an EARLIER named kind
+// ("Spiral Notebook College Ruled 100 Sheets", "Ibuprofen 200mg Tablets") — cut the title before the number.
+// A bare 1-2 digit number right after a kind word is a model number ("iPhone 15 Case") and is left alone.
+const COUNT_UNIT = '(?:mg|mcg|g|ml|oz|ct|count|pc|pcs|piece|pieces|pk|pack|sheet|sheets)';
+function countedCut(title) {
+  const low = String(title || '').toLowerCase();
+  const hits = findTypes(low).filter((h) => h.type);
+  if (hits.length < 2) return title;
+  const last = hits[hits.length - 1];
+  if (!hits.slice(0, -1).some((h) => h.type !== last.type)) return title;
+  const esc = String(last.words).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m = new RegExp('(\\S+)\\s+(\\d[\\d.,]*)(\\s*-?\\s*' + COUNT_UNIT + ')?\\s*-?\\s*' + esc + '\\b').exec(low);
+  if (!m) return title;
+  const before = m[1].replace(/[^a-z0-9]/g, '');
+  const model = !m[3] && m[2].length <= 2 && hits.some((h) => String(h.words).split(' ').pop() === before);
+  if (model) return title;
+  const at = m.index + m[1].length;
+  const cut = title.slice(0, at).trim();
+  return findTypes(cut.toLowerCase()).some((h) => h.type) ? cut : title;
+}
 function titleTypeX0(title) {
+  title = String(title || '');
+  let parenKind = null;
+  const outside = title.replace(PAREN_RX, ' ').replace(/\s+/g, ' ').trim();
+  if (outside !== title.replace(/\s+/g, ' ').trim() && outside.length >= 3 && findTypes(headPart(cleanTitle(outside))).some((h) => h.type)) {
+    const inside = (title.match(PAREN_RX) || []).join(' ');
+    const ph = findTypes(inside).filter((h) => h.type);
+    if (ph.length) parenKind = ph[ph.length - 1].type;
+    title = outside;
+  }
+  title = countedCut(title);
+  let r = titleTypeX1(title);
+  if (r.tt) {
+    const st = senseType(r.tt.type, r.tt.words, title);
+    if (st && st !== r.tt.type) r = { tt: Object.assign({}, r.tt, { type: st }), not: { kind: r.tt.type, why: 'sense' } };
+  }
+  if (r.tt && parenKind && !r.not && parenKind !== r.tt.type && !typeFamily(parenKind).includes(r.tt.type)) r = { tt: r.tt, not: { kind: parenKind, why: 'paren' } };
+  return r;
+}
+function titleTypeX1(title) {
   const pills = PILLS_RX.test(String(title || '')); PILLS_RX.lastIndex = 0;
   title = cleanTitle(title).replace(PILLS_RX, ' capsules ');
   // "Brett Loveseat - Honey": after " - " comes the colour/variant; when the part
@@ -793,7 +864,7 @@ function titleTypeX0(title) {
 // A word right after the kind that makes the kind a DESCRIPTION when another
 // noun follows ("Doll Size Leotard", "Cat Shaped Pillow", "Dinosaur Themed Cake");
 // followed by a size / number it is a size spec ("Shoes Size 10") and is ignored.
-const DESCRIBE_TAIL = new Set(['size', 'sized', 'scale', 'scaled', 'style', 'styled', 'shape', 'shaped', 'themed', 'theme', 'print', 'printed', 'inspired', 'look', 'lookalike', 'motif', 'pattern', 'patterned', 'design', 'designed', 'logo', 'graphic']);
+const DESCRIBE_TAIL = new Set(['size', 'sized', 'scale', 'scaled', 'style', 'styled', 'shape', 'shaped', 'themed', 'theme', 'print', 'printed', 'inspired', 'look', 'lookalike', 'motif', 'pattern', 'patterned', 'design', 'designed', 'logo', 'graphic', 'fold', 'folio']);
 // An activity done TO the kind ("Bread Making Kit", "Milk Frothing Pitcher", "Cheese Serving Board").
 const ACTION_GERUND = new Set(['making', 'brewing', 'baking', 'frothing', 'serving', 'cutting', 'slicing', 'grating', 'steaming', 'cooking', 'warming', 'storing', 'carrying', 'cleaning', 'drying', 'chopping', 'rolling', 'peeling', 'decorating']);
 // Head nouns that are never the kind before them: components / parts of a device,
@@ -870,9 +941,17 @@ function refinePick(hits, pick, head) {
   return { pick };
 }
 // Why the picked kind word only describes another noun, or null.
+const PART_PRE = new Set(['replacement', 'spare', 'oem', 'refill']);
+const MADE_FOR_PRE = new Set(['pet', 'pets', 'dog', 'dogs', 'doggy', 'doggie', 'puppy', 'doll', 'dolls']);
 function modifierWhy(head, pick) {
   if (modifierHead(head, pick)) return 'part';
   if (!pick || typeof pick.at !== 'number' || !TYPES.get(pick.type)) return null;
+  // test 143 (rule 1 / parts down): "Replacement Lamp", "Spare Battery Charger" — a replacement part
+  // of something, not the thing (a request that says "replacement" is read by its words)
+  { const tk = tokens(head); const prev = tk[pick.at - 1]; if (prev && PART_PRE.has(prev)) return 'part';
+    // test 143 (rule 2): clothing named for a pet or a doll ("Rainbow Pet Tie", "Doll Dress") is that
+    // animal's / toy's item, not the person's clothing — unless he named the pet / doll himself
+    if (prev && MADE_FOR_PRE.has(prev) && (TYPES.get(pick.type) || {}).dept === 'clothing' && tk[pick.at - 2] !== 'hot') return 'made-for'; }
   const { tail: tail0 } = tailOf(head, pick);
   if (!tail0.length) return null;
   // "Doll Size Leotard" (another noun follows) — but "Shoes Size 10" / "Shirt Size Large" is a size spec
@@ -904,7 +983,9 @@ function modifierWhy(head, pick) {
 // of items: it never names a kind, and a word the dictionary knows as a kind
 // ("phone case", "shoe rack") is weighed by the dictionary first.
 // Measured on the 656k-row catalogue (tools/catalog/headnoun-eval.mjs).
-export const PART_NOUNS = new Set(['buckle', 'clip', 'lace', 'shoelace', 'insole', 'insert', 'liner', 'shell', 'cover', 'case', 'strap', 'holder', 'hanger', 'hook', 'charm', 'refill', 'replacement', 'attachment', 'part', 'accessory', 'organizer', 'rack', 'protector', 'guard', 'cleaner', 'deodorizer', 'stretcher', 'horn', 'extender', 'adapter', 'charger', 'mount', 'decal', 'sticker', 'patch', 'keychain', 'magnet', 'ornament', 'topper', 'nozzle', 'valve', 'gasket', 'maker', 'cooker', 'cutter', 'slicer', 'peeler', 'separator', 'poacher', 'frother', 'warmer', 'dispenser', 'container', 'opener', 'grinder', 'steamer', 'boiler', 'mold', 'mould', 'tray', 'carrier', 'stand', 'tag', 'pin']);
+export const PART_NOUNS = new Set(['buckle', 'clip', 'lace', 'shoelace', 'insole', 'insert', 'liner', 'shell', 'cover', 'case', 'strap', 'holder', 'hanger', 'hook', 'charm', 'refill', 'replacement', 'attachment', 'part', 'accessory', 'organizer', 'rack', 'protector', 'guard', 'cleaner', 'deodorizer', 'stretcher', 'horn', 'extender', 'adapter', 'charger', 'mount', 'decal', 'sticker', 'patch', 'keychain', 'magnet', 'ornament', 'topper', 'nozzle', 'valve', 'gasket', 'maker', 'cooker', 'cutter', 'slicer', 'peeler', 'separator', 'poacher', 'frother', 'warmer', 'dispenser', 'container', 'opener', 'grinder', 'steamer', 'boiler', 'mold', 'mould', 'tray', 'carrier', 'stand', 'tag', 'pin',
+  // test 143 (rule 1): more part / holder nouns ("Laptop Webcam ASSEMBLY", "Hard Drive ENCLOSURE", "Notebook CART", "Pen POUCH")
+  'assembly', 'enclosure', 'housing', 'caddy', 'bezel', 'pouch', 'cart', 'lock', 'bracket', 'ribbon', 'fuser', 'drum', 'flex', 'connector']);
 // " by Brand" ends the item part ("... 1 Each by 3M").
 function modifierHead(head, pick) {
   if (!pick || typeof pick.at !== 'number') return false;
@@ -913,7 +994,7 @@ function modifierHead(head, pick) {
   const toks = tokens(head);
   let end = toks.length;
   const by = toks.indexOf('by', 1); if (by >= 0) { if (pick.at >= by) return false; end = by; }
-  const tail = toks.slice(pick.at + pick.n, end);
+  const tail = trimTail(toks.slice(pick.at + pick.n, end));   // test 143: a trailing spec / model code ("720p") is not the head
   if (!tail.length || tail.length > 3) return false;      // keyword lists are not compounds
   if (findTypes(tail.join(' ')).some((h) => h.type)) return false;   // a later kind word was weighed by pickHead
   const last = tail[tail.length - 1];
@@ -1071,6 +1152,13 @@ export function productKind(p) {
       const fam = new Set(typeFamily(tx.not.kind).concat(typeAncestors(tx.not.kind)));
       if (!lt || fam.has(lt) || !TYPES.has(lt)) return tx.not.why === 'part' || tx.not.why === 'head-noun' ? ACCESSORY_KIND : OTHER_KIND;
     }
+    // test 143 (rules 1 + 2): the stored label came from a bracketed style word ("(Book Fold)") or
+    // from the other sense of a word ("notebook" labelled laptop with no computer word): the title's
+    // own reading wins
+    if (tt && tx.not && (tx.not.why === 'paren' || tx.not.why === 'sense') && lt && lt !== tt.type) {
+      const fam = new Set(typeFamily(tx.not.kind).concat(typeAncestors(tx.not.kind)));
+      if (fam.has(lt) && !typeFamily(lt).includes(tt.type)) return tt.type;
+    }
     if (lt && tt && tt.type !== lt && TYPES.has(lt) && typeFamily(lt).includes(tt.type)) return tt.type;
     return lt || (tt ? tt.type : null);
   } catch (e) { return null; }
@@ -1161,6 +1249,7 @@ export function parseRequest(query) {
   if (hits.length && requestModifierOnly(head)) hits = [];
   let pick = hits.length ? pickHead(hits) : null;
   if (pick && hits.length) { try { const rp = refinePick(findTypes(head).filter((h) => h.type), pick, head); if (rp.pick && !rp.other) pick = rp.pick; } catch (e) {} }   // test 142 rules 1-2
+  if (pick) { const st = senseType(pick.type, pick.words, q); if (st && st !== pick.type) pick = Object.assign({}, pick, { type: st }); }   // test 143 (rule 2): the usual meaning unless he gave a clue
   const g = genderOf(q.replace(/\bfor (my )?(mom|mother|dad|father|husband|wife|son|daughter|boyfriend|girlfriend)\b/gi, (m) => (/(mom|mother|wife|daughter|girlfriend)/i.test(m) ? ' women ' : / (son|daughter)/i.test(m) ? ' kids ' : ' men ')));
   return {
     type: pick ? pick.type : null,

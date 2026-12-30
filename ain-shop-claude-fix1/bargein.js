@@ -63,6 +63,11 @@
     var rw = words(herText);
     return words(text).filter(function (w) { return w.length >= 3 && !inLine(w, rw); });
   }
+  // Test 145 (voice replay rig, G2): at the END of a turn, a cough / door + "the" or "hmm" is not a new
+  // request. freshWords = newWords minus filler sounds and glue words, so the noise-gate drop
+  // (noisegate.js turnVerdict 'fresh') is not skipped by one filler word. onWords (cutting her) is unchanged.
+  var TURN_FILL = { the: 1, and: 1, but: 1, hmm: 1, hmmm: 1, umm: 1, ummm: 1, uhh: 1, uhm: 1, huh: 1, err: 1, erm: 1, ahh: 1, ohh: 1, ooh: 1, ugh: 1, well: 1 };
+  function freshWords(text, herText) { return newWords(text, herText).filter(function (w) { return !TURN_FILL[w]; }); }
 
   // Test 142 (Nati: talk-over stops her and listens; her own echo is ignored; a REAL answer that
   // repeats her words passes). Her line asks a question; what he says over her is a yes / no word
@@ -167,7 +172,7 @@
 
   var api = {
     onSpeechStart: onSpeechStart, onWords: onWords, cutMessages: cutMessages, isEchoOf: isEchoOf, answersHer: answersHer,
-    isStopWord: isStopWord, isHushWord: isHushWord, newWords: newWords, worstCutMs: worstCutMs, norm: norm,
+    isStopWord: isStopWord, isHushWord: isHushWord, newWords: newWords, freshWords: freshWords, worstCutMs: worstCutMs, norm: norm,
     VOICED_MS: VOICED_MS, RUN_MS: RUN_MS, ONSET_ECHO_MS: ONSET_ECHO_MS, TARGET_CUT_MS: TARGET_CUT_MS, POLL_MS: 40,
   };
   root.BAIN_BARGEIN = api;

@@ -15,6 +15,7 @@
 // Price stays a sorting hint only (price_hint); the live price check before
 // anything is spoken is unchanged.
 import * as P from './producttypes.js';
+import { intentVerdict } from './intentgate.js';   // test 145 (item 3)
 import { typoFixQuery } from './searchrouter.js';
 
 export const LABELS_BINDING = 'BAIN_DB_LABELS';
@@ -423,6 +424,8 @@ export function topQuality(products, query, n = 3) {
   // Test 141 (rule 1): a top 3 drawn ONLY from neighbouring-department specialists (milk = "Milk
   // Thistle" / "Golden Milk" from a health shop) is not a good answer: check the web too.
   if (R && R.type && nearN && nearN === list.length && !reasons.includes('store')) reasons.push('store_near');
+  // test 145 (item 3): the first item names another thing than he asked -> not good enough: wait for the whole web (sources widened)
+  if (R && R.type && !reasons.includes('kind') && intentVerdict(list[0] && list[0].title, R) === 'no') reasons.push('intent');
   return { good: reasons.length === 0, reasons };
 }
 function copyMeta(from, to) {

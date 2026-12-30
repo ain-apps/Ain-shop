@@ -6,7 +6,7 @@
 // Year-long search memory lives in its own module (monthmemory.js, v41) so
 // this file only wires it: lookup before the live search, remember after it.
 import { monthMemoryKey, monthMemoryRemember, monthMemoryLookup, monthMemoryRecheck, monthMemoryPrune } from './monthmemory.js';
-import { turnInput, parseTurnAnswer, composeSearchSpeech, composeMultiSearchSpeech, clarifyQuestion, broadItemClarify, honorBroadOk, correctionText, popularKey, popularTtl, nanoCents, listQueriesFor, splitShoppingList, LIST_MAX } from './turnvoice.js';
+import { turnInput, parseTurnAnswer, turnFallbackParse, composeSearchSpeech, composeMultiSearchSpeech, clarifyQuestion, broadItemClarify, honorBroadOk, correctionText, popularKey, popularTtl, nanoCents, listQueriesFor, splitShoppingList, LIST_MAX } from './turnvoice.js';
 import { searchIndex } from './feedindex.js'; // CJ feed index (Job 10): free product search from the pre-built feed, no AI cost
 import { scoreCandidates, sortCandidates, filterCandidates, toCandidate, toCandidates, verdictFor, searchFeedCandidates } from './searchcore.js'; // D.1 step 1: new search core
 import { parseQueryAttrs, parseCandidateAttrs, normalizeWord, tokenize, normalizeSpokenQuery, relaxedSearchQueries } from './attributes.js'; // D.1 steps 1+3: query/candidate attributes
@@ -14,13 +14,15 @@ import { planForCountry, PRESERVE_PARAMS, resolveQueryNode, nodeVocabTokens } fr
 import { labelsCandidates, labelSearchMode, typeGuardProducts, typeRankProducts, topQuality, stockGuard, finalOrderKeys } from './labelsearch.js';
 import { applyGlobalRules, rulesNote, cleanReturns, parseShipping, stockOf, topCheckLine } from './globalrules.js'; // test 141: the 12 global search rules, one final pass on every answer
 import { colorGate } from './producttypes.js';
-import { krogerProducts, krogerOn } from './grocery.js'; // test 142: official grocery leg (Kroger Product API) — OFF unless KROGER_* env is set; $0, food only
+import { ebayProducts, ebayOn } from './ebay.js'; // test 145 (item 5): eBay provider behind EBAY_ON=1 + EBAY_CLIENT_ID/SECRET — OFF by default (nothing set), flag-off search unchanged
+import { krogerProducts, krogerOn } from './grocery.js'; // test 144: Kroger nearest store by shopper ZIP (Locations + Product APIs) — on unless KROGER_ON=0, needs ID+SECRET only; $0, food only
 import * as PT from './producttypes.js';
 // test 141: the test-140 recorded-line generator (its module and route) is deleted — the clips are static files under voice/. // test 140: rewordQuery reads the plain kind name // test 137: exact colour respected (white != colorful), every answer // Dec 23 catalog labels: TEST label search (BAIN_DB_LABELS), undo = SEARCH_MODE 'old'
 import { intentOf, applyMusts, keepMustsInVariants } from './mustmatch.js'; // test 138: Rule 2 (one intent) + Rule 3 (musts hard on every answer)
 import { routeIntent, recipeIntro, departmentGuard, relevanceFloor, queryDepartment, nothingFoundSay, typoClose, DEPARTMENTS, wholeItemGate, nothingFoundBrandSay, synonymWords, synonymQueries, typoFixQuery, presentInProducts, soundFixQuery, brandOnlyClarify, recipeRouteFrom, ingredientGuard, isOpenRequest, openFloor } from './searchrouter.js'; // apply-five item 1 (Dec 22): intent router, department guard, relevance floor
 export { relaxedSearchQueries, correctionText }; // build 123: tested directly
 import { receive as hfReceive, served as hfServed, ownerList as hfOwnerList, ownerDecide as hfOwnerDecide } from './hearingfixes.js'; // test 137 / 138 round 2: shared word fixes — OFF unless env HEARING_SHARE = "1" (or test 137's HEARING_SHARE_TEST); never BAIN_DB (own dedicated HEARING_DB, else memory only, said as persistent:false)
+import './categoryrules.js'; // test 143: the shared category rules (side effect: globalThis.BAIN_CATRULES; generated from ain-shop-shared/lines/category-rules.json)
 import './cheaproute.js'; // model routing for the /api/ai/intent parse step (side effect: sets globalThis.BAIN_CHEAPROUTE; the router itself costs nothing)
 const MODEL = 'gpt-realtime-2.1-mini';
 const VOICE = 'marin';   // build 120: the default live-call voice (a warm woman's voice); the person can choose another by voice
@@ -288,6 +290,39 @@ async function clientFail(req, env, url) {
   let closed = false;   // v30: the call the app gave up on is closed now, not left to the sweep
   if (b.call) { try { closed = await closeReported(env, await limits(env), await store(env).get('openai_key'), ipHash, b.call); } catch (e) {} }
   return J({ ok: true, closed });
+}
+// Test 145 (item 2): phone-test traces. He says "that was wrong"; the phone (phonetrace.js /
+// Android PhoneTrace.kt) posts what just happened under a short spoken code. TEST site only
+// (TEST_LIMITS=1) — live answers 404 and stores nothing. Read back by code with GET ?id=CODE.
+let traceOK = false;
+async function traceTable(env) { if (traceOK) return; await DBOF(env).prepare('CREATE TABLE IF NOT EXISTS phone_traces (id TEXT PRIMARY KEY, day TEXT, at INTEGER, ip TEXT, build TEXT, platform TEXT, body TEXT)').run(); traceOK = true; }
+export function cleanTraceId(v) { const s = String(v || '').toUpperCase().trim(); return /^[ACEFHJKLMNPRTUWXY347]{5}$/.test(s) ? s : null; }
+export function cleanTrace(b) {
+  const o = b && typeof b === 'object' ? b : {};
+  const str = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, n);
+  const results = Array.isArray(o.results) ? o.results.slice(0, 5).map((r) => ({ title: str(r && r.title, 140), price: r && typeof r.price === 'number' ? r.price : null, store: str(r && r.store, 60) })) : [];
+  const log = Array.isArray(o.log) ? o.log.slice(-60).map((x) => str(x, 200)) : [];
+  return { id: cleanTraceId(o.id), at: str(o.at, 40), build: str(o.build, 30), platform: str(o.platform, 20), mode: str(o.mode, 12), lang: str(o.lang, 12), said: str(o.said, 120), query: str(o.query, 200), results, log };
+}
+async function phoneTrace(req, env, url) {
+  if (!env || env.TEST_LIMITS !== '1') return J({ error: 'not_found' }, 404);
+  if (req.method === 'GET') {
+    const id = cleanTraceId(url.searchParams.get('id')); if (!id) return J({ error: 'bad_id' }, 400);
+    const ipHash = await ipHashOf(req);
+    if (!(await bump(env, `traceget:${day()}:${ipHash}`, 100))) return J({ error: 'rate_limited' }, 429);
+    await traceTable(env);
+    const row = await DBOF(env).prepare('SELECT id, at, build, platform, body FROM phone_traces WHERE id = ?').bind(id).first();
+    return row ? J({ ok: true, id: row.id, at: row.at, build: row.build, platform: row.platform, trace: JSON.parse(row.body || '{}') }) : J({ ok: false, error: 'not_found' }, 404);
+  }
+  if (req.method !== 'POST') return J({ error: 'method' }, 405);
+  if (!sameOrigin(req, url)) return J({ error: 'forbidden' }, 403);
+  let b = {}; try { b = await req.json(); } catch (e) {}
+  const t = cleanTrace(b); if (!t.id) return J({ ok: false, error: 'bad_id' }, 400);
+  const ipHash = await ipHashOf(req), d = day();
+  if (!(await bump(env, `trace:${d}:${ipHash}`, 30))) return J({ ok: false, error: 'rate_limited' }, 429);
+  await traceTable(env);
+  await DBOF(env).prepare('INSERT OR REPLACE INTO phone_traces (id, day, at, ip, build, platform, body) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(t.id, d, Date.now(), ipHash, t.build, t.platform, JSON.stringify(t)).run();
+  return J({ ok: true, id: t.id, stored: true });
 }
 // Build 118: voice feedback email. The person dictates feedback by
 // voice, hears it read back, says yes, and the phone posts it here.
@@ -1249,12 +1284,36 @@ async function walmartAffiliate(env, q, L) {
 
 // test 142: the official store-API legs side by side (Walmart affiliate when asked for Walmart; Kroger for food requests when
 // KROGER_* env is set). Both are free; the answer has the same { items, cents, error } shape the Walmart leg always had.
+const KROGER_LEG = new WeakMap();   // test 144: one Kroger leg per search (index/memory/live paths share it; q.zip picks the store)
+function krogerLeg(env, q) {
+  const want = krogerOn(env) && isFoodRequest(q) && !excludedStore(q, 'Kroger') && !(q && q.fast);
+  if (!want) return Promise.resolve(null);
+  if (!KROGER_LEG.has(q)) KROGER_LEG.set(q, krogerProducts(env, q).catch(() => null));
+  return KROGER_LEG.get(q);
+}
+export function groceryInto(res, kr) {   // test 144: the honest Kroger line (store+city / no ZIP / no store near) rides every answer
+  try { if (res && kr && kr.grocery_note) { res.grocery_note = kr.grocery_note; if (kr.kroger_store) res.kroger_store = kr.kroger_store; } } catch (e) {}
+  return res;
+}
+// test 145 (item 5): the eBay leg — null (no network, nothing merged) unless EBAY_ON=1 + credentials; never food, never fast
+export function ebayLeg(env, q, opts) {
+  if (!ebayOn(env) || isFoodRequest(q) || excludedStore(q, 'eBay') || (q && q.fast)) return Promise.resolve(null);
+  return ebayProducts(env, q, opts).catch(() => null);
+}
+export function mergeEbay(base, eb) {
+  if (!eb || !(eb.items || []).length) return base;
+  const note = { source_ebay: eb.items.length };
+  if (!base) return Object.assign({ items: eb.items, cents: 0 }, note);
+  return Object.assign({}, base, note, { items: [].concat(base.items || [], eb.items) });
+}
 async function storeApis(env, q, L, wantWalmart) {
-  const wantKroger = isFoodRequest(q) && !excludedStore(q, 'Kroger') && !(q && q.fast);
-  const [wm, kr] = await Promise.all([wantWalmart ? walmartAffiliate(env, q, L) : Promise.resolve(null), wantKroger ? krogerProducts(env, q) : Promise.resolve(null)]);
-  if (!kr || !(kr.items || []).length) return wm;
-  if (!wm) return { items: kr.items, cents: 0, source_kroger: kr.items.length };
-  return Object.assign({}, wm, { items: [].concat(wm.items || [], kr.items), source_kroger: kr.items.length });
+  const [wm0, kr, eb] = await Promise.all([wantWalmart ? walmartAffiliate(env, q, L) : Promise.resolve(null), krogerLeg(env, q), ebayLeg(env, q)]);
+  const wm = eb ? mergeEbay(wm0, eb) : wm0;   // flag off: eb is null and wm is exactly the old Walmart answer
+  if (!kr) return wm;
+  const note = { grocery_note: kr.grocery_note || null, kroger_store: kr.kroger_store || null, source_kroger: (kr.items || []).length, kroger_error: kr.error || null };
+  if (!(kr.items || []).length) return wm ? Object.assign({}, wm, note) : Object.assign({ items: [], cents: 0 }, note);
+  if (!wm) return Object.assign({ items: kr.items, cents: 0 }, note);
+  return Object.assign({}, wm, note, { items: [].concat(wm.items || [], kr.items) });
 }
 
 // Walmart listing pages the searches cited (/browse/, /cp/, /shop/, /c/kp/ — allowed by walmart.com/robots.txt; /search is NOT
@@ -3060,7 +3119,7 @@ export async function processSearchResults(env, web, wm, q, L, fast) {
       feedItems = await feedMatches(env, q.query, 40);
     } catch (e) { feedItems = []; }
   }
-  let list = [].concat((wm && wm.items) || [], web.items || [], feedItems).map(p => Object.assign({}, p, { url: (p.source === 'walmart_affiliate' || p.source === 'kroger_api') ? p.url : canonUrl(String(p.url || '')), store: storeName(p.url, p.store) }));
+  let list = [].concat((wm && wm.items) || [], web.items || [], feedItems).map(p => Object.assign({}, p, { url: (p.source === 'walmart_affiliate' || p.source === 'kroger_api') ? p.url : canonUrl(String(p.url || '')), store: p.source === 'kroger_api' ? p.store : storeName(p.url, p.store) }));   // test 144: Kroger banner name (Ralphs/Fred Meyer/…) stays
   const stats = { found: list.length };
   const seen = new Map();
   list = list.filter(p => { if (!looksLikeProductUrl(p.url) || !p.title) { stats.not_product = (stats.not_product || 0) + 1; return false; } if (!isStoreProductPage(p.url)) { stats.not_store_page = (stats.not_store_page || 0) + 1; return false; } const k = normUrl(p.url); if (seen.has(k)) { stats.dup = (stats.dup || 0) + 1; const kept = seen.get(k); ['rating', 'reviews', 'price', 'price_text', 'image', 'brand', 'color', 'in_stock'].forEach((f) => { if ((kept[f] == null || kept[f] === '') && p[f] != null && p[f] !== '') kept[f] = p[f]; }); return false; } seen.set(k, p); return true; });   // build 121: a duplicate leg's stated rating/price fills the kept copy's gaps
@@ -3510,6 +3569,42 @@ export function typeRankInto(j, query) {
   } catch (e) {}
   return j;
 }
+// Test 143: the category rules (categoryrules.js, generated from the shared table) on every answer:
+// the category of the request, its spoken safety / fit line(s) and the one question for a missing
+// fit fact (category_rules.say), plus the list rules its flags name — otc_only (pharmacy, vitamins,
+// health, pet medicine): a listing that says prescription only is left out (never more than the
+// list; an all-prescription list becomes the honest cat_rx line); access_first (aids for blind /
+// low-vision users): listings that say talking / tactile / braille / large print come first.
+// Never empties a list for any other reason, never throws.
+export function categoryRulesInto(j, query) {
+  try {
+    const CR = globalThis.BAIN_CATRULES;
+    if (!CR || !j || j.multi) return j;
+    const r = CR.detect(query);
+    if (!r) return j;
+    const out = { category: r.category, sub: r.sub || null, name: r.name, lines: r.lines.slice(), ask: r.ask, flags: r.flags };   // sub = the aisle (test 143 item 11)
+    const list = Array.isArray(j.products) ? j.products : [];
+    if (r.flags.includes('otc_only') && list.length) {
+      const kept = list.filter((p) => !CR.rxOnly(String((p && p.title) || '') + ' ' + String((p && p.category) || '') + ' ' + String((p && p.description) || '')));
+      const dropped = list.length - kept.length;
+      if (dropped) {
+        out.rx_dropped = dropped;
+        j.products = kept;
+        if (typeof j.total === 'number') j.total = Math.max(kept.length, j.total - dropped);
+        if (!out.lines.includes('cat_rx')) out.lines.unshift('cat_rx');
+        if (!kept.length) { j.total = 0; if (!j.partial) j.nothing_found = true; }
+      }
+    }
+    if (r.flags.includes('access_first') && Array.isArray(j.products) && j.products.length > 1) {
+      const yes = [], no = [];
+      for (const p of j.products) (CR.accessWords(String((p && p.title) || '')) ? yes : no).push(p);
+      if (yes.length && no.length) { j.products = yes.concat(no); out.access_first = yes.length; }
+    }
+    out.say = CR.spoken(out) || null;
+    j.category_rules = out;
+  } catch (e) {}
+  return j;
+}
 // Test 142: the list-finishing chain of EVERY /api/shop/search answer (fresh, cached, partial /
 // poll, catalogue, web, widened, merged, each item of a list or recipe), in one exported place.
 export function finalizeList(j, rankQ, b, widened) {
@@ -3525,9 +3620,28 @@ export function finalizeList(j, rankQ, b, widened) {
   try { applyMusts(j, intentOf(rankQ, b), { audienceConflict }); } catch (e) {}
   try { if (Array.isArray(j.products) && !j.multi) j.products = stockGuard(j.products, rankQ); } catch (e) {}   // test 140 (rule d): out of stock never first
   globalRulesInto(j, rankQ, b.department);   // test 141: the 12 global rules (dedupe, allergy, model, age, audience, priced first, luxury, seller, unit price) + test 142 final top check
+  categoryRulesInto(j, (b && typeof b.said === 'string' && b.said) || rankQ);   // test 143: the category rules (safety / fit line, OTC only, access first)
+  return j;
+}
+// Test 143 (speed, honest partial): no search keeps the person waiting past 12 seconds. A
+// still-filling (partial) answer older than the cap is FINAL: what was found so far, said
+// honestly (spoken line time_cap) — the phone stops polling. The cheaper retry after a source
+// error runs only inside this window too.
+export const SEARCH_TIME_CAP_MS = 12000;
+export const SOURCE_RETRY_WINDOW_MS = 6000;
+export function timeCapInto(j, now) {
+  try {
+    if (!j || !j.partial || j.multi) return j;
+    const at = Number(j.partial_at || j.searched_at) || 0;
+    if (!at || (now || Date.now()) - at <= SEARCH_TIME_CAP_MS) return j;
+    j.partial = false; j.time_capped = true; j.partial_reason = 'time_cap'; delete j.web_pending;
+    const L = globalThis.BAIN_LINES; const line = L && L.line ? L.line('time_cap') : '';
+    if (line && Array.isArray(j.products) && j.products.length) j.time_cap_say = line;
+  } catch (e) {}
   return j;
 }
 async function shopSearch(req, env, ctx, url) {
+  const t0 = Date.now();
   let b = {};
   try { b = JSON.parse(await req.text()); } catch (e) { b = {}; }
   if (!b || typeof b !== 'object') b = {};
@@ -3559,6 +3673,7 @@ async function shopSearch(req, env, ctx, url) {
     const rankQ = j.relaxed_from || original || (j.query && j.query.query) || b.query || '';
     // Dec 23 catalog labels (TEST): label answers are already ranked against the
     // whole request (type gate + BM25 + rerank + sponsored rule); keep that order.
+    timeCapInto(j);   // test 143: a partial past the 12 s cap is final, said honestly
     finalizeList(j, rankQ, b, widened);   // test 142: one exported chain (the score sheet replays rows through it)
     if (b.symbol_report === true) { j.symbol_report = true; if (b.said) j.symbol_asked = String(b.said).slice(0, 120); }
     if (heardFix) j.heard_fix = heardFix;
@@ -3655,7 +3770,61 @@ async function shopSearch(req, env, ctx, url) {
     },
     background: (p) => { try { ctx.waitUntil(p); } catch (e) {} },
   });
-  const firstRes = finalize(out);
+  let firstRes = finalize(out);
+  // Test 143 (502 fix): a source error is never an empty error screen. One retry of the web
+  // legs (inside the retry window, at most 2 legs), then the second source — the catalogue /
+  // index only, the exact words and then the first two widened forms (no paid call) — then an
+  // honest 200 that names the failure (source_failed + the shared source_failed line), never
+  // "nothing exists". Every failed source is recorded (source_errors + one log line).
+  try {
+    if (firstRes.status >= 500 && b.relaxed_from == null) {
+      let e0 = null; try { e0 = await firstRes.clone().json(); } catch (e) {}
+      const err = e0 && e0.error;
+      if (err === 'search_failed' || err === 'search_timeout') {
+        const sourceErrors = [{ source: 'web', error: err, attempt: 1 }];
+        const okList = (r) => r && r.status === 200;
+        const read = async (res) => { try { return await res.clone().json(); } catch (e) { return null; } };
+        if (Date.now() - t0 < SOURCE_RETRY_WINDOW_MS) {
+          const r2 = finalize(await asR(await shopSearchOnce(mk(Object.assign({}, b, { retry_after_fail: true, leg_budget: 2 })), env, ctx, url)));
+          const j2 = await read(r2);
+          if (okList(r2) && j2 && Array.isArray(j2.products) && j2.products.length) { firstRes = J(Object.assign(j2, { source_errors: sourceErrors, retried_after_fail: true })); }
+          else sourceErrors.push({ source: 'web', error: (j2 && j2.error) || 'empty', attempt: 2 });
+        } else sourceErrors.push({ source: 'web', error: 'retry_skipped_time', attempt: 2 });
+        if (firstRes.status >= 500) {
+          let variants = []; try { variants = relaxedSearchQueries(original).slice(0, 2); } catch (e) {}
+          for (const qv of [original].concat(variants)) {
+            if (!qv) continue;
+            const r3 = finalize(await asR(await shopSearchOnce(mk(Object.assign({}, b, { query: qv, speculative: true, broad_ok: true }, qv !== original ? { relaxed_from: original } : {})), env, ctx, url)));
+            const j3 = await read(r3);
+            const wrongKind = !!(j3 && j3.top_check && j3.top_check.status === 'closest' && (j3.top_check.fails || []).some((f) => f === 'kind' || f === 'intent' || f === 'format'));   // test 145: + the intent gate   // test 143: another kind, or only a digital / disc copy of a physical thing   // only other kinds: not an answer, keep looking / say the failure
+            // a widened form ("photo" for "photo album") must still be the kind he ASKED for, judged on the original words
+            let lostKind = false;
+            try { const want = qv !== original ? PT.parseRequest(original).type : null; const top = j3 && j3.products && j3.products[0]; if (want && top) lostKind = PT.typeMatches(want, PT.productKind(top)) !== 'yes';
+              else if (qv !== original && top) {   // no known kind: every word he said (3+ letters) must still be in the title
+                const words = (String(original).toLowerCase().match(/[a-z]{3,}/g) || []).filter((w) => !['the', 'and', 'for', 'with', 'some', 'any'].includes(w));
+                const t = String(top.title || '').toLowerCase();
+                lostKind = words.some((w) => !new RegExp('\\b' + w.replace(/(?:es|s)$/, '')).test(t));
+              } } catch (e) {}
+            if (okList(r3) && j3 && Array.isArray(j3.products) && j3.products.length && !wrongKind && !lostKind) {
+              delete j3.speculative; delete j3.miss;
+              firstRes = J(Object.assign(j3, { source_errors: sourceErrors, second_source: 'catalogue' }, qv !== original ? { relaxed_from: original, relaxed_query: qv } : {}));
+              break;
+            }
+          }
+          if (firstRes.status >= 500) sourceErrors.push({ source: 'catalogue', error: 'empty' });
+        }
+        try { console.log(JSON.stringify({ source_failed: { q: String(original).slice(0, 60), errors: sourceErrors, recovered: firstRes.status < 500 } })); } catch (e) {}
+        if (firstRes.status >= 500) {
+          const LN = globalThis.BAIN_LINES;
+          const say = LN && LN.line ? LN.line('source_failed', { asked: original || 'that' }) : '';
+          const jf = { query: original, products: [], total: 0, partial: false, source_failed: true, source_errors: sourceErrors, say, cents: (e0 && e0.cents) || 0 };
+          categoryRulesInto(jf, original);   // the category line still rides along ("I can't book hotels…", "check the vehicle fits…")
+          return J(jf);
+        }
+        return firstRes;
+      }
+    }
+  } catch (e) {}
   // Test 140 (rule g): a FINAL zero gets ONE reworded retry (rewordQuery: the
   // plain kind + its department word, every must kept; food adds "grocery" and
   // goes to the grocery stores) through the same caps and budget as any
@@ -3830,13 +3999,14 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   // v31z: bumped for apply-five item 1 (department guard + relevance floor)
   // so no junk answer cached under the old rules is served again; a
   // department hint (recipe/project part) is part of the key only when set.
+  // test 144: bumped ('sc:v144:') — Kroger nearest-store rows/note by ZIP; test 143: — main word / common meaning / parts down / physical first / category rules change the answer
   // test 142: bumped ('sc:v142:') — main noun / common meaning / normal pack / final top check change the order
   // test 141: bumped ('sc:v141:') — the 12 global rules + the cache quality gate (a weak
   // answer is never served or stretched); test 140 entries are never served again.
   // test 140: bumped ('sc:v140:') — one final order for every source, label
   // answers through every guard, grocery stores for food: no answer cached
   // under the old order (out of stock first, shoe buckles first) is served.
-  const ck = 'sc:v142:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast].concat(q.department ? [q.department] : []).concat(labelSearchMode(env, { search_mode: q.search_mode }) === 'labels' ? ['labels-v1'] : [])))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
+  const ck = 'sc:v146:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast].concat(q.department ? [q.department] : []).concat(labelSearchMode(env, { search_mode: q.search_mode }) === 'labels' ? ['labels-v1'] : [])))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   if (meta && typeof meta === 'object') meta.ck = ck;   // Phase 2: the outer shopSearch may park a widened answer under this same key
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
@@ -4024,6 +4194,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   // month memory — a fresh check can neither be served stale nor leave
   // a stale answer behind. Debug never uses the index (raw live data).
   if (indexFirstApplies(fresh, debug)) {
+    const krP = speculative ? Promise.resolve(null) : krogerLeg(env, q);   // test 144: free Kroger leg beside the index
     const idxList = await indexFirstSearch(env, q, L);
     if (idxList && idxList.length && idxList.belowMin) {
       // Build 124: thin index (1-9 rows) — price-check them and seed
@@ -4055,13 +4226,17 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
         checked = checked.concat(await enrich(env, chunk, L, []));
       }
       const rest = idxList.slice(checkedN).map((p) => Object.assign({}, p, { price_source: 'index' }));
-      const list = ensurePricedRatedTop3(dropExcluded(checked.concat(rest), q)
+      const krIdx = await krP;   // test 144: nearest-Kroger rows join the index answer (dedup by URL)
+      const krItems = krIdx && krIdx.items ? krIdx.items.filter((p) => priceWithinLimits(p, q) && !excludedStore(q, p.store)) : [];
+      const seenIdx = new Set(krItems.map((p) => normUrl(p.url)));
+      const list = ensurePricedRatedTop3(dropExcluded(krItems.concat(checked.concat(rest).filter((p) => !seenIdx.has(normUrl(p.url)))), q)
         .filter((p) => priceWithinLimits(p, q))
         .map((p) => (p.rating === undefined ? Object.assign({}, p, { rating: null }) : p)));
       const rich = indexRichness(list, q, L);
       const res = { query: q, products: list, total: list.length, searched_at: Date.now(), source: 'feed_index', from_memory: false, cached: false, popular: popular, cents: 0, fresh: fresh, speculative: speculative,
         index_richness: rich,
         index_dbs: idxList.dbsQueried || [], index_dbs_missing: (idxList.dbsMissing || []).concat(idxList.dbsFailed || []) };
+      groceryInto(res, krIdx); if (krItems.length) res.source_kroger = krItems.length;
       // Build 120 chunk C (whole-web): a THIN index (few items, few
       // stores, or no priced top 3 — "running shoes" 48 items/5
       // stores, "earbuds" 59/3, verified Dec 14) no longer
@@ -4083,7 +4258,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
           || !(await spend(env, L, L.searchReserveCents, d));
         if (!capped) {
           if (!debug) { ctx.waitUntil(usageCount(env, 'search', '')); ctx.waitUntil(usageCount(env, 'query', normName(q.query))); }
-          const partialRes = Object.assign({}, res, { partial: true, web_pending: true, progress: progressOf({ plan: searchPlan(q, L), legsDone: [] }) });   // real pending stores for the hunt narration
+          const partialRes = Object.assign({}, res, { partial: true, partial_at: Date.now(), web_pending: true, progress: progressOf({ plan: searchPlan(q, L), legsDone: [] }) });   // real pending stores for the hunt narration
           await store(env).put(ck, JSON.stringify(Object.assign({}, partialRes, { cents: 0 })), { expirationTtl: L.searchCacheS }).catch(() => {});
           const bg2 = (async () => {
             try {
@@ -4102,6 +4277,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
               }
               const fullRes = { query: q, products: merged, total: merged.length, searched_at: Date.now(), source: 'feed_index+web_search', from_memory: false, cached: false, popular: popular, cents: cents2, fresh: false,
                 index_richness: rich, index_dbs: res.index_dbs, index_dbs_missing: res.index_dbs_missing };
+              groceryInto(fullRes, wm2);
               const weak2 = cacheWeak(merged, q, L);   // test 141 (rule 1): weak = short cache, no memory
               if (weak2) fullRes.weak_cached = true;
               if (capped2) { fullRes.cost_capped = true; fullRes.partial_reason = 'cost_cap'; }
@@ -4169,7 +4345,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
       return J(Object.assign({}, seedRes, { web_capped: true }));
     }
     if (!debug) { ctx.waitUntil(usageCount(env, 'search', '')); ctx.waitUntil(usageCount(env, 'query', normName(q.query))); }
-    const partialRes = Object.assign({}, seedRes, { partial: true, web_pending: true, progress: progressOf({ plan: searchPlan(q, L), legsDone: [] }) });
+    const partialRes = Object.assign({}, seedRes, { partial: true, partial_at: Date.now(), web_pending: true, progress: progressOf({ plan: searchPlan(q, L), legsDone: [] }) });
     await store(env).put(ck, JSON.stringify(Object.assign({}, partialRes, { cents: 0 })), { expirationTtl: L.searchCacheS }).catch(() => {});
     const bg3 = (async () => {
       try {
@@ -4245,7 +4421,8 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   // not the 20 s cap.
   if (!fresh && web.incomplete > 0 && web.finish && (out.list.length >= 1 || seedList.length)) {
     const partialList = seedList.length ? mergeSearchLists(seedList, out.list, q, L.maxResults || 100) : out.list;
-    const res = { query: q, products: partialList, total: partialList.length, partial: true, progress: progressOf(web), searched_at: Date.now(), source: (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '') + 'web_search', cents: (web.cents || 0), fresh: fresh, paid_legs: web.legs || 0 };
+    const res = { query: q, products: partialList, total: partialList.length, partial: true, partial_at: Date.now(), progress: progressOf(web), searched_at: Date.now(), source: (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '') + 'web_search', cents: (web.cents || 0), fresh: fresh, paid_legs: web.legs || 0 };
+    groceryInto(res, wm);
     if (debug) { res.stats = out.stats; res.raw = web.items; res.error = web.error; res.raw_text = web.text; res.plan = web.plan; res.cited = (web.urls || []).length; res.cited_urls = (web.urls || []).slice(0, 60); res.why = out.why; res.oa_status = web.status; res.incomplete = web.incomplete; }
     await store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0 })), { expirationTtl: L.searchCacheS });
     ctx.waitUntil((async () => {
@@ -4255,6 +4432,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
         const mergedBg = seedList.length ? mergeSearchLists(seedList, out2.list, q, L.maxResults || 100) : out2.list;
         const thinBg = cacheWeak(mergedBg, q, L);   // test 141 (rule 1)
         const fullRes = { query: q, products: mergedBg, total: mergedBg.length, searched_at: Date.now(), source: (seedList.length ? (seedSource || 'seed') + '+' : (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '')) + 'web_search', cents: (full.cents || 0), fresh: fresh, web_filled: !!seedList.length, paid_legs: full.legs || 0 };
+        groceryInto(fullRes, wm);
         if (full.cost_capped) { fullRes.cost_capped = true; fullRes.partial_reason = 'cost_cap'; }
         if (debug) { fullRes.stats = out2.stats; fullRes.raw = full.items; fullRes.error = full.error; fullRes.raw_text = full.text; fullRes.plan = full.plan; fullRes.cited = (full.urls || []).length; fullRes.cited_urls = (full.urls || []).slice(0, 60); fullRes.why = out2.why; fullRes.oa_status = full.status; fullRes.incomplete = 0; }
         await store(env).put(ck, JSON.stringify(Object.assign({}, fullRes, { cents: 0, popular: popular })), { expirationTtl: thinBg ? L.searchCacheS : cacheTtl });
@@ -4298,6 +4476,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   const finalList = seedList.length ? mergeSearchLists(seedList, out.list, q, L.maxResults || 100) : out.list;
   const finalThin = cacheWeak(finalList, q, L);   // test 141 (rule 1): weak = short cache, no memory
   const res = { query: q, products: finalList, total: finalList.length, progress: progressOf(web), searched_at: Date.now(), source: (seedList.length ? (seedSource || 'seed') + '+' : (wm && wm.items && wm.items.length ? 'walmart_affiliate+' : '')) + 'web_search', cents: (web.cents || 0), fresh: fresh, web_filled: !!seedList.length, paid_legs: web.legs || 0 };
+  groceryInto(res, wm);
   if (web.cost_capped) { res.cost_capped = true; res.partial_reason = 'cost_cap'; }
   if (debug) { res.stats = out.stats; res.raw = web.items; res.error = web.error; res.raw_text = web.text; res.plan = web.plan; res.cited = (web.urls || []).length; res.cited_urls = (web.urls || []).slice(0, 60); res.why = out.why; res.oa_status = web.status; res.incomplete = web.incomplete; }
   if (!fresh) ctx.waitUntil(store(env).put(ck, JSON.stringify(Object.assign({}, res, { cents: 0, popular: popular })), { expirationTtl: finalThin ? L.searchCacheS : cacheTtl }).catch(() => {}));
@@ -5763,21 +5942,45 @@ export async function aiTurn(req, env, ctx, url) {
   const d = day();
   if (!(await bump(env, `turn:${d}:${ipHash}`, L.ipTurnsDay))) return J({ error: 'rate_limited', scope: 'device' }, 429);
   if (!(await bump(env, `turn:${d}:all`, L.globalTurnsDay))) return J({ error: 'rate_limited', scope: 'global' }, 429);
-  if (!(await spend(env, L, L.turnReserveCents, d))) return J({ error: 'rate_limited', scope: 'budget' }, 429);
-  const t = withTimeout(L.turnTimeoutMs);
-  let r;
-  try {
-    r = await fetch(`${OA}/responses`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'content-type': 'application/json' }, signal: t.signal,
-      body: JSON.stringify({ model: L.turnModel, max_output_tokens: 300, input: turnInput(lang, text) }) });
-  } catch (e) { t.done(); return J({ error: 'ai_failed' }, 502); }
-  t.done();
-  if (!r.ok) return J({ error: 'ai_failed' }, 502);
-  let j = null; try { j = await r.json(); } catch (e) {}
-  const out = (j && j.output || []).filter((o) => o.type === 'message').map((o) => (o.content || []).map((c) => c.text || '').join('')).join('');
-  const u = (j && j.usage) || {};
-  ctx.waitUntil(settle(env, d, L.turnReserveCents, nanoCents(u)).catch(() => {}));
-  const parsed = parseTurnAnswer(out, text);
-  if (!parsed) return J({ error: 'ai_bad_answer' }, 502);
+  // Test 146 (Dec 30 phone video: "bread cheese milk eggs" -> "The search didn't work right now"): when the
+  // turn model cannot answer (OpenAI down / refused / over budget / bad answer) a request that names products
+  // is still searched — the same shopSearch, caps and honesty as always (Kroger + the index cost nothing) —
+  // instead of the whole turn failing before any store is asked. The model's HTTP status / error code (never
+  // the key) rides along as turn_fallback and in one log line, so a phone test shows WHY the model failed.
+  let turnFallback = null;
+  const aiDown = (why, status, code) => {
+    const fb = turnFallbackParse(text);
+    try { console.log(JSON.stringify({ turn_ai_failed: { why, status: status || 0, code: code || '', fallback: !!fb, q: String(text).slice(0, 60) } })); } catch (e) {}
+    if (!fb) return null;
+    turnFallback = { why, status: status || 0, code: String(code || '').slice(0, 60) };
+    return fb;
+  };
+  let parsed = null;
+  if (!(await spend(env, L, L.turnReserveCents, d))) {
+    parsed = aiDown('budget', 429, 'turn_budget');
+    if (!parsed) return J({ error: 'rate_limited', scope: 'budget' }, 429);
+  } else {
+    const t = withTimeout(L.turnTimeoutMs);
+    let r = null, why = '', st = 0, code = '';
+    try {
+      r = await fetch(`${OA}/responses`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'content-type': 'application/json' }, signal: t.signal,
+        body: JSON.stringify({ model: L.turnModel, max_output_tokens: 300, input: turnInput(lang, text) }) });
+    } catch (e) { why = (e && e.name === 'AbortError') ? 'timeout' : 'network'; }
+    t.done();
+    if (r && !r.ok) { why = 'http'; st = r.status; try { const ej = await r.json(); code = (ej && ej.error && (ej.error.code || ej.error.type)) || ''; } catch (e) {} }
+    if (why) {
+      ctx.waitUntil(settle(env, d, L.turnReserveCents, 0).catch(() => {}));   // nothing was spent: the reserve goes back
+      parsed = aiDown(why, st, code);
+      if (!parsed) return J({ error: 'ai_failed', ai_status: st, ai_code: String(code).slice(0, 60) }, 502);
+    } else {
+      let j = null; try { j = await r.json(); } catch (e) {}
+      const out = (j && j.output || []).filter((o) => o.type === 'message').map((o) => (o.content || []).map((c) => c.text || '').join('')).join('');
+      const u = (j && j.usage) || {};
+      ctx.waitUntil(settle(env, d, L.turnReserveCents, nanoCents(u)).catch(() => {}));
+      parsed = parseTurnAnswer(out, text);
+      if (!parsed) { parsed = aiDown('bad_answer', r.status, ''); if (!parsed) return J({ error: 'ai_bad_answer' }, 502); }
+    }
+  }
   honorBroadOk(parsed, b.broad_ok === true);   // Dec 22: the type question was answered "any"/"I don't know" — never ask it again
   if (parsed.command === 'search' && !parsed.args.query && !(Array.isArray(parsed.args.queries) && parsed.args.queries.length)) parsed.args.query = String(text || '').trim().slice(0, 200);
   // Phase 2 (Dec 22, Nati's "Sam Edelman shoes size 10"): the parse step may drop
@@ -5801,7 +6004,7 @@ export async function aiTurn(req, env, ctx, url) {
     if (q) {
       const clar = { item: c.item, options: c.options };
       if (Array.isArray(parsed.args.queries) && parsed.args.queries.length > 1) clar.queries = parsed.args.queries;
-      return J({ say: q, command: 'clarify', clarify: clar, idle_s: idleS, turn_model: L.turnModel });
+      return J({ say: q, command: 'clarify', clarify: clar, idle_s: idleS, turn_model: L.turnModel, ...(turnFallback ? { turn_fallback: turnFallback } : {}) });
     }
     // No real question to ask (should not happen — parseTurnAnswer
     // already validated 2+ options): search the item instead of
@@ -5810,7 +6013,7 @@ export async function aiTurn(req, env, ctx, url) {
     if (!Array.isArray(parsed.args.queries) || !parsed.args.queries.length) parsed.args.query = c.item;
     delete parsed.args.clarify;
   }
-  if (parsed.command !== 'search' && parsed.command !== 'recipe') return J({ say: parsed.say, command: parsed.command, idle_s: idleS, turn_model: L.turnModel });
+  if (parsed.command !== 'search' && parsed.command !== 'recipe') return J({ say: parsed.say, command: parsed.command, idle_s: idleS, turn_model: L.turnModel, ...(turnFallback ? { turn_fallback: turnFallback } : {}) });
   // a search: run the same search the Realtime path runs (same cache, same
   // 60/day per-phone search cap inside shopSearch), then speak the top 3
   // from the products that came back — never from the model's words.
@@ -5845,7 +6048,7 @@ export async function aiTurn(req, env, ctx, url) {
     let lq = [];
     try { lq = listQueriesFor(parsed.args, text, LIST_MAX); } catch (e) { lq = []; }
     const isList = (parsed.command === 'recipe' && parsed.args.recipe && Array.isArray(parsed.args.recipe.ingredients) && parsed.args.recipe.ingredients.length > 1) || lq.length > 1 || (Array.isArray(parsed.args.queries) && parsed.args.queries.length > 1);
-    if (isList) return J({ say: globalThis.BAIN_LINES.line('store_ask', { store: lockStore }), command: 'store_choice', store_choice: lockStore, idle_s: idleS, turn_model: L.turnModel });
+    if (isList) return J({ say: globalThis.BAIN_LINES.line('store_ask', { store: lockStore }), command: 'store_choice', store_choice: lockStore, idle_s: idleS, turn_model: L.turnModel, ...(turnFallback ? { turn_fallback: turnFallback } : {}) });
   }
   const scoped = (o) => (lockStore ? Object.assign(o, { store_scope: lockStore }) : o);
   // One shopSearch per query, in parallel — wall time stays about one
@@ -5882,7 +6085,7 @@ export async function aiTurn(req, env, ctx, url) {
     const results = await runSearches(parsed.args.recipe.ingredients);
     const f = flatten(results);
     const say = composeMultiSearchSpeech(results, 1) + ' Want me to add them all to your list?';
-    return J({ say, command: 'search', search: scoped({ query: dish, products: f.flat, total: f.totalAll, partial: f.anyPartial, results, recipe: { dish: dish, ingredients: parsed.args.recipe.ingredients } }), idle_s: idleS, turn_model: L.turnModel });
+    return J({ say, command: 'search', search: scoped({ query: dish, products: f.flat, total: f.totalAll, partial: f.anyPartial, results, recipe: { dish: dish, ingredients: parsed.args.recipe.ingredients } }), idle_s: idleS, turn_model: L.turnModel, ...(turnFallback ? { turn_fallback: turnFallback } : {}) });
   }
   // Multi-item search (Dec 8): the shopper listed several things at
   // once (e.g. scissors, a potato peeler, a belt for an 8-year-old).
@@ -5896,19 +6099,19 @@ export async function aiTurn(req, env, ctx, url) {
     const results = await runSearches(multiQs);
     const f = flatten(results);
     const say = composeMultiSearchSpeech(results, undefined, brevityOpt);
-    return J({ say, command: 'search', search: scoped({ query: results[0].query, products: f.flat, total: f.totalAll, partial: f.anyPartial, results }), idle_s: idleS, turn_model: L.turnModel });
+    return J({ say, command: 'search', search: scoped({ query: results[0].query, products: f.flat, total: f.totalAll, partial: f.anyPartial, results }), idle_s: idleS, turn_model: L.turnModel, ...(turnFallback ? { turn_fallback: turnFallback } : {}) });
   }
   let sr = null;
   try {
     const sres = await shopSearch(new Request(new URL('/api/shop/search', url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sb) }), env, ctx, url);
     sr = await sres.json();
   } catch (e) { sr = null; }
-  if (!sr || sr.error) return J({ say: 'The search didn\'t work right now. Please try again.', command: 'search', search: { error: (sr && sr.error) || 'search_failed' }, idle_s: idleS, turn_model: L.turnModel });
+  if (!sr || sr.error) return J({ say: 'The search didn\'t work right now. Please try again.', command: 'search', search: { error: (sr && sr.error) || 'search_failed' }, idle_s: idleS, turn_model: L.turnModel, ...(turnFallback ? { turn_fallback: turnFallback } : {}) });
   // Build 121: the search endpoint itself asked the Job 8 type question
   // (the model searched a broad item instead of clarifying) — speak it
   // exactly like a model clarify, same shape for the phone.
   if (sr.clarify && sr.clarify.item && Array.isArray(sr.clarify.options)) {
-    return J({ say: sr.say || clarifyQuestion(sr.clarify.item, sr.clarify.options), command: 'clarify', clarify: { item: sr.clarify.item, options: sr.clarify.options }, idle_s: idleS, turn_model: L.turnModel });
+    return J({ say: sr.say || clarifyQuestion(sr.clarify.item, sr.clarify.options), command: 'clarify', clarify: { item: sr.clarify.item, options: sr.clarify.options }, idle_s: idleS, turn_model: L.turnModel, ...(turnFallback ? { turn_fallback: turnFallback } : {}) });
   }
   // Build 111 (one count, spoken once): a partial answer is the first
   // rough list, not the final one — its count must never be spoken as if
@@ -5919,7 +6122,7 @@ export async function aiTurn(req, env, ctx, url) {
   // Phase 2: the search endpoint itself found a list in the words — its
   // per-item answer and spoken line go out as a multi-item search.
   if (sr.multi && Array.isArray(sr.results)) {
-    return J({ say: sr.say || composeMultiSearchSpeech(sr.results), command: 'search', search: scoped({ query: (sr.results[0] && sr.results[0].query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, results: sr.results }), idle_s: idleS, turn_model: L.turnModel });
+    return J({ say: sr.say || composeMultiSearchSpeech(sr.results), command: 'search', search: scoped({ query: (sr.results[0] && sr.results[0].query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, results: sr.results }), idle_s: idleS, turn_model: L.turnModel, ...(turnFallback ? { turn_fallback: turnFallback } : {}) });
   }
   // build 123 + Phase 2: honest about a wider search — what was asked,
   // what was searched instead, said once before the top 3.
@@ -5931,6 +6134,9 @@ export async function aiTurn(req, env, ctx, url) {
   if (sr.partial && Array.isArray(sr.weak_top) && sr.weak_top.length && (sr.products || []).length) say = globalThis.BAIN_LINES.line('weak_first') + ' ' + say;   // test 140 (rule f): a weak early list is said to be weak
   if (sr.rules_note && (sr.products || []).length) say = String(sr.rules_note) + ' ' + say;   // test 141 (rules 6/10/11): an unconfirmed allergy / model / age is said before the items
   if (lockStore && (sr.products || []).length) say = globalThis.BAIN_LINES.line('store_scope', { store: lockStore }) + ' ' + say;   // test 139 (R6): never silent about the lock
+  if (sr.time_capped && sr.time_cap_say && (sr.products || []).length) say = sr.time_cap_say + ' ' + say;   // test 143: the 12 s cap, said honestly
+  if (sr.category_rules && sr.category_rules.say && (sr.products || []).length) say = String(say).replace(/\s+$/, '') + ' ' + sr.category_rules.say;   // test 143: the category's safety / fit line + its one question, after the items
+  if (sr.source_failed && !(sr.products || []).length && sr.say) say = sr.say;   // test 143: a failed source is said as a failure, never "nothing exists"
   // Build 116: speculative hit/miss, counted server-side (usage_day).
   // A hit = the page's stable-partial query is exactly the query the
   // turn model extracted AND the search answered from the warmed
@@ -5938,7 +6144,7 @@ export async function aiTurn(req, env, ctx, url) {
   const specHint = typeof b.speculative_query === 'string' ? b.speculative_query.slice(0, 200) : '';
   const specHit = !!(specHint && specMatchQuery(specHint, parsed.args.query) && (sr.cached || sr.from_memory));
   if (specHint) ctx.waitUntil(usageCount(env, specHit ? 'spec_hit' : 'spec_miss', ''));
-  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, progress: sr.progress || null, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit, relaxed_from: sr.relaxed_from || null, relaxed_query: sr.relaxed_query || null, widened_early: !!sr.widened_early, widened_added: sr.widened_added || 0, closest: sr.closest || null, must_missing: sr.must_missing || null, symbol_report: !!sr.symbol_report, honest_say: (sr.closest || sr.must_missing || sr.named_heard || sr.kind_closest || (sr.top_check && sr.top_check.say)) ? (sr.say || null) : null, named_heard: sr.named_heard || null, kind_closest: sr.kind_closest || null, top_check: sr.top_check || undefined, store_scope: lockStore || undefined, weak_top: Array.isArray(sr.weak_top) && sr.weak_top.length ? sr.weak_top : undefined, rules_note: sr.rules_note || undefined, cost_capped: sr.cost_capped || undefined }, idle_s: idleS, turn_model: L.turnModel });   // test 138: the honest fields reach the phone voice   // test 139: + sound-alike name (R4), closest kind (R5), store scope (R6)
+  return J({ say, command: 'search', search: { query: (sr.query && sr.query.query) || parsed.args.query, products: sr.products || [], total: sr.total || 0, partial: !!sr.partial, progress: sr.progress || null, cached: !!sr.cached, popular: !!sr.popular, from_memory: !!sr.from_memory, price_rechecked: sr.price_rechecked || 0, speculative_hit: specHit, relaxed_from: sr.relaxed_from || null, relaxed_query: sr.relaxed_query || null, widened_early: !!sr.widened_early, widened_added: sr.widened_added || 0, closest: sr.closest || null, must_missing: sr.must_missing || null, symbol_report: !!sr.symbol_report, honest_say: (sr.closest || sr.must_missing || sr.named_heard || sr.kind_closest || (sr.top_check && sr.top_check.say)) ? (sr.say || null) : null, named_heard: sr.named_heard || null, kind_closest: sr.kind_closest || null, top_check: sr.top_check || undefined, store_scope: lockStore || undefined, weak_top: Array.isArray(sr.weak_top) && sr.weak_top.length ? sr.weak_top : undefined, rules_note: sr.rules_note || undefined, cost_capped: sr.cost_capped || undefined, category_rules: sr.category_rules || undefined, time_capped: sr.time_capped || undefined, time_cap_say: sr.time_cap_say || undefined, source_failed: sr.source_failed || undefined, source_say: sr.source_failed ? (sr.say || undefined) : undefined }, idle_s: idleS, turn_model: L.turnModel, ...(turnFallback ? { turn_fallback: turnFallback } : {}) });   // test 138: the honest fields reach the phone voice   // test 139: + sound-alike name (R4), closest kind (R5), store scope (R6)
 }
 
 async function api(req, env, ctx, url) {
@@ -5960,6 +6166,7 @@ async function api(req, env, ctx, url) {
     if (url.pathname === '/api/geo/reverse' && req.method === 'GET') return await reverse(req, env, url);
     if (url.pathname === '/api/limits' && req.method === 'GET') return J(await searchLimitFacts(await limitEnv(req, env), req));   // test 137: "what's my limit" (counts only)
     if (url.pathname === '/api/hearing-fixes.json' && req.method === 'GET') return J(await hfServed(env));   // test 137: only owner-approved word fixes (empty when shared learning is off)
+    if (url.pathname === '/api/test/trace' && req.method === 'GET') return await phoneTrace(req, env, url);   // test 145: read a phone trace back by its code (TEST_LIMITS=1 only)
     if (req.method !== 'POST') return J({ error: 'method_not_allowed' }, 405);
     if (url.pathname === '/api/hit') return await hit(req, env, url);
     if (url.pathname === '/api/hearing-fixes') {   // test 137: anonymous text pairs from phones whose owner said yes to accent help; writes nothing unless HEARING_SHARE = "1"
@@ -5975,6 +6182,7 @@ async function api(req, env, ctx, url) {
     if (url.pathname === '/api/ai/heartbeat') return await heartbeat(req, env, ctx, url, false);
     if (url.pathname === '/api/ai/end') return await heartbeat(req, env, ctx, url, true);
     if (url.pathname === '/api/ai/fail') return await clientFail(req, env, url);
+    if (url.pathname === '/api/test/trace') return await phoneTrace(req, env, url);   // test 145: TEST_LIMITS=1 only
     if (url.pathname === '/api/feedback') return await feedbackSend(req, env, url);
     if (url.pathname === '/api/push/register') return await pushRegister(req, env, url);
     if (url.pathname === '/api/push/drop') return await pushDrop(req, env, url);

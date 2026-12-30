@@ -270,7 +270,7 @@
     if (args.broad_ok) body.broad_ok = true;
     if (args.recipe && typeof args.recipe === 'string') body.recipe = args.recipe.slice(0, 60);   // test 137: a dish -> its ingredients, all searched at once in grocery stores (server shopSearch)   // build 121: type question asked, answered "any/all" — search the broad item, never re-ask
     var la = window.BAIN_LOC && BAIN_LOC.args();
-    if (la && la.zip && !body.near && (args.near_me || body.fast || BAIN_LOC.consent() === 'yes' || (BAIN_LOC.get() || {}).how === 'typed')) { body.zip = la.zip; body.loc = la.loc; }
+    if (la && la.zip && !body.near && BAIN_LOC.consent() !== 'no') { body.zip = la.zip; body.loc = la.loc; }   // test 144: saved ZIP with every search (nearest Kroger); a saved ZIP was typed/allowed, consent 'no' still blocks
     if (!body.near && !body.zip && args.near_me && S.place) { body.near = [S.place.city, S.place.region, S.place.country].filter(Boolean).join(', '); body.loc = { city: S.place.city, region: S.place.region, country: S.place.country }; }
     return body;
   }
