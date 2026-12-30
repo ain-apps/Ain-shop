@@ -68,6 +68,8 @@ interface LiveCallHost : LiveToolHost {
     fun liveVoice(): String? = null
     /** test 140 round 2: extra instruction text for the NEXT call (the saved accent, VoiceChoice.liveAccentLine); "" = none. */
     fun extraInstructions(): String = ""
+    /** test 145 (item 2): save a phone-test trace for his "that was wrong"; returns the line to say (the code), null = not saved. */
+    fun phoneTrace(said: String, mode: String): String? = null
     /** Dec 24 memory: his own words (corrections + liked brands) for the speech-to-text hint — memory on only. */
     fun hintWords(): List<String> = emptyList()
     /** Dec 24 noise clean: test hook for OpenAI input noise reduction ("near" | "far" | "off"; null = automatic). */
@@ -734,6 +736,10 @@ class LiveCall(
                 sayLine(d.said.line)
                 if (d.said.endLiveCall) afterSpeech(maxWaitMs = 9_000) { stop("cheaper") }
             }
+            TurnDecision.Trace -> {
+                hush()
+                host.phoneTrace(text, "call")?.let { sayLine(it) }
+            }
             TurnDecision.Stop -> {
                 hush()
                 send(LiveMessages.systemText("[The person said \"" + text.trim().take(40).replace("\"", "'") + "\": the app stopped you at once. Say nothing now; wait for what they say next. Do not repeat what you were saying unless they ask.]"))
@@ -836,7 +842,7 @@ class LiveCall(
     private fun gateTurn(itemId: String, text: String): String {
         val g = gateMap[itemId] ?: return "ok"
         val her = "$curSaid $lastSaid ${localGreet ?: ""}"
-        val fresh = !BargeIn.isEchoOf(text, her) && BargeIn.newWords(text, her).isNotEmpty()
+        val fresh = !BargeIn.isEchoOf(text, her) && BargeIn.freshWords(text, her).isNotEmpty()   // test 145 (= ai.js realNewWords)
         val s = sp?.takeIf { it.item == itemId }
         val asked = Regex("[?？؟]$").containsMatchIn(lastSaid.trim()) && clock() - spokeEnd < 20_000
         val n = text.trim().split(Regex("\\s+")).count { it.isNotEmpty() }

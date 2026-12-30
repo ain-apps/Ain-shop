@@ -64,6 +64,8 @@ sealed class TurnDecision {
     data class Buy(val answer: String) : TurnDecision()          // opened | declined
     data class Clarify(val result: ClarifyResult) : TurnDecision()
     data class VoiceCmd(val said: VoiceMode.Said) : TurnDecision()
+    /** test 145 (item 2): "that was wrong" -> a phone-test trace is saved and its code said; never sent to the model. */
+    object Trace : TurnDecision()
     object Stop : TurnDecision()
     data class BuyAsk(val n: Int) : TurnDecision()
     data class SmallTalk(val kind: String) : TurnDecision()
@@ -102,6 +104,8 @@ object LiveTurns {
             val r = ClarifyResolver.resolve(text, pc)
             if (r.cancel || r.meta == "repeat" || r.resolved != null || r.reask) return TurnDecision.Clarify(r)
         }
+        // test 145 (item 2, = web commands.js 'phonetrace'): "that was wrong" saves a trace, never a search
+        if (com.ainshop.app.data.PhoneTrace.match(text)) return TurnDecision.Trace
         // Better / Cheaper / which voice / version — done on the phone
         voiceMode?.command(text, c.appLang, liveOn = c.liveOn)?.let { return TurnDecision.VoiceCmd(it) }
         // "stop" while she talks: quiet at once, keep listening

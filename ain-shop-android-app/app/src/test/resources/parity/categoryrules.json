@@ -1,0 +1,5773 @@
+{
+ "source": "categoryrules.js (generated from lines/category-rules.json)",
+ "generated_by": "ain-shop-shared/tools/make-category-rules.mjs",
+ "cases": [
+  {
+   "q": "",
+   "category": null,
+   "sub": null,
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "3/4 violin",
+   "category": "music",
+   "sub": "strings",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "4 person tent",
+   "category": "camping",
+   "sub": "tents",
+   "lines": [
+    "cat_camping"
+   ],
+   "ask": null,
+   "say": "Check how many people it fits and the temperature or season rating."
+  },
+  {
+   "q": "8x10 picture frame",
+   "category": "photos",
+   "sub": "frames",
+   "lines": [
+    "cat_photos"
+   ],
+   "ask": null,
+   "say": "I can find frames and albums. I can't upload or print your photos."
+  },
+  {
+   "q": "Bible",
+   "category": "books",
+   "sub": "religious",
+   "lines": [
+    "cat_books"
+   ],
+   "ask": null,
+   "say": "Print copies come first. Say ebook or audiobook if you want one."
+  },
+  {
+   "q": "Bluetooth speaker",
+   "category": "electronics",
+   "sub": "audio",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "Kosher Wine’s Label",
+   "category": null,
+   "sub": null,
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "USB flash drive",
+   "category": "electronics",
+   "sub": "accessories",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "a hotel in paris",
+   "category": "travel",
+   "sub": "hotels",
+   "lines": [
+    "cat_travel"
+   ],
+   "ask": null,
+   "say": "I can't book hotels, flights or rental cars. I can help you shop for things like luggage."
+  },
+  {
+   "q": "acetaminophen",
+   "category": "pharmacy",
+   "sub": "pain_fever",
+   "lines": [
+    "cat_pharmacy"
+   ],
+   "ask": null,
+   "say": "Over-the-counter items only. I can't give medical advice, so read the label and ask a pharmacist or doctor."
+  },
+  {
+   "q": "acoustic guitar",
+   "category": "music",
+   "sub": "guitars",
+   "lines": [],
+   "ask": "cat_ask_instrument",
+   "say": "What size and level, and left- or right-handed?"
+  },
+  {
+   "q": "acrylic paint set",
+   "category": "crafts",
+   "sub": "painting",
+   "lines": [
+    "cat_crafts"
+   ],
+   "ask": null,
+   "say": "Check the amount, like yards or count, and the age and small-parts warning."
+  },
+  {
+   "q": "action figure",
+   "category": "toys",
+   "sub": "action_figures",
+   "lines": [
+    "cat_toys"
+   ],
+   "ask": null,
+   "say": "Check the age on the box and cpsc.gov for recalls. Small parts can choke children under 3."
+  },
+  {
+   "q": "advent calendar",
+   "category": "seasonal",
+   "sub": "christmas",
+   "lines": [
+    "cat_seasonal"
+   ],
+   "ask": null,
+   "say": "Check that it arrives before the holiday."
+  },
+  {
+   "q": "air fryer",
+   "category": "small_appliances",
+   "sub": "cooking",
+   "lines": [
+    "cat_small_appl"
+   ],
+   "ask": null,
+   "say": "Check the size, the voltage, and whether the controls are buttons or a touch screen."
+  },
+  {
+   "q": "allergy medicine",
+   "category": "pharmacy",
+   "sub": "allergy",
+   "lines": [
+    "cat_pharmacy"
+   ],
+   "ask": null,
+   "say": "Over-the-counter items only. I can't give medical advice, so read the label and ask a pharmacist or doctor."
+  },
+  {
+   "q": "amplified phone for seniors",
+   "category": "hearing",
+   "sub": "phones_alerts",
+   "lines": [
+    "cat_hearing"
+   ],
+   "ask": null,
+   "say": "I can't say whether a device fits your hearing. Over-the-counter hearing aids are for adults with mild to moderate loss; a hearing professional can check yours."
+  },
+  {
+   "q": "anklet",
+   "category": "jewelry",
+   "sub": "bracelets",
+   "lines": [
+    "cat_material"
+   ],
+   "ask": null,
+   "say": "I say the material exactly as the listing does; plated is not solid gold."
+  },
+  {
+   "q": "anniversary gift",
+   "category": "gifts",
+   "sub": "occasion",
+   "lines": [],
+   "ask": "cat_ask_date_zip",
+   "say": "What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "antacid",
+   "category": "pharmacy",
+   "sub": "digestive",
+   "lines": [
+    "cat_pharmacy"
+   ],
+   "ask": null,
+   "say": "Over-the-counter items only. I can't give medical advice, so read the label and ask a pharmacist or doctor."
+  },
+  {
+   "q": "antibiotics",
+   "category": "pharmacy",
+   "sub": "prescription",
+   "lines": [
+    "cat_rx",
+    "cat_pharmacy"
+   ],
+   "ask": null,
+   "say": "I can't help buy prescription medicine. Your pharmacy can help with that. Over-the-counter items only. I can't give medical advice, so read the label and ask a pharmacist or doctor."
+  },
+  {
+   "q": "apartment essentials",
+   "category": "new_home",
+   "sub": "essentials",
+   "lines": [
+    "cat_new_home"
+   ],
+   "ask": null,
+   "say": "Tell me one room or one item at a time, and I'll find it."
+  },
+  {
+   "q": "apple watch band",
+   "category": "watches",
+   "sub": "smartwatches",
+   "lines": [
+    "cat_watch"
+   ],
+   "ask": null,
+   "say": "I say the case and band material exactly as the listing does. Check the case size and band length."
+  },
+  {
+   "q": "area rug 5x7",
+   "category": "home",
+   "sub": "rugs",
+   "lines": [
+    "cat_home"
+   ],
+   "ask": null,
+   "say": "Check the size and the colour on the listing."
+  },
+  {
+   "q": "artificial plants",
+   "category": "home",
+   "sub": "faux_plants",
+   "lines": [
+    "cat_home"
+   ],
+   "ask": null,
+   "say": "Check the size and the colour on the listing."
+  },
+  {
+   "q": "atlas",
+   "category": "books",
+   "sub": "reference",
+   "lines": [
+    "cat_books"
+   ],
+   "ask": null,
+   "say": "Print copies come first. Say ebook or audiobook if you want one."
+  },
+  {
+   "q": "autographed baseball",
+   "category": "collectibles",
+   "sub": "memorabilia",
+   "lines": [
+    "cat_collectibles"
+   ],
+   "ask": null,
+   "say": "I can't check whether it's authentic. Look for the seller's authenticity guarantee, the condition and the return policy."
+  },
+  {
+   "q": "baby bottles",
+   "category": "baby",
+   "sub": "feeding",
+   "lines": [
+    "cat_baby"
+   ],
+   "ask": null,
+   "say": "Check cpsc.gov for recalls before you buy. For car seats and cribs, check the fit too."
+  },
+  {
+   "q": "baby car seat",
+   "category": "baby",
+   "sub": "car_seats",
+   "lines": [
+    "cat_baby"
+   ],
+   "ask": null,
+   "say": "Check cpsc.gov for recalls before you buy. For car seats and cribs, check the fit too."
+  },
+  {
+   "q": "baby monitor",
+   "category": "baby",
+   "sub": "nursery",
+   "lines": [
+    "cat_baby"
+   ],
+   "ask": null,
+   "say": "Check cpsc.gov for recalls before you buy. For car seats and cribs, check the fit too."
+  },
+  {
+   "q": "baby wipes",
+   "category": "baby",
+   "sub": "diapering",
+   "lines": [
+    "cat_baby"
+   ],
+   "ask": null,
+   "say": "Check cpsc.gov for recalls before you buy. For car seats and cribs, check the fit too."
+  },
+  {
+   "q": "bachelorette party supplies",
+   "category": "wedding",
+   "sub": "party",
+   "lines": [
+    "cat_wedding"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Order early and check that delivery comes well before the wedding. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "backpack",
+   "category": "bags",
+   "sub": "backpacks",
+   "lines": [
+    "cat_bag"
+   ],
+   "ask": null,
+   "say": "Check the size in the listing against what you need to carry."
+  },
+  {
+   "q": "baking sheet",
+   "category": "kitchen",
+   "sub": "bakeware",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "balance bike",
+   "category": "bikes",
+   "sub": "adult_bikes",
+   "lines": [
+    "cat_bike"
+   ],
+   "ask": "cat_ask_rider",
+   "say": "Check the frame or wheel size for the rider's height, and check cpsc.gov for recalls. How tall is the rider?"
+  },
+  {
+   "q": "balloons",
+   "category": "party",
+   "sub": "decorations",
+   "lines": [],
+   "ask": "cat_ask_party",
+   "say": "What date is the party, and what ZIP code should it ship to?"
+  },
+  {
+   "q": "ballpoint pen",
+   "category": "office",
+   "sub": "writing",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "ballpoint pens",
+   "category": "office",
+   "sub": "writing",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "bananas",
+   "category": "groceries",
+   "sub": "produce",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "bandages",
+   "category": "pharmacy",
+   "sub": "first_aid",
+   "lines": [
+    "cat_pharmacy"
+   ],
+   "ask": null,
+   "say": "Over-the-counter items only. I can't give medical advice, so read the label and ask a pharmacist or doctor."
+  },
+  {
+   "q": "baseball cards",
+   "category": "collectibles",
+   "sub": "trading_cards",
+   "lines": [
+    "cat_collectibles"
+   ],
+   "ask": null,
+   "say": "I can't check whether it's authentic. Look for the seller's authenticity guarantee, the condition and the return policy."
+  },
+  {
+   "q": "baseball glove",
+   "category": "sports",
+   "sub": "team_sports",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "baseboard trim",
+   "category": "flooring",
+   "sub": "trim",
+   "lines": [
+    "cat_flooring"
+   ],
+   "ask": "cat_ask_sqft",
+   "say": "Measure the room in square feet and add about ten percent extra. Check how much one box covers. How many square feet is the room?"
+  },
+  {
+   "q": "basketball",
+   "category": "sports",
+   "sub": "team_sports",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "bath mat",
+   "category": "bathroom",
+   "sub": "rugs_mats",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "bath towels",
+   "category": "bathroom",
+   "sub": "towels",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "bathroom faucet",
+   "category": "bathroom",
+   "sub": "faucets",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "beads",
+   "category": "crafts",
+   "sub": "beading",
+   "lines": [
+    "cat_crafts"
+   ],
+   "ask": null,
+   "say": "Check the amount, like yards or count, and the age and small-parts warning."
+  },
+  {
+   "q": "bed frame",
+   "category": "furniture",
+   "sub": "bedroom",
+   "lines": [
+    "cat_furniture"
+   ],
+   "ask": null,
+   "say": "Check the size, the delivery fee and whether assembly is needed, and cpsc.gov for recalls. Anchor tall furniture to the wall."
+  },
+  {
+   "q": "bed pillows",
+   "category": "bedding",
+   "sub": "pillows",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "belt",
+   "category": "clothing",
+   "sub": "accessories",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "bible",
+   "category": "books",
+   "sub": "religious",
+   "lines": [
+    "cat_books"
+   ],
+   "ask": null,
+   "say": "Print copies come first. Say ebook or audiobook if you want one."
+  },
+  {
+   "q": "bidet attachment",
+   "category": "bathroom",
+   "sub": "toilets",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "bike helmet",
+   "category": "bikes",
+   "sub": "adult_bikes",
+   "lines": [
+    "cat_bike",
+    "cat_helmet"
+   ],
+   "ask": null,
+   "say": "Check the frame or wheel size for the rider's height, and check cpsc.gov for recalls. Check the size. I mention a safety rating only if the listing shows one."
+  },
+  {
+   "q": "bike lights",
+   "category": "bikes",
+   "sub": "adult_bikes",
+   "lines": [
+    "cat_bike"
+   ],
+   "ask": null,
+   "say": "Check the frame or wheel size for the rider's height, and check cpsc.gov for recalls."
+  },
+  {
+   "q": "bike lock",
+   "category": "bikes",
+   "sub": "adult_bikes",
+   "lines": [
+    "cat_bike"
+   ],
+   "ask": null,
+   "say": "Check the frame or wheel size for the rider's height, and check cpsc.gov for recalls."
+  },
+  {
+   "q": "bike pump",
+   "category": "bikes",
+   "sub": "adult_bikes",
+   "lines": [
+    "cat_bike"
+   ],
+   "ask": null,
+   "say": "Check the frame or wheel size for the rider's height, and check cpsc.gov for recalls."
+  },
+  {
+   "q": "binder",
+   "category": "office",
+   "sub": "organization",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "binoculars",
+   "category": "hobbies",
+   "sub": "astronomy_optics",
+   "lines": [
+    "cat_hobbies"
+   ],
+   "ask": null,
+   "say": "Check the skill level and the age on the box."
+  },
+  {
+   "q": "biography",
+   "category": "books",
+   "sub": "nonfiction",
+   "lines": [
+    "cat_books"
+   ],
+   "ask": null,
+   "say": "Print copies come first. Say ebook or audiobook if you want one."
+  },
+  {
+   "q": "biotin",
+   "category": "vitamins",
+   "sub": "beauty",
+   "lines": [
+    "cat_vitamins"
+   ],
+   "ask": null,
+   "say": "I can't say what a supplement does for your health. Read the label and ask your doctor."
+  },
+  {
+   "q": "bird cage",
+   "category": "pet",
+   "sub": "small_pets_birds",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "bird feeder",
+   "category": "backyard",
+   "sub": null,
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "birthday banner",
+   "category": "party",
+   "sub": "decorations",
+   "lines": [],
+   "ask": "cat_ask_party",
+   "say": "What date is the party, and what ZIP code should it ship to?"
+  },
+  {
+   "q": "birthday candles",
+   "category": "party",
+   "sub": "birthday",
+   "lines": [],
+   "ask": "cat_ask_party",
+   "say": "What date is the party, and what ZIP code should it ship to?"
+  },
+  {
+   "q": "birthday flowers",
+   "category": "flowers",
+   "sub": "occasion",
+   "lines": [
+    "cat_flowers"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Live flowers spoil, so check the delivery date and the total with fees before you order. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "birthday gift for mom",
+   "category": "gifts",
+   "sub": "for_her",
+   "lines": [],
+   "ask": "cat_ask_date_zip",
+   "say": "What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "birthday party supplies",
+   "category": "party",
+   "sub": "decorations",
+   "lines": [],
+   "ask": "cat_ask_party",
+   "say": "What date is the party, and what ZIP code should it ship to?"
+  },
+  {
+   "q": "blackout curtains",
+   "category": "curtains",
+   "sub": "curtains",
+   "lines": [
+    "cat_curtains"
+   ],
+   "ask": null,
+   "say": "Check the width and length against your window."
+  },
+  {
+   "q": "blackout curtains 52 x 84",
+   "category": "curtains",
+   "sub": "curtains",
+   "lines": [
+    "cat_curtains"
+   ],
+   "ask": null,
+   "say": "Check the width and length against your window."
+  },
+  {
+   "q": "blanket",
+   "category": "bedding",
+   "sub": "blankets",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "bleach",
+   "category": "cleaning",
+   "sub": "laundry",
+   "lines": [
+    "cat_cleaning"
+   ],
+   "ask": null,
+   "say": "Never mix cleaners, especially bleach and ammonia. Keep them away from children and pets."
+  },
+  {
+   "q": "blender",
+   "category": "small_appliances",
+   "sub": "blending",
+   "lines": [
+    "cat_small_appl"
+   ],
+   "ask": null,
+   "say": "Check the size, the voltage, and whether the controls are buttons or a touch screen."
+  },
+  {
+   "q": "blood pressure monitor",
+   "category": "medical",
+   "sub": "monitors",
+   "lines": [
+    "cat_health"
+   ],
+   "ask": null,
+   "say": "Read the label and check the size before you buy. I can't give medical advice."
+  },
+  {
+   "q": "blue light glasses",
+   "category": "eyeglasses",
+   "sub": "blue_light",
+   "lines": [
+    "cat_eyeglasses"
+   ],
+   "ask": null,
+   "say": "Prescription glasses and contact lenses need your eye doctor's prescription. I can find frames, readers and sunglasses; check the size and strength on the listing."
+  },
+  {
+   "q": "bluetooth speaker",
+   "category": "electronics",
+   "sub": "audio",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "board game",
+   "category": "toys",
+   "sub": "games_puzzles",
+   "lines": [
+    "cat_toys"
+   ],
+   "ask": null,
+   "say": "Check the age on the box and cpsc.gov for recalls. Small parts can choke children under 3."
+  },
+  {
+   "q": "bonsai tree",
+   "category": "plants",
+   "sub": "bonsai",
+   "lines": [
+    "cat_plants"
+   ],
+   "ask": "cat_ask_zip",
+   "say": "Live plants ship by weather, so check delivery to your ZIP code. Some plants are toxic to cats and dogs. What ZIP code is it for? Growing zones and shipping depend on it."
+  },
+  {
+   "q": "book a flight to new york",
+   "category": "travel",
+   "sub": "flights",
+   "lines": [
+    "cat_travel"
+   ],
+   "ask": null,
+   "say": "I can't book hotels, flights or rental cars. I can help you shop for things like luggage."
+  },
+  {
+   "q": "book a hotel room",
+   "category": "travel",
+   "sub": "hotels",
+   "lines": [
+    "cat_travel"
+   ],
+   "ask": null,
+   "say": "I can't book hotels, flights or rental cars. I can help you shop for things like luggage."
+  },
+  {
+   "q": "bookcase",
+   "category": "furniture",
+   "sub": "office",
+   "lines": [
+    "cat_furniture"
+   ],
+   "ask": null,
+   "say": "Check the size, the delivery fee and whether assembly is needed, and cpsc.gov for recalls. Anchor tall furniture to the wall."
+  },
+  {
+   "q": "boots",
+   "category": "shoes",
+   "sub": "boots",
+   "lines": [],
+   "ask": "cat_ask_shoe_size",
+   "say": "Tell me your shoe size and width and I'll narrow it down."
+  },
+  {
+   "q": "bracelet",
+   "category": "jewelry",
+   "sub": "bracelets",
+   "lines": [
+    "cat_material"
+   ],
+   "ask": null,
+   "say": "I say the material exactly as the listing does; plated is not solid gold."
+  },
+  {
+   "q": "braille labels",
+   "category": "lowvision",
+   "sub": "braille",
+   "lines": [
+    "cat_lowvision"
+   ],
+   "ask": null,
+   "say": "Items whose listings say talking, tactile, braille or large print come first."
+  },
+  {
+   "q": "brake pads",
+   "category": "auto",
+   "sub": "brakes",
+   "lines": [
+    "cat_auto"
+   ],
+   "ask": "cat_ask_vehicle",
+   "say": "Check that it fits your vehicle before you buy. What year, make and model is the vehicle?"
+  },
+  {
+   "q": "brake pads for a 2015 toyota camry",
+   "category": "auto",
+   "sub": "brakes",
+   "lines": [
+    "cat_auto"
+   ],
+   "ask": null,
+   "say": "Check that it fits your vehicle before you buy."
+  },
+  {
+   "q": "bread",
+   "category": "groceries",
+   "sub": "bakery",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "bridesmaid dresses",
+   "category": "wedding",
+   "sub": "attire",
+   "lines": [
+    "cat_wedding"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Order early and check that delivery comes well before the wedding. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "broom",
+   "category": "cleaning",
+   "sub": "tools",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "bump dots",
+   "category": "lowvision",
+   "sub": "braille",
+   "lines": [
+    "cat_lowvision"
+   ],
+   "ask": null,
+   "say": "Items whose listings say talking, tactile, braille or large print come first."
+  },
+  {
+   "q": "cactus",
+   "category": "plants",
+   "sub": "succulents",
+   "lines": [
+    "cat_plants"
+   ],
+   "ask": "cat_ask_zip",
+   "say": "Live plants ship by weather, so check delivery to your ZIP code. Some plants are toxic to cats and dogs. What ZIP code is it for? Growing zones and shipping depend on it."
+  },
+  {
+   "q": "calligraphy set",
+   "category": "hobbies",
+   "sub": "writing",
+   "lines": [
+    "cat_hobbies"
+   ],
+   "ask": null,
+   "say": "Check the skill level and the age on the box."
+  },
+  {
+   "q": "camp stove",
+   "category": "camping",
+   "sub": "cooking",
+   "lines": [
+    "cat_camping"
+   ],
+   "ask": null,
+   "say": "Check how many people it fits and the temperature or season rating."
+  },
+  {
+   "q": "camping chair",
+   "category": "camping",
+   "sub": "furniture",
+   "lines": [
+    "cat_camping"
+   ],
+   "ask": null,
+   "say": "Check how many people it fits and the temperature or season rating."
+  },
+  {
+   "q": "candles",
+   "category": "home",
+   "sub": "decor_accents",
+   "lines": [
+    "cat_home"
+   ],
+   "ask": null,
+   "say": "Check the size and the colour on the listing."
+  },
+  {
+   "q": "cane",
+   "category": "mobility",
+   "sub": "canes",
+   "lines": [
+    "cat_mobility"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and the height range on the listing. A doctor or physical therapist can help you pick the right fit."
+  },
+  {
+   "q": "canvas prints",
+   "category": "photos",
+   "sub": "prints",
+   "lines": [
+    "cat_photos"
+   ],
+   "ask": null,
+   "say": "I can find frames and albums. I can't upload or print your photos."
+  },
+  {
+   "q": "car battery",
+   "category": "auto",
+   "sub": "batteries",
+   "lines": [
+    "cat_auto"
+   ],
+   "ask": "cat_ask_vehicle",
+   "say": "Check that it fits your vehicle before you buy. What year, make and model is the vehicle?"
+  },
+  {
+   "q": "car rental at lax",
+   "category": "travel",
+   "sub": "car_rental",
+   "lines": [
+    "cat_travel"
+   ],
+   "ask": null,
+   "say": "I can't book hotels, flights or rental cars. I can help you shop for things like luggage."
+  },
+  {
+   "q": "car seat",
+   "category": "baby",
+   "sub": "car_seats",
+   "lines": [
+    "cat_baby"
+   ],
+   "ask": null,
+   "say": "Check cpsc.gov for recalls before you buy. For car seats and cribs, check the fit too."
+  },
+  {
+   "q": "carpet tiles",
+   "category": "flooring",
+   "sub": "carpet",
+   "lines": [
+    "cat_flooring"
+   ],
+   "ask": "cat_ask_sqft",
+   "say": "Measure the room in square feet and add about ten percent extra. Check how much one box covers. How many square feet is the room?"
+  },
+  {
+   "q": "carry on suitcase",
+   "category": "luggage",
+   "sub": "carry_on",
+   "lines": [
+    "cat_luggage"
+   ],
+   "ask": null,
+   "say": "Carry-on size limits vary by airline, so check yours. A smart bag's battery usually has to come out to fly."
+  },
+  {
+   "q": "cat litter",
+   "category": "pet",
+   "sub": "litter",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "cat toys",
+   "category": "pet",
+   "sub": "pet_toys",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "cat tree",
+   "category": "pet",
+   "sub": "beds_furniture",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "ceiling light",
+   "category": "lighting",
+   "sub": "ceiling",
+   "lines": [
+    "cat_fixture"
+   ],
+   "ask": null,
+   "say": "A wired-in light fixture needs an electrician."
+  },
+  {
+   "q": "ceiling paint",
+   "category": "paint",
+   "sub": "interior",
+   "lines": [
+    "cat_paint"
+   ],
+   "ask": "cat_ask_paint",
+   "say": "A gallon covers about 350 to 400 square feet. Check the VOC level; spray and oil paint may not ship. What color and finish, and about how big is the room?"
+  },
+  {
+   "q": "cereal",
+   "category": "groceries",
+   "sub": "pantry",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "chair",
+   "category": "furniture",
+   "sub": null,
+   "lines": [
+    "cat_furniture"
+   ],
+   "ask": null,
+   "say": "Check the size, the delivery fee and whether assembly is needed, and cpsc.gov for recalls. Anchor tall furniture to the wall."
+  },
+  {
+   "q": "challah cover",
+   "category": "judaica",
+   "sub": "shabbat",
+   "lines": [
+    "cat_judaica"
+   ],
+   "ask": null,
+   "say": "I read only what the store's listing says. Check the symbol on the package."
+  },
+  {
+   "q": "chandelier",
+   "category": "lighting",
+   "sub": "ceiling",
+   "lines": [
+    "cat_fixture"
+   ],
+   "ask": null,
+   "say": "A wired-in light fixture needs an electrician."
+  },
+  {
+   "q": "charm bracelet",
+   "category": "jewelry",
+   "sub": "bracelets",
+   "lines": [
+    "cat_material"
+   ],
+   "ask": null,
+   "say": "I say the material exactly as the listing does; plated is not solid gold."
+  },
+  {
+   "q": "cheap airfare",
+   "category": "travel",
+   "sub": "flights",
+   "lines": [
+    "cat_travel"
+   ],
+   "ask": null,
+   "say": "I can't book hotels, flights or rental cars. I can help you shop for things like luggage."
+  },
+  {
+   "q": "checked suitcase",
+   "category": "luggage",
+   "sub": "checked",
+   "lines": [
+    "cat_luggage"
+   ],
+   "ask": null,
+   "say": "Carry-on size limits vary by airline, so check yours. A smart bag's battery usually has to come out to fly."
+  },
+  {
+   "q": "cheese",
+   "category": "groceries",
+   "sub": "dairy_eggs",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "chest freezer",
+   "category": "large_appliances",
+   "sub": "freezers",
+   "lines": [
+    "cat_large_appl"
+   ],
+   "ask": "cat_ask_space",
+   "say": "Check the delivery fee, installation, haul-away and the return policy before you order. How wide, deep and tall is the space, and is it gas or electric?"
+  },
+  {
+   "q": "children's picture book",
+   "category": "books",
+   "sub": "kids",
+   "lines": [
+    "cat_books"
+   ],
+   "ask": null,
+   "say": "Print copies come first. Say ebook or audiobook if you want one."
+  },
+  {
+   "q": "christmas lights",
+   "category": "seasonal",
+   "sub": "christmas",
+   "lines": [
+    "cat_seasonal"
+   ],
+   "ask": null,
+   "say": "Check that it arrives before the holiday."
+  },
+  {
+   "q": "christmas ornaments",
+   "category": "seasonal",
+   "sub": "christmas",
+   "lines": [
+    "cat_seasonal"
+   ],
+   "ask": null,
+   "say": "Check that it arrives before the holiday."
+  },
+  {
+   "q": "christmas stockings",
+   "category": "seasonal",
+   "sub": "christmas",
+   "lines": [
+    "cat_seasonal"
+   ],
+   "ask": null,
+   "say": "Check that it arrives before the holiday."
+  },
+  {
+   "q": "christmas tree",
+   "category": "seasonal",
+   "sub": "christmas",
+   "lines": [
+    "cat_seasonal"
+   ],
+   "ask": null,
+   "say": "Check that it arrives before the holiday."
+  },
+  {
+   "q": "chronograph watch",
+   "category": "watches",
+   "sub": "all",
+   "lines": [
+    "cat_watch"
+   ],
+   "ask": null,
+   "say": "I say the case and band material exactly as the listing does. Check the case size and band length."
+  },
+  {
+   "q": "circular saw",
+   "category": "tools",
+   "sub": "power_tools",
+   "lines": [
+    "cat_tools"
+   ],
+   "ask": null,
+   "say": "Check whether the battery and charger are included."
+  },
+  {
+   "q": "clutch",
+   "category": "bags",
+   "sub": "handbags",
+   "lines": [
+    "cat_bag"
+   ],
+   "ask": null,
+   "say": "Check the size in the listing against what you need to carry."
+  },
+  {
+   "q": "coffee",
+   "category": "groceries",
+   "sub": "beverages",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "coffee maker",
+   "category": "small_appliances",
+   "sub": "coffee_tea",
+   "lines": [
+    "cat_small_appl"
+   ],
+   "ask": null,
+   "say": "Check the size, the voltage, and whether the controls are buttons or a touch screen."
+  },
+  {
+   "q": "coffee mugs",
+   "category": "kitchen",
+   "sub": "dinnerware",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "collage picture frame",
+   "category": "photos",
+   "sub": "frames",
+   "lines": [
+    "cat_photos"
+   ],
+   "ask": null,
+   "say": "I can find frames and albums. I can't upload or print your photos."
+  },
+  {
+   "q": "collagen",
+   "category": "vitamins",
+   "sub": "beauty",
+   "lines": [
+    "cat_vitamins"
+   ],
+   "ask": null,
+   "say": "I can't say what a supplement does for your health. Read the label and ask your doctor."
+  },
+  {
+   "q": "coloring book",
+   "category": "books",
+   "sub": "activity",
+   "lines": [
+    "cat_books"
+   ],
+   "ask": null,
+   "say": "Print copies come first. Say ebook or audiobook if you want one."
+  },
+  {
+   "q": "comforter",
+   "category": "bedding",
+   "sub": "comforters",
+   "lines": [],
+   "ask": "cat_ask_bed",
+   "say": "What bed size: twin, full, queen or king?"
+  },
+  {
+   "q": "comic book",
+   "category": "books",
+   "sub": "comics",
+   "lines": [
+    "cat_books"
+   ],
+   "ask": null,
+   "say": "Print copies come first. Say ebook or audiobook if you want one."
+  },
+  {
+   "q": "composition notebook",
+   "category": "school",
+   "sub": "paper",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "compression socks",
+   "category": "medical",
+   "sub": "braces_supports",
+   "lines": [
+    "cat_health"
+   ],
+   "ask": null,
+   "say": "Read the label and check the size before you buy. I can't give medical advice."
+  },
+  {
+   "q": "conditioner",
+   "category": "beauty",
+   "sub": "hair",
+   "lines": [
+    "cat_beauty"
+   ],
+   "ask": null,
+   "say": "Check the ingredients and allergy warnings. A shade name is the seller's and may look different."
+  },
+  {
+   "q": "confetti",
+   "category": "party",
+   "sub": "decorations",
+   "lines": [],
+   "ask": "cat_ask_party",
+   "say": "What date is the party, and what ZIP code should it ship to?"
+  },
+  {
+   "q": "construction paper",
+   "category": "school",
+   "sub": "paper",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "contact lens solution",
+   "category": "eyeglasses",
+   "sub": "contacts",
+   "lines": [
+    "cat_eyeglasses"
+   ],
+   "ask": null,
+   "say": "Prescription glasses and contact lenses need your eye doctor's prescription. I can find frames, readers and sunglasses; check the size and strength on the listing."
+  },
+  {
+   "q": "cookbook",
+   "category": "books",
+   "sub": "cookbooks",
+   "lines": [
+    "cat_books"
+   ],
+   "ask": null,
+   "say": "Print copies come first. Say ebook or audiobook if you want one."
+  },
+  {
+   "q": "cooler",
+   "category": "outdoor",
+   "sub": "relax",
+   "lines": [
+    "cat_outdoor"
+   ],
+   "ask": null,
+   "say": "Check the weather and temperature rating in the listing."
+  },
+  {
+   "q": "cordless drill",
+   "category": "tools",
+   "sub": "power_tools",
+   "lines": [
+    "cat_tools"
+   ],
+   "ask": null,
+   "say": "Check whether the battery and charger are included."
+  },
+  {
+   "q": "corsage",
+   "category": "flowers",
+   "sub": "corsages",
+   "lines": [
+    "cat_flowers"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Live flowers spoil, so check the delivery date and the total with fees before you order. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "cough syrup",
+   "category": "pharmacy",
+   "sub": "cold_flu",
+   "lines": [
+    "cat_pharmacy"
+   ],
+   "ask": null,
+   "say": "Over-the-counter items only. I can't give medical advice, so read the label and ask a pharmacist or doctor."
+  },
+  {
+   "q": "crayons",
+   "category": "school",
+   "sub": "supplies",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "crib",
+   "category": "baby",
+   "sub": "nursery",
+   "lines": [
+    "cat_baby"
+   ],
+   "ask": null,
+   "say": "Check cpsc.gov for recalls before you buy. For car seats and cribs, check the fit too."
+  },
+  {
+   "q": "crossbody bag",
+   "category": "bags",
+   "sub": "handbags",
+   "lines": [
+    "cat_bag"
+   ],
+   "ask": null,
+   "say": "Check the size in the listing against what you need to carry."
+  },
+  {
+   "q": "cruise to the bahamas",
+   "category": "travel",
+   "sub": "cruises",
+   "lines": [
+    "cat_travel"
+   ],
+   "ask": null,
+   "say": "I can't book hotels, flights or rental cars. I can help you shop for things like luggage."
+  },
+  {
+   "q": "crutches",
+   "category": "mobility",
+   "sub": "crutches",
+   "lines": [
+    "cat_mobility"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and the height range on the listing. A doctor or physical therapist can help you pick the right fit."
+  },
+  {
+   "q": "curtain rod",
+   "category": "curtains",
+   "sub": "curtains",
+   "lines": [
+    "cat_curtains"
+   ],
+   "ask": "cat_ask_window",
+   "say": "Check the width and length against your window. How wide and how long is the window, and do you want blackout?"
+  },
+  {
+   "q": "curtains",
+   "category": "curtains",
+   "sub": "curtains",
+   "lines": [
+    "cat_curtains"
+   ],
+   "ask": "cat_ask_window",
+   "say": "Check the width and length against your window. How wide and how long is the window, and do you want blackout?"
+  },
+  {
+   "q": "cutting board",
+   "category": "kitchen",
+   "sub": "cutlery",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "dash cam",
+   "category": "auto",
+   "sub": "interior",
+   "lines": [
+    "cat_auto"
+   ],
+   "ask": "cat_ask_vehicle",
+   "say": "Check that it fits your vehicle before you buy. What year, make and model is the vehicle?"
+  },
+  {
+   "q": "deck stain",
+   "category": "paint",
+   "sub": "stain_sealer",
+   "lines": [
+    "cat_paint"
+   ],
+   "ask": "cat_ask_paint",
+   "say": "A gallon covers about 350 to 400 square feet. Check the VOC level; spray and oil paint may not ship. What color and finish, and about how big is the room?"
+  },
+  {
+   "q": "deodorant",
+   "category": "beauty",
+   "sub": "bath_body",
+   "lines": [
+    "cat_beauty"
+   ],
+   "ask": null,
+   "say": "Check the ingredients and allergy warnings. A shade name is the seller's and may look different."
+  },
+  {
+   "q": "desk",
+   "category": "furniture",
+   "sub": "office",
+   "lines": [
+    "cat_furniture"
+   ],
+   "ask": null,
+   "say": "Check the size, the delivery fee and whether assembly is needed, and cpsc.gov for recalls. Anchor tall furniture to the wall."
+  },
+  {
+   "q": "desk lamp",
+   "category": "lighting",
+   "sub": "lamps",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "desk organizer",
+   "category": "office",
+   "sub": "organization",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "diamond stud earrings",
+   "category": "jewelry",
+   "sub": "earrings",
+   "lines": [
+    "cat_material"
+   ],
+   "ask": null,
+   "say": "I say the material exactly as the listing does; plated is not solid gold."
+  },
+  {
+   "q": "diapers",
+   "category": "baby",
+   "sub": "diapering",
+   "lines": [
+    "cat_baby"
+   ],
+   "ask": null,
+   "say": "Check cpsc.gov for recalls before you buy. For car seats and cribs, check the fit too."
+  },
+  {
+   "q": "dictionary",
+   "category": "books",
+   "sub": "reference",
+   "lines": [
+    "cat_books"
+   ],
+   "ask": null,
+   "say": "Print copies come first. Say ebook or audiobook if you want one."
+  },
+  {
+   "q": "digital piano",
+   "category": "music",
+   "sub": "keys",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "digital picture frame",
+   "category": "photos",
+   "sub": "frames",
+   "lines": [
+    "cat_photos"
+   ],
+   "ask": null,
+   "say": "I can find frames and albums. I can't upload or print your photos."
+  },
+  {
+   "q": "digital watch",
+   "category": "watches",
+   "sub": "all",
+   "lines": [
+    "cat_watch"
+   ],
+   "ask": null,
+   "say": "I say the case and band material exactly as the listing does. Check the case size and band length."
+  },
+  {
+   "q": "dining table",
+   "category": "furniture",
+   "sub": "dining",
+   "lines": [
+    "cat_furniture"
+   ],
+   "ask": null,
+   "say": "Check the size, the delivery fee and whether assembly is needed, and cpsc.gov for recalls. Anchor tall furniture to the wall."
+  },
+  {
+   "q": "dinner plates",
+   "category": "kitchen",
+   "sub": "dinnerware",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "dish soap",
+   "category": "cleaning",
+   "sub": "dish",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "dishwasher",
+   "category": "large_appliances",
+   "sub": "dishwashers",
+   "lines": [
+    "cat_large_appl"
+   ],
+   "ask": "cat_ask_space",
+   "say": "Check the delivery fee, installation, haul-away and the return policy before you order. How wide, deep and tall is the space, and is it gas or electric?"
+  },
+  {
+   "q": "disinfecting wipes",
+   "category": "cleaning",
+   "sub": "surface_cleaners",
+   "lines": [
+    "cat_cleaning"
+   ],
+   "ask": null,
+   "say": "Never mix cleaners, especially bleach and ammonia. Keep them away from children and pets."
+  },
+  {
+   "q": "dive watch",
+   "category": "watches",
+   "sub": "all",
+   "lines": [
+    "cat_watch"
+   ],
+   "ask": null,
+   "say": "I say the case and band material exactly as the listing does. Check the case size and band length."
+  },
+  {
+   "q": "dog bed",
+   "category": "pet",
+   "sub": "beds_furniture",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "dog flea medicine",
+   "category": "pet",
+   "sub": "pet_health",
+   "lines": [
+    "cat_pet_med"
+   ],
+   "ask": null,
+   "say": "For pet medicine, follow the label and ask your vet."
+  },
+  {
+   "q": "dog food",
+   "category": "pet",
+   "sub": "dog_food",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "dog leash",
+   "category": "pet",
+   "sub": "leashes_collars",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "doll",
+   "category": "toys",
+   "sub": "dolls",
+   "lines": [
+    "cat_toys"
+   ],
+   "ask": null,
+   "say": "Check the age on the box and cpsc.gov for recalls. Small parts can choke children under 3."
+  },
+  {
+   "q": "doormat",
+   "category": "home",
+   "sub": "rugs",
+   "lines": [
+    "cat_home"
+   ],
+   "ask": null,
+   "say": "Check the size and the colour on the listing."
+  },
+  {
+   "q": "dorm essentials",
+   "category": "new_home",
+   "sub": "essentials",
+   "lines": [
+    "cat_new_home"
+   ],
+   "ask": null,
+   "say": "Tell me one room or one item at a time, and I'll find it."
+  },
+  {
+   "q": "dreidel",
+   "category": "judaica",
+   "sub": "holidays",
+   "lines": [
+    "cat_judaica"
+   ],
+   "ask": null,
+   "say": "I read only what the store's listing says. Check the symbol on the package."
+  },
+  {
+   "q": "dress",
+   "category": "clothing",
+   "sub": "dresses",
+   "lines": [],
+   "ask": "cat_ask_size",
+   "say": "Tell me a size and I'll narrow it down."
+  },
+  {
+   "q": "dresser",
+   "category": "furniture",
+   "sub": "bedroom",
+   "lines": [
+    "cat_furniture"
+   ],
+   "ask": null,
+   "say": "Check the size, the delivery fee and whether assembly is needed, and cpsc.gov for recalls. Anchor tall furniture to the wall."
+  },
+  {
+   "q": "drum set",
+   "category": "music",
+   "sub": "drums",
+   "lines": [],
+   "ask": "cat_ask_instrument",
+   "say": "What size and level, and left- or right-handed?"
+  },
+  {
+   "q": "dryer",
+   "category": "large_appliances",
+   "sub": "laundry",
+   "lines": [
+    "cat_large_appl"
+   ],
+   "ask": "cat_ask_space",
+   "say": "Check the delivery fee, installation, haul-away and the return policy before you order. How wide, deep and tall is the space, and is it gas or electric?"
+  },
+  {
+   "q": "duffel bag",
+   "category": "bags",
+   "sub": "travel",
+   "lines": [
+    "cat_bag"
+   ],
+   "ask": null,
+   "say": "Check the size in the listing against what you need to carry."
+  },
+  {
+   "q": "dumbbells",
+   "category": "fitness",
+   "sub": "strength",
+   "lines": [
+    "cat_fitness"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and how much floor space it needs."
+  },
+  {
+   "q": "dutch oven",
+   "category": "kitchen",
+   "sub": "cookware",
+   "lines": [
+    "cat_cookware"
+   ],
+   "ask": null,
+   "say": "Check that it works on your stove; induction needs a magnetic base."
+  },
+  {
+   "q": "duvet cover",
+   "category": "bedding",
+   "sub": "comforters",
+   "lines": [],
+   "ask": "cat_ask_bed",
+   "say": "What bed size: twin, full, queen or king?"
+  },
+  {
+   "q": "ear plugs for sleeping",
+   "category": "hearing",
+   "sub": "protection",
+   "lines": [
+    "cat_hearing"
+   ],
+   "ask": null,
+   "say": "I can't say whether a device fits your hearing. Over-the-counter hearing aids are for adults with mild to moderate loss; a hearing professional can check yours."
+  },
+  {
+   "q": "ear wax removal kit",
+   "category": "hearing",
+   "sub": "ear_care",
+   "lines": [
+    "cat_hearing"
+   ],
+   "ask": null,
+   "say": "I can't say whether a device fits your hearing. Over-the-counter hearing aids are for adults with mild to moderate loss; a hearing professional can check yours."
+  },
+  {
+   "q": "earrings",
+   "category": "jewelry",
+   "sub": "earrings",
+   "lines": [
+    "cat_material"
+   ],
+   "ask": null,
+   "say": "I say the material exactly as the listing does; plated is not solid gold."
+  },
+  {
+   "q": "easter basket",
+   "category": "seasonal",
+   "sub": "easter",
+   "lines": [
+    "cat_seasonal"
+   ],
+   "ask": null,
+   "say": "Check that it arrives before the holiday."
+  },
+  {
+   "q": "eggs",
+   "category": "groceries",
+   "sub": "dairy_eggs",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "eggshell interior paint",
+   "category": "paint",
+   "sub": "interior",
+   "lines": [
+    "cat_paint"
+   ],
+   "ask": null,
+   "say": "A gallon covers about 350 to 400 square feet. Check the VOC level; spray and oil paint may not ship."
+  },
+  {
+   "q": "electric bike",
+   "category": "bikes",
+   "sub": "adult_bikes",
+   "lines": [
+    "cat_bike"
+   ],
+   "ask": "cat_ask_rider",
+   "say": "Check the frame or wheel size for the rider's height, and check cpsc.gov for recalls. How tall is the rider?"
+  },
+  {
+   "q": "electric kettle",
+   "category": "small_appliances",
+   "sub": "coffee_tea",
+   "lines": [
+    "cat_small_appl"
+   ],
+   "ask": null,
+   "say": "Check the size, the voltage, and whether the controls are buttons or a touch screen."
+  },
+  {
+   "q": "embroidery kit",
+   "category": "crafts",
+   "sub": "sewing",
+   "lines": [
+    "cat_crafts"
+   ],
+   "ask": null,
+   "say": "Check the amount, like yards or count, and the age and small-parts warning."
+  },
+  {
+   "q": "envelope",
+   "category": "office",
+   "sub": "paper",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "envelopes",
+   "category": "office",
+   "sub": "paper",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "exercise bike",
+   "category": "fitness",
+   "sub": "cardio",
+   "lines": [
+    "cat_fitness"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and how much floor space it needs."
+  },
+  {
+   "q": "exterior paint",
+   "category": "paint",
+   "sub": "exterior",
+   "lines": [
+    "cat_paint"
+   ],
+   "ask": "cat_ask_paint",
+   "say": "A gallon covers about 350 to 400 square feet. Check the VOC level; spray and oil paint may not ship. What color and finish, and about how big is the room?"
+  },
+  {
+   "q": "external hard drive",
+   "category": "electronics",
+   "sub": "storage",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "eye drops",
+   "category": "pharmacy",
+   "sub": "eye_ear",
+   "lines": [
+    "cat_pharmacy"
+   ],
+   "ask": null,
+   "say": "Over-the-counter items only. I can't give medical advice, so read the label and ask a pharmacist or doctor."
+  },
+  {
+   "q": "eyeglass case",
+   "category": "eyeglasses",
+   "sub": "frames",
+   "lines": [
+    "cat_eyeglasses"
+   ],
+   "ask": null,
+   "say": "Prescription glasses and contact lenses need your eye doctor's prescription. I can find frames, readers and sunglasses; check the size and strength on the listing."
+  },
+  {
+   "q": "eyeglass frames",
+   "category": "eyeglasses",
+   "sub": "frames",
+   "lines": [
+    "cat_eyeglasses"
+   ],
+   "ask": null,
+   "say": "Prescription glasses and contact lenses need your eye doctor's prescription. I can find frames, readers and sunglasses; check the size and strength on the listing."
+  },
+  {
+   "q": "fabric",
+   "category": "crafts",
+   "sub": "sewing",
+   "lines": [
+    "cat_crafts"
+   ],
+   "ask": null,
+   "say": "Check the amount, like yards or count, and the age and small-parts warning."
+  },
+  {
+   "q": "face paint",
+   "category": null,
+   "sub": null,
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "face wash",
+   "category": "beauty",
+   "sub": "skincare",
+   "lines": [
+    "cat_beauty"
+   ],
+   "ask": null,
+   "say": "Check the ingredients and allergy warnings. A shade name is the seller's and may look different."
+  },
+  {
+   "q": "fertilizer",
+   "category": "backyard",
+   "sub": "lawn_care",
+   "lines": [
+    "cat_lawn_chem"
+   ],
+   "ask": null,
+   "say": "Read the label's warning for children and pets, and how long to stay off the lawn."
+  },
+  {
+   "q": "fiddle leaf fig plant",
+   "category": "plants",
+   "sub": "houseplants",
+   "lines": [
+    "cat_plants"
+   ],
+   "ask": "cat_ask_zip",
+   "say": "Live plants ship by weather, so check delivery to your ZIP code. Some plants are toxic to cats and dogs. What ZIP code is it for? Growing zones and shipping depend on it."
+  },
+  {
+   "q": "figurine",
+   "category": "collectibles",
+   "sub": "figures",
+   "lines": [
+    "cat_collectibles"
+   ],
+   "ask": null,
+   "say": "I can't check whether it's authentic. Look for the seller's authenticity guarantee, the condition and the return policy."
+  },
+  {
+   "q": "file folder",
+   "category": "office",
+   "sub": "organization",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "file folders",
+   "category": "office",
+   "sub": "organization",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "fire pit",
+   "category": "outdoor",
+   "sub": "fire",
+   "lines": [
+    "cat_outdoor"
+   ],
+   "ask": null,
+   "say": "Check the weather and temperature rating in the listing."
+  },
+  {
+   "q": "first aid kit",
+   "category": "pharmacy",
+   "sub": "first_aid",
+   "lines": [
+    "cat_pharmacy"
+   ],
+   "ask": null,
+   "say": "Over-the-counter items only. I can't give medical advice, so read the label and ask a pharmacist or doctor."
+  },
+  {
+   "q": "first apartment essentials",
+   "category": "new_home",
+   "sub": "essentials",
+   "lines": [
+    "cat_new_home"
+   ],
+   "ask": null,
+   "say": "Tell me one room or one item at a time, and I'll find it."
+  },
+  {
+   "q": "fish finder",
+   "category": "fishing",
+   "sub": "electronics",
+   "lines": [
+    "cat_fishing"
+   ],
+   "ask": null,
+   "say": "Check your state's fishing license rules before you fish."
+  },
+  {
+   "q": "fish oil",
+   "category": "vitamins",
+   "sub": "omega",
+   "lines": [
+    "cat_vitamins"
+   ],
+   "ask": null,
+   "say": "I can't say what a supplement does for your health. Read the label and ask your doctor."
+  },
+  {
+   "q": "fish tank",
+   "category": "pet",
+   "sub": "aquarium",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "fishing hooks",
+   "category": "fishing",
+   "sub": "tackle",
+   "lines": [
+    "cat_fishing"
+   ],
+   "ask": null,
+   "say": "Check your state's fishing license rules before you fish."
+  },
+  {
+   "q": "fishing line",
+   "category": "fishing",
+   "sub": "tackle",
+   "lines": [
+    "cat_fishing"
+   ],
+   "ask": null,
+   "say": "Check your state's fishing license rules before you fish."
+  },
+  {
+   "q": "fishing lures",
+   "category": "fishing",
+   "sub": "tackle",
+   "lines": [
+    "cat_fishing"
+   ],
+   "ask": null,
+   "say": "Check your state's fishing license rules before you fish."
+  },
+  {
+   "q": "fishing reel",
+   "category": "fishing",
+   "sub": "rods_reels",
+   "lines": [
+    "cat_fishing"
+   ],
+   "ask": null,
+   "say": "Check your state's fishing license rules before you fish."
+  },
+  {
+   "q": "fishing rod",
+   "category": "fishing",
+   "sub": "rods_reels",
+   "lines": [
+    "cat_fishing"
+   ],
+   "ask": null,
+   "say": "Check your state's fishing license rules before you fish."
+  },
+  {
+   "q": "flash cards",
+   "category": "school",
+   "sub": "paper",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "flea medicine for dogs",
+   "category": "pet",
+   "sub": "pet_health",
+   "lines": [
+    "cat_pet_med"
+   ],
+   "ask": null,
+   "say": "For pet medicine, follow the label and ask your vet."
+  },
+  {
+   "q": "flights to chicago",
+   "category": "travel",
+   "sub": "flights",
+   "lines": [
+    "cat_travel"
+   ],
+   "ask": null,
+   "say": "I can't book hotels, flights or rental cars. I can help you shop for things like luggage."
+  },
+  {
+   "q": "floor lamp",
+   "category": "lighting",
+   "sub": "lamps",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "floor mats",
+   "category": "auto",
+   "sub": "interior",
+   "lines": [
+    "cat_auto"
+   ],
+   "ask": "cat_ask_vehicle",
+   "say": "Check that it fits your vehicle before you buy. What year, make and model is the vehicle?"
+  },
+  {
+   "q": "flooring underlayment",
+   "category": "flooring",
+   "sub": "underlayment",
+   "lines": [
+    "cat_flooring"
+   ],
+   "ask": "cat_ask_sqft",
+   "say": "Measure the room in square feet and add about ten percent extra. Check how much one box covers. How many square feet is the room?"
+  },
+  {
+   "q": "flower bouquet",
+   "category": "flowers",
+   "sub": "bouquets",
+   "lines": [
+    "cat_flowers"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Live flowers spoil, so check the delivery date and the total with fees before you order. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "flower dress",
+   "category": "flowers",
+   "sub": null,
+   "lines": [
+    "cat_flowers"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Live flowers spoil, so check the delivery date and the total with fees before you order. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "foam roller",
+   "category": "fitness",
+   "sub": "yoga_pilates",
+   "lines": [
+    "cat_fitness"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and how much floor space it needs."
+  },
+  {
+   "q": "food storage containers",
+   "category": "kitchen",
+   "sub": "food_storage",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "fruit tree sapling",
+   "category": "plants",
+   "sub": "outdoor_plants",
+   "lines": [
+    "cat_plants"
+   ],
+   "ask": "cat_ask_zip",
+   "say": "Live plants ship by weather, so check delivery to your ZIP code. Some plants are toxic to cats and dogs. What ZIP code is it for? Growing zones and shipping depend on it."
+  },
+  {
+   "q": "frying pan",
+   "category": "kitchen",
+   "sub": "cookware",
+   "lines": [
+    "cat_cookware"
+   ],
+   "ask": null,
+   "say": "Check that it works on your stove; induction needs a magnetic base."
+  },
+  {
+   "q": "funko pop",
+   "category": "collectibles",
+   "sub": "figures",
+   "lines": [
+    "cat_collectibles"
+   ],
+   "ask": null,
+   "say": "I can't check whether it's authentic. Look for the seller's authenticity guarantee, the condition and the return policy."
+  },
+  {
+   "q": "garden hose",
+   "category": "backyard",
+   "sub": "gardening",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "garment bag",
+   "category": "luggage",
+   "sub": "suitcases",
+   "lines": [
+    "cat_luggage"
+   ],
+   "ask": null,
+   "say": "Carry-on size limits vary by airline, so check yours. A smart bag's battery usually has to come out to fly."
+  },
+  {
+   "q": "gas grill",
+   "category": "outdoor",
+   "sub": "grills",
+   "lines": [
+    "cat_outdoor"
+   ],
+   "ask": null,
+   "say": "Check the weather and temperature rating in the listing."
+  },
+  {
+   "q": "gas range",
+   "category": "large_appliances",
+   "sub": "ranges_ovens",
+   "lines": [
+    "cat_large_appl"
+   ],
+   "ask": "cat_ask_space",
+   "say": "Check the delivery fee, installation, haul-away and the return policy before you order. How wide, deep and tall is the space, and is it gas or electric?"
+  },
+  {
+   "q": "get well flowers",
+   "category": "flowers",
+   "sub": "occasion",
+   "lines": [
+    "cat_flowers"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Live flowers spoil, so check the delivery date and the total with fees before you order. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "gift basket",
+   "category": "gifts",
+   "sub": "baskets",
+   "lines": [],
+   "ask": "cat_ask_date_zip",
+   "say": "What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "gift box",
+   "category": "gifts",
+   "sub": "sets",
+   "lines": [],
+   "ask": "cat_ask_date_zip",
+   "say": "What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "gift card",
+   "category": "gifts",
+   "sub": "gift_cards",
+   "lines": [],
+   "ask": "cat_ask_date_zip",
+   "say": "What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "gift for a 5 year old",
+   "category": "gifts",
+   "sub": "for_kids",
+   "lines": [],
+   "ask": "cat_ask_date_zip",
+   "say": "What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "gift for dad",
+   "category": "gifts",
+   "sub": "for_him",
+   "lines": [],
+   "ask": "cat_ask_date_zip",
+   "say": "What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "gift set",
+   "category": "gifts",
+   "sub": "sets",
+   "lines": [],
+   "ask": "cat_ask_date_zip",
+   "say": "What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "gloves",
+   "category": "clothing",
+   "sub": "accessories",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "glue sticks",
+   "category": "school",
+   "sub": "supplies",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "gold ring",
+   "category": "jewelry",
+   "sub": "rings",
+   "lines": [
+    "cat_material"
+   ],
+   "ask": "cat_ask_ring",
+   "say": "I say the material exactly as the listing does; plated is not solid gold. What ring size?"
+  },
+  {
+   "q": "gold ring size 7",
+   "category": "jewelry",
+   "sub": "rings",
+   "lines": [
+    "cat_material"
+   ],
+   "ask": null,
+   "say": "I say the material exactly as the listing does; plated is not solid gold."
+  },
+  {
+   "q": "gold watch",
+   "category": "watches",
+   "sub": "luxury",
+   "lines": [
+    "cat_watch"
+   ],
+   "ask": null,
+   "say": "I say the case and band material exactly as the listing does. Check the case size and band length."
+  },
+  {
+   "q": "golf balls",
+   "category": "sports",
+   "sub": "golf",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "grab bar",
+   "category": "bathroom",
+   "sub": "safety",
+   "lines": [
+    "cat_grabbar"
+   ],
+   "ask": null,
+   "say": "Check the weight rating, and mount it into wall studs."
+  },
+  {
+   "q": "graphing calculator",
+   "category": "school",
+   "sub": "calculators",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "grass seed",
+   "category": "backyard",
+   "sub": "lawn_care",
+   "lines": [],
+   "ask": "cat_ask_zip",
+   "say": "What ZIP code is it for? Growing zones and shipping depend on it."
+  },
+  {
+   "q": "grass seed 30301",
+   "category": "backyard",
+   "sub": "lawn_care",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "grout",
+   "category": "flooring",
+   "sub": "tile",
+   "lines": [
+    "cat_flooring"
+   ],
+   "ask": "cat_ask_sqft",
+   "say": "Measure the room in square feet and add about ten percent extra. Check how much one box covers. How many square feet is the room?"
+  },
+  {
+   "q": "guitar strings",
+   "category": "music",
+   "sub": "guitars",
+   "lines": [],
+   "ask": "cat_ask_instrument",
+   "say": "What size and level, and left- or right-handed?"
+  },
+  {
+   "q": "gym bag",
+   "category": "bags",
+   "sub": "travel",
+   "lines": [
+    "cat_bag"
+   ],
+   "ask": null,
+   "say": "Check the size in the listing against what you need to carry."
+  },
+  {
+   "q": "halloween costume",
+   "category": "seasonal",
+   "sub": "halloween",
+   "lines": [
+    "cat_seasonal"
+   ],
+   "ask": null,
+   "say": "Check that it arrives before the holiday."
+  },
+  {
+   "q": "halloween decorations",
+   "category": "seasonal",
+   "sub": "halloween",
+   "lines": [
+    "cat_seasonal"
+   ],
+   "ask": null,
+   "say": "Check that it arrives before the holiday."
+  },
+  {
+   "q": "hammer",
+   "category": "tools",
+   "sub": "hand_tools",
+   "lines": [
+    "cat_tools"
+   ],
+   "ask": null,
+   "say": "Check whether the battery and charger are included."
+  },
+  {
+   "q": "hammock",
+   "category": "outdoor",
+   "sub": "relax",
+   "lines": [
+    "cat_outdoor"
+   ],
+   "ask": null,
+   "say": "Check the weather and temperature rating in the listing."
+  },
+  {
+   "q": "hamster cage",
+   "category": "pet",
+   "sub": "small_pets_birds",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "handbag",
+   "category": "bags",
+   "sub": "handbags",
+   "lines": [
+    "cat_bag"
+   ],
+   "ask": null,
+   "say": "Check the size in the listing against what you need to carry."
+  },
+  {
+   "q": "hard shell suitcase",
+   "category": "luggage",
+   "sub": "suitcases",
+   "lines": [
+    "cat_luggage"
+   ],
+   "ask": null,
+   "say": "Carry-on size limits vary by airline, so check yours. A smart bag's battery usually has to come out to fly."
+  },
+  {
+   "q": "hardwood flooring",
+   "category": "flooring",
+   "sub": "hardwood",
+   "lines": [
+    "cat_flooring"
+   ],
+   "ask": "cat_ask_sqft",
+   "say": "Measure the room in square feet and add about ten percent extra. Check how much one box covers. How many square feet is the room?"
+  },
+  {
+   "q": "harmonica",
+   "category": "music",
+   "sub": "wind_brass",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "hat",
+   "category": "clothing",
+   "sub": "accessories",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "havdalah set",
+   "category": "judaica",
+   "sub": "shabbat",
+   "lines": [
+    "cat_judaica"
+   ],
+   "ask": null,
+   "say": "I read only what the store's listing says. Check the symbol on the package."
+  },
+  {
+   "q": "hdmi cable",
+   "category": "electronics",
+   "sub": "accessories",
+   "lines": [
+    "cat_fit_device"
+   ],
+   "ask": null,
+   "say": "Check that it fits your device; I say a fit only when the listing names your model."
+  },
+  {
+   "q": "headlamp",
+   "category": "camping",
+   "sub": "lighting",
+   "lines": [
+    "cat_camping"
+   ],
+   "ask": null,
+   "say": "Check how many people it fits and the temperature or season rating."
+  },
+  {
+   "q": "headlight bulbs",
+   "category": "auto",
+   "sub": "lighting",
+   "lines": [
+    "cat_auto"
+   ],
+   "ask": "cat_ask_vehicle",
+   "say": "Check that it fits your vehicle before you buy. What year, make and model is the vehicle?"
+  },
+  {
+   "q": "headphones",
+   "category": "electronics",
+   "sub": "audio",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "hearing aid batteries",
+   "category": "hearing",
+   "sub": "hearing_aids",
+   "lines": [
+    "cat_hearing"
+   ],
+   "ask": null,
+   "say": "I can't say whether a device fits your hearing. Over-the-counter hearing aids are for adults with mild to moderate loss; a hearing professional can check yours."
+  },
+  {
+   "q": "hearing aids",
+   "category": "hearing",
+   "sub": "hearing_aids",
+   "lines": [
+    "cat_hearing"
+   ],
+   "ask": null,
+   "say": "I can't say whether a device fits your hearing. Over-the-counter hearing aids are for adults with mild to moderate loss; a hearing professional can check yours."
+  },
+  {
+   "q": "hearing amplifier",
+   "category": "hearing",
+   "sub": "amplifiers",
+   "lines": [
+    "cat_hearing"
+   ],
+   "ask": null,
+   "say": "I can't say whether a device fits your hearing. Over-the-counter hearing aids are for adults with mild to moderate loss; a hearing professional can check yours."
+  },
+  {
+   "q": "hearing protection earmuffs",
+   "category": "hearing",
+   "sub": "protection",
+   "lines": [
+    "cat_hearing"
+   ],
+   "ask": null,
+   "say": "I can't say whether a device fits your hearing. Over-the-counter hearing aids are for adults with mild to moderate loss; a hearing professional can check yours."
+  },
+  {
+   "q": "heating pad",
+   "category": "medical",
+   "sub": "pain_relief",
+   "lines": [
+    "cat_health"
+   ],
+   "ask": null,
+   "say": "Read the label and check the size before you buy. I can't give medical advice."
+  },
+  {
+   "q": "hello",
+   "category": null,
+   "sub": null,
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "herb plants",
+   "category": "plants",
+   "sub": "herbs_veg",
+   "lines": [
+    "cat_plants"
+   ],
+   "ask": "cat_ask_zip",
+   "say": "Live plants ship by weather, so check delivery to your ZIP code. Some plants are toxic to cats and dogs. What ZIP code is it for? Growing zones and shipping depend on it."
+  },
+  {
+   "q": "high chair",
+   "category": "baby",
+   "sub": "feeding",
+   "lines": [
+    "cat_baby"
+   ],
+   "ask": null,
+   "say": "Check cpsc.gov for recalls before you buy. For car seats and cribs, check the fit too."
+  },
+  {
+   "q": "high heels",
+   "category": "shoes",
+   "sub": "dress",
+   "lines": [],
+   "ask": "cat_ask_shoe_size",
+   "say": "Tell me your shoe size and width and I'll narrow it down."
+  },
+  {
+   "q": "highlighter",
+   "category": "office",
+   "sub": "writing",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "hiking backpack",
+   "category": "camping",
+   "sub": "hiking",
+   "lines": [
+    "cat_camping"
+   ],
+   "ask": null,
+   "say": "Check how many people it fits and the temperature or season rating."
+  },
+  {
+   "q": "hoodie",
+   "category": "clothing",
+   "sub": "tops",
+   "lines": [],
+   "ask": "cat_ask_size",
+   "say": "Tell me a size and I'll narrow it down."
+  },
+  {
+   "q": "hot dog buns",
+   "category": null,
+   "sub": null,
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "hot glue gun",
+   "category": "crafts",
+   "sub": "tools",
+   "lines": [
+    "cat_crafts"
+   ],
+   "ask": null,
+   "say": "Check the amount, like yards or count, and the age and small-parts warning."
+  },
+  {
+   "q": "hotel in miami",
+   "category": "travel",
+   "sub": "hotels",
+   "lines": [
+    "cat_travel"
+   ],
+   "ask": null,
+   "say": "I can't book hotels, flights or rental cars. I can help you shop for things like luggage."
+  },
+  {
+   "q": "housewarming candle",
+   "category": "new_home",
+   "sub": "housewarming",
+   "lines": [
+    "cat_new_home"
+   ],
+   "ask": null,
+   "say": "Tell me one room or one item at a time, and I'll find it."
+  },
+  {
+   "q": "housewarming gift",
+   "category": "gifts",
+   "sub": null,
+   "lines": [],
+   "ask": "cat_ask_date_zip",
+   "say": "What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "humidifier",
+   "category": "small_appliances",
+   "sub": "air",
+   "lines": [
+    "cat_small_appl"
+   ],
+   "ask": null,
+   "say": "Check the size, the voltage, and whether the controls are buttons or a touch screen."
+  },
+  {
+   "q": "hydrocortisone cream",
+   "category": "pharmacy",
+   "sub": "first_aid",
+   "lines": [
+    "cat_pharmacy"
+   ],
+   "ask": null,
+   "say": "Over-the-counter items only. I can't give medical advice, so read the label and ask a pharmacist or doctor."
+  },
+  {
+   "q": "iPhone 15 case",
+   "category": "electronics",
+   "sub": "phones",
+   "lines": [
+    "cat_fit_device"
+   ],
+   "ask": null,
+   "say": "Check that it fits your device; I say a fit only when the listing names your model."
+  },
+  {
+   "q": "ibuprofen",
+   "category": "pharmacy",
+   "sub": "pain_fever",
+   "lines": [
+    "cat_pharmacy"
+   ],
+   "ask": null,
+   "say": "Over-the-counter items only. I can't give medical advice, so read the label and ask a pharmacist or doctor."
+  },
+  {
+   "q": "ice fishing rod",
+   "category": "fishing",
+   "sub": "rods_reels",
+   "lines": [
+    "cat_fishing"
+   ],
+   "ask": null,
+   "say": "Check your state's fishing license rules before you fish."
+  },
+  {
+   "q": "interior paint",
+   "category": "paint",
+   "sub": "interior",
+   "lines": [
+    "cat_paint"
+   ],
+   "ask": "cat_ask_paint",
+   "say": "A gallon covers about 350 to 400 square feet. Check the VOC level; spray and oil paint may not ship. What color and finish, and about how big is the room?"
+  },
+  {
+   "q": "iphone 15 case",
+   "category": "electronics",
+   "sub": "phones",
+   "lines": [
+    "cat_fit_device"
+   ],
+   "ask": null,
+   "say": "Check that it fits your device; I say a fit only when the listing names your model."
+  },
+  {
+   "q": "iphone 15 charger",
+   "category": "electronics",
+   "sub": "phones",
+   "lines": [
+    "cat_fit_device"
+   ],
+   "ask": null,
+   "say": "Check that it fits your device; I say a fit only when the listing names your model."
+  },
+  {
+   "q": "jacket",
+   "category": "clothing",
+   "sub": "outerwear",
+   "lines": [],
+   "ask": "cat_ask_size",
+   "say": "Tell me a size and I'll narrow it down."
+  },
+  {
+   "q": "jeans",
+   "category": "clothing",
+   "sub": "bottoms",
+   "lines": [],
+   "ask": "cat_ask_size",
+   "say": "Tell me a size and I'll narrow it down."
+  },
+  {
+   "q": "journal",
+   "category": "books",
+   "sub": "journals",
+   "lines": [
+    "cat_books"
+   ],
+   "ask": null,
+   "say": "Print copies come first. Say ebook or audiobook if you want one."
+  },
+  {
+   "q": "jump rope",
+   "category": "fitness",
+   "sub": "accessories",
+   "lines": [
+    "cat_fitness"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and how much floor space it needs."
+  },
+  {
+   "q": "jump starter",
+   "category": "auto",
+   "sub": "batteries",
+   "lines": [
+    "cat_auto"
+   ],
+   "ask": "cat_ask_vehicle",
+   "say": "Check that it fits your vehicle before you buy. What year, make and model is the vehicle?"
+  },
+  {
+   "q": "kettlebell",
+   "category": "fitness",
+   "sub": "strength",
+   "lines": [
+    "cat_fitness"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and how much floor space it needs."
+  },
+  {
+   "q": "key ring",
+   "category": null,
+   "sub": null,
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "keyboard",
+   "category": "electronics",
+   "sub": "computers",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "kiddush cup",
+   "category": "judaica",
+   "sub": "shabbat",
+   "lines": [
+    "cat_judaica"
+   ],
+   "ask": null,
+   "say": "I read only what the store's listing says. Check the symbol on the package."
+  },
+  {
+   "q": "kids bike 16 inch",
+   "category": "bikes",
+   "sub": "adult_bikes",
+   "lines": [
+    "cat_bike"
+   ],
+   "ask": null,
+   "say": "Check the frame or wheel size for the rider's height, and check cpsc.gov for recalls."
+  },
+  {
+   "q": "kids glasses frames",
+   "category": "eyeglasses",
+   "sub": "frames",
+   "lines": [
+    "cat_eyeglasses"
+   ],
+   "ask": null,
+   "say": "Prescription glasses and contact lenses need your eye doctor's prescription. I can find frames, readers and sunglasses; check the size and strength on the listing."
+  },
+  {
+   "q": "kids suitcase",
+   "category": "luggage",
+   "sub": "suitcases",
+   "lines": [
+    "cat_luggage"
+   ],
+   "ask": null,
+   "say": "Carry-on size limits vary by airline, so check yours. A smart bag's battery usually has to come out to fly."
+  },
+  {
+   "q": "kids watch",
+   "category": "watches",
+   "sub": "kids",
+   "lines": [
+    "cat_watch"
+   ],
+   "ask": null,
+   "say": "I say the case and band material exactly as the listing does. Check the case size and band length."
+  },
+  {
+   "q": "king sheets",
+   "category": "bedding",
+   "sub": "sheets",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "kippah",
+   "category": "judaica",
+   "sub": "prayer",
+   "lines": [
+    "cat_judaica"
+   ],
+   "ask": null,
+   "say": "I read only what the store's listing says. Check the symbol on the package."
+  },
+  {
+   "q": "kitchen curtains",
+   "category": "curtains",
+   "sub": "curtains",
+   "lines": [
+    "cat_curtains"
+   ],
+   "ask": "cat_ask_window",
+   "say": "Check the width and length against your window. How wide and how long is the window, and do you want blackout?"
+  },
+  {
+   "q": "knee brace",
+   "category": "medical",
+   "sub": "braces_supports",
+   "lines": [
+    "cat_health"
+   ],
+   "ask": null,
+   "say": "Read the label and check the size before you buy. I can't give medical advice."
+  },
+  {
+   "q": "knee scooter",
+   "category": "mobility",
+   "sub": "walkers",
+   "lines": [
+    "cat_mobility"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and the height range on the listing. A doctor or physical therapist can help you pick the right fit."
+  },
+  {
+   "q": "knife set",
+   "category": "kitchen",
+   "sub": "cutlery",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "knitting needles",
+   "category": "crafts",
+   "sub": "yarn_knitting",
+   "lines": [
+    "cat_crafts"
+   ],
+   "ask": null,
+   "say": "Check the amount, like yards or count, and the age and small-parts warning."
+  },
+  {
+   "q": "kosher gum",
+   "category": null,
+   "sub": null,
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "kosher salt",
+   "category": "groceries",
+   "sub": "pantry",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "ladder",
+   "category": "tools",
+   "sub": "ladders",
+   "lines": [
+    "cat_tools"
+   ],
+   "ask": null,
+   "say": "Check whether the battery and charger are included."
+  },
+  {
+   "q": "laminate flooring",
+   "category": "flooring",
+   "sub": "laminate",
+   "lines": [
+    "cat_flooring"
+   ],
+   "ask": "cat_ask_sqft",
+   "say": "Measure the room in square feet and add about ten percent extra. Check how much one box covers. How many square feet is the room?"
+  },
+  {
+   "q": "lamp",
+   "category": "lighting",
+   "sub": "lamps",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "lantern",
+   "category": "camping",
+   "sub": "lighting",
+   "lines": [
+    "cat_camping"
+   ],
+   "ask": null,
+   "say": "Check how many people it fits and the temperature or season rating."
+  },
+  {
+   "q": "laptop",
+   "category": "electronics",
+   "sub": "computers",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "laptop bag",
+   "category": "bags",
+   "sub": "laptop_bags",
+   "lines": [
+    "cat_bag"
+   ],
+   "ask": null,
+   "say": "Check the size in the listing against what you need to carry."
+  },
+  {
+   "q": "large print calendar",
+   "category": "lowvision",
+   "sub": "large_print",
+   "lines": [
+    "cat_lowvision"
+   ],
+   "ask": null,
+   "say": "Items whose listings say talking, tactile, braille or large print come first."
+  },
+  {
+   "q": "large print keyboard",
+   "category": "lowvision",
+   "sub": "large_print",
+   "lines": [
+    "cat_lowvision"
+   ],
+   "ask": null,
+   "say": "Items whose listings say talking, tactile, braille or large print come first."
+  },
+  {
+   "q": "laundry detergent",
+   "category": "cleaning",
+   "sub": "laundry",
+   "lines": [
+    "cat_cleaning"
+   ],
+   "ask": null,
+   "say": "Never mix cleaners, especially bleach and ammonia. Keep them away from children and pets."
+  },
+  {
+   "q": "lawn mower",
+   "category": "backyard",
+   "sub": "lawn_care",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "leaf blower",
+   "category": "backyard",
+   "sub": "lawn_care",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "led bulbs",
+   "category": "lighting",
+   "sub": "bulbs",
+   "lines": [
+    "cat_bulb"
+   ],
+   "ask": null,
+   "say": "Check the base type, the watts, and warm or cool light."
+  },
+  {
+   "q": "lego set",
+   "category": "toys",
+   "sub": "building",
+   "lines": [
+    "cat_toys"
+   ],
+   "ask": null,
+   "say": "Check the age on the box and cpsc.gov for recalls. Small parts can choke children under 3."
+  },
+  {
+   "q": "level",
+   "category": "tools",
+   "sub": "hand_tools",
+   "lines": [
+    "cat_tools"
+   ],
+   "ask": null,
+   "say": "Check whether the battery and charger are included."
+  },
+  {
+   "q": "light bulbs",
+   "category": "lighting",
+   "sub": "bulbs",
+   "lines": [
+    "cat_bulb"
+   ],
+   "ask": null,
+   "say": "Check the base type, the watts, and warm or cool light."
+  },
+  {
+   "q": "lilies",
+   "category": "flowers",
+   "sub": "tulips_lilies",
+   "lines": [
+    "cat_flowers"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Live flowers spoil, so check the delivery date and the total with fees before you order. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "lipstick",
+   "category": "beauty",
+   "sub": "makeup",
+   "lines": [
+    "cat_beauty"
+   ],
+   "ask": null,
+   "say": "Check the ingredients and allergy warnings. A shade name is the seller's and may look different."
+  },
+  {
+   "q": "loafers",
+   "category": "shoes",
+   "sub": "dress",
+   "lines": [],
+   "ask": "cat_ask_shoe_size",
+   "say": "Tell me your shoe size and width and I'll narrow it down."
+  },
+  {
+   "q": "luggage set",
+   "category": "luggage",
+   "sub": "sets",
+   "lines": [
+    "cat_luggage"
+   ],
+   "ask": null,
+   "say": "Carry-on size limits vary by airline, so check yours. A smart bag's battery usually has to come out to fly."
+  },
+  {
+   "q": "lunch box",
+   "category": "school",
+   "sub": "bags",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "macbook charger",
+   "category": "electronics",
+   "sub": "computers",
+   "lines": [
+    "cat_fit_device"
+   ],
+   "ask": null,
+   "say": "Check that it fits your device; I say a fit only when the listing names your model."
+  },
+  {
+   "q": "magic kit",
+   "category": "hobbies",
+   "sub": "magic",
+   "lines": [
+    "cat_hobbies"
+   ],
+   "ask": null,
+   "say": "Check the skill level and the age on the box."
+  },
+  {
+   "q": "magic the gathering booster box",
+   "category": "collectibles",
+   "sub": "trading_cards",
+   "lines": [
+    "cat_collectibles"
+   ],
+   "ask": null,
+   "say": "I can't check whether it's authentic. Look for the seller's authenticity guarantee, the condition and the return policy."
+  },
+  {
+   "q": "magnesium",
+   "category": "vitamins",
+   "sub": "minerals",
+   "lines": [
+    "cat_vitamins"
+   ],
+   "ask": null,
+   "say": "I can't say what a supplement does for your health. Read the label and ask your doctor."
+  },
+  {
+   "q": "magnifier",
+   "category": "lowvision",
+   "sub": "magnifiers",
+   "lines": [
+    "cat_lowvision"
+   ],
+   "ask": null,
+   "say": "Items whose listings say talking, tactile, braille or large print come first."
+  },
+  {
+   "q": "magnifying glass",
+   "category": "lowvision",
+   "sub": "magnifiers",
+   "lines": [
+    "cat_lowvision"
+   ],
+   "ask": null,
+   "say": "Items whose listings say talking, tactile, braille or large print come first."
+  },
+  {
+   "q": "mascara",
+   "category": "beauty",
+   "sub": "makeup",
+   "lines": [
+    "cat_beauty"
+   ],
+   "ask": null,
+   "say": "Check the ingredients and allergy warnings. A shade name is the seller's and may look different."
+  },
+  {
+   "q": "mattress topper",
+   "category": "bedding",
+   "sub": "mattress_toppers",
+   "lines": [],
+   "ask": "cat_ask_bed",
+   "say": "What bed size: twin, full, queen or king?"
+  },
+  {
+   "q": "measuring cups",
+   "category": "kitchen",
+   "sub": "dinnerware",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "medium shirt",
+   "category": "clothing",
+   "sub": "tops",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "melatonin",
+   "category": "vitamins",
+   "sub": "sleep",
+   "lines": [
+    "cat_vitamins"
+   ],
+   "ask": null,
+   "say": "I can't say what a supplement does for your health. Read the label and ask your doctor."
+  },
+  {
+   "q": "men's watch",
+   "category": "watches",
+   "sub": "mens",
+   "lines": [
+    "cat_watch"
+   ],
+   "ask": null,
+   "say": "I say the case and band material exactly as the listing does. Check the case size and band length."
+  },
+  {
+   "q": "menorah",
+   "category": "judaica",
+   "sub": "holidays",
+   "lines": [
+    "cat_judaica"
+   ],
+   "ask": null,
+   "say": "I read only what the store's listing says. Check the symbol on the package."
+  },
+  {
+   "q": "metal detector",
+   "category": "hobbies",
+   "sub": "outdoors_hobby",
+   "lines": [
+    "cat_hobbies"
+   ],
+   "ask": null,
+   "say": "Check the skill level and the age on the box."
+  },
+  {
+   "q": "mezuzah",
+   "category": "judaica",
+   "sub": "home",
+   "lines": [
+    "cat_judaica"
+   ],
+   "ask": null,
+   "say": "I read only what the store's listing says. Check the symbol on the package."
+  },
+  {
+   "q": "microphone",
+   "category": "music",
+   "sub": "audio_gear",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "microwave",
+   "category": "small_appliances",
+   "sub": "microwaves",
+   "lines": [
+    "cat_small_appl"
+   ],
+   "ask": null,
+   "say": "Check the size, the voltage, and whether the controls are buttons or a touch screen."
+  },
+  {
+   "q": "milk",
+   "category": "groceries",
+   "sub": "dairy_eggs",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "mixed flower arrangement",
+   "category": "flowers",
+   "sub": "bouquets",
+   "lines": [
+    "cat_flowers"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Live flowers spoil, so check the delivery date and the total with fees before you order. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "mixing bowls",
+   "category": "kitchen",
+   "sub": "dinnerware",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "model car kit",
+   "category": "hobbies",
+   "sub": "models",
+   "lines": [
+    "cat_hobbies"
+   ],
+   "ask": null,
+   "say": "Check the skill level and the age on the box."
+  },
+  {
+   "q": "model train set",
+   "category": "hobbies",
+   "sub": "models",
+   "lines": [
+    "cat_hobbies"
+   ],
+   "ask": null,
+   "say": "Check the skill level and the age on the box."
+  },
+  {
+   "q": "moisturizer",
+   "category": "beauty",
+   "sub": "skincare",
+   "lines": [
+    "cat_beauty"
+   ],
+   "ask": null,
+   "say": "Check the ingredients and allergy warnings. A shade name is the seller's and may look different."
+  },
+  {
+   "q": "monitor",
+   "category": "electronics",
+   "sub": "computers",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "monstera plant",
+   "category": "plants",
+   "sub": "houseplants",
+   "lines": [
+    "cat_plants"
+   ],
+   "ask": "cat_ask_zip",
+   "say": "Live plants ship by weather, so check delivery to your ZIP code. Some plants are toxic to cats and dogs. What ZIP code is it for? Growing zones and shipping depend on it."
+  },
+  {
+   "q": "mop",
+   "category": "cleaning",
+   "sub": "tools",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "motel near me",
+   "category": "travel",
+   "sub": "hotels",
+   "lines": [
+    "cat_travel"
+   ],
+   "ask": null,
+   "say": "I can't book hotels, flights or rental cars. I can help you shop for things like luggage."
+  },
+  {
+   "q": "motor oil",
+   "category": "auto",
+   "sub": "engine",
+   "lines": [
+    "cat_auto"
+   ],
+   "ask": "cat_ask_vehicle",
+   "say": "Check that it fits your vehicle before you buy. What year, make and model is the vehicle?"
+  },
+  {
+   "q": "mountain bike",
+   "category": "bikes",
+   "sub": "adult_bikes",
+   "lines": [
+    "cat_bike"
+   ],
+   "ask": "cat_ask_rider",
+   "say": "Check the frame or wheel size for the rider's height, and check cpsc.gov for recalls. How tall is the rider?"
+  },
+  {
+   "q": "moving blankets",
+   "category": "new_home",
+   "sub": "moving",
+   "lines": [
+    "cat_new_home"
+   ],
+   "ask": null,
+   "say": "Tell me one room or one item at a time, and I'll find it."
+  },
+  {
+   "q": "moving boxes",
+   "category": "new_home",
+   "sub": "moving",
+   "lines": [
+    "cat_new_home"
+   ],
+   "ask": null,
+   "say": "Tell me one room or one item at a time, and I'll find it."
+  },
+  {
+   "q": "moving supplies",
+   "category": "new_home",
+   "sub": "moving",
+   "lines": [
+    "cat_new_home"
+   ],
+   "ask": null,
+   "say": "Tell me one room or one item at a time, and I'll find it."
+  },
+  {
+   "q": "multivitamin",
+   "category": "vitamins",
+   "sub": "multivitamins",
+   "lines": [
+    "cat_vitamins"
+   ],
+   "ask": null,
+   "say": "I can't say what a supplement does for your health. Read the label and ask your doctor."
+  },
+  {
+   "q": "my prescription refill",
+   "category": "pharmacy",
+   "sub": "prescription",
+   "lines": [
+    "cat_rx",
+    "cat_pharmacy"
+   ],
+   "ask": null,
+   "say": "I can't help buy prescription medicine. Your pharmacy can help with that. Over-the-counter items only. I can't give medical advice, so read the label and ask a pharmacist or doctor."
+  },
+  {
+   "q": "nail polish",
+   "category": "beauty",
+   "sub": "nails",
+   "lines": [
+    "cat_beauty"
+   ],
+   "ask": null,
+   "say": "Check the ingredients and allergy warnings. A shade name is the seller's and may look different."
+  },
+  {
+   "q": "nasal spray",
+   "category": "pharmacy",
+   "sub": "nasal",
+   "lines": [
+    "cat_pharmacy"
+   ],
+   "ask": null,
+   "say": "Over-the-counter items only. I can't give medical advice, so read the label and ask a pharmacist or doctor."
+  },
+  {
+   "q": "necklace",
+   "category": "jewelry",
+   "sub": "necklaces",
+   "lines": [
+    "cat_material"
+   ],
+   "ask": null,
+   "say": "I say the material exactly as the listing does; plated is not solid gold."
+  },
+  {
+   "q": "nerf blaster",
+   "category": "toys",
+   "sub": "blasters",
+   "lines": [
+    "cat_toys"
+   ],
+   "ask": null,
+   "say": "Check the age on the box and cpsc.gov for recalls. Small parts can choke children under 3."
+  },
+  {
+   "q": "new home essentials",
+   "category": "new_home",
+   "sub": "essentials",
+   "lines": [
+    "cat_new_home"
+   ],
+   "ask": null,
+   "say": "Tell me one room or one item at a time, and I'll find it."
+  },
+  {
+   "q": "new house checklist",
+   "category": "new_home",
+   "sub": "essentials",
+   "lines": [
+    "cat_new_home"
+   ],
+   "ask": null,
+   "say": "Tell me one room or one item at a time, and I'll find it."
+  },
+  {
+   "q": "night light",
+   "category": "lighting",
+   "sub": "string_novelty",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "nightstand",
+   "category": "furniture",
+   "sub": "bedroom",
+   "lines": [
+    "cat_furniture"
+   ],
+   "ask": null,
+   "say": "Check the size, the delivery fee and whether assembly is needed, and cpsc.gov for recalls. Anchor tall furniture to the wall."
+  },
+  {
+   "q": "notebook",
+   "category": "office",
+   "sub": "paper",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "novel",
+   "category": "books",
+   "sub": "fiction",
+   "lines": [
+    "cat_books"
+   ],
+   "ask": null,
+   "say": "Print copies come first. Say ebook or audiobook if you want one."
+  },
+  {
+   "q": "office chair",
+   "category": "furniture",
+   "sub": "office",
+   "lines": [
+    "cat_furniture"
+   ],
+   "ask": null,
+   "say": "Check the size, the delivery fee and whether assembly is needed, and cpsc.gov for recalls. Anchor tall furniture to the wall."
+  },
+  {
+   "q": "olive oil",
+   "category": "groceries",
+   "sub": "pantry",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "orchid",
+   "category": "plants",
+   "sub": "houseplants",
+   "lines": [
+    "cat_plants"
+   ],
+   "ask": "cat_ask_zip",
+   "say": "Live plants ship by weather, so check delivery to your ZIP code. Some plants are toxic to cats and dogs. What ZIP code is it for? Growing zones and shipping depend on it."
+  },
+  {
+   "q": "otc hearing aid",
+   "category": "hearing",
+   "sub": "hearing_aids",
+   "lines": [
+    "cat_hearing"
+   ],
+   "ask": null,
+   "say": "I can't say whether a device fits your hearing. Over-the-counter hearing aids are for adults with mild to moderate loss; a hearing professional can check yours."
+  },
+  {
+   "q": "pacifier",
+   "category": "baby",
+   "sub": "health_safety",
+   "lines": [
+    "cat_baby"
+   ],
+   "ask": null,
+   "say": "Check cpsc.gov for recalls before you buy. For car seats and cribs, check the fit too."
+  },
+  {
+   "q": "paint brush",
+   "category": "paint",
+   "sub": "supplies",
+   "lines": [
+    "cat_paint"
+   ],
+   "ask": "cat_ask_paint",
+   "say": "A gallon covers about 350 to 400 square feet. Check the VOC level; spray and oil paint may not ship. What color and finish, and about how big is the room?"
+  },
+  {
+   "q": "paint roller",
+   "category": "paint",
+   "sub": "supplies",
+   "lines": [
+    "cat_paint"
+   ],
+   "ask": "cat_ask_paint",
+   "say": "A gallon covers about 350 to 400 square feet. Check the VOC level; spray and oil paint may not ship. What color and finish, and about how big is the room?"
+  },
+  {
+   "q": "painters tape",
+   "category": "paint",
+   "sub": "supplies",
+   "lines": [
+    "cat_paint"
+   ],
+   "ask": "cat_ask_paint",
+   "say": "A gallon covers about 350 to 400 square feet. Check the VOC level; spray and oil paint may not ship. What color and finish, and about how big is the room?"
+  },
+  {
+   "q": "pajamas",
+   "category": "clothing",
+   "sub": "sleep",
+   "lines": [],
+   "ask": "cat_ask_size",
+   "say": "Tell me a size and I'll narrow it down."
+  },
+  {
+   "q": "pants",
+   "category": "clothing",
+   "sub": "bottoms",
+   "lines": [],
+   "ask": "cat_ask_size",
+   "say": "Tell me a size and I'll narrow it down."
+  },
+  {
+   "q": "paper clips",
+   "category": "office",
+   "sub": "paper",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "paper towels",
+   "category": "cleaning",
+   "sub": "paper",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "party favors",
+   "category": "party",
+   "sub": "favors",
+   "lines": [],
+   "ask": "cat_ask_party",
+   "say": "What date is the party, and what ZIP code should it ship to?"
+  },
+  {
+   "q": "party plates",
+   "category": "party",
+   "sub": "tableware",
+   "lines": [],
+   "ask": "cat_ask_party",
+   "say": "What date is the party, and what ZIP code should it ship to?"
+  },
+  {
+   "q": "party supplies",
+   "category": "party",
+   "sub": "decorations",
+   "lines": [],
+   "ask": "cat_ask_party",
+   "say": "What date is the party, and what ZIP code should it ship to?"
+  },
+  {
+   "q": "pasta",
+   "category": "groceries",
+   "sub": "pantry",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "patio furniture set",
+   "category": "outdoor",
+   "sub": "patio_furniture",
+   "lines": [
+    "cat_outdoor"
+   ],
+   "ask": null,
+   "say": "Check the weather and temperature rating in the listing."
+  },
+  {
+   "q": "patio umbrella",
+   "category": "outdoor",
+   "sub": "shade",
+   "lines": [
+    "cat_outdoor"
+   ],
+   "ask": null,
+   "say": "Check the weather and temperature rating in the listing."
+  },
+  {
+   "q": "peanut butter",
+   "category": "groceries",
+   "sub": "dairy_eggs",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "peel and stick floor tiles",
+   "category": "flooring",
+   "sub": "vinyl",
+   "lines": [
+    "cat_flooring"
+   ],
+   "ask": "cat_ask_sqft",
+   "say": "Measure the room in square feet and add about ten percent extra. Check how much one box covers. How many square feet is the room?"
+  },
+  {
+   "q": "pencil case",
+   "category": "school",
+   "sub": "supplies",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "pendant light",
+   "category": "lighting",
+   "sub": "ceiling",
+   "lines": [
+    "cat_fixture"
+   ],
+   "ask": null,
+   "say": "A wired-in light fixture needs an electrician."
+  },
+  {
+   "q": "pendant necklace",
+   "category": "jewelry",
+   "sub": "necklaces",
+   "lines": [
+    "cat_material"
+   ],
+   "ask": null,
+   "say": "I say the material exactly as the listing does; plated is not solid gold."
+  },
+  {
+   "q": "perfume",
+   "category": "beauty",
+   "sub": "fragrance",
+   "lines": [
+    "cat_beauty"
+   ],
+   "ask": null,
+   "say": "Check the ingredients and allergy warnings. A shade name is the seller's and may look different."
+  },
+  {
+   "q": "phone charger",
+   "category": "electronics",
+   "sub": "phones",
+   "lines": [
+    "cat_fit_device"
+   ],
+   "ask": null,
+   "say": "Check that it fits your device; I say a fit only when the listing names your model."
+  },
+  {
+   "q": "photo album",
+   "category": "photos",
+   "sub": "albums",
+   "lines": [
+    "cat_photos"
+   ],
+   "ask": null,
+   "say": "I can find frames and albums. I can't upload or print your photos."
+  },
+  {
+   "q": "photo book",
+   "category": "photos",
+   "sub": "albums",
+   "lines": [
+    "cat_photos"
+   ],
+   "ask": null,
+   "say": "I can find frames and albums. I can't upload or print your photos."
+  },
+  {
+   "q": "picture frame",
+   "category": "photos",
+   "sub": "frames",
+   "lines": [
+    "cat_photos"
+   ],
+   "ask": null,
+   "say": "I can find frames and albums. I can't upload or print your photos."
+  },
+  {
+   "q": "picture frame 8x10",
+   "category": "photos",
+   "sub": "frames",
+   "lines": [
+    "cat_photos"
+   ],
+   "ask": null,
+   "say": "I can find frames and albums. I can't upload or print your photos."
+  },
+  {
+   "q": "pill organizer",
+   "category": "medical",
+   "sub": "pill_care",
+   "lines": [
+    "cat_health"
+   ],
+   "ask": null,
+   "say": "Read the label and check the size before you buy. I can't give medical advice."
+  },
+  {
+   "q": "pillow",
+   "category": "bedding",
+   "sub": "pillows",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "pillowcases",
+   "category": "bedding",
+   "sub": "pillows",
+   "lines": [],
+   "ask": "cat_ask_bed",
+   "say": "What bed size: twin, full, queen or king?"
+  },
+  {
+   "q": "pinata",
+   "category": "party",
+   "sub": "favors",
+   "lines": [],
+   "ask": "cat_ask_party",
+   "say": "What date is the party, and what ZIP code should it ship to?"
+  },
+  {
+   "q": "plane tickets to london",
+   "category": "travel",
+   "sub": "flights",
+   "lines": [
+    "cat_travel"
+   ],
+   "ask": null,
+   "say": "I can't book hotels, flights or rental cars. I can help you shop for things like luggage."
+  },
+  {
+   "q": "plant based milk",
+   "category": "groceries",
+   "sub": "dairy_eggs",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "play-doh",
+   "category": "toys",
+   "sub": "arts_crafts_kids",
+   "lines": [
+    "cat_toys"
+   ],
+   "ask": null,
+   "say": "Check the age on the box and cpsc.gov for recalls. Small parts can choke children under 3."
+  },
+  {
+   "q": "plunger",
+   "category": "bathroom",
+   "sub": "toilets",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "pokemon cards",
+   "category": "collectibles",
+   "sub": "trading_cards",
+   "lines": [
+    "cat_collectibles"
+   ],
+   "ask": null,
+   "say": "I can't check whether it's authentic. Look for the seller's authenticity guarantee, the condition and the return policy."
+  },
+  {
+   "q": "polarized sunglasses for men",
+   "category": "eyeglasses",
+   "sub": "sunglasses",
+   "lines": [
+    "cat_eyeglasses"
+   ],
+   "ask": null,
+   "say": "Prescription glasses and contact lenses need your eye doctor's prescription. I can find frames, readers and sunglasses; check the size and strength on the listing."
+  },
+  {
+   "q": "polymer clay",
+   "category": "crafts",
+   "sub": "clay",
+   "lines": [
+    "cat_crafts"
+   ],
+   "ask": null,
+   "say": "Check the amount, like yards or count, and the age and small-parts warning."
+  },
+  {
+   "q": "porcelain floor tile",
+   "category": "flooring",
+   "sub": "tile",
+   "lines": [
+    "cat_flooring"
+   ],
+   "ask": "cat_ask_sqft",
+   "say": "Measure the room in square feet and add about ten percent extra. Check how much one box covers. How many square feet is the room?"
+  },
+  {
+   "q": "pothos plant",
+   "category": "plants",
+   "sub": "houseplants",
+   "lines": [
+    "cat_plants"
+   ],
+   "ask": "cat_ask_zip",
+   "say": "Live plants ship by weather, so check delivery to your ZIP code. Some plants are toxic to cats and dogs. What ZIP code is it for? Growing zones and shipping depend on it."
+  },
+  {
+   "q": "potting soil",
+   "category": "backyard",
+   "sub": "gardening",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "power bank",
+   "category": "electronics",
+   "sub": "accessories",
+   "lines": [
+    "cat_fit_device"
+   ],
+   "ask": null,
+   "say": "Check that it fits your device; I say a fit only when the listing names your model."
+  },
+  {
+   "q": "primer",
+   "category": "paint",
+   "sub": "primer",
+   "lines": [
+    "cat_paint"
+   ],
+   "ask": "cat_ask_paint",
+   "say": "A gallon covers about 350 to 400 square feet. Check the VOC level; spray and oil paint may not ship. What color and finish, and about how big is the room?"
+  },
+  {
+   "q": "print my photos",
+   "category": "photos",
+   "sub": "prints",
+   "lines": [
+    "cat_photos"
+   ],
+   "ask": null,
+   "say": "I can find frames and albums. I can't upload or print your photos."
+  },
+  {
+   "q": "printer",
+   "category": "office",
+   "sub": null,
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "printer paper",
+   "category": "office",
+   "sub": "paper",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "probiotics",
+   "category": "vitamins",
+   "sub": "digestive",
+   "lines": [
+    "cat_vitamins"
+   ],
+   "ask": null,
+   "say": "I can't say what a supplement does for your health. Read the label and ask your doctor."
+  },
+  {
+   "q": "protein powder",
+   "category": "vitamins",
+   "sub": "protein_sports",
+   "lines": [
+    "cat_vitamins"
+   ],
+   "ask": null,
+   "say": "I can't say what a supplement does for your health. Read the label and ask your doctor."
+  },
+  {
+   "q": "pull up bar",
+   "category": "fitness",
+   "sub": "strength",
+   "lines": [
+    "cat_fitness"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and how much floor space it needs."
+  },
+  {
+   "q": "pulse oximeter",
+   "category": "medical",
+   "sub": "monitors",
+   "lines": [
+    "cat_health"
+   ],
+   "ask": null,
+   "say": "Read the label and check the size before you buy. I can't give medical advice."
+  },
+  {
+   "q": "purse",
+   "category": "bags",
+   "sub": "handbags",
+   "lines": [
+    "cat_bag"
+   ],
+   "ask": null,
+   "say": "Check the size in the listing against what you need to carry."
+  },
+  {
+   "q": "puzzle",
+   "category": "toys",
+   "sub": "games_puzzles",
+   "lines": [
+    "cat_toys"
+   ],
+   "ask": null,
+   "say": "Check the age on the box and cpsc.gov for recalls. Small parts can choke children under 3."
+  },
+  {
+   "q": "queen sheets",
+   "category": "bedding",
+   "sub": "sheets",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "quilt",
+   "category": "bedding",
+   "sub": "comforters",
+   "lines": [],
+   "ask": "cat_ask_bed",
+   "say": "What bed size: twin, full, queen or king?"
+  },
+  {
+   "q": "rain boots",
+   "category": "shoes",
+   "sub": "boots",
+   "lines": [],
+   "ask": "cat_ask_shoe_size",
+   "say": "Tell me your shoe size and width and I'll narrow it down."
+  },
+  {
+   "q": "raised toilet seat",
+   "category": "mobility",
+   "sub": "bath_safety",
+   "lines": [
+    "cat_mobility"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and the height range on the listing. A doctor or physical therapist can help you pick the right fit."
+  },
+  {
+   "q": "range hood",
+   "category": "large_appliances",
+   "sub": "ranges_ovens",
+   "lines": [
+    "cat_large_appl"
+   ],
+   "ask": "cat_ask_space",
+   "say": "Check the delivery fee, installation, haul-away and the return policy before you order. How wide, deep and tall is the space, and is it gas or electric?"
+  },
+  {
+   "q": "rc airplane",
+   "category": "hobbies",
+   "sub": "rc",
+   "lines": [
+    "cat_hobbies"
+   ],
+   "ask": null,
+   "say": "Check the skill level and the age on the box."
+  },
+  {
+   "q": "reacher grabber tool",
+   "category": "mobility",
+   "sub": "daily_aids",
+   "lines": [
+    "cat_mobility"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and the height range on the listing. A doctor or physical therapist can help you pick the right fit."
+  },
+  {
+   "q": "reading glasses",
+   "category": "eyeglasses",
+   "sub": "readers",
+   "lines": [
+    "cat_eyeglasses"
+   ],
+   "ask": "cat_ask_reader_strength",
+   "say": "Prescription glasses and contact lenses need your eye doctor's prescription. I can find frames, readers and sunglasses; check the size and strength on the listing. What strength do you need, like plus 1.5?"
+  },
+  {
+   "q": "reading glasses +2.0",
+   "category": "eyeglasses",
+   "sub": "readers",
+   "lines": [
+    "cat_eyeglasses"
+   ],
+   "ask": null,
+   "say": "Prescription glasses and contact lenses need your eye doctor's prescription. I can find frames, readers and sunglasses; check the size and strength on the listing."
+  },
+  {
+   "q": "recliner",
+   "category": "furniture",
+   "sub": "living_room",
+   "lines": [
+    "cat_furniture"
+   ],
+   "ask": null,
+   "say": "Check the size, the delivery fee and whether assembly is needed, and cpsc.gov for recalls. Anchor tall furniture to the wall."
+  },
+  {
+   "q": "refrigerator",
+   "category": "large_appliances",
+   "sub": "refrigerators",
+   "lines": [
+    "cat_large_appl"
+   ],
+   "ask": "cat_ask_space",
+   "say": "Check the delivery fee, installation, haul-away and the return policy before you order. How wide, deep and tall is the space, and is it gas or electric?"
+  },
+  {
+   "q": "refrigerator 36 inch",
+   "category": "large_appliances",
+   "sub": "refrigerators",
+   "lines": [
+    "cat_large_appl"
+   ],
+   "ask": null,
+   "say": "Check the delivery fee, installation, haul-away and the return policy before you order."
+  },
+  {
+   "q": "rent a car for the weekend",
+   "category": "travel",
+   "sub": "car_rental",
+   "lines": [
+    "cat_travel"
+   ],
+   "ask": null,
+   "say": "I can't book hotels, flights or rental cars. I can help you shop for things like luggage."
+  },
+  {
+   "q": "resistance bands",
+   "category": "fitness",
+   "sub": "accessories",
+   "lines": [
+    "cat_fitness"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and how much floor space it needs."
+  },
+  {
+   "q": "rice",
+   "category": "groceries",
+   "sub": "pantry",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "road bike",
+   "category": "bikes",
+   "sub": "adult_bikes",
+   "lines": [
+    "cat_bike"
+   ],
+   "ask": "cat_ask_rider",
+   "say": "Check the frame or wheel size for the rider's height, and check cpsc.gov for recalls. How tall is the rider?"
+  },
+  {
+   "q": "rock tumbler",
+   "category": "hobbies",
+   "sub": "outdoors_hobby",
+   "lines": [
+    "cat_hobbies"
+   ],
+   "ask": null,
+   "say": "Check the skill level and the age on the box."
+  },
+  {
+   "q": "rod and reel combo",
+   "category": "fishing",
+   "sub": "rods_reels",
+   "lines": [
+    "cat_fishing"
+   ],
+   "ask": null,
+   "say": "Check your state's fishing license rules before you fish."
+  },
+  {
+   "q": "rollator",
+   "category": "mobility",
+   "sub": "walkers",
+   "lines": [
+    "cat_mobility"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and the height range on the listing. A doctor or physical therapist can help you pick the right fit."
+  },
+  {
+   "q": "roller shades",
+   "category": "curtains",
+   "sub": "shades",
+   "lines": [
+    "cat_curtains"
+   ],
+   "ask": "cat_ask_window",
+   "say": "Check the width and length against your window. How wide and how long is the window, and do you want blackout?"
+  },
+  {
+   "q": "roman shades",
+   "category": "curtains",
+   "sub": "shades",
+   "lines": [
+    "cat_curtains"
+   ],
+   "ask": "cat_ask_window",
+   "say": "Check the width and length against your window. How wide and how long is the window, and do you want blackout?"
+  },
+  {
+   "q": "roses",
+   "category": "flowers",
+   "sub": "roses",
+   "lines": [
+    "cat_flowers"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Live flowers spoil, so check the delivery date and the total with fees before you order. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "roses delivered tomorrow to 10001",
+   "category": "flowers",
+   "sub": "roses",
+   "lines": [
+    "cat_flowers"
+   ],
+   "ask": null,
+   "say": "Live flowers spoil, so check the delivery date and the total with fees before you order."
+  },
+  {
+   "q": "roses for my mom",
+   "category": "flowers",
+   "sub": "roses",
+   "lines": [
+    "cat_flowers"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Live flowers spoil, so check the delivery date and the total with fees before you order. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "router",
+   "category": "electronics",
+   "sub": "smart_home",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "rowing machine",
+   "category": "fitness",
+   "sub": "cardio",
+   "lines": [
+    "cat_fitness"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and how much floor space it needs."
+  },
+  {
+   "q": "ruler",
+   "category": "school",
+   "sub": "supplies",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "running shoes",
+   "category": "shoes",
+   "sub": "athletic",
+   "lines": [],
+   "ask": "cat_ask_shoe_size",
+   "say": "Tell me your shoe size and width and I'll narrow it down."
+  },
+  {
+   "q": "running shoes size 10",
+   "category": "shoes",
+   "sub": "athletic",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "safety glasses",
+   "category": "eyeglasses",
+   "sub": "safety",
+   "lines": [
+    "cat_eyeglasses"
+   ],
+   "ask": null,
+   "say": "Prescription glasses and contact lenses need your eye doctor's prescription. I can find frames, readers and sunglasses; check the size and strength on the listing."
+  },
+  {
+   "q": "sandals",
+   "category": "shoes",
+   "sub": "sandals",
+   "lines": [],
+   "ask": "cat_ask_shoe_size",
+   "say": "Tell me your shoe size and width and I'll narrow it down."
+  },
+  {
+   "q": "school supplies",
+   "category": "school",
+   "sub": "supplies",
+   "lines": [],
+   "ask": "cat_ask_grade",
+   "say": "What grade is it for?"
+  },
+  {
+   "q": "school supplies for 3rd grade",
+   "category": "school",
+   "sub": "supplies",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "screwdriver set",
+   "category": "tools",
+   "sub": "hand_tools",
+   "lines": [
+    "cat_tools"
+   ],
+   "ask": null,
+   "say": "Check whether the battery and charger are included."
+  },
+  {
+   "q": "seat covers",
+   "category": "auto",
+   "sub": "interior",
+   "lines": [
+    "cat_auto"
+   ],
+   "ask": "cat_ask_vehicle",
+   "say": "Check that it fits your vehicle before you buy. What year, make and model is the vehicle?"
+  },
+  {
+   "q": "seder plate",
+   "category": "judaica",
+   "sub": "holidays",
+   "lines": [
+    "cat_judaica"
+   ],
+   "ask": null,
+   "say": "I read only what the store's listing says. Check the symbol on the package."
+  },
+  {
+   "q": "sewing machine",
+   "category": "crafts",
+   "sub": "sewing",
+   "lines": [
+    "cat_crafts"
+   ],
+   "ask": null,
+   "say": "Check the amount, like yards or count, and the age and small-parts warning."
+  },
+  {
+   "q": "shabbat candles",
+   "category": "judaica",
+   "sub": "shabbat",
+   "lines": [
+    "cat_judaica"
+   ],
+   "ask": null,
+   "say": "I read only what the store's listing says. Check the symbol on the package."
+  },
+  {
+   "q": "shampoo",
+   "category": "beauty",
+   "sub": "hair",
+   "lines": [
+    "cat_beauty"
+   ],
+   "ask": null,
+   "say": "Check the ingredients and allergy warnings. A shade name is the seller's and may look different."
+  },
+  {
+   "q": "sheer curtains",
+   "category": "curtains",
+   "sub": "curtains",
+   "lines": [
+    "cat_curtains"
+   ],
+   "ask": "cat_ask_window",
+   "say": "Check the width and length against your window. How wide and how long is the window, and do you want blackout?"
+  },
+  {
+   "q": "sheets",
+   "category": "bedding",
+   "sub": "sheets",
+   "lines": [],
+   "ask": "cat_ask_bed",
+   "say": "What bed size: twin, full, queen or king?"
+  },
+  {
+   "q": "shirt",
+   "category": "clothing",
+   "sub": "tops",
+   "lines": [],
+   "ask": "cat_ask_size",
+   "say": "Tell me a size and I'll narrow it down."
+  },
+  {
+   "q": "shoes",
+   "category": "shoes",
+   "sub": null,
+   "lines": [],
+   "ask": "cat_ask_shoe_size",
+   "say": "Tell me your shoe size and width and I'll narrow it down."
+  },
+  {
+   "q": "shower chair",
+   "category": "mobility",
+   "sub": "bath_safety",
+   "lines": [
+    "cat_mobility"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and the height range on the listing. A doctor or physical therapist can help you pick the right fit."
+  },
+  {
+   "q": "shower curtain",
+   "category": "bathroom",
+   "sub": "shower",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "shower head",
+   "category": "bathroom",
+   "sub": "shower",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "silver chain",
+   "category": "jewelry",
+   "sub": "necklaces",
+   "lines": [
+    "cat_material"
+   ],
+   "ask": null,
+   "say": "I say the material exactly as the listing does; plated is not solid gold."
+  },
+  {
+   "q": "silver coins",
+   "category": "collectibles",
+   "sub": "coins_bullion",
+   "lines": [
+    "cat_collectibles"
+   ],
+   "ask": null,
+   "say": "I can't check whether it's authentic. Look for the seller's authenticity guarantee, the condition and the return policy."
+  },
+  {
+   "q": "sleeping bag",
+   "category": "camping",
+   "sub": "sleeping",
+   "lines": [
+    "cat_camping"
+   ],
+   "ask": null,
+   "say": "Check how many people it fits and the temperature or season rating."
+  },
+  {
+   "q": "sleeping pad",
+   "category": "camping",
+   "sub": "sleeping",
+   "lines": [
+    "cat_camping"
+   ],
+   "ask": null,
+   "say": "Check how many people it fits and the temperature or season rating."
+  },
+  {
+   "q": "slippers",
+   "category": "shoes",
+   "sub": "slippers",
+   "lines": [],
+   "ask": "cat_ask_shoe_size",
+   "say": "Tell me your shoe size and width and I'll narrow it down."
+  },
+  {
+   "q": "slow cooker",
+   "category": "small_appliances",
+   "sub": "cooking",
+   "lines": [
+    "cat_small_appl"
+   ],
+   "ask": null,
+   "say": "Check the size, the voltage, and whether the controls are buttons or a touch screen."
+  },
+  {
+   "q": "smart luggage",
+   "category": "luggage",
+   "sub": "smart",
+   "lines": [
+    "cat_luggage"
+   ],
+   "ask": null,
+   "say": "Carry-on size limits vary by airline, so check yours. A smart bag's battery usually has to come out to fly."
+  },
+  {
+   "q": "smartwatch",
+   "category": "watches",
+   "sub": "smartwatches",
+   "lines": [
+    "cat_watch"
+   ],
+   "ask": null,
+   "say": "I say the case and band material exactly as the listing does. Check the case size and band length."
+  },
+  {
+   "q": "snake plant",
+   "category": "plants",
+   "sub": "houseplants",
+   "lines": [
+    "cat_plants"
+   ],
+   "ask": "cat_ask_zip",
+   "say": "Live plants ship by weather, so check delivery to your ZIP code. Some plants are toxic to cats and dogs. What ZIP code is it for? Growing zones and shipping depend on it."
+  },
+  {
+   "q": "sneakers",
+   "category": "shoes",
+   "sub": "athletic",
+   "lines": [],
+   "ask": "cat_ask_shoe_size",
+   "say": "Tell me your shoe size and width and I'll narrow it down."
+  },
+  {
+   "q": "soccer ball",
+   "category": "sports",
+   "sub": "team_sports",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "socket set",
+   "category": "tools",
+   "sub": "hand_tools",
+   "lines": [
+    "cat_tools"
+   ],
+   "ask": null,
+   "say": "Check whether the battery and charger are included."
+  },
+  {
+   "q": "socks",
+   "category": "clothing",
+   "sub": "underwear_socks",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "sofa",
+   "category": "furniture",
+   "sub": "living_room",
+   "lines": [
+    "cat_furniture"
+   ],
+   "ask": null,
+   "say": "Check the size, the delivery fee and whether assembly is needed, and cpsc.gov for recalls. Anchor tall furniture to the wall."
+  },
+  {
+   "q": "space heater",
+   "category": "small_appliances",
+   "sub": "air",
+   "lines": [
+    "cat_small_appl"
+   ],
+   "ask": null,
+   "say": "Check the size, the voltage, and whether the controls are buttons or a touch screen."
+  },
+  {
+   "q": "spinner luggage",
+   "category": "luggage",
+   "sub": "suitcases",
+   "lines": [
+    "cat_luggage"
+   ],
+   "ask": null,
+   "say": "Carry-on size limits vary by airline, so check yours. A smart bag's battery usually has to come out to fly."
+  },
+  {
+   "q": "sponges",
+   "category": "cleaning",
+   "sub": "tools",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "sports memorabilia",
+   "category": "collectibles",
+   "sub": "memorabilia",
+   "lines": [
+    "cat_collectibles"
+   ],
+   "ask": null,
+   "say": "I can't check whether it's authentic. Look for the seller's authenticity guarantee, the condition and the return policy."
+  },
+  {
+   "q": "spray paint",
+   "category": "paint",
+   "sub": "spray",
+   "lines": [
+    "cat_paint"
+   ],
+   "ask": "cat_ask_paint",
+   "say": "A gallon covers about 350 to 400 square feet. Check the VOC level; spray and oil paint may not ship. What color and finish, and about how big is the room?"
+  },
+  {
+   "q": "stair treads",
+   "category": "flooring",
+   "sub": "trim",
+   "lines": [
+    "cat_flooring"
+   ],
+   "ask": "cat_ask_sqft",
+   "say": "Measure the room in square feet and add about ten percent extra. Check how much one box covers. How many square feet is the room?"
+  },
+  {
+   "q": "stamp collecting album",
+   "category": "collectibles",
+   "sub": "stamps",
+   "lines": [
+    "cat_collectibles"
+   ],
+   "ask": null,
+   "say": "I can't check whether it's authentic. Look for the seller's authenticity guarantee, the condition and the return policy."
+  },
+  {
+   "q": "stapler",
+   "category": "office",
+   "sub": "desk_supplies",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "stickers",
+   "category": "crafts",
+   "sub": "paper_crafts",
+   "lines": [
+    "cat_crafts"
+   ],
+   "ask": null,
+   "say": "Check the amount, like yards or count, and the age and small-parts warning."
+  },
+  {
+   "q": "sticky notes",
+   "category": "office",
+   "sub": "paper",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "stocking stuffers",
+   "category": "gifts",
+   "sub": "stocking_stuffers",
+   "lines": [],
+   "ask": "cat_ask_date_zip",
+   "say": "What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "storage bins",
+   "category": "home",
+   "sub": "storage",
+   "lines": [
+    "cat_home"
+   ],
+   "ask": null,
+   "say": "Check the size and the colour on the listing."
+  },
+  {
+   "q": "streamers",
+   "category": "party",
+   "sub": "decorations",
+   "lines": [],
+   "ask": "cat_ask_party",
+   "say": "What date is the party, and what ZIP code should it ship to?"
+  },
+  {
+   "q": "string lights",
+   "category": "lighting",
+   "sub": "string_novelty",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "string trimmer",
+   "category": "backyard",
+   "sub": "lawn_care",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "stroller",
+   "category": "baby",
+   "sub": "strollers",
+   "lines": [
+    "cat_baby"
+   ],
+   "ask": null,
+   "say": "Check cpsc.gov for recalls before you buy. For car seats and cribs, check the fit too."
+  },
+  {
+   "q": "stud finder",
+   "category": "tools",
+   "sub": "hand_tools",
+   "lines": [
+    "cat_tools"
+   ],
+   "ask": null,
+   "say": "Check whether the battery and charger are included."
+  },
+  {
+   "q": "stuffed animal",
+   "category": "toys",
+   "sub": "plush",
+   "lines": [
+    "cat_toys"
+   ],
+   "ask": null,
+   "say": "Check the age on the box and cpsc.gov for recalls. Small parts can choke children under 3."
+  },
+  {
+   "q": "succulents",
+   "category": "plants",
+   "sub": "succulents",
+   "lines": [
+    "cat_plants"
+   ],
+   "ask": "cat_ask_zip",
+   "say": "Live plants ship by weather, so check delivery to your ZIP code. Some plants are toxic to cats and dogs. What ZIP code is it for? Growing zones and shipping depend on it."
+  },
+  {
+   "q": "sunglasses",
+   "category": "eyeglasses",
+   "sub": "sunglasses",
+   "lines": [
+    "cat_eyeglasses"
+   ],
+   "ask": null,
+   "say": "Prescription glasses and contact lenses need your eye doctor's prescription. I can find frames, readers and sunglasses; check the size and strength on the listing."
+  },
+  {
+   "q": "sunscreen",
+   "category": "beauty",
+   "sub": "skincare",
+   "lines": [
+    "cat_beauty"
+   ],
+   "ask": null,
+   "say": "Check the ingredients and allergy warnings. A shade name is the seller's and may look different."
+  },
+  {
+   "q": "swaddle",
+   "category": "baby",
+   "sub": "nursery",
+   "lines": [
+    "cat_baby"
+   ],
+   "ask": null,
+   "say": "Check cpsc.gov for recalls before you buy. For car seats and cribs, check the fit too."
+  },
+  {
+   "q": "sweater",
+   "category": "clothing",
+   "sub": "tops",
+   "lines": [],
+   "ask": "cat_ask_size",
+   "say": "Tell me a size and I'll narrow it down."
+  },
+  {
+   "q": "sympathy flowers",
+   "category": "flowers",
+   "sub": "sympathy",
+   "lines": [
+    "cat_flowers"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Live flowers spoil, so check the delivery date and the total with fees before you order. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "t-shirt",
+   "category": "clothing",
+   "sub": "tops",
+   "lines": [],
+   "ask": "cat_ask_size",
+   "say": "Tell me a size and I'll narrow it down."
+  },
+  {
+   "q": "table lamp",
+   "category": "lighting",
+   "sub": "lamps",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "tablecloth",
+   "category": "party",
+   "sub": "tableware",
+   "lines": [],
+   "ask": "cat_ask_party",
+   "say": "What date is the party, and what ZIP code should it ship to?"
+  },
+  {
+   "q": "tablet",
+   "category": "electronics",
+   "sub": "tablets_ereaders",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "tackle box",
+   "category": "fishing",
+   "sub": "tackle",
+   "lines": [
+    "cat_fishing"
+   ],
+   "ask": null,
+   "say": "Check your state's fishing license rules before you fish."
+  },
+  {
+   "q": "talking clock",
+   "category": "lowvision",
+   "sub": "talking",
+   "lines": [
+    "cat_lowvision"
+   ],
+   "ask": null,
+   "say": "Items whose listings say talking, tactile, braille or large print come first."
+  },
+  {
+   "q": "talking scale",
+   "category": "lowvision",
+   "sub": "talking",
+   "lines": [
+    "cat_lowvision"
+   ],
+   "ask": null,
+   "say": "Items whose listings say talking, tactile, braille or large print come first."
+  },
+  {
+   "q": "talking watch",
+   "category": "lowvision",
+   "sub": "talking",
+   "lines": [
+    "cat_lowvision"
+   ],
+   "ask": null,
+   "say": "Items whose listings say talking, tactile, braille or large print come first."
+  },
+  {
+   "q": "tallit",
+   "category": "judaica",
+   "sub": "prayer",
+   "lines": [
+    "cat_judaica"
+   ],
+   "ask": null,
+   "say": "I read only what the store's listing says. Check the symbol on the package."
+  },
+  {
+   "q": "tape measure",
+   "category": "tools",
+   "sub": "hand_tools",
+   "lines": [
+    "cat_tools"
+   ],
+   "ask": null,
+   "say": "Check whether the battery and charger are included."
+  },
+  {
+   "q": "teddy bear",
+   "category": "toys",
+   "sub": "plush",
+   "lines": [
+    "cat_toys"
+   ],
+   "ask": null,
+   "say": "Check the age on the box and cpsc.gov for recalls. Small parts can choke children under 3."
+  },
+  {
+   "q": "telescope",
+   "category": "hobbies",
+   "sub": "astronomy_optics",
+   "lines": [
+    "cat_hobbies"
+   ],
+   "ask": null,
+   "say": "Check the skill level and the age on the box."
+  },
+  {
+   "q": "television",
+   "category": "electronics",
+   "sub": "tv_video",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "tennis racket",
+   "category": "sports",
+   "sub": "racquet",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "tent",
+   "category": "camping",
+   "sub": "tents",
+   "lines": [
+    "cat_camping"
+   ],
+   "ask": null,
+   "say": "Check how many people it fits and the temperature or season rating."
+  },
+  {
+   "q": "textbook",
+   "category": "books",
+   "sub": "school",
+   "lines": [
+    "cat_books"
+   ],
+   "ask": null,
+   "say": "Print copies come first. Say ebook or audiobook if you want one."
+  },
+  {
+   "q": "throw blanket",
+   "category": "bedding",
+   "sub": "blankets",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "throw pillows",
+   "category": "home",
+   "sub": "textiles",
+   "lines": [
+    "cat_home"
+   ],
+   "ask": null,
+   "say": "Check the size and the colour on the listing."
+  },
+  {
+   "q": "tie",
+   "category": "clothing",
+   "sub": "accessories",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "toaster",
+   "category": "small_appliances",
+   "sub": "cooking",
+   "lines": [
+    "cat_small_appl"
+   ],
+   "ask": null,
+   "say": "Check the size, the voltage, and whether the controls are buttons or a touch screen."
+  },
+  {
+   "q": "toaster oven",
+   "category": "small_appliances",
+   "sub": "cooking",
+   "lines": [
+    "cat_small_appl"
+   ],
+   "ask": null,
+   "say": "Check the size, the voltage, and whether the controls are buttons or a touch screen."
+  },
+  {
+   "q": "toilet",
+   "category": "bathroom",
+   "sub": "toilets",
+   "lines": [
+    "cat_toilet"
+   ],
+   "ask": null,
+   "say": "Check the rough-in size before you buy a toilet."
+  },
+  {
+   "q": "toilet paper",
+   "category": "cleaning",
+   "sub": "paper",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "toilet seat",
+   "category": "bathroom",
+   "sub": "toilets",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "tool box",
+   "category": "tools",
+   "sub": "storage",
+   "lines": [
+    "cat_tools"
+   ],
+   "ask": null,
+   "say": "Check whether the battery and charger are included."
+  },
+  {
+   "q": "tote bag",
+   "category": "bags",
+   "sub": "handbags",
+   "lines": [
+    "cat_bag"
+   ],
+   "ask": null,
+   "say": "Check the size in the listing against what you need to carry."
+  },
+  {
+   "q": "towel bar",
+   "category": "bathroom",
+   "sub": "towels",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "toy car",
+   "category": "toys",
+   "sub": "vehicles",
+   "lines": [
+    "cat_toys"
+   ],
+   "ask": null,
+   "say": "Check the age on the box and cpsc.gov for recalls. Small parts can choke children under 3."
+  },
+  {
+   "q": "toy for four years old",
+   "category": "toys",
+   "sub": null,
+   "lines": [
+    "cat_toys"
+   ],
+   "ask": null,
+   "say": "Check the age on the box and cpsc.gov for recalls. Small parts can choke children under 3."
+  },
+  {
+   "q": "trading card binder",
+   "category": "collectibles",
+   "sub": "trading_cards",
+   "lines": [
+    "cat_collectibles"
+   ],
+   "ask": null,
+   "say": "I can't check whether it's authentic. Look for the seller's authenticity guarantee, the condition and the return policy."
+  },
+  {
+   "q": "transport chair",
+   "category": "mobility",
+   "sub": "wheelchairs",
+   "lines": [
+    "cat_mobility"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and the height range on the listing. A doctor or physical therapist can help you pick the right fit."
+  },
+  {
+   "q": "trash bags",
+   "category": "cleaning",
+   "sub": "trash",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "travel bag",
+   "category": "luggage",
+   "sub": "suitcases",
+   "lines": [
+    "cat_luggage"
+   ],
+   "ask": null,
+   "say": "Carry-on size limits vary by airline, so check yours. A smart bag's battery usually has to come out to fly."
+  },
+  {
+   "q": "treadmill",
+   "category": "fitness",
+   "sub": "cardio",
+   "lines": [
+    "cat_fitness"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and how much floor space it needs."
+  },
+  {
+   "q": "trekking poles",
+   "category": "camping",
+   "sub": "hiking",
+   "lines": [
+    "cat_camping"
+   ],
+   "ask": null,
+   "say": "Check how many people it fits and the temperature or season rating."
+  },
+  {
+   "q": "tricycle",
+   "category": "bikes",
+   "sub": "kids_bikes",
+   "lines": [
+    "cat_bike"
+   ],
+   "ask": "cat_ask_rider",
+   "say": "Check the frame or wheel size for the rider's height, and check cpsc.gov for recalls. How tall is the rider?"
+  },
+  {
+   "q": "tulips",
+   "category": "flowers",
+   "sub": "tulips_lilies",
+   "lines": [
+    "cat_flowers"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Live flowers spoil, so check the delivery date and the total with fees before you order. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "tv listening device",
+   "category": "hearing",
+   "sub": "phones_alerts",
+   "lines": [
+    "cat_hearing"
+   ],
+   "ask": null,
+   "say": "I can't say whether a device fits your hearing. Over-the-counter hearing aids are for adults with mild to moderate loss; a hearing professional can check yours."
+  },
+  {
+   "q": "tv stand",
+   "category": "furniture",
+   "sub": "living_room",
+   "lines": [
+    "cat_furniture"
+   ],
+   "ask": null,
+   "say": "Check the size, the delivery fee and whether assembly is needed, and cpsc.gov for recalls. Anchor tall furniture to the wall."
+  },
+  {
+   "q": "ukulele",
+   "category": "music",
+   "sub": "guitars",
+   "lines": [],
+   "ask": "cat_ask_instrument",
+   "say": "What size and level, and left- or right-handed?"
+  },
+  {
+   "q": "unity candle",
+   "category": "wedding",
+   "sub": "decor",
+   "lines": [
+    "cat_wedding"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Order early and check that delivery comes well before the wedding. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "universal floor mats",
+   "category": "auto",
+   "sub": "interior",
+   "lines": [
+    "cat_auto"
+   ],
+   "ask": null,
+   "say": "Check that it fits your vehicle before you buy."
+  },
+  {
+   "q": "upload my pictures",
+   "category": "photos",
+   "sub": "prints",
+   "lines": [
+    "cat_photos"
+   ],
+   "ask": null,
+   "say": "I can find frames and albums. I can't upload or print your photos."
+  },
+  {
+   "q": "vacation package to cancun",
+   "category": "travel",
+   "sub": "packages",
+   "lines": [
+    "cat_travel"
+   ],
+   "ask": null,
+   "say": "I can't book hotels, flights or rental cars. I can help you shop for things like luggage."
+  },
+  {
+   "q": "vacuum cleaner",
+   "category": "small_appliances",
+   "sub": "floor_care",
+   "lines": [
+    "cat_small_appl"
+   ],
+   "ask": null,
+   "say": "Check the size, the voltage, and whether the controls are buttons or a touch screen."
+  },
+  {
+   "q": "valance",
+   "category": "curtains",
+   "sub": "valances",
+   "lines": [
+    "cat_curtains"
+   ],
+   "ask": "cat_ask_window",
+   "say": "Check the width and length against your window. How wide and how long is the window, and do you want blackout?"
+  },
+  {
+   "q": "valentines decorations",
+   "category": "seasonal",
+   "sub": "valentines",
+   "lines": [
+    "cat_seasonal"
+   ],
+   "ask": null,
+   "say": "Check that it arrives before the holiday."
+  },
+  {
+   "q": "vase",
+   "category": "home",
+   "sub": "decor_accents",
+   "lines": [
+    "cat_home"
+   ],
+   "ask": null,
+   "say": "Check the size and the colour on the listing."
+  },
+  {
+   "q": "vibrating alarm clock",
+   "category": "hearing",
+   "sub": "phones_alerts",
+   "lines": [
+    "cat_hearing"
+   ],
+   "ask": null,
+   "say": "I can't say whether a device fits your hearing. Over-the-counter hearing aids are for adults with mild to moderate loss; a hearing professional can check yours."
+  },
+  {
+   "q": "vinyl plank flooring",
+   "category": "flooring",
+   "sub": "vinyl",
+   "lines": [
+    "cat_flooring"
+   ],
+   "ask": "cat_ask_sqft",
+   "say": "Measure the room in square feet and add about ten percent extra. Check how much one box covers. How many square feet is the room?"
+  },
+  {
+   "q": "vinyl records",
+   "category": "music",
+   "sub": "recorded",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "violin",
+   "category": "music",
+   "sub": "strings",
+   "lines": [],
+   "ask": "cat_ask_instrument",
+   "say": "What size and level, and left- or right-handed?"
+  },
+  {
+   "q": "vitamin c",
+   "category": "vitamins",
+   "sub": "letter_vitamins",
+   "lines": [
+    "cat_vitamins"
+   ],
+   "ask": null,
+   "say": "I can't say what a supplement does for your health. Read the label and ask your doctor."
+  },
+  {
+   "q": "vitamin d",
+   "category": "vitamins",
+   "sub": "letter_vitamins",
+   "lines": [
+    "cat_vitamins"
+   ],
+   "ask": null,
+   "say": "I can't say what a supplement does for your health. Read the label and ask your doctor."
+  },
+  {
+   "q": "waders",
+   "category": "fishing",
+   "sub": "wear",
+   "lines": [
+    "cat_fishing"
+   ],
+   "ask": null,
+   "say": "Check your state's fishing license rules before you fish."
+  },
+  {
+   "q": "walker",
+   "category": "mobility",
+   "sub": "walkers",
+   "lines": [
+    "cat_mobility"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and the height range on the listing. A doctor or physical therapist can help you pick the right fit."
+  },
+  {
+   "q": "walker with wheels",
+   "category": "mobility",
+   "sub": "walkers",
+   "lines": [
+    "cat_mobility"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and the height range on the listing. A doctor or physical therapist can help you pick the right fit."
+  },
+  {
+   "q": "wall art",
+   "category": "home",
+   "sub": "wall_decor",
+   "lines": [
+    "cat_home"
+   ],
+   "ask": null,
+   "say": "Check the size and the colour on the listing."
+  },
+  {
+   "q": "wall clock",
+   "category": "home",
+   "sub": "wall_decor",
+   "lines": [
+    "cat_home"
+   ],
+   "ask": null,
+   "say": "Check the size and the colour on the listing."
+  },
+  {
+   "q": "wall mirror",
+   "category": "home",
+   "sub": "wall_decor",
+   "lines": [
+    "cat_home"
+   ],
+   "ask": null,
+   "say": "Check the size and the colour on the listing."
+  },
+  {
+   "q": "wall oven",
+   "category": "large_appliances",
+   "sub": "ranges_ovens",
+   "lines": [
+    "cat_large_appl"
+   ],
+   "ask": "cat_ask_space",
+   "say": "Check the delivery fee, installation, haul-away and the return policy before you order. How wide, deep and tall is the space, and is it gas or electric?"
+  },
+  {
+   "q": "wallet",
+   "category": "bags",
+   "sub": "wallets",
+   "lines": [
+    "cat_bag"
+   ],
+   "ask": null,
+   "say": "Check the size in the listing against what you need to carry."
+  },
+  {
+   "q": "washing machine",
+   "category": "large_appliances",
+   "sub": "laundry",
+   "lines": [
+    "cat_large_appl"
+   ],
+   "ask": "cat_ask_space",
+   "say": "Check the delivery fee, installation, haul-away and the return policy before you order. How wide, deep and tall is the space, and is it gas or electric?"
+  },
+  {
+   "q": "watch",
+   "category": "watches",
+   "sub": "all",
+   "lines": [
+    "cat_watch"
+   ],
+   "ask": null,
+   "say": "I say the case and band material exactly as the listing does. Check the case size and band length."
+  },
+  {
+   "q": "water heater",
+   "category": "large_appliances",
+   "sub": "water_heaters",
+   "lines": [
+    "cat_large_appl"
+   ],
+   "ask": "cat_ask_space",
+   "say": "Check the delivery fee, installation, haul-away and the return policy before you order. How wide, deep and tall is the space, and is it gas or electric?"
+  },
+  {
+   "q": "webcam",
+   "category": "electronics",
+   "sub": "cameras",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "wedding cake topper",
+   "category": "wedding",
+   "sub": "cake",
+   "lines": [
+    "cat_wedding"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Order early and check that delivery comes well before the wedding. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "wedding decorations",
+   "category": "wedding",
+   "sub": "decor",
+   "lines": [
+    "cat_wedding"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Order early and check that delivery comes well before the wedding. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "wedding dress",
+   "category": "wedding",
+   "sub": "attire",
+   "lines": [
+    "cat_wedding"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Order early and check that delivery comes well before the wedding. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "wedding favors",
+   "category": "wedding",
+   "sub": "favors",
+   "lines": [
+    "cat_wedding"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Order early and check that delivery comes well before the wedding. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "wedding guest book",
+   "category": "wedding",
+   "sub": "stationery",
+   "lines": [
+    "cat_wedding"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Order early and check that delivery comes well before the wedding. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "wedding invitations",
+   "category": "wedding",
+   "sub": "stationery",
+   "lines": [
+    "cat_wedding"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Order early and check that delivery comes well before the wedding. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "wedding photo album",
+   "category": "photos",
+   "sub": "albums",
+   "lines": [
+    "cat_photos"
+   ],
+   "ask": null,
+   "say": "I can find frames and albums. I can't upload or print your photos."
+  },
+  {
+   "q": "wedding veil",
+   "category": "wedding",
+   "sub": "attire",
+   "lines": [
+    "cat_wedding"
+   ],
+   "ask": "cat_ask_date_zip",
+   "say": "Order early and check that delivery comes well before the wedding. What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "q": "weed killer",
+   "category": "backyard",
+   "sub": "lawn_care",
+   "lines": [
+    "cat_lawn_chem"
+   ],
+   "ask": null,
+   "say": "Read the label's warning for children and pets, and how long to stay off the lawn."
+  },
+  {
+   "q": "weekender bag",
+   "category": "luggage",
+   "sub": "duffels",
+   "lines": [
+    "cat_luggage"
+   ],
+   "ask": null,
+   "say": "Carry-on size limits vary by airline, so check yours. A smart bag's battery usually has to come out to fly."
+  },
+  {
+   "q": "weight bench",
+   "category": "fitness",
+   "sub": "strength",
+   "lines": [
+    "cat_fitness"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and how much floor space it needs."
+  },
+  {
+   "q": "weighted blanket",
+   "category": "bedding",
+   "sub": "blankets",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "wheelbarrow",
+   "category": "backyard",
+   "sub": "gardening",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "wheelchair",
+   "category": "mobility",
+   "sub": "wheelchairs",
+   "lines": [
+    "cat_mobility"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and the height range on the listing. A doctor or physical therapist can help you pick the right fit."
+  },
+  {
+   "q": "white cane",
+   "category": "lowvision",
+   "sub": "canes",
+   "lines": [
+    "cat_lowvision"
+   ],
+   "ask": null,
+   "say": "Items whose listings say talking, tactile, braille or large print come first."
+  },
+  {
+   "q": "window air conditioner",
+   "category": "large_appliances",
+   "sub": "ac",
+   "lines": [
+    "cat_large_appl"
+   ],
+   "ask": "cat_ask_space",
+   "say": "Check the delivery fee, installation, haul-away and the return policy before you order. How wide, deep and tall is the space, and is it gas or electric?"
+  },
+  {
+   "q": "window blinds",
+   "category": "curtains",
+   "sub": "blinds",
+   "lines": [
+    "cat_curtains"
+   ],
+   "ask": "cat_ask_window",
+   "say": "Check the width and length against your window. How wide and how long is the window, and do you want blackout?"
+  },
+  {
+   "q": "winter coat",
+   "category": "clothing",
+   "sub": "outerwear",
+   "lines": [],
+   "ask": "cat_ask_size",
+   "say": "Tell me a size and I'll narrow it down."
+  },
+  {
+   "q": "wiper blades",
+   "category": "auto",
+   "sub": "wipers",
+   "lines": [
+    "cat_auto"
+   ],
+   "ask": "cat_ask_vehicle",
+   "say": "Check that it fits your vehicle before you buy. What year, make and model is the vehicle?"
+  },
+  {
+   "q": "wireless mouse",
+   "category": "electronics",
+   "sub": "computers",
+   "lines": [],
+   "ask": null,
+   "say": ""
+  },
+  {
+   "q": "women's watch",
+   "category": "watches",
+   "sub": "womens",
+   "lines": [
+    "cat_watch"
+   ],
+   "ask": null,
+   "say": "I say the case and band material exactly as the listing does. Check the case size and band length."
+  },
+  {
+   "q": "work boots",
+   "category": "shoes",
+   "sub": "boots",
+   "lines": [],
+   "ask": "cat_ask_shoe_size",
+   "say": "Tell me your shoe size and width and I'll narrow it down."
+  },
+  {
+   "q": "wreath",
+   "category": "seasonal",
+   "sub": "christmas",
+   "lines": [
+    "cat_seasonal"
+   ],
+   "ask": null,
+   "say": "Check that it arrives before the holiday."
+  },
+  {
+   "q": "yarn",
+   "category": "crafts",
+   "sub": "yarn_knitting",
+   "lines": [
+    "cat_crafts"
+   ],
+   "ask": null,
+   "say": "Check the amount, like yards or count, and the age and small-parts warning."
+  },
+  {
+   "q": "yoga mat",
+   "category": "fitness",
+   "sub": "yoga_pilates",
+   "lines": [
+    "cat_fitness"
+   ],
+   "ask": null,
+   "say": "Check the weight limit and how much floor space it needs."
+  }
+ ]
+}

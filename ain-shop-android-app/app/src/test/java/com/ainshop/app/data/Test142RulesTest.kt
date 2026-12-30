@@ -62,6 +62,6 @@ class Test142RulesTest {
     }
 
     @Test fun buildIs142() {
-        assertEquals(142, ApiEndpoints.TEST_BUILD)
+        assertTrue(ApiEndpoints.TEST_BUILD >= 142)   // test 143 re-pin: the exact number is checked in Test143RulesTest
     }
 }

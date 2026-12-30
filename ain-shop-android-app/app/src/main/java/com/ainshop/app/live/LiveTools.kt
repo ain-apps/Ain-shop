@@ -176,6 +176,14 @@ class LiveTools(
             // test 142 (rule 5, = web top_note): the top is only the closest (not the plain kind / a bulk pack / luxury)
             val topNote = if (closestNote == null && labelNote == null && res.isNotEmpty()) j.topCheck?.spokenLine() else null
             topNote?.let { addProperty("top_note", it) }
+            // test 143 (= web category_note / time_note / source_say)
+            j.groceryNote?.say?.takeIf { it.isNotBlank() }?.let { addProperty("grocery_note", it) }   // test 144 (= web grocery_note)
+            val categoryNote = com.ainshop.app.data.categoryLineFor(j, query)
+            categoryNote?.let { addProperty("category_note", it) }
+            val timeNote = if (j.timeCapped == true && res.isNotEmpty()) j.timeCapSay?.takeIf { it.isNotBlank() } else null
+            timeNote?.let { addProperty("time_note", it) }
+            val sourceSay = if (j.sourceFailed == true && res.isEmpty()) j.say?.takeIf { it.isNotBlank() } else null
+            sourceSay?.let { addProperty("source_say", it); addProperty("say_if_silent", it) }
             mustSay?.let { addProperty("must_say", it); addProperty("say_if_silent", it) }
             if (j.symbolReport == true) addProperty("symbol_report", "every item has symbol_listed from its own listing: read it exactly for each item; never say kosher or not kosher")
             val missing = runCatching { j.closest?.getAsJsonArray("missing")?.joinToString(" ") { it.asString } }.getOrNull().orEmpty()
@@ -186,6 +194,9 @@ class LiveTools(
                 (if (topNote != null) "CLOSEST TOP: say top_note first, exactly, then read the items — never call the first item what they asked for; " else "") +
                 (if (weakNote != null) "WEAK: say weak_note first, exactly, then read the items; " else "") +
                 (if (rulesNote != null) "MUST NOT CONFIRMED: say rules_note first, exactly — never call an item allergy-safe, a model fit or age-right unless its listing says so; " else "") +
+                (if (timeNote != null) "TIME CAP: say time_note first, exactly; " else "") +
+                (if (categoryNote != null) "CATEGORY RULE: after the items say category_note exactly; never give medical advice, never say a product is kosher or not, never book travel or upload photos; " else "") +
+                (if (sourceSay != null) "SOURCE FAILED: say source_say exactly — never say the item does not exist; " else "") +
                 "read the top 3 as instructed; only these facts" +
                 (if (res.isEmpty() && !j.partial) "; NOTHING FOUND: say so plainly in one short sentence and offer to search another way or name a store — never stay silent" else "") +
                 (if (speak.isNotEmpty()) "; read them exactly as in speak_first_3 — exact price and in stock or not, in plain words" else ""))

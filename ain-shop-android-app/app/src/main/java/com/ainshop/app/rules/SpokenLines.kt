@@ -4,26 +4,164 @@ package com.ainshop.app.rules
 // from ain-shop-shared/lines/spoken-lines.json — do not edit by hand. Web / iPhone: spokenlines.js
 // (same table, same fill rule). line(id, vars): every {name} filled from vars; a missing value = "".
 object SpokenLines {
+    const val CAT_ASK_BED = "What bed size: twin, full, queen or king?"
+    const val CAT_ASK_DATE_ZIP = "What date do you need it, and what ZIP code is it going to?"
+    const val CAT_ASK_GRADE = "What grade is it for?"
+    const val CAT_ASK_INSTRUMENT = "What size and level, and left- or right-handed?"
+    const val CAT_ASK_PAINT = "What color and finish, and about how big is the room?"
+    const val CAT_ASK_PARTY = "What date is the party, and what ZIP code should it ship to?"
+    const val CAT_ASK_READER_STRENGTH = "What strength do you need, like plus 1.5?"
+    const val CAT_ASK_RIDER = "How tall is the rider?"
+    const val CAT_ASK_RING = "What ring size?"
+    const val CAT_ASK_SHOE_SIZE = "Tell me your shoe size and width and I'll narrow it down."
+    const val CAT_ASK_SIZE = "Tell me a size and I'll narrow it down."
+    const val CAT_ASK_SPACE = "How wide, deep and tall is the space, and is it gas or electric?"
+    const val CAT_ASK_SQFT = "How many square feet is the room?"
+    const val CAT_ASK_VEHICLE = "What year, make and model is the vehicle?"
+    const val CAT_ASK_WINDOW = "How wide and how long is the window, and do you want blackout?"
+    const val CAT_ASK_ZIP = "What ZIP code is it for? Growing zones and shipping depend on it."
+    const val CAT_AUTO = "Check that it fits your vehicle before you buy."
+    const val CAT_BABY = "Check cpsc.gov for recalls before you buy. For car seats and cribs, check the fit too."
+    const val CAT_BAG = "Check the size in the listing against what you need to carry."
+    const val CAT_BEAUTY = "Check the ingredients and allergy warnings. A shade name is the seller's and may look different."
+    const val CAT_BIKE = "Check the frame or wheel size for the rider's height, and check cpsc.gov for recalls."
+    const val CAT_BOOKS = "Print copies come first. Say ebook or audiobook if you want one."
+    const val CAT_BULB = "Check the base type, the watts, and warm or cool light."
+    const val CAT_CAMPING = "Check how many people it fits and the temperature or season rating."
+    const val CAT_CLEANING = "Never mix cleaners, especially bleach and ammonia. Keep them away from children and pets."
+    const val CAT_COLLECTIBLES = "I can't check whether it's authentic. Look for the seller's authenticity guarantee, the condition and the return policy."
+    const val CAT_COOKWARE = "Check that it works on your stove; induction needs a magnetic base."
+    const val CAT_CRAFTS = "Check the amount, like yards or count, and the age and small-parts warning."
+    const val CAT_CURTAINS = "Check the width and length against your window."
+    const val CAT_EYEGLASSES = "Prescription glasses and contact lenses need your eye doctor's prescription. I can find frames, readers and sunglasses; check the size and strength on the listing."
+    const val CAT_FISHING = "Check your state's fishing license rules before you fish."
+    const val CAT_FIT_DEVICE = "Check that it fits your device; I say a fit only when the listing names your model."
+    const val CAT_FITNESS = "Check the weight limit and how much floor space it needs."
+    const val CAT_FIXTURE = "A wired-in light fixture needs an electrician."
+    const val CAT_FLOORING = "Measure the room in square feet and add about ten percent extra. Check how much one box covers."
+    const val CAT_FLOWERS = "Live flowers spoil, so check the delivery date and the total with fees before you order."
+    const val CAT_FURNITURE = "Check the size, the delivery fee and whether assembly is needed, and cpsc.gov for recalls. Anchor tall furniture to the wall."
+    const val CAT_GRABBAR = "Check the weight rating, and mount it into wall studs."
+    const val CAT_HEALTH = "Read the label and check the size before you buy. I can't give medical advice."
+    const val CAT_HEARING = "I can't say whether a device fits your hearing. Over-the-counter hearing aids are for adults with mild to moderate loss; a hearing professional can check yours."
+    const val CAT_HELMET = "Check the size. I mention a safety rating only if the listing shows one."
+    const val CAT_HOBBIES = "Check the skill level and the age on the box."
+    const val CAT_HOME = "Check the size and the colour on the listing."
+    const val CAT_JUDAICA = "I read only what the store's listing says. Check the symbol on the package."
+    const val CAT_LARGE_APPL = "Check the delivery fee, installation, haul-away and the return policy before you order."
+    const val CAT_LAWN_CHEM = "Read the label's warning for children and pets, and how long to stay off the lawn."
+    const val CAT_LOWVISION = "Items whose listings say talking, tactile, braille or large print come first."
+    const val CAT_LUGGAGE = "Carry-on size limits vary by airline, so check yours. A smart bag's battery usually has to come out to fly."
+    const val CAT_MATERIAL = "I say the material exactly as the listing does; plated is not solid gold."
+    const val CAT_MOBILITY = "Check the weight limit and the height range on the listing. A doctor or physical therapist can help you pick the right fit."
+    const val CAT_NEW_HOME = "Tell me one room or one item at a time, and I'll find it."
+    const val CAT_OUTDOOR = "Check the weather and temperature rating in the listing."
+    const val CAT_PAINT = "A gallon covers about 350 to 400 square feet. Check the VOC level; spray and oil paint may not ship."
+    const val CAT_PET_MED = "For pet medicine, follow the label and ask your vet."
+    const val CAT_PHARMACY = "Over-the-counter items only. I can't give medical advice, so read the label and ask a pharmacist or doctor."
+    const val CAT_PHOTOS = "I can find frames and albums. I can't upload or print your photos."
+    const val CAT_PLANTS = "Live plants ship by weather, so check delivery to your ZIP code. Some plants are toxic to cats and dogs."
+    const val CAT_RX = "I can't help buy prescription medicine. Your pharmacy can help with that."
+    const val CAT_SEASONAL = "Check that it arrives before the holiday."
+    const val CAT_SMALL_APPL = "Check the size, the voltage, and whether the controls are buttons or a touch screen."
+    const val CAT_TOILET = "Check the rough-in size before you buy a toilet."
+    const val CAT_TOOLS = "Check whether the battery and charger are included."
+    const val CAT_TOYS = "Check the age on the box and cpsc.gov for recalls. Small parts can choke children under 3."
+    const val CAT_TRAVEL = "I can't book hotels, flights or rental cars. I can help you shop for things like luggage."
+    const val CAT_VITAMINS = "I can't say what a supplement does for your health. Read the label and ask your doctor."
+    const val CAT_WATCH = "I say the case and band material exactly as the listing does. Check the case size and band length."
+    const val CAT_WEDDING = "Order early and check that delivery comes well before the wedding."
     const val KIND_CLOSEST = "No {asked} found. Closest kind: {n} {kind}."
     const val NAMED_HEARD_AS = "I heard {heard}. The closest name I found is {name}."
+    const val SOURCE_FAILED = "I couldn't reach the stores for {asked} just now, so I can't say whether they have it. Please ask me again in a minute."
     const val STORE_ASK = "{store} only, or all stores?"
     const val STORE_SCOPE = "At {store} only."
     const val SYMBOL_ITEM_SHOWS = "the listing shows {marks}"
     const val SYMBOL_NONE = "no symbol listed"
     const val SYMBOL_SHOWS = "shows {marks}"
+    const val TIME_CAP = "This is what I found in 12 seconds; some stores were too slow to answer."
     const val TOP_BULK = "I didn't find a normal pack of {asked}. The closest is {item}."
     const val TOP_CLOSEST = "I didn't find plain {asked}. The closest is {item}."
     const val TOP_LUXURY = "I didn't find a normal-priced {asked}. The closest is {item}."
     const val WEAK_FIRST = "Still looking for better matches. These first ones may not be what you asked for."
 
     val LINES: Map<String, String> = linkedMapOf(
+        "cat_ask_bed" to CAT_ASK_BED,
+        "cat_ask_date_zip" to CAT_ASK_DATE_ZIP,
+        "cat_ask_grade" to CAT_ASK_GRADE,
+        "cat_ask_instrument" to CAT_ASK_INSTRUMENT,
+        "cat_ask_paint" to CAT_ASK_PAINT,
+        "cat_ask_party" to CAT_ASK_PARTY,
+        "cat_ask_reader_strength" to CAT_ASK_READER_STRENGTH,
+        "cat_ask_rider" to CAT_ASK_RIDER,
+        "cat_ask_ring" to CAT_ASK_RING,
+        "cat_ask_shoe_size" to CAT_ASK_SHOE_SIZE,
+        "cat_ask_size" to CAT_ASK_SIZE,
+        "cat_ask_space" to CAT_ASK_SPACE,
+        "cat_ask_sqft" to CAT_ASK_SQFT,
+        "cat_ask_vehicle" to CAT_ASK_VEHICLE,
+        "cat_ask_window" to CAT_ASK_WINDOW,
+        "cat_ask_zip" to CAT_ASK_ZIP,
+        "cat_auto" to CAT_AUTO,
+        "cat_baby" to CAT_BABY,
+        "cat_bag" to CAT_BAG,
+        "cat_beauty" to CAT_BEAUTY,
+        "cat_bike" to CAT_BIKE,
+        "cat_books" to CAT_BOOKS,
+        "cat_bulb" to CAT_BULB,
+        "cat_camping" to CAT_CAMPING,
+        "cat_cleaning" to CAT_CLEANING,
+        "cat_collectibles" to CAT_COLLECTIBLES,
+        "cat_cookware" to CAT_COOKWARE,
+        "cat_crafts" to CAT_CRAFTS,
+        "cat_curtains" to CAT_CURTAINS,
+        "cat_eyeglasses" to CAT_EYEGLASSES,
+        "cat_fishing" to CAT_FISHING,
+        "cat_fit_device" to CAT_FIT_DEVICE,
+        "cat_fitness" to CAT_FITNESS,
+        "cat_fixture" to CAT_FIXTURE,
+        "cat_flooring" to CAT_FLOORING,
+        "cat_flowers" to CAT_FLOWERS,
+        "cat_furniture" to CAT_FURNITURE,
+        "cat_grabbar" to CAT_GRABBAR,
+        "cat_health" to CAT_HEALTH,
+        "cat_hearing" to CAT_HEARING,
+        "cat_helmet" to CAT_HELMET,
+        "cat_hobbies" to CAT_HOBBIES,
+        "cat_home" to CAT_HOME,
+        "cat_judaica" to CAT_JUDAICA,
+        "cat_large_appl" to CAT_LARGE_APPL,
+        "cat_lawn_chem" to CAT_LAWN_CHEM,
+        "cat_lowvision" to CAT_LOWVISION,
+        "cat_luggage" to CAT_LUGGAGE,
+        "cat_material" to CAT_MATERIAL,
+        "cat_mobility" to CAT_MOBILITY,
+        "cat_new_home" to CAT_NEW_HOME,
+        "cat_outdoor" to CAT_OUTDOOR,
+        "cat_paint" to CAT_PAINT,
+        "cat_pet_med" to CAT_PET_MED,
+        "cat_pharmacy" to CAT_PHARMACY,
+        "cat_photos" to CAT_PHOTOS,
+        "cat_plants" to CAT_PLANTS,
+        "cat_rx" to CAT_RX,
+        "cat_seasonal" to CAT_SEASONAL,
+        "cat_small_appl" to CAT_SMALL_APPL,
+        "cat_toilet" to CAT_TOILET,
+        "cat_tools" to CAT_TOOLS,
+        "cat_toys" to CAT_TOYS,
+        "cat_travel" to CAT_TRAVEL,
+        "cat_vitamins" to CAT_VITAMINS,
+        "cat_watch" to CAT_WATCH,
+        "cat_wedding" to CAT_WEDDING,
         "kind_closest" to KIND_CLOSEST,
         "named_heard_as" to NAMED_HEARD_AS,
+        "source_failed" to SOURCE_FAILED,
         "store_ask" to STORE_ASK,
         "store_scope" to STORE_SCOPE,
         "symbol_item_shows" to SYMBOL_ITEM_SHOWS,
         "symbol_none" to SYMBOL_NONE,
         "symbol_shows" to SYMBOL_SHOWS,
+        "time_cap" to TIME_CAP,
         "top_bulk" to TOP_BULK,
         "top_closest" to TOP_CLOSEST,
         "top_luxury" to TOP_LUXURY,

@@ -1,6 +1,11 @@
 package com.ainshop.app.data
 
+import com.google.gson.TypeAdapter
+import com.google.gson.annotations.JsonAdapter
 import com.google.gson.annotations.SerializedName
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
+import com.google.gson.stream.JsonWriter
 
 // AIN Shop — data models.
 // These mirror the server's answers at https://ain-shop.natimedwed.workers.dev
@@ -161,10 +166,38 @@ data class TopCheck(
     }
 }
 
+/** Test 143 (= web category_rules): the server's category rules on this answer — the category of the request, the
+ *  spoken-line ids of its safety / fit rules, the one question for a missing fit fact, and say = the words. */
+data class CategoryRulesInfo(
+    val category: String? = null,
+    /** test 143 item 11: the aisle under the category (shared subcategory table), or null. */
+    val sub: String? = null,
+    val name: String? = null,
+    val lines: List<String>? = null,
+    val ask: String? = null,
+    val flags: List<String>? = null,
+    val say: String? = null,
+    @SerializedName("rx_dropped") val rxDropped: Int? = null,
+) {
+    /** The words after the items: the server's say, else the same lines from the shared table. */
+    fun spokenLine(): String? {
+        say?.takeIf { it.isNotBlank() }?.let { return it }
+        val parts = lines.orEmpty().map { com.ainshop.app.rules.SpokenLines.line(it) }.filter { it.isNotBlank() }.toMutableList()
+        ask?.let { com.ainshop.app.rules.SpokenLines.line(it).takeIf { s -> s.isNotBlank() }?.let { s -> parts.add(s) } }
+        return parts.joinToString(" ").takeIf { it.isNotBlank() }
+    }
+}
+
+/** Test 143: the category line for an answer — the server's category_rules, else the same shared table read on the phone
+ *  (rules/CategoryRules.kt, generated from the same JSON as the web file). */
+fun categoryLineFor(response: SearchResponse, query: String?): String? =
+    response.categoryRules?.spokenLine() ?: com.ainshop.app.rules.CategoryRules.spoken(com.ainshop.app.rules.CategoryRules.detect(query)).takeIf { it.isNotBlank() }
+
 data class SearchResponse(
-    /** The server sends the query back as plain text (`query: q`). It was
-     *  typed as an object before Dec 22, 2026, which made Gson throw on
-     *  EVERY search answer — Android search could never have worked. */
+    /** The query the server searched. Test 143: the worker sends it in BOTH shapes — plain text on some
+     *  paths (`query: q`) and an object on the main one (`query: {query, raw_query, stores, …}`); a plain
+     *  String field made Gson throw on the object shape, so this reads either (QueryTextAdapter). */
+    @JsonAdapter(QueryTextAdapter::class)
     val query: String? = null,
     val products: List<Product> = emptyList(),
     /** The server's true count of good matches (before the top-3 cut). */
@@ -205,7 +238,19 @@ data class SearchResponse(
     /** Test 142 (rule 5): the server's final top check on this list (= web top_check). */
     @SerializedName("top_check") val topCheck: TopCheck? = null,
     @SerializedName("symbol_report") val symbolReport: Boolean? = null,
+    /** Test 143: the category rules (safety / fit line + one question), said after the items (= web category_rules). */
+    @SerializedName("category_rules") val categoryRules: CategoryRulesInfo? = null,
+    /** Test 143: a still-filling answer reached the 12 s cap; the list is final and time_cap_say is said first. */
+    @SerializedName("time_capped") val timeCapped: Boolean? = null,
+    @SerializedName("time_cap_say") val timeCapSay: String? = null,
+    /** Test 143: every source failed (web retried, then the catalogue); say holds the honest failure line — never "nothing exists". */
+    @SerializedName("source_failed") val sourceFailed: Boolean? = null,
+    /** Test 144: nearest Kroger by ZIP — {kind: store|no_zip|no_store, say, zip?, store?}; say is spoken after the items (= web grocery_note). */
+    @SerializedName("grocery_note") val groceryNote: GroceryNote? = null,
 )
+
+/** Test 144 (= web grocery.js groceryNote). */
+data class GroceryNote(val kind: String? = null, val say: String? = null, val zip: String? = null)
 
 data class RecipeInfo(val dish: String = "", val ingredients: List<String> = emptyList())
 /** Test 141 (rules 13-16, = web globalrules.offerSpoken / pricespeech offerBits): the spoken offer details.
@@ -510,4 +555,25 @@ data class OpenStore(
 
 enum class ResponseSpeed(val rate: Float) {
     FAST(1.15f), NORMAL(1.0f), SLOW(0.85f)
+}
+
+/** Test 143: reads the search answer's `query` as text whether the server sent a string or an object
+ *  ({"query": "...", "raw_query": "...", ...}: the "query" member, else "raw_query"); anything else = null. */
+class QueryTextAdapter : TypeAdapter<String?>() {
+    override fun write(out: JsonWriter, value: String?) { if (value == null) out.nullValue() else out.value(value) }
+    override fun read(r: JsonReader): String? = when (r.peek()) {
+        JsonToken.NULL -> { r.nextNull(); null }
+        JsonToken.STRING, JsonToken.NUMBER -> r.nextString()
+        JsonToken.BEGIN_OBJECT -> {
+            var q: String? = null; var raw: String? = null
+            r.beginObject()
+            while (r.hasNext()) {
+                val name = r.nextName()
+                if ((name == "query" || name == "raw_query") && r.peek() == JsonToken.STRING) { val v = r.nextString(); if (name == "query") q = v else raw = v } else r.skipValue()
+            }
+            r.endObject()
+            q ?: raw
+        }
+        else -> { r.skipValue(); null }
+    }
 }

@@ -55,6 +55,9 @@ object BargeIn {
     fun isStopWord(text: String?) = STOP_RE.matches(norm(text))
     fun isHushWord(text: String?) = HUSH_RE.matches(norm(text))
     fun newWords(text: String?, herText: String?): List<String> { val rw = words(herText); return words(text).filter { it.length >= 3 && !inLine(it, rw) } }
+    // test 145 (= bargein.js freshWords): at the end of a turn a cough + "the" / "hmm" is not a new request
+    private val TURN_FILL = setOf("the", "and", "but", "hmm", "hmmm", "umm", "ummm", "uhh", "uhm", "huh", "err", "erm", "ahh", "ohh", "ooh", "ugh", "well")
+    fun freshWords(text: String?, herText: String?): List<String> = newWords(text, herText).filter { it !in TURN_FILL }
 
     fun onSpeechStart(herSpeaking: Boolean, msSinceHerStart: Long, gate: Gate?, duplex: String?): Decision {
         if (!herSpeaking) return Decision("none", "she-is-quiet")

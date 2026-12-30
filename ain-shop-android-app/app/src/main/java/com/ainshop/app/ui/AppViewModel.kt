@@ -184,6 +184,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---- Better live voice (Dec 22, 2026: same as the iPhone) ----
     /** Better / Cheaper + the 30-minutes-a-day guard, saved on this phone (VoiceMode = the web voicemode.js rules). */
+    // test 145 (item 2): phone-test traces (declared early: speak() may run during init)
+    private val tracePrefs = application.getSharedPreferences("ain_traces", android.content.Context.MODE_PRIVATE)
+    private val heardLog = ArrayDeque<String>()
     private val voiceRules = VoiceMode(PrefsKeyValue(application.getSharedPreferences("ain_voicemode", android.content.Context.MODE_PRIVATE)))
     // ---- Dec 24, 2026: memory on this phone, with his yes (ProfileMemory = web profilememory.js) + his live voice (man / woman) ----
     private val profilePrefs = application.getSharedPreferences("ain_profile", android.content.Context.MODE_PRIVATE)
@@ -463,6 +466,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Speak, then (when hands-free) listen again. */
     fun speak(text: String, thenListen: Boolean = false) {
         if (text.isBlank()) return
+        noteTraceEvent("said: $text")   // test 145
         lastSpokeAt = System.currentTimeMillis()
         _state.update { it.copy(lastSpoken = text, statusText = text) }
         speech.speak(text) {
@@ -671,6 +675,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun handleHeard(raw: String, fromHold: Boolean = false, alts: List<Hearing.Alt> = emptyList()) {
         var heard = raw.trim()
         if (heard.isEmpty()) return
+        noteTraceEvent("heard: $heard")   // test 145: the phone-test trace's event log
         val now = System.currentTimeMillis()
         // 1. echo guard — on the words actually heard first (never-search-on-echo)
         val (onHer, tight) = speech.lastUtteranceOnHer()
@@ -840,6 +845,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         // 7. "buy number 2" → read back first
         StoreGate.buyTarget(heard, s.results.size, s.currentIndex)?.let { n -> askBuyConfirm(n); return }
+        // test 145 (item 2): "that was wrong" -> phone-test trace saved + its code said; never a search
+        if (PhoneTrace.match(heard)) { speak(savePhoneTrace(heard, "turn"), thenListen = true); return }
         // 8. phone-side commands
         RunningLow.handle(heard, runLow, now)?.let { line ->
             ProfileMemory.parse(heard)?.takeIf { it["kind"] == "bought" }?.let { profile.noteBought(it["item"]) }   // his own "I bought X" (memory on only)
@@ -993,9 +1000,28 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         liveCall?.takeIf { it.active }?.stop("hidden")
     }
 
+    // test 145 (item 2, = web phonetrace.js): the trace of what just happened, kept on this phone (last 30)
+    // and posted to the TEST server only (the worker refuses on live). Returns the spoken line with the code.
+    internal fun noteTraceEvent(e: String) { synchronized(heardLog) { heardLog.addLast(e.take(200)); while (heardLog.size > 60) heardLog.removeFirst() } }
+    internal fun savePhoneTrace(said: String, mode: String): String {
+        val s = _state.value
+        val id = PhoneTrace.newId()
+        val log = synchronized(heardLog) { heardLog.toList() }
+        val body = PhoneTrace.body(id, java.time.Instant.now().toString(), "test ${com.ainshop.app.BuildConfig.TEST_BUILD}", mode, s.language, said, s.query,
+            s.results.take(5).map { Triple(it.title, it.price, it.store) }, log)
+        runCatching {
+            val arr = runCatching { com.google.gson.JsonParser.parseString(tracePrefs.getString("list", "[]")).asJsonArray }.getOrElse { com.google.gson.JsonArray() }
+            arr.add(body); while (arr.size() > PhoneTrace.MAX) arr.remove(0)
+            tracePrefs.edit().putString("list", arr.toString()).apply()
+        }
+        if (com.ainshop.app.BuildConfig.USE_TEST_SERVER) viewModelScope.launch { AinShopApi.postJson(PhoneTrace.PATH, body) }
+        return PhoneTrace.line(id, PhoneTrace.langOf(said, s.language))
+    }
+
     private inner class LiveHostImpl : LiveCallHost {
         override val voiceMode: VoiceMode get() = voiceRules
         override val baseUrl: String get() = AinShopApi.BASE_URL
+        override fun phoneTrace(said: String, mode: String): String = savePhoneTrace(said, mode)
         override fun appLang() = _state.value.language
         override fun langName() = Languages.byCode(_state.value.language).englishName
         override fun userName() = _state.value.userName
@@ -1051,7 +1077,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
             _state.update { it.copy(liveCard = state, statusText = label ?: it.statusText, isListening = state == "listening", isSpeaking = state == "speaking") }
         }
-        override fun onHeard(text: String) { _state.update { it.copy(statusText = "You said: $text") } }
+        override fun onHeard(text: String) { noteTraceEvent("heard(call): $text"); _state.update { it.copy(statusText = "You said: $text") } }
         override fun onSaid(text: String) { lastSpokeAt = System.currentTimeMillis(); _state.update { it.copy(lastSpoken = text) } }
         // only reached after the read-back's clear yes (LiveTurns -> StoreGate.answerBuy); the live call already said "Opening …"
         override fun openStore(index: Int) {
@@ -1489,6 +1515,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (quiet) return
         if (ordered.isEmpty()) {
             playCue(Cue.ERROR)   // apply-five item 5 D: couldn't find
+            // test 143 (= web resultsSpeech): a failed source is said as a failure, never "nothing exists"
+            if (response.sourceFailed == true && !response.say.isNullOrBlank()) { speak(listOfNotNull(response.say, response.categoryRules?.spokenLine()).joinToString(" ")); return }   // + the category line ("I can't book hotels…")
             speak("I couldn't find anything for $query. Try different words, or say it again.")
             return
         }
@@ -1508,10 +1536,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             response.rulesNote?.takeIf { it.isNotBlank() }?.let { append("$it ") }   // test 141 (rules 6/10/11, = web turn): an unconfirmed allergy / model / age is said first
             if (response.closest == null && response.kindClosest == null && response.namedHeard == null)
                 response.topCheck?.spokenLine()?.let { append("$it ") }   // test 142 (rule 5, = web turn say): the top is only the closest / a bulk pack / luxury, said first
+            if (response.timeCapped == true) response.timeCapSay?.takeIf { it.isNotBlank() }?.let { append("$it ") }   // test 143 (= web): the 12 s cap, said honestly
             append("We found $total results for $query. Here are the top three. ")
             top.forEachIndexed { i, p ->
                 append("${i + 1}. ${shortSpoken(p)}. ")
             }
+            response.groceryNote?.say?.takeIf { it.isNotBlank() }?.let { append("$it ") }   // test 144 (= web): Kroger store/ZIP line
+            categoryLineFor(response, query)?.let { append("$it ") }   // test 143 (= web resultsSpeech): the category safety / fit line + one question, after the items
             append("Say \"next\" for more, or say a number to hear one in detail.")
         }
         speakResults(spoken + limitTail(response))
