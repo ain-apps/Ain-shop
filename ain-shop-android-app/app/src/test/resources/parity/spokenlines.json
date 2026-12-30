@@ -3,12 +3,284 @@
  "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
  "cases": [
   {
+   "id": "cat_ask_bed",
+   "text": "What bed size: twin, full, queen or king?"
+  },
+  {
+   "id": "cat_ask_date_zip",
+   "text": "What date do you need it, and what ZIP code is it going to?"
+  },
+  {
+   "id": "cat_ask_grade",
+   "text": "What grade is it for?"
+  },
+  {
+   "id": "cat_ask_instrument",
+   "text": "What size and level, and left- or right-handed?"
+  },
+  {
+   "id": "cat_ask_paint",
+   "text": "What color and finish, and about how big is the room?"
+  },
+  {
+   "id": "cat_ask_party",
+   "text": "What date is the party, and what ZIP code should it ship to?"
+  },
+  {
+   "id": "cat_ask_reader_strength",
+   "text": "What strength do you need, like plus 1.5?"
+  },
+  {
+   "id": "cat_ask_rider",
+   "text": "How tall is the rider?"
+  },
+  {
+   "id": "cat_ask_ring",
+   "text": "What ring size?"
+  },
+  {
+   "id": "cat_ask_shoe_size",
+   "text": "Tell me your shoe size and width and I'll narrow it down."
+  },
+  {
+   "id": "cat_ask_size",
+   "text": "Tell me a size and I'll narrow it down."
+  },
+  {
+   "id": "cat_ask_space",
+   "text": "How wide, deep and tall is the space, and is it gas or electric?"
+  },
+  {
+   "id": "cat_ask_sqft",
+   "text": "How many square feet is the room?"
+  },
+  {
+   "id": "cat_ask_vehicle",
+   "text": "What year, make and model is the vehicle?"
+  },
+  {
+   "id": "cat_ask_window",
+   "text": "How wide and how long is the window, and do you want blackout?"
+  },
+  {
+   "id": "cat_ask_zip",
+   "text": "What ZIP code is it for? Growing zones and shipping depend on it."
+  },
+  {
+   "id": "cat_auto",
+   "text": "Check that it fits your vehicle before you buy."
+  },
+  {
+   "id": "cat_baby",
+   "text": "Check cpsc.gov for recalls before you buy. For car seats and cribs, check the fit too."
+  },
+  {
+   "id": "cat_bag",
+   "text": "Check the size in the listing against what you need to carry."
+  },
+  {
+   "id": "cat_beauty",
+   "text": "Check the ingredients and allergy warnings. A shade name is the seller's and may look different."
+  },
+  {
+   "id": "cat_bike",
+   "text": "Check the frame or wheel size for the rider's height, and check cpsc.gov for recalls."
+  },
+  {
+   "id": "cat_books",
+   "text": "Print copies come first. Say ebook or audiobook if you want one."
+  },
+  {
+   "id": "cat_bulb",
+   "text": "Check the base type, the watts, and warm or cool light."
+  },
+  {
+   "id": "cat_camping",
+   "text": "Check how many people it fits and the temperature or season rating."
+  },
+  {
+   "id": "cat_cleaning",
+   "text": "Never mix cleaners, especially bleach and ammonia. Keep them away from children and pets."
+  },
+  {
+   "id": "cat_collectibles",
+   "text": "I can't check whether it's authentic. Look for the seller's authenticity guarantee, the condition and the return policy."
+  },
+  {
+   "id": "cat_cookware",
+   "text": "Check that it works on your stove; induction needs a magnetic base."
+  },
+  {
+   "id": "cat_crafts",
+   "text": "Check the amount, like yards or count, and the age and small-parts warning."
+  },
+  {
+   "id": "cat_curtains",
+   "text": "Check the width and length against your window."
+  },
+  {
+   "id": "cat_eyeglasses",
+   "text": "Prescription glasses and contact lenses need your eye doctor's prescription. I can find frames, readers and sunglasses; check the size and strength on the listing."
+  },
+  {
+   "id": "cat_fishing",
+   "text": "Check your state's fishing license rules before you fish."
+  },
+  {
+   "id": "cat_fit_device",
+   "text": "Check that it fits your device; I say a fit only when the listing names your model."
+  },
+  {
+   "id": "cat_fitness",
+   "text": "Check the weight limit and how much floor space it needs."
+  },
+  {
+   "id": "cat_fixture",
+   "text": "A wired-in light fixture needs an electrician."
+  },
+  {
+   "id": "cat_flooring",
+   "text": "Measure the room in square feet and add about ten percent extra. Check how much one box covers."
+  },
+  {
+   "id": "cat_flowers",
+   "text": "Live flowers spoil, so check the delivery date and the total with fees before you order."
+  },
+  {
+   "id": "cat_furniture",
+   "text": "Check the size, the delivery fee and whether assembly is needed, and cpsc.gov for recalls. Anchor tall furniture to the wall."
+  },
+  {
+   "id": "cat_grabbar",
+   "text": "Check the weight rating, and mount it into wall studs."
+  },
+  {
+   "id": "cat_health",
+   "text": "Read the label and check the size before you buy. I can't give medical advice."
+  },
+  {
+   "id": "cat_hearing",
+   "text": "I can't say whether a device fits your hearing. Over-the-counter hearing aids are for adults with mild to moderate loss; a hearing professional can check yours."
+  },
+  {
+   "id": "cat_helmet",
+   "text": "Check the size. I mention a safety rating only if the listing shows one."
+  },
+  {
+   "id": "cat_hobbies",
+   "text": "Check the skill level and the age on the box."
+  },
+  {
+   "id": "cat_home",
+   "text": "Check the size and the colour on the listing."
+  },
+  {
+   "id": "cat_judaica",
+   "text": "I read only what the store's listing says. Check the symbol on the package."
+  },
+  {
+   "id": "cat_large_appl",
+   "text": "Check the delivery fee, installation, haul-away and the return policy before you order."
+  },
+  {
+   "id": "cat_lawn_chem",
+   "text": "Read the label's warning for children and pets, and how long to stay off the lawn."
+  },
+  {
+   "id": "cat_lowvision",
+   "text": "Items whose listings say talking, tactile, braille or large print come first."
+  },
+  {
+   "id": "cat_luggage",
+   "text": "Carry-on size limits vary by airline, so check yours. A smart bag's battery usually has to come out to fly."
+  },
+  {
+   "id": "cat_material",
+   "text": "I say the material exactly as the listing does; plated is not solid gold."
+  },
+  {
+   "id": "cat_mobility",
+   "text": "Check the weight limit and the height range on the listing. A doctor or physical therapist can help you pick the right fit."
+  },
+  {
+   "id": "cat_new_home",
+   "text": "Tell me one room or one item at a time, and I'll find it."
+  },
+  {
+   "id": "cat_outdoor",
+   "text": "Check the weather and temperature rating in the listing."
+  },
+  {
+   "id": "cat_paint",
+   "text": "A gallon covers about 350 to 400 square feet. Check the VOC level; spray and oil paint may not ship."
+  },
+  {
+   "id": "cat_pet_med",
+   "text": "For pet medicine, follow the label and ask your vet."
+  },
+  {
+   "id": "cat_pharmacy",
+   "text": "Over-the-counter items only. I can't give medical advice, so read the label and ask a pharmacist or doctor."
+  },
+  {
+   "id": "cat_photos",
+   "text": "I can find frames and albums. I can't upload or print your photos."
+  },
+  {
+   "id": "cat_plants",
+   "text": "Live plants ship by weather, so check delivery to your ZIP code. Some plants are toxic to cats and dogs."
+  },
+  {
+   "id": "cat_rx",
+   "text": "I can't help buy prescription medicine. Your pharmacy can help with that."
+  },
+  {
+   "id": "cat_seasonal",
+   "text": "Check that it arrives before the holiday."
+  },
+  {
+   "id": "cat_small_appl",
+   "text": "Check the size, the voltage, and whether the controls are buttons or a touch screen."
+  },
+  {
+   "id": "cat_toilet",
+   "text": "Check the rough-in size before you buy a toilet."
+  },
+  {
+   "id": "cat_tools",
+   "text": "Check whether the battery and charger are included."
+  },
+  {
+   "id": "cat_toys",
+   "text": "Check the age on the box and cpsc.gov for recalls. Small parts can choke children under 3."
+  },
+  {
+   "id": "cat_travel",
+   "text": "I can't book hotels, flights or rental cars. I can help you shop for things like luggage."
+  },
+  {
+   "id": "cat_vitamins",
+   "text": "I can't say what a supplement does for your health. Read the label and ask your doctor."
+  },
+  {
+   "id": "cat_watch",
+   "text": "I say the case and band material exactly as the listing does. Check the case size and band length."
+  },
+  {
+   "id": "cat_wedding",
+   "text": "Order early and check that delivery comes well before the wedding."
+  },
+  {
    "id": "kind_closest",
    "text": "No {asked} found. Closest kind: {n} {kind}."
   },
   {
    "id": "named_heard_as",
    "text": "I heard {heard}. The closest name I found is {name}."
+  },
+  {
+   "id": "source_failed",
+   "text": "I couldn't reach the stores for {asked} just now, so I can't say whether they have it. Please ask me again in a minute."
   },
   {
    "id": "store_ask",
@@ -29,6 +301,10 @@
   {
    "id": "symbol_shows",
    "text": "shows {marks}"
+  },
+  {
+   "id": "time_cap",
+   "text": "This is what I found in 12 seconds; some stores were too slow to answer."
   },
   {
    "id": "top_bulk",

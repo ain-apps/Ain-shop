@@ -1,0 +1,194 @@
+{
+ "source": "config.json web_source_dir (the one web copy)",
+ "generated_by": "ain-shop-shared/tools/make-parity-fixtures.mjs",
+ "cases": [
+  {
+   "kind": "match",
+   "text": "that was wrong",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "That was wrong.",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "that's wrong",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "thats wrong",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "that is wrong",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "wrong answer",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "Wrong answer!",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "that was the wrong answer",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "that was the wrong one",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "no that was wrong",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "hey AIN Shop that was wrong",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "that was wrong again",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "you got that wrong",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "mark that as wrong",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "that's not right",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "that was a mistake",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "זה לא נכון",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "טעות",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "זה היה לא נכון",
+   "out": true
+  },
+  {
+   "kind": "match",
+   "text": "that one was wrong",
+   "out": false
+  },
+  {
+   "kind": "match",
+   "text": "number 2 was wrong",
+   "out": false
+  },
+  {
+   "kind": "match",
+   "text": "wrong",
+   "out": false
+  },
+  {
+   "kind": "match",
+   "text": "that's right",
+   "out": false
+  },
+  {
+   "kind": "match",
+   "text": "right",
+   "out": false
+  },
+  {
+   "kind": "match",
+   "text": "what went wrong",
+   "out": false
+  },
+  {
+   "kind": "match",
+   "text": "wrong size shoes",
+   "out": false
+  },
+  {
+   "kind": "match",
+   "text": "that was wrong size",
+   "out": false
+  },
+  {
+   "kind": "match",
+   "text": "",
+   "out": false
+  },
+  {
+   "kind": "match",
+   "text": "that was wrong and find me shoes",
+   "out": false
+  },
+  {
+   "kind": "id",
+   "seq": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "out": "AAAAA",
+   "en": "Saved. Trace code A, A, A, A, A.",
+   "he": "נשמר. קוד המעקב: A, A, A, A, A."
+  },
+  {
+   "kind": "id",
+   "seq": [
+    0.99,
+    0.5,
+    0.25,
+    0.75,
+    0.1
+   ],
+   "out": "7PJXE",
+   "en": "Saved. Trace code 7, P, J, X, E.",
+   "he": "נשמר. קוד המעקב: 7, P, J, X, E."
+  },
+  {
+   "kind": "id",
+   "seq": [
+    0.049,
+    0.051,
+    0.999999,
+    0.33,
+    0.66
+   ],
+   "out": "AC7KU",
+   "en": "Saved. Trace code A, C, 7, K, U.",
+   "he": "נשמר. קוד המעקב: A, C, 7, K, U."
+  },
+  {
+   "kind": "consts",
+   "ALPHA": "ACEFHJKLMNPRTUWXY347"
+  }
+ ]
+}
