@@ -283,7 +283,7 @@
       case 'help': return { say: helpText(how) };
       case 'settings': if (A.openLang && !A.langOpen()) A.openLang(); return { say: say$('settings') };
       case 'close': closeTop(sc); return { say: say$('close') };
-      case 'lang': { var l = A.setLang(arg.lang); if (!l) return { say: say$('notHere') }; return { say: say$('lang', { name: I.LANGS[l].name }) }; }
+      case 'lang': { var l = A.setLang(arg.lang, 'voice-command'); if (!l) return { say: say$('notHere') }; return { say: say$('lang', { name: I.LANGS[l].name }) }; }
       case 'privacy': nav('/privacy'); return { say: say$('privacy') };
       case 'terms': nav('/terms'); return { say: say$('terms') };
       case 'contact': nav('/contact'); return { say: say$('contact') };

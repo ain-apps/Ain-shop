@@ -878,7 +878,9 @@ export const HEAD_NOUNS = new Set([
 // Derivatives / products made FROM a food: only after a FOOD kind (the food word says what it is
 // made of or tastes of: "Coconut Milk Powder", "Bread Crumbs", "Lemon Oil", "Banana Chips");
 // after a beauty / health kind the same word is that item's form ("Bronzer Powder", "Collagen Powder").
-export const FOOD_DERIV_NOUNS = new Set(['powder', 'crumb', 'starter', 'seasoning', 'substitute', 'replacer', 'creamer', 'mix', 'sauce', 'chip', 'vinegar', 'paper', 'cake', 'cracker', 'candy', 'wine', 'protein', 'jerky', 'soup', 'dip', 'spread', 'syrup', 'tea', 'oil', 'extract', 'flour', 'butter', 'liqueur', 'lotion', 'soap', 'shampoo', 'scrub', 'mask', 'candle']);
+export const FOOD_DERIV_NOUNS = new Set(['powder', 'crumb', 'starter', 'seasoning', 'substitute', 'replacer', 'creamer', 'mix', 'sauce', 'chip', 'vinegar', 'paper', 'cake', 'cracker', 'candy', 'wine', 'protein', 'jerky', 'soup', 'dip', 'spread', 'syrup', 'tea', 'oil', 'extract', 'flour', 'butter', 'liqueur', 'lotion', 'soap', 'shampoo', 'scrub', 'mask', 'candle',
+  // test 147: "Bread Wash" (a body wash) passed as bread. Care / cleaning / scent forms after a food word. NOT cream / spray (cooking cream, cooking spray are food).
+  'wash', 'cleanser', 'conditioner', 'balm', 'deodorant', 'fragrance', 'perfume', 'cologne', 'detergent']);
 const TAIL_STOP = new Set(['in', 'on', 'from', 'by', 'for', 'with', 'and', 'or', 'w', 'featuring', 'includes', 'including']);
 // Collective nouns: "<earlier thing> ... <kind> Set" is a set OF the earlier thing.
 const COLLECTIVE = new Set(['set', 'kit']);

@@ -165,10 +165,12 @@ function titleSaysKind(p, I) {
     return !!tt && typeMatches(I.kind, tt, I.kind_also) === 'yes';
   } catch (e) { return false; }
 }
+const NONFOOD_AFTER_FOOD = /\b(?:bread|milk|cheese|eggs?|butter|yogurt|cream|rice|oat|oats|honey|coconut|avocado|olive|banana|apple|lemon|chocolate|wine|beer|water|juice|coffee|tea|sugar|flour|meat|chicken|fish)\s+(?:wash|cleanser|conditioner|balm|deodorant|fragrance|perfume|cologne|detergent)\b/;
 function kindVerdict(p, I) {
   if (!I.kind) return 'unknown';
   const k = kindOf(p);
   const m = typeMatches(I.kind, k, I.kind_also);
+  if (I.kind && ((typeInfo(I.kind) || {}).dept === 'food') && NONFOOD_AFTER_FOOD.test(fold(p && (p.title || p.name)))) return 'no';   // test 147: "Bread Wash Maracuja Shea Oil" is a body product - a food word right before wash/balm/perfume... never makes it food (any title length)
   if (k === ACCESSORY_KIND) return 'no';   // test 140 (rule b): the title says it is a part of the kind (shoe buckles) — never rescued by the kind word
   if (m === 'no' && saysKindWord(p, I)) return 'unknown';   // the title says the asked kind's own word: never dropped as "another kind"
   if (m === 'no' && titleSaysKind(p, I)) return 'unknown';   // test 139 (R5): ...or any of its vocabulary words

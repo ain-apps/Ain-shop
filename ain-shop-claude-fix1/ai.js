@@ -1116,7 +1116,7 @@
     if (name === 'set_language') {
       var code = I18().code(args.language);
       if (!code) return Promise.resolve({ output: { error: 'that language is not one of the app\'s 54 languages; say which ones are close, or keep speaking it if you can', asked: String(args.language || '').slice(0, 40) } });
-      A.setLang(code); st.userLang = langName(code); st.screenLangSaid = code;
+      A.setLang(code, 'ai-set_language'); st.userLang = langName(code); st.screenLangSaid = code;
       send({ type: 'session.update', session: { type: 'realtime', instructions: instructions() } });
       sttHint(code);
       A.status(t('langChanged', { name: I18().LANGS[code].name }));

@@ -97,14 +97,14 @@ try {
   check('3i model working: unchanged path (no turn_fallback), its 4 queries searched', d.status === 200 && !d.j.turn_fallback && eq(((d.j.search && d.j.search.results) || []).map((g) => g.asked), ['bread', 'cheese', 'milk', 'eggs']));
 } finally { console.log = log0; globalThis.fetch = realFetch; }
 
-console.log('4. Build marker test 146 everywhere');
-check('4a web menu + sw cache name', /AIN Shop test 146/.test(rd('pages/index.html')) && /ainshop-v\d+-test146/.test(rd('sw.js')));
+console.log('4. Build marker test 147 everywhere');
+check('4a web menu + sw cache name', /AIN Shop test 147/.test(rd('pages/index.html')) && /ainshop-v\d+-test147/.test(rd('sw.js')));
 const rdA = (f) => fs.readFileSync(path.join(FILES, 'ain-shop-android-app/app/src/main/java/com/ainshop/app', f), 'utf8');
-const pbx = (d) => (fs.readFileSync(path.join(FILES, d, 'AINShop/AINShop.xcodeproj/project.pbxproj'), 'utf8').match(/CURRENT_PROJECT_VERSION = 146;/g) || []).length === 2;
-check('4b voicemode + shared config + Android VoiceMode/ApiEndpoints + both iOS wrappers = 146; cache key sc:v146',
-  /BUILD = 'test 146'/.test(rd('voicemode.js')) && JSON.parse(fs.readFileSync(path.join(FILES, 'ain-shop-shared', 'config.json'), 'utf8')).test_build === 146
-  && /BUILD = "test 146"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 146/.test(rdA('data/ApiEndpoints.kt')) && pbx('ain-shop-ios-wrapper') && pbx('ain-shop-ios-wrapper-test127')
-  && rd('_worker.js').includes("'sc:v146:' + (await"));
+const pbx = (d) => (fs.readFileSync(path.join(FILES, d, 'AINShop/AINShop.xcodeproj/project.pbxproj'), 'utf8').match(/CURRENT_PROJECT_VERSION = 147;/g) || []).length === 2;
+check('4b voicemode + shared config + Android VoiceMode/ApiEndpoints + both iOS wrappers = 147; cache key sc:v147',
+  /BUILD = 'test 147'/.test(rd('voicemode.js')) && JSON.parse(fs.readFileSync(path.join(FILES, 'ain-shop-shared', 'config.json'), 'utf8')).test_build === 147
+  && /BUILD = "test 147"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 147/.test(rdA('data/ApiEndpoints.kt')) && pbx('ain-shop-ios-wrapper') && pbx('ain-shop-ios-wrapper-test127')
+  && rd('_worker.js').includes("'sc:v147:' + (await"));
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

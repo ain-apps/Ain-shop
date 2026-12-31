@@ -212,7 +212,7 @@ let dupCount = 0, dupList = [];
 // ---------------------------------------------------------------------------------------------
 console.log('\nBuild 139 + rules kept');
 {
-  check('8a test 140 everywhere (voicemode, sw v43, index, config, Android VoiceMode)', /BUILD = 'test 146'/.test(rd('voicemode.js')) && /var V = 'ainshop-v49-test146'/.test(rd('sw.js')) && /AIN Shop test 146/.test(rd('pages/index.html')) && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 146 && /BUILD = "test 146"/.test(rdA('live/VoiceMode.kt')));   // test 142 re-pin (same as each bump)
+  check('8a test 140 everywhere (voicemode, sw v43, index, config, Android VoiceMode)', /BUILD = 'test 147'/.test(rd('voicemode.js')) && /var V = 'ainshop-v50-test147'/.test(rd('sw.js')) && /AIN Shop test 147/.test(rd('pages/index.html')) && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 147 && /BUILD = "test 147"/.test(rdA('live/VoiceMode.kt')));   // test 142 re-pin (same as each bump)
   const pm = G.BAIN_PROFILE;
   check('8b memory consent unchanged: memory ON by default, sharing phrases OFF by default', /DEFAULT_CONSENT/.test(rd('profilememory.js')) && !!pm);
   check('8c never "kosher" / "not kosher" as a verdict in the new lines', !TABLE.lines.some((l) => /kosher/i.test(l.text)));

@@ -4,7 +4,18 @@
   var I = window.BAIN_I18N;
   var S = { lang: 'en', results: [], total: 0, partial: false, query: null, shown: 0, chosen: -1, spot: -1, details: {}, place: null, searchedAt: 0, pendingOpen: null };
   // first visit: the phone's own language list picks one of the 54 (I.pick); after that the person's choice is remembered
-  try { var sv = localStorage.getItem('bain:lang'); S.lang = sv && I.LANGS[sv] ? sv : I.pick(navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']); } catch (e) { S.lang = 'en'; }
+  // test 147 (fix 4): a language is never changed silently: with nothing chosen the screen is ENGLISH (the phone's own language list no longer picks one).
+  try { var sv = localStorage.getItem('bain:lang'); S.lang = sv && I.LANGS[sv] ? sv : 'en'; } catch (e) { S.lang = 'en'; }
+  // test 147 (fix 4): every language change is traced (trace / log only: it never speaks and never changes anything)
+  var LANGLOG = [];
+  function langLog() { return LANGLOG.slice(); }
+  function traceLang(from, to, src) {
+    var e = { at: new Date().toISOString(), from: from, to: to, src: String(src || 'unknown') };
+    LANGLOG.push(e); while (LANGLOG.length > 20) LANGLOG.shift();
+    try { var a = JSON.parse(localStorage.getItem('bain:langlog') || '[]'); if (!Array.isArray(a)) a = []; a.push(e); while (a.length > 20) a.shift(); localStorage.setItem('bain:langlog', JSON.stringify(a)); } catch (e1) {}
+    try { var AI = window.BAIN_AI; if (AI && AI._state && AI._state.log && AI._state.log.push) AI._state.log.push('lang ' + from + '->' + to + ' via ' + e.src); } catch (e2) {}
+    try { if (window.console && console.info) console.info('[lang]', from, '->', to, e.src); } catch (e3) {}
+  }
   var $ = function (id) { return document.getElementById(id); };
   function t(k, v) { return I.t(k, v); }
 
@@ -30,7 +41,7 @@
     if (window.BAIN_ORDERS) try { BAIN_ORDERS.render(); } catch (e) {}
     if (window.BAIN_AI) BAIN_AI.ui();
   }
-  function setLang(l) { l = I.code(l); if (!l) return false; S.lang = l; try { localStorage.setItem('bain:lang', l); } catch (e) {} applyLang(); return l; }
+  function setLang(l, src) { l = I.code(l); if (!l) return false; if (l !== S.lang) traceLang(S.lang, l, src); S.lang = l; try { localStorage.setItem('bain:lang', l); } catch (e) {} applyLang(); return l; }
 
   // ---- the language picker: one big button in the header opens a list of all languages, each written in its own name ----
   function langButton() {
@@ -145,7 +156,7 @@
     try { var back = langOpener && langOpener.isConnected !== false && !langOpener.closest('[hidden]') && !(langOpener.closest('dialog') && !langOpener.closest('dialog').open) ? langOpener : (!($('langFirst') || {}).hidden ? $('langBtn') : $('moreBtn')); langOpener = null; if (back && back.focus) back.focus(); } catch (e) {}
   }
   function chooseLang(code) {
-    var before = S.lang; setLang(code); closeLang();
+    var before = S.lang; setLang(code, 'picker'); closeLang();
     var msg = t('langChanged', { name: I.LANGS[S.lang].name }); status(msg); announce(msg);
     if (S.lang !== before && window.BAIN_AI && BAIN_AI.active()) BAIN_AI.langChanged(S.lang);
   }
@@ -217,6 +228,7 @@
     $('where').textContent = S.query && S.query.near ? t('where', { place: S.query.near }) : '';
     ol.innerHTML = '';
     // Test 137: a new search is running — only its "Searching for X…" line shows (the old list is hidden, not lost).
+    if (S.askStore) { sec.hidden = false; $('resultsH').textContent = S.askStore.line; var la = document.createElement('li'); la.className = 'searching-now asking-store'; la.setAttribute('aria-live', 'polite'); la.textContent = S.askStore.line; ol.appendChild(la); return; }   // test 147 (fix 3)
     if (S.pendingQ) { sec.hidden = false; $('resultsH').textContent = t('searching'); var lp = document.createElement('li'); lp.className = 'searching-now'; lp.setAttribute('aria-live', 'polite'); lp.textContent = t('searching') + ' \u2068' + S.pendingQ + '\u2069'; ol.appendChild(lp); return; }
     // Multi-item search (Dec 8): each item's list under its own heading,
     // with its own count; an item with nothing found says so under its
@@ -379,9 +391,14 @@
   function storeChoiceKind(text, storeName) {
     var tx = String(text || '').toLowerCase().trim(), SS = window.BAIN_STORES;
     if (/\b(all|every|everywhere|all the stores|other stores|grocery stores)\b/.test(tx)) return 'all';
+    // test 147 (fix 2): "general" and a bare "Kroger" (the grocery source, not a store the person is locked to) mean ALL stores
+    var bare = tx.replace(/\b(please|um|uh|okay|ok|yes|yeah|the|any|in|at)\b/g, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+    if (/\bgeneral(?:ly)?\b/.test(tx) || /^(?:kroger|krogers|kroger stores?|kroger and others?)$/.test(bare)) return /\b(only|just)\b/.test(tx) && storeName && SS && SS.same && SS.same('kroger', storeName) ? 'only' : 'all';
     if (storeName && (/\b(only|just)\b/.test(tx) || (SS && SS.same && SS.same(tx.replace(/\b(only|just|please)\b/g, '').trim(), storeName)))) return 'only';
     return null;
   }
+  // test 147 (fix 3): while "<store> only, or all stores?" is open the old results are hidden (render shows only the question)
+  function askingStore(store, line) { S.askStore = store ? { store: String(store), line: String(line || '') } : null; try { render(); } catch (e) {} try { if (window.BAIN_MINI) BAIN_MINI.update(); } catch (e2) {} }
   function storeAskLine(lock) { return window.BAIN_LINES.line('store_ask', { store: lock }); }   // test 139 (R7): the one shared table
   function search(args) {
     var lock = lockedStore(args || {});
@@ -389,10 +406,11 @@
       rememberStoreChoice(lock, 'asked');
       S.pendingStoreChoice = Object.assign({}, args);
       var q138 = storeAskLine(lock);
+      askingStore(lock, q138);   // test 147 (fix 3): the old list is hidden while the question is open
       status(q138);
       return Promise.resolve({ store_choice: lock, say: q138, products: [], total: 0 });
     }
-    S.pendingStoreChoice = null;
+    S.pendingStoreChoice = null; askingStore(null);
     status(t('searching'));
     var body = searchBody(args);
     // Test 137 (gift video: the old card stayed on screen while she said she
@@ -408,7 +426,8 @@
     return postJSON('/api/shop/search', body, 50000).then(function (j) {
       S.pendingQ = null;
       try { if (window.BAIN_AI && BAIN_AI.stateChange) BAIN_AI.stateChange(j && j.error ? 'error' : 'results'); } catch (eSC2) {}
-      if (j && !j.error && lock) j.store_scope = lock;   // test 138 (Rule 6): said as "at <store> only" in every mode
+      var named147 = !lock && args && Array.isArray(args.stores) && args.stores.filter(Boolean).length === 1 ? String(args.stores.filter(Boolean)[0]) : null;
+      if (j && !j.error && (lock || named147)) j.store_scope = lock || named147;   // test 147 (fix 3): one store only = said, whether the lock or his own words limited it   // test 138 (Rule 6): said as "at <store> only" in every mode
       S.stale = !!(j && j.error && S.results && S.results.length);   // test 138 (Rule 1): an error brings the old list back MARKED as old
       try { if (j && !j.error && j.limits && window.BAIN_LIMITS) { var lw = BAIN_LIMITS.warnLine(j.limits); if (lw) j.limit_warning = lw; } } catch (eL) {}   // test 137 round 2: warn once near the daily search limit
       if (j && (j.error || j.clarify)) { try { render(); } catch (eR2) {} }
@@ -699,11 +718,11 @@
     var p = S.pendingStoreChoice; if (!p) return null;
     var SS = window.BAIN_STORES, act = SS && SS.active ? SS.active() : null;
     var k = storeChoiceKind(text, act && act.name);
-    if (k === 'all') { S.pendingStoreChoice = null; if (act) rememberStoreChoice(act.name, 'all'); return search(Object.assign({}, p, { all_stores: true, stores: [], store_choice_done: true })); }
-    if (k === 'only' && act) { S.pendingStoreChoice = null; rememberStoreChoice(act.name, 'only'); return search(Object.assign({}, p, { store_choice_done: true })); }   // test 139: the lock stays (no stores given) so the answer says "At <store> only."
+    if (k === 'all') { S.pendingStoreChoice = null; askingStore(null); if (act) rememberStoreChoice(act.name, 'all'); return search(Object.assign({}, p, { all_stores: true, stores: [], store_choice_done: true })); }
+    if (k === 'only' && act) { S.pendingStoreChoice = null; askingStore(null); rememberStoreChoice(act.name, 'only'); return search(Object.assign({}, p, { store_choice_done: true })); }   // test 139: the lock stays (no stores given) so the answer says "At <store> only."
     return null;
   }
-  window.BAIN_APP = { storeChoiceAnswer: storeChoiceAnswer, storeChoiceKind: storeChoiceKind, storeChoiceFor: storeChoiceFor, rememberStoreChoice: rememberStoreChoice, storeAskLine: storeAskLine, isListArgs: isListArgs, lockedStore: lockedStore, S: S, t: t, shortName: shortName, typedSearch: typedSearch, status: status, announce: announce, search: search, searchRaw: searchRaw, noticeSeen: noticeSeen, markNotice: markNotice, storeOpen: storeOpen, partners: partners, details: details, open: open, where: where, render: render, setLang: setLang, langOrder: langOrder, openLang: openLang, closeLang: closeLang, langOpen: langOpen, sayNative: sayNative, setSpeed: setSpeed, speedOf: speedOf, speedCmd: speedCmd, money: money, srcLine: srcLine, ago: ago };
+  window.BAIN_APP = { storeChoiceAnswer: storeChoiceAnswer, askingStore: askingStore, langLog: langLog, storeChoiceKind: storeChoiceKind, storeChoiceFor: storeChoiceFor, rememberStoreChoice: rememberStoreChoice, storeAskLine: storeAskLine, isListArgs: isListArgs, lockedStore: lockedStore, S: S, t: t, shortName: shortName, typedSearch: typedSearch, status: status, announce: announce, search: search, searchRaw: searchRaw, noticeSeen: noticeSeen, markNotice: markNotice, storeOpen: storeOpen, partners: partners, details: details, open: open, where: where, render: render, setLang: setLang, langOrder: langOrder, openLang: openLang, closeLang: closeLang, langOpen: langOpen, sayNative: sayNative, setSpeed: setSpeed, speedOf: speedOf, speedCmd: speedCmd, money: money, srcLine: srcLine, ago: ago };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 

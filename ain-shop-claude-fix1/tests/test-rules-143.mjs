@@ -186,10 +186,10 @@ console.log('\n7. Score sheet + fixtures');
 console.log('\n8. Build 143 everywhere + shared lines + Android test');
 {
   check('8a voicemode / index / sw v46 / shared config / Android VoiceMode + ApiEndpoints / both iOS pbxproj = 143',
-    /BUILD = 'test 146'/.test(rd('voicemode.js')) && /AIN Shop test 146/.test(rd('pages/index.html')) && /var V = 'ainshop-v49-test146'/.test(rd('sw.js'))
-    && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 146 && /BUILD = "test 146"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 146/.test(rdA('data/ApiEndpoints.kt'))
-    && ['ain-shop-ios-wrapper', 'ain-shop-ios-wrapper-test127'].every((d) => (pbx(d).match(/CURRENT_PROJECT_VERSION = 146;/g) || []).length === 2));
-  check('8b cache key bumped sc:v144 (no test-142 order served)', src.includes("'sc:v146:' + (await") && !src.includes("'sc:v142:' + (await"));
+    /BUILD = 'test 147'/.test(rd('voicemode.js')) && /AIN Shop test 147/.test(rd('pages/index.html')) && /var V = 'ainshop-v50-test147'/.test(rd('sw.js'))
+    && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 147 && /BUILD = "test 147"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 147/.test(rdA('data/ApiEndpoints.kt'))
+    && ['ain-shop-ios-wrapper', 'ain-shop-ios-wrapper-test127'].every((d) => (pbx(d).match(/CURRENT_PROJECT_VERSION = 147;/g) || []).length === 2));
+  check('8b cache key bumped sc:v144 (no test-142 order served)', src.includes("'sc:v147:' + (await") && !src.includes("'sc:v142:' + (await"));
   check('8c shared lines: source_failed, time_cap and the cat_ lines exist in web + Android', !!L.line('source_failed') && !!L.line('time_cap') && !!L.line('cat_pharmacy') && /cat_pharmacy/.test(rdA('rules/SpokenLines.kt')));
   check('8d Android test file for 143 exists', fs.existsSync(path.join(ANDT, 'data/Test143RulesTest.kt')));
   check('8e no Swift change for 143 (only the pbxproj number)', !['ain-shop-ios-wrapper', 'ain-shop-ios-wrapper-test127'].some((d) => { try { return /test 143|\b143\b/.test(fs.readdirSync(path.join(FILES, d, 'AINShop')).filter((f) => f.endsWith('.swift')).map((f) => fs.readFileSync(path.join(FILES, d, 'AINShop', f), 'utf8')).join('')); } catch (e) { return false; } }));

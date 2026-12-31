@@ -57,11 +57,11 @@ const f2 = async (url) => { const j = (b, s = 200) => ({ ok: s < 300, status: s,
 r = await GR.krogerProducts(ENV, { query: 'milk', zip: '48237' }, { fetch: f2 });
 check('5a locations 403 on product.compact -> one scope-less retry, then products', r.items.length === 1 && locTries === 2, { locTries, r });
 const src = rd('_worker.js');
-check('5b worker: one leg per search, note on answers, cache sc:v144', /krogerLeg\(env, q\)/.test(src) && /groceryInto\(res, wm\)/.test(src) && /groceryInto\(res, krIdx\)/.test(src) && src.includes("'sc:v146:' + (await"));
+check('5b worker: one leg per search, note on answers, cache sc:v144', /krogerLeg\(env, q\)/.test(src) && /groceryInto\(res, wm\)/.test(src) && /groceryInto\(res, krIdx\)/.test(src) && src.includes("'sc:v147:' + (await"));
 check('5c spoken: web turn + live note + Android model/viewmodel', /grocery_note/.test(rd('turntalk.js')) && /grocery_note/.test(rd('ai.js')) && /groceryNote/.test(fs.readFileSync(path.join(FILES, 'ain-shop-android-app/app/src/main/java/com/ainshop/app/data/Models.kt'), 'utf8')));
-check('5d test 144 everywhere', /BUILD = 'test 146'/.test(rd('voicemode.js')) && /ainshop-v49-test146/.test(rd('sw.js')) && /AIN Shop test 146/.test(rd('pages/index.html'))
-  && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 146
-  && ['ain-shop-ios-wrapper', 'ain-shop-ios-wrapper-test127'].every(d => (fs.readFileSync(path.join(FILES, d, 'AINShop/AINShop.xcodeproj/project.pbxproj'), 'utf8').match(/CURRENT_PROJECT_VERSION = 146;/g) || []).length === 2));
+check('5d test 144 everywhere', /BUILD = 'test 147'/.test(rd('voicemode.js')) && /ainshop-v50-test147/.test(rd('sw.js')) && /AIN Shop test 147/.test(rd('pages/index.html'))
+  && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 147
+  && ['ain-shop-ios-wrapper', 'ain-shop-ios-wrapper-test127'].every(d => (fs.readFileSync(path.join(FILES, d, 'AINShop/AINShop.xcodeproj/project.pbxproj'), 'utf8').match(/CURRENT_PROJECT_VERSION = 147;/g) || []).length === 2));
 check('5e no secret value in grocery.js / worker', !/KROGER_CLIENT_SECRET\s*[:=]\s*['"][^'"]+['"]/.test(rd('grocery.js') + src));
 console.log(`\ntest 144 rules: ${pass} passed, ${fail} failed (fake fetch — not proof from a phone)`);
 process.exit(fail ? 1 : 0);

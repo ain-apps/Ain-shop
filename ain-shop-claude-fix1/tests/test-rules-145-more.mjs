@@ -67,10 +67,10 @@ export async function run({ check, ROOT, FILES, SHARED, HIDDEN, rd, rdA, W }) {
 
   // ---------- 6. build 145 everywhere ----------
   console.log('6. Build 145 everywhere');
-  const pbx = (d) => (fs.readFileSync(path.join(FILES, d, 'AINShop/AINShop.xcodeproj/project.pbxproj'), 'utf8').match(/CURRENT_PROJECT_VERSION = 146;/g) || []).length === 2;
+  const pbx = (d) => (fs.readFileSync(path.join(FILES, d, 'AINShop/AINShop.xcodeproj/project.pbxproj'), 'utf8').match(/CURRENT_PROJECT_VERSION = 147;/g) || []).length === 2;
   check('6a web menu / sw / voicemode / shared config / Android VoiceMode + ApiEndpoints / both iOS wrappers = 145; cache key sc:v145',
-    /BUILD = 'test 146'/.test(rd('voicemode.js')) && /var V = 'ainshop-v49-test146'/.test(rd('sw.js')) && /AIN Shop test 146/.test(rd('pages/index.html'))
-    && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 146 && /BUILD = "test 146"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 146/.test(rdA('data/ApiEndpoints.kt'))
-    && pbx('ain-shop-ios-wrapper') && pbx('ain-shop-ios-wrapper-test127') && rd('_worker.js').includes("'sc:v146:' + (await"));
+    /BUILD = 'test 147'/.test(rd('voicemode.js')) && /var V = 'ainshop-v50-test147'/.test(rd('sw.js')) && /AIN Shop test 147/.test(rd('pages/index.html'))
+    && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 147 && /BUILD = "test 147"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 147/.test(rdA('data/ApiEndpoints.kt'))
+    && pbx('ain-shop-ios-wrapper') && pbx('ain-shop-ios-wrapper-test127') && rd('_worker.js').includes("'sc:v147:' + (await"));
   check('6b new web files precached (phonetrace.js); worker-only modules never public (intentgate.js, ebay.js not in sw)', /'phonetrace\.js'/.test(rd('sw.js')) && !/'intentgate\.js'|'ebay\.js'/.test(rd('sw.js')));
 }

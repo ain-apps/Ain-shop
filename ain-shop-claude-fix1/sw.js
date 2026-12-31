@@ -32,8 +32,11 @@
    Test 143 (Dec 29, 2026): bumped (shared search fixes, category rules, honest source failure /
    12 s cap) — spokenlines.js, turntalk.js, ai.js, turnvoice.js, voicemode.js changed; never reuse a 142 cache name.
    Test 146 (Dec 30, 2026): bumped (turn-model failure still searches; comma-free spoken lists split —
-   server only) — pages/index.html, voicemode.js (build marker) changed; never reuse a 145 cache name. */
-var V = 'ainshop-v49-test146';
+   server only) — pages/index.html, voicemode.js (build marker) changed; never reuse a 145 cache name.
+   Test 147 (Dec 30, 2026): bumped (store question once / general+Kroger = all stores / old results hidden while asking /
+   language changes traced, English default) — app.js, stores.js, turntalk.js, vcmd.js, voicechoice.js, ai.js, phonetrace.js,
+   voicemode.js, pages/index.html changed; never reuse a 146 cache name. */
+var V = 'ainshop-v50-test147';
 var SHELL = ['./', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/logo-512.png', 'icons/splash.png',
   'boot.js', 'home.js', 'i18n.js', 'textkit.js', 'feature-gate.js', 'featuregate.js', 'freshness.js', 'voiceprefs.js', 'voicelines.js', 'lineuse.js', 'spokenlines.js', 'helpersend.js', 'storegate.js',
   'app.js', 'checkout.js', 'intent.js', 'stores.js', 'history.js', 'watchlist.js', 'conversation.js', 'name.js', 'favorites.js', 'excludedstores.js', 'voicechoice.js',

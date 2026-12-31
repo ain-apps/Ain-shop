@@ -27,9 +27,23 @@
   function same(a, b) { a = norm(a); b = norm(b); if (!a || !b) return false; if (a === b) return true; if (a.length >= 4 && b.length >= 4 && (a.indexOf(b) === 0 || b.indexOf(a) === 0)) return true; return a.length >= 5 && b.length >= 5 && lev(a, b) <= (Math.min(a.length, b.length) >= 8 ? 2 : 1); }
 
   // ---------------- state (this phone only) ----------------
-  function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.places && typeof s.places === 'object') { if (!Array.isArray(s.order)) s.order = Object.keys(s.places); return s; } } catch (e) {} return { active: ALL, prev: null, places: {}, order: [] }; }
+  function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.places && typeof s.places === 'object') { if (!Array.isArray(s.order)) s.order = Object.keys(s.places); return expire(s); } } catch (e) {} return { active: ALL, prev: null, places: {}, order: [] }; }
+  // test 147 (fix 2): the ACTIVE store is a session thing. A new session (the app was closed and opened again) or a long pause
+  // puts the person back on all stores, so last week's "go to Walmart" never silently limits today's search.
+  // The stores and their carts stay open; only which one is active is let go.
+  var SESSION_KEY = 'bain:stores:session', IDLE_MS = 2 * 60 * 60 * 1000;
+  function expire(s) {
+    try {
+      var fresh = true;   // no sessionStorage (tests, odd webviews) = judge by time only
+      try { if (window.sessionStorage) fresh = !!sessionStorage.getItem(SESSION_KEY); } catch (e0) { fresh = true; }
+      var idle = s.at && Date.now() - s.at > IDLE_MS;
+      if (s.active && s.active !== ALL && (!fresh || idle)) { s.expired = { store: s.active, at: Date.now(), why: idle ? 'idle' : 'new session' }; s.prev = null; s.active = ALL; }
+    } catch (e) {}
+    return s;
+  }
   var ST = load();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { /* full: drop the stored results, keep names */ try { for (var k in ST.places) ST.places[k].results = []; localStorage.setItem(KEY, JSON.stringify(ST)); } catch (x) {} } }
+  try { if (window.sessionStorage) sessionStorage.setItem(SESSION_KEY, '1'); } catch (eS) {}
+  function save() { try { ST.at = Date.now(); localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { /* full: drop the stored results, keep names */ try { for (var k in ST.places) ST.places[k].results = []; localStorage.setItem(KEY, JSON.stringify(ST)); } catch (x) {} } }
   function place(k) { return k === ALL ? (ST.places[ALL] || (ST.places[ALL] = { key: ALL, name: '' })) : ST.places[k]; }
   function stores() { return ST.order.filter(function (k) { return k !== ALL && ST.places[k]; }).map(function (k) { return ST.places[k]; }); }
   function active() { return ST.active && ST.active !== ALL && ST.places[ST.active] ? ST.places[ST.active] : null; }

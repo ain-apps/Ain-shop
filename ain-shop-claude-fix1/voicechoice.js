@@ -436,7 +436,7 @@
   function setName(a) { var x = accentById(a); return x ? x.label : ''; }
   function applyStyle(st) {
     var bits = [], notes = [], level = null;
-    if (st.lang) { try { var A = root.BAIN_APP; if (A && A.setLang) A.setLang(st.lang); } catch (e) {} }
+    if (st.lang) { try { var A = root.BAIN_APP; if (A && A.setLang) A.setLang(st.lang, 'voice-style'); } catch (e) {} }
     var lang = 'en'; try { lang = String((root.BAIN_APP && root.BAIN_APP.S && root.BAIN_APP.S.lang) || st.lang || 'en'); } catch (e) {}
     var he = lang.slice(0, 2) === 'he';
     var cur = set('keep', { accent: st.accent || undefined, gender: st.gender || undefined }) || current();

@@ -2355,6 +2355,7 @@
     // the question counts as asked, so the lock stays and is said ("At Amazon only.").
     if (pendingStoreChoice) {
       var psc = pendingStoreChoice; pendingStoreChoice = null;
+      try { var Aq = APP(); if (Aq && Aq.askingStore) Aq.askingStore(null); } catch (eAQ) {}   // test 147 (fix 3): the question is answered or dropped: the screen is back
       var Asc = APP(), sck = (Date.now() - psc.at < 60000 && Asc && Asc.storeChoiceKind) ? Asc.storeChoiceKind(text, psc.store) : null;
       if (sck === 'all') { try { Asc.rememberStoreChoice(psc.store, 'all'); var SSa = root.BAIN_STORES; if (SSa && SSa.scope) SSa.scope({ all_stores: true }); } catch (eSA) {} session.idleDefers = 0; armIdle(session.idleS); postTurn(psc.text, { allStores: true }); return; }
       if (sck === 'only') { try { Asc.rememberStoreChoice(psc.store, 'only'); } catch (eSO) {} session.idleDefers = 0; armIdle(session.idleS); postTurn(psc.text, { storeChoiceDone: true }); return; }
@@ -3035,7 +3036,7 @@
         // hold the question until the person answers it. Set before the
         // question is spoken, so an answer that cuts in still resolves.
         if (d.clarify) setPendingClarify(d.clarify, d.speak);
-        if (d.storeChoice) { pendingStoreChoice = { text: text, store: d.storeChoice.store, at: Date.now() }; try { var Ap = APP(); if (Ap && Ap.rememberStoreChoice) Ap.rememberStoreChoice(d.storeChoice.store, 'asked'); } catch (eSC) {} }   // test 139 (R6)
+        if (d.storeChoice) { pendingStoreChoice = { text: text, store: d.storeChoice.store, at: Date.now() }; try { var Ap = APP(); if (Ap && Ap.rememberStoreChoice) Ap.rememberStoreChoice(d.storeChoice.store, 'asked'); if (Ap && Ap.askingStore) Ap.askingStore(d.storeChoice.store, Ap.storeAskLine(d.storeChoice.store)); } catch (eSC) {} }   // test 139 (R6)   // test 147 (fix 3): the old list is hidden while the question is open
         // Recipe to cart (Dec 8, Job 5): the phone holds the offer to
         // add all the ingredients with one yes — the server already
         // asked the question in its spoken answer.

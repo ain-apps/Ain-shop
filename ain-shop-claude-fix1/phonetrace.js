@@ -35,7 +35,7 @@
   function snapshot(id, said, mode) {
     var A = root.BAIN_APP, S = (A && A.S) || {}, AI = root.BAIN_AI, VM = root.BAIN_VOICEMODE, st = AI && AI._state;
     return {
-      id: id, at: new Date().toISOString(), build: (VM && VM.BUILD) || '', platform: platform(), mode: mode || '', lang: S.lang || '',
+      id: id, at: new Date().toISOString(), build: (VM && VM.BUILD) || '', platform: platform(), mode: mode || '', lang: S.lang || '', lang_changes: (A && A.langLog ? A.langLog() : []).slice(-10),
       said: String(said || '').slice(0, 120),
       query: (S.query && S.query.query) || '',
       results: (S.results || []).slice(0, 5).map(function (r) { return { title: String(r.title || r.name || '').slice(0, 140), price: r.price == null ? null : r.price, store: String(r.store || r.source || '').slice(0, 60) }; }),

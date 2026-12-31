@@ -274,7 +274,7 @@ ok('H2 every answer passes the guard in finalize (test 137: + ingredient flag, t
 ok('H3 the index answer is guarded so junk falls through to the whole-web leg', /guardAnswer\(\{ products: cands, total: cands\.length, partial: true \}, q\.query, q\.department\)/.test(src), 'indexFirstSearch');
 ok('H4 the D1 typo repair only fixes real typos', /if \(!typoClose\(stem, tok\)\) continue;/.test(src), 'typoClose gate');
 ok('H5 the whole-web prompt is told the department', /deptNote\(q\)/.test(src) && W.deptNote({ query: 'banana cake' }).includes('Food & Grocery') && W.deptNote({ query: 'blorf zibble' }) === '', W.deptNote({ query: 'banana cake' }).slice(0, 60));
-ok('H6 cache key bumped (no junk answer cached under old rules is served)', (src.includes("'sc:v31z:'") || src.includes("'sc:v146:' + (await")) && !src.includes("'sc:v31y:' + (await"), 'v31z (test 140: sc:v140)');   // test 140: bumped again for the one final order   // test 142 re-pin
+ok('H6 cache key bumped (no junk answer cached under old rules is served)', (src.includes("'sc:v31z:'") || src.includes("'sc:v147:' + (await")) && !src.includes("'sc:v31y:' + (await"), 'v31z (test 140: sc:v140)');   // test 140: bumped again for the one final order   // test 142 re-pin
 ok('H7 no new model call in the router module', !/fetch\(|openai|api\.openai/i.test(fs.readFileSync(path.join(root, 'searchrouter.js'), 'utf8')), 'pure');
 {
   // one missing ingredient never blocks the others (existing multiItemSearch, now fed by the router)
