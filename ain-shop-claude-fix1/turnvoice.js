@@ -227,6 +227,9 @@ export function turnInput(lang, text) {
     '"kitchen faucet", "half inch drywall"), search at once — never ask. ' +
     'With several items, if one is vague, clarify that one first and ' +
     'keep the others in args.queries. ' +
+    // Test 148 (Rule 7): ask BEFORE results, never after
+    'Ask at most ONE question per request, and only BEFORE the search, and only when the answer would split the results (warm or cool light, iPhone or Android). ' +
+    'After results are shown never ask a question, and a search tip ("check the base type") is said as a statement, never turned into a question. ' +
     'If they ask to make a dish ("I want to make chicken soup"), command ' +
     '"recipe": args.recipe.dish is the dish, args.recipe.ingredients is ' +
     'one plain product word per ingredient, up to 8, no quantities, no ' +

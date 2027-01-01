@@ -129,6 +129,7 @@
       out.results = { products: j.search.products, total: j.search.total || j.search.products.length, query: j.search.query || '', partial: !!j.search.partial, progress: j.search.progress || null,
         relaxed_from: j.search.relaxed_from || null, relaxed_query: j.search.relaxed_query || null, widened_early: !!j.search.widened_early, widened_added: j.search.widened_added || 0, closest: j.search.closest || null, must_missing: j.search.must_missing || null, symbol_report: !!j.search.symbol_report, say: j.search.honest_say || undefined };
       if (typeof j.search.store_scope === 'string' && j.search.store_scope) out.results.store_scope = j.search.store_scope;
+      if (j.search.number_fix) out.results.number_fix = j.search.number_fix;   // test 148 (Rule 5): "I took 50 volt as 50 watt" is said
       if (j.search.named_heard) out.results.named_heard = j.search.named_heard;   // test 139 (R4): a name matched only by sound, labelled
       if (Array.isArray(j.search.weak_top) && j.search.weak_top.length) out.results.weak_top = j.search.weak_top;   // test 140 (rule f)
       if (j.search.rules_note) out.results.rules_note = String(j.search.rules_note);   // test 141 (rules 6/10/11)
@@ -2898,7 +2899,7 @@
       if (s0 && r && !r.error && !r.multi) {
         var list0 = r.products || [];
         if (r.must_missing && !list0.length && typeof r.say === 'string' && r.say) s0 = r.say;
-        else if ((r.closest || r.named_heard || r.kind_closest || (r.top_check && r.top_check.say)) && list0.length && typeof r.say === 'string' && r.say && s0.indexOf(r.say) < 0) s0 = r.say + ' ' + s0;   // test 142: + the final top check's closest line   // test 139: + R4 / R5 labels
+        else if ((r.closest || r.named_heard || r.kind_closest || r.number_fix || (r.top_check && r.top_check.say)) && list0.length && typeof r.say === 'string' && r.say && s0.indexOf(r.say) < 0) s0 = r.say + ' ' + s0;   // test 142: + the final top check's closest line   // test 139: + R4 / R5 labels
         if (r.symbol_report && list0.length) { var RIs = root.BAIN_REQINTENT; s0 = String(s0).replace(/\s+$/, '') + ' ' + list0.slice(0, 3).map(function (x, i) { return (i + 1) + ': ' + RIs.symbolSpoken(x && x.symbol_line) + '.'; }).join(' '); }   // test 139 (R2/R7): the same symbol words as each list item, from the one table
         if (r.store_scope && list0.length) s0 = scopeLead(r) + s0;
         if (r.time_capped && typeof r.time_cap_say === 'string' && r.time_cap_say && list0.length) s0 = r.time_cap_say + ' ' + s0;   // test 143: the 12 s cap, said honestly
@@ -3066,7 +3067,7 @@
               var nm = String((x && (x.short_name || x.title)) || '').slice(0, 24);
               return nm && sayLine.indexOf(nm.slice(0, 12)) >= 0;
             });
-          var honest138 = !!(d.results.closest || d.results.symbol_report || d.results.store_scope || d.results.named_heard || d.results.kind_closest || (d.results.top_check && d.results.top_check.say) || (d.results.category_rules && d.results.category_rules.say) || d.results.time_capped || d.results.source_failed);   // test 143: + category rules / 12 s cap / failed source   // test 142: + top check   // test 138: these lines are always the phone's own composed words
+          var honest138 = !!(d.results.closest || d.results.number_fix || d.results.symbol_report || d.results.store_scope || d.results.named_heard || d.results.kind_closest || (d.results.top_check && d.results.top_check.say) || (d.results.category_rules && d.results.category_rules.say) || d.results.time_capped || d.results.source_failed);   // test 143: + category rules / 12 s cap / failed source   // test 142: + top check   // test 138: these lines are always the phone's own composed words
           // test 139 (R2/R6): a list / recipe keeps the server's per-item line (each item's own results and,
           // when asked, each listing's symbol words) and only gains the scope line in front — never the flat top 3
           var multi139 = Array.isArray(d.results.results) && d.results.results.length > 1 && sayLine;
