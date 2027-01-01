@@ -38,6 +38,7 @@ import './requestintent.js';
 import { parseRequest, colorsOf, colorFit, typeMatches, titleType, scentCarrierType, findTypes, typeInfo, typeNear, productKind, ACCESSORY_KIND } from './producttypes.js';
 import { isKnownWord, hearingCommonWords, queryBrand, typoWord, productHasBrand, isOpenRequest, relevanceFloor } from './searchrouter.js';
 import { tokenize, normalizeWord } from './attributes.js';
+import { isSpecWord, isModelCode, stressedWords, specsOf, rankBySpecs, wordClass, thinRecord, noneExactLine, THIN_UNDER } from './rules148.js';   // test 148: the eight global rules
 
 const RI = () => globalThis.BAIN_REQINTENT;
 
@@ -63,6 +64,7 @@ function isTypeWord(w) { try { return findTypes(w).some((h) => h.type); } catch 
 function plainWord(w) {
   // a word the app already knows as shopping vocabulary, or a typo of one (a mishearing must never become a must)
   if (NOT_NAMED.has(w) || NUM_WORDS.has(w)) return true;
+  if (isSpecWord(w)) return true;                              // test 148 (Rule 1): volt / watt / 50w / 2tb / xl / "fifty" are specs, never a brand, never a must
   if (/^\d+(?:\.\d+)?$/.test(w)) return true;                 // a bare number (size, count, price)
   if (/^\d+(?:t|yo|y|m|mo|mos|yr|yrs|in|oz|lb|lbs|ml|l|g|kg|gb|tb|mm|cm|ft|pc|pcs|ct|pk|x)$/.test(w)) return true;   // 5t, 4yo, 32oz, 64gb
   if (w.length < 3 && !/\d/.test(w)) return true;
@@ -96,16 +98,28 @@ export function namedWordsOf(query, kindWords) {
   try { brand = queryBrand(query) || ''; } catch (e) { brand = ''; }
   const brandToks = new Set(fold(brand).split(' ').filter(Boolean));
   const kindToks = new Set(String(kindWords || '').toLowerCase().split(/\s+/).filter(Boolean));
-  const phrases = [];
-  let cur = [];
+  // test 148 (Rule 2): ONLY a known brand, a model code (RTX 4070, A54, S24) or a word the person STRESSES
+  // ("only Makita") must match. Every other unknown word ("zorbly", a character) is a RANKING wish: soft.
+  const stressed = new Set();
+  for (const sw of stressedWords(raw)) for (const t of sw.split(/\s+/)) { const f = fold(t); if (f && !plainWord(f) ) stressed.add(f); else if (f && brandToks.has(f)) stressed.add(f); }
+  const must = [], soft = [];
+  let cur = [], curMust = false;
+  const flush = () => { if (cur.length) { (curMust ? must : soft).push(cur.join(' ')); cur = []; } };
+  const add = (w, m) => { if (cur.length && curMust !== m) flush(); curMust = m; cur.push(w); };
   for (let i = 0; i < cut; i++) {
     const w = toks[i];
-    if (!plainWord(w) && !brandToks.has(w) && !kindToks.has(w)) cur.push(w);
-    else if (cur.length) { phrases.push(cur.join(' ')); cur = []; }
+    if (brandToks.has(w) && !kindToks.has(w)) { flush(); continue; }   // the brand phrase is added whole below
+    if (!plainWord(w) && !kindToks.has(w)) {
+      // a model code: letters + digits ("a54", "s24", "xm5"), or a short unknown name right before a 3+ digit number ("rtx 4070")
+      const nextNum = /^\d{3,}$/.test(toks[i + 1] || '') && w.length <= 5;
+      add(w, isModelCode(w) || stressed.has(w) || nextNum);
+      if (nextNum) { add(toks[i + 1], true); i++; }
+    } else flush();
   }
-  if (cur.length) phrases.push(cur.join(' '));
-  if (brand) phrases.unshift(fold(brand));   // the brand the brand list knows is a named must too
-  return { phrases, brand };
+  flush();
+  if (brand) { const b = fold(brand); must.unshift(b); const k = must.lastIndexOf(b); if (k > 0) must.splice(k, 1); }   // the brand the brand list knows is a named must too
+  const phrases = must.filter((p, i, a) => p && a.indexOf(p) === i);
+  return { phrases, soft: soft.filter((p) => !phrases.includes(p)), brand, stressed: [...stressed] };
 }
 
 // ONE intent object for the request. Every check below reads it.
@@ -121,7 +135,7 @@ export function intentOf(query, body) {
     query: q,
     kind: R.type || null, kind_also: R.type_also || [], kind_words: R.type_words || null, dept: (R.type && (typeInfo(R.type) || {}).dept) || null,
     audience: aud, gender: R.gender || null,
-    named, brand: nw.brand || '',
+    named, soft: nw.soft || [], stressed: nw.stressed || [], brand: nw.brand || '',
     colors: colorsOf(q), sizes: R.sizes || [],
     department: b.department || null,
     open: (() => { try { return isOpenRequest(q); } catch (e) { return false; } })(),
@@ -218,6 +232,21 @@ function soundNamed(list, named) {
   }
   return changed ? { phrases, unsure } : null;
 }
+// A word the LISTINGS carry as their brand: the brand field, or the leading word of 2+ titles (test 148, Rule 2).
+function brandEvidence(list, phrase) {
+  const ws = String(phrase || '').split(' ').filter(Boolean);
+  if (!ws.length) return false;
+  let lead = 0;
+  for (const p of list || []) {
+    const b = ' ' + fold(p && p.brand) + ' ';
+    if (b.trim() && ws.every((w) => b.includes(' ' + w + ' '))) return true;
+    const t = fold(p && (p.title || p.name));
+    if (t && (t + ' ').startsWith(ws.join(' ') + ' ') && ++lead >= 2) return true;
+  }
+  return false;
+}
+// relaxing only helps when the strict passes dropped something (else nothing to give back)
+function base148(before, list) { return list.length > 0; }
 function capWords(s) { return String(s || '').replace(/\b[a-z]/g, (c) => c.toUpperCase()); }
 
 // The words to say for the request in an honest line ("Snoopy backpack").
@@ -316,13 +345,57 @@ export function applyMusts(j, I, opts) {
       list = kept;
     }
 
-    // colour: a title that states only other colours goes; titles that do not say stay, last
-    if (I.colors && I.colors.length && !j.multi) {
-      const ex = [], near = [], unk = [];
-      for (const p of list) { const f = colorFit(I.colors, p && (p.title || p.name)); if (f === 'no') { drop('color', p); continue; } (f === 'exact' ? ex : f === 'near' ? near : unk).push(p); }
-      if (log.dropped.color) lastWhy = 'color';
-      list = ex.concat(near, unk);
+    // ---- colour + named words (test 148: Rules 1, 2, 3) ----
+    // MUSTS (hard): a known brand, a model code, a stressed word — plus a word the LISTINGS themselves carry as
+    // their brand (the brand field, or the first word of 2+ titles): that is how an unlisted brand ("Makita",
+    // "Ryobi") is known without a table. Every other unknown word is a RANKING wish (soft), never a drop.
+    // RELAX (Rule 3): when a strict pass leaves under THIN_UNDER, loosen in order: unknown words and units
+    // (already rank-only) -> colour -> brand LAST (never a stressed one); kind and audience are never loosened.
+    const musts = (I.named || []).slice();
+    let softs = [];
+    for (const ph of I.soft || []) { if (brandEvidence(before, ph)) musts.push(ph); else softs.push(ph); }
+    // Test 139 (R4) kept: an unknown word no listing says AS HEARD is matched by sound to the words the listings say
+    let softHeard = null;
+    { const unheard = softs.filter((ph) => !before.some((p) => hasNamed(p, ph)));
+      if (unheard.length) { const sm = soundNamed(before, unheard); if (sm) { softHeard = sm; softs = softs.map((ph) => { const i = unheard.indexOf(ph); return i >= 0 ? sm.phrases[i] : ph; }); } } }
+    const stressedSet = new Set((I.stressed || []).map(fold));
+    const hasStress = musts.some((ph) => ph.split(' ').some((w) => stressedSet.has(w)));
+    const colorsAsked = !!(I.colors && I.colors.length && !j.multi);
+    const stage = (relaxColor, relaxNamed) => {
+      const dropped = {};
+      const dr = (why, p) => (dropped[why] = dropped[why] || []).push(title(p));
+      let l = list.slice();
+      if (colorsAsked) {
+        const ex = [], near = [], unk = [], no = [];
+        for (const p of l) { const f = colorFit(I.colors, p && (p.title || p.name)); if (f === 'no') { if (relaxColor) no.push(p); else dr('color', p); continue; } (f === 'exact' ? ex : f === 'near' ? near : unk).push(p); }
+        l = ex.concat(near, unk, no);
+      }
+      const st = { list: l, dropped, closest: false, heardAs: null, missing: [] };
+      if (!l.length || !musts.length) return st;
+      let hit = l.filter((p) => musts.every((ph) => hasNamed(p, ph)));
+      // Test 139 (R4): a name no listing says AS HEARD is matched by sound (hearing.js nameSoundMatch)
+      if (!hit.length) {
+        const sm = soundNamed(l, musts);
+        if (sm) { const h2 = l.filter((p) => sm.phrases.every((ph) => hasNamed(p, ph))); if (h2.length) { hit = h2; st.heardAs = sm; } }
+      }
+      if (hit.length) {
+        const rest = l.filter((p) => !hit.includes(p));
+        if (relaxNamed) st.list = hit.concat(rest); else { rest.forEach((p) => dr('named', p)); st.list = hit; }
+      } else {
+        st.closest = true; st.missing = musts.map(capWords);
+      }
+      st.hit = hit.length;
+      return st;
+    };
+    let st = stage(false, false);
+    const relaxedSteps = [];
+    if (st.list.length < THIN_UNDER && base148(before, list)) {
+      if (colorsAsked) { const s2 = stage(true, false); if (s2.list.length > st.list.length) { st = s2; relaxedSteps.push('colour'); } }
+      if (st.list.length < THIN_UNDER && musts.length && !hasStress && st.hit > 0) { const s3 = stage(relaxedSteps.includes('colour'), true); if (s3.list.length > st.list.length) { st = s3; relaxedSteps.push('brand'); } }
     }
+    for (const why of Object.keys(st.dropped)) for (const t of st.dropped[why]) drop(why, { title: t });
+    if (st.dropped.color) lastWhy = 'color';
+    list = st.list;
 
     // honest zero after a must (kind / audience / colour) — never the junk
     if (!list.length) {
@@ -334,37 +407,46 @@ export function applyMusts(j, I, opts) {
       return j;
     }
 
-    // named words (brand / character / model): must match; none at all -> labelled closest
-    const named = I.named || [];
-    if (named.length) {
-      let hit = list.filter((p) => named.every((ph) => hasNamed(p, ph)));
-      // Test 139 (R4): no listing says the named word AS HEARD — match it by sound against the words the
-      // listings do say (hearing.js nameSoundMatch, the same sound rule as soundFix): only when close and
-      // the ONE clear match; a pure re-spelling ("snoopie" = Snoopy) is the same name; anything less
-      // than that is said out loud ("I heard Bluee. The closest name I found is Bluey."). Ordinary
-      // shopping words are never candidates; two names that sound alike -> no guess (labelled closest below).
-      let heardAs = null;
-      if (!hit.length) {
-        const sm = soundNamed(list, named);
-        if (sm) {
-          const h2 = list.filter((p) => sm.phrases.every((ph) => hasNamed(p, ph)));
-          if (h2.length) { hit = h2; heardAs = sm; }
-        }
+    const heardAs = st.heardAs;
+    if (musts.length && st.hit > 0 && !relaxedSteps.includes('brand')) {
+      if (heardAs && heardAs.unsure.length) {
+        const said = heardAs.unsure.map((u) => capWords(u.from)).join(' '), got = heardAs.unsure.map((u) => capWords(u.to)).join(' ');
+        j.named_heard = { heard: heardAs.unsure.map((u) => u.from), matched: heardAs.unsure.map((u) => u.to) };
+        list = list.map((p) => Object.assign({}, p, { named_closest: got }));
+        if (!j.partial || !j.say) j.say = LN().line('named_heard_as', { heard: said, name: got });
       }
-      if (hit.length) {
-        list.filter((p) => !hit.includes(p)).forEach((p) => drop('named', p));
-        list = hit;
-        if (heardAs && heardAs.unsure.length) {
-          const said = heardAs.unsure.map((u) => capWords(u.from)).join(' '), got = heardAs.unsure.map((u) => capWords(u.to)).join(' ');
-          j.named_heard = { heard: heardAs.unsure.map((u) => u.from), matched: heardAs.unsure.map((u) => u.to) };
-          list = list.map((p) => Object.assign({}, p, { named_closest: got }));
-          if (!j.partial || !j.say) j.say = LN().line('named_heard_as', { heard: said, name: got });
-        }
-      } else {
-        list = list.map((p) => Object.assign({}, p, { closest_missing: named.map(capWords).join(' ') }));
-        j.closest = { missing: named.map(capWords), what: sayWhat(I) };
-        if (!j.partial || !j.say) j.say = closestSay(I, list.length, list.every((p) => { const a = audienceOfTitle(p); return a === 'kid' || a === 'both'; }));
-      }
+    } else if (musts.length && st.closest) {
+      list = list.map((p) => Object.assign({}, p, { closest_missing: musts.map(capWords).join(' ') }));
+      j.closest = { missing: musts.map(capWords), what: sayWhat(I) };
+      if (!j.partial || !j.say) j.say = closestSay(I, list.length, list.every((p) => { const a = audienceOfTitle(p); return a === 'kid' || a === 'both'; }));
+    }
+
+    if (softHeard && softHeard.unsure.length && list.some((p) => softs.every((ph) => hasNamed(p, ph)))) {
+      const said = softHeard.unsure.map((u) => capWords(u.from)).join(' '), got = softHeard.unsure.map((u) => capWords(u.to)).join(' ');
+      j.named_heard = { heard: softHeard.unsure.map((u) => u.from), matched: softHeard.unsure.map((u) => u.to) };
+      list = list.map((p) => Object.assign({}, p, { named_closest: got }));
+      if (!j.partial || !j.say) j.say = LN().line('named_heard_as', { heard: said, name: got });
+    }
+    // Rule 2 / Rule 1: the unknown words and the asked specs only RANK (listings that say them first); nothing drops.
+    const saysSoft = (p) => softs.every((ph) => hasNamed(p, ph));
+    const exactOf = (p) => musts.every((ph) => hasNamed(p, ph)) && saysSoft(p) && !(colorsAsked && colorFit(I.colors, p && (p.title || p.name)) === 'no');
+    if (softs.length) { const ex = list.filter(saysSoft), rest = list.filter((p) => !saysSoft(p)); list = ex.concat(rest); }
+    try { list = rankBySpecs(list, I.query); } catch (e) {}
+    // Rule 3: the honest line when the list is not exactly what was said
+    const exactN = list.filter(exactOf).length;
+    const loosened = relaxedSteps.length > 0 || (softs.length > 0 && exactN < THIN_UNDER);
+    if (loosened && !(musts.length && st.closest)) {
+      const missingWords = softs.filter((ph) => !list.some((p) => hasNamed(p, ph))).map(capWords);
+      const what = [colorsAsked ? (I.colors || []).filter((c) => c !== 'multicolor').join(' ') : '', musts.map(capWords).join(' '), softs.map(capWords).join(' '), String(I.kind_words || '').trim()].filter(Boolean).join(' ').trim() || sayWhat(I);
+      const line = exactN === 0 ? noneExactLine(what) : 'Only ' + exactN + ' said exactly ' + what + ', then the closest.';
+      j.closest = { missing: missingWords.length ? missingWords : [what], what: sayWhat(I), relaxed: relaxedSteps.slice(), exact: exactN };
+      if (!j.named_heard && (!j.partial || !j.say)) j.say = line;
+      j.relax148 = { steps: relaxedSteps.slice(), exact: exactN, softs: softs.slice(), musts: musts.slice() };
+    }
+    if (list.length < THIN_UNDER) {
+      const words = {};
+      for (const w of [].concat(musts, softs, I.colors || [], (specsOf(I.query) || []).map((x) => x.text))) for (const t of String(w).split(' ')) if (t) words[t] = wordClass(t, { brands: I.brand ? [fold(I.brand)] : [] });
+      j.thin148 = thinRecord(I.query, list.length, { dropped: log.dropped, relaxed: relaxedSteps, words });
     }
 
     // Test 139 (R5): the closest kind, labelled (after the other musts — they still apply to it)

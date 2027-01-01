@@ -7,6 +7,7 @@
 // tables (SIZE_NAMES, COLORS, MATERIALS) plus numeric grammars.
 // Pure ES module: no network, no Worker env, no imports from _worker.js.
 
+import { canonSpec } from './rules148.js';   // test 148: one shared unit / synonym fold (no imports of its own)
 export const SIZE_NAMES = {
   xs: 'xs', 'extra small': 'xs', 'extra-small': 'xs',
   s: 's', small: 's',
@@ -113,7 +114,7 @@ export function normalizeWord(w) {
 // Word-boundary tokens, lowercased. Possessives collapse ("men's" -> "men").
 // Hyphenated compounds stay split EXCEPT t-shirt, which is one product word.
 export function tokenize(text) {
-  let s = String(text == null ? '' : text).toLowerCase();
+  let s = canonSpec(String(text == null ? '' : text));   // test 148 (Rules 1, 5, 6): ONE fold of units / spoken numbers / shared abbreviations for the request AND every title
   s = s.replace(/['\u2019]s\b/g, ''); // men's -> men, women's -> women
   s = s.replace(/\bt[ -]?shirt\b/g, ' tshirt ');
   s = s.replace(/\btee[ -]?shirt\b/g, ' tshirt ');

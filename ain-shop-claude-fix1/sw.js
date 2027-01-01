@@ -36,7 +36,7 @@
    Test 147 (Dec 30, 2026): bumped (store question once / general+Kroger = all stores / old results hidden while asking /
    language changes traced, English default) — app.js, stores.js, turntalk.js, vcmd.js, voicechoice.js, ai.js, phonetrace.js,
    voicemode.js, pages/index.html changed; never reuse a 146 cache name. */
-var V = 'ainshop-v50-test147';
+var V = 'ainshop-v51-test148';
 var SHELL = ['./', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/logo-512.png', 'icons/splash.png',
   'boot.js', 'home.js', 'i18n.js', 'textkit.js', 'feature-gate.js', 'featuregate.js', 'freshness.js', 'voiceprefs.js', 'voicelines.js', 'lineuse.js', 'spokenlines.js', 'helpersend.js', 'storegate.js',
   'app.js', 'checkout.js', 'intent.js', 'stores.js', 'history.js', 'watchlist.js', 'conversation.js', 'name.js', 'favorites.js', 'excludedstores.js', 'voicechoice.js',

@@ -1,0 +1,13 @@
+{
+  "about": "Rule 8 (test 148): every thin search (under 3 results) a human reviewed becomes a saved test query here. The weekly review tool (tools/weekly-thin-review.mjs) prints candidates; a PERSON approves each one and adds it. Nothing is added or changed automatically. test-rules-148.mjs replays every entry.",
+  "queries": [
+    { "q": "50 volt white bulbs", "why": "Dec 31 2026 bulb case: 'volt' was a must-match word and left ONE result. Units are specs, not brands.", "min_results": 3, "never_must": ["volt", "watt", "50"], "rule": 1 },
+    { "q": "2 terabyte drive", "why": "unit word spelled out must find 2TB listings", "min_results": 3, "never_must": ["terabyte", "2"], "rule": 1 },
+    { "q": "bulb 60 watt", "why": "unit word must not drop 60W listings", "min_results": 3, "never_must": ["watt", "60"], "rule": 1 },
+    { "q": "sturdy drill", "why": "an unknown describing word is never a must", "min_results": 3, "never_must": ["sturdy"], "rule": 2 },
+    { "q": "blue Sony headphones zorbly", "why": "one unknown word must not kill the Sony results", "min_results": 3, "never_must": ["zorbly", "blue"], "rule": 3 },
+    { "q": "5000 watt power bank", "why": "nonsense unit for the item: read as mAh and say so", "min_results": 3, "never_must": ["watt", "5000"], "rule": 5 },
+    { "q": "extra large tee three pack", "why": "shared synonyms: XL T-Shirt 3-Pk", "min_results": 3, "never_must": ["extra", "large", "tee", "three", "pack"], "rule": 6 },
+    { "q": "Ryobi drill", "why": "missed brand Ryobi: added to the weekly review as a brand candidate (human approves)", "min_results": 3, "never_must": [], "rule": 8 }
+  ]
+}
