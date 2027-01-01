@@ -18,6 +18,7 @@ import { ebayProducts, ebayOn } from './ebay.js'; // test 145 (item 5): eBay pro
 import { krogerProducts, krogerOn } from './grocery.js'; // test 144: Kroger nearest store by shopper ZIP (Locations + Product APIs) — on unless KROGER_ON=0, needs ID+SECRET only; $0, food only
 import * as PT from './producttypes.js';
 // test 141: the test-140 recorded-line generator (its module and route) is deleted — the clips are static files under voice/. // test 140: rewordQuery reads the plain kind name // test 137: exact colour respected (white != colorful), every answer // Dec 23 catalog labels: TEST label search (BAIN_DB_LABELS), undo = SEARCH_MODE 'old'
+import { fixUnits, splitQuestion, THIN_UNDER, RESULT_FLOOR, WIDEN_PAID_CAP } from './rules148.js'; // test 148: the eight global rules (units are specs, numbers read sensibly, ask before results, thin log, floor + one widening)
 import { intentOf, applyMusts, keepMustsInVariants } from './mustmatch.js'; // test 138: Rule 2 (one intent) + Rule 3 (musts hard on every answer)
 import { routeIntent, recipeIntro, departmentGuard, relevanceFloor, queryDepartment, nothingFoundSay, typoClose, DEPARTMENTS, wholeItemGate, nothingFoundBrandSay, synonymWords, synonymQueries, typoFixQuery, presentInProducts, soundFixQuery, brandOnlyClarify, recipeRouteFrom, ingredientGuard, isOpenRequest, openFloor } from './searchrouter.js'; // apply-five item 1 (Dec 22): intent router, department guard, relevance floor
 export { relaxedSearchQueries, correctionText }; // build 123: tested directly
@@ -3304,7 +3305,16 @@ function mergeWidened(exact, widened, max) {
   for (const p of (exact || []).concat(widened || [])) { if (!p) continue; const k = key(p); if (seen.has(k)) continue; seen.add(k); out.push(p); if (out.length >= (max || 100)) break; }
   return out;
 }
+// Test 148 (Rule 4): the result floor is RESULT_FLOOR (5); at most WIDEN_PAID_CAP (1) paid widening round per search — the probes are
+// free (index), so the ONE paid round is a full run of the best variant (widen) OR one live variant (zeroFallback), never both.
+// The widened answer goes through finalize with the LOOSENED filter (mustmatch: musts = brand / model / stressed only + the relax ladder).
 export async function widenSearch(o) {
+  const st = { paid: 0 };
+  const r = await widenSearchInner(o, st);
+  try { if (r && typeof r === 'object') { r.widen_paid = st.paid; if (st.paid || r.how !== 'first') console.log(JSON.stringify({ widen148: { q: String(o.original || '').slice(0, 60), how: r.how || null, paid: st.paid, cap: WIDEN_PAID_CAP, floor: RESULT_FLOOR } })); } } catch (e) {}
+  return r;
+}
+async function widenSearchInner(o, st) {
   const original = String(o.original || '');
   const variants = Array.isArray(o.variants) ? o.variants : [];
   const probeMs = o.probeMs != null ? o.probeMs : 1500;
@@ -3327,7 +3337,7 @@ export async function widenSearch(o) {
   const widen = (force) => widenP || (widenP = probes().then((ps) => {
     if (!force && countOf(ps[0]) >= enoughInIndex) return null;   // the exact words have plenty in the index — the exact search is only pricing them
     for (let i = 1; i < ps.length; i++) {
-      if (countOf(ps[i]) > 0) { widenQ = probeQs[i]; return safe(() => o.runFull(probeQs[i])).then((r) => (usable(r) && countOf(r.j) ? r : null)); }
+      if (countOf(ps[i]) > 0) { widenQ = probeQs[i]; if (st.paid >= WIDEN_PAID_CAP) return null; st.paid++; return safe(() => o.runFull(probeQs[i])).then((r) => (usable(r) && countOf(r.j) ? r : null)); }
     }
     return null;
   }));
@@ -3337,9 +3347,10 @@ export async function widenSearch(o) {
     // nothing on any cheap path: the first two variants live, in parallel,
     // the least-widened one with products wins
     // test 141 (rule 5): with a per-search cap, at most ONE live variant, given only the legs left
-    const budget = o.liveBudget ? o.liveBudget(firstR) : -1;
+    const budget = st.paid >= WIDEN_PAID_CAP ? 0 : (o.liveBudget ? o.liveBudget(firstR) : -1);   // test 148 (Rule 4): the one paid widening may already have run
     if (budget === 0) { try { console.log(JSON.stringify({ widen_live_skipped: { q: original.slice(0, 60), why: 'cost_cap' } })); } catch (e) {} return Object.assign({ how: 'first-empty', cost_capped: true }, firstR); }
-    const live = (budget > 0 ? variants.slice(0, 1) : variants.slice(0, 2)).map((v) => safe(() => o.runFull(v, budget > 0 ? budget : undefined)));
+    st.paid++;
+    const live = variants.slice(0, WIDEN_PAID_CAP).map((v) => safe(() => o.runFull(v, budget > 0 ? budget : undefined)));   // test 148 (Rule 4): ONE live variant, never two in parallel
     for (let i = 0; i < live.length; i++) {
       const r = await live[i];
       if (usable(r) && countOf(r.j)) return Object.assign({ how: 'widened-live' }, tagWidened(r, variants[i]));
@@ -3350,7 +3361,7 @@ export async function widenSearch(o) {
     if (!usable(r)) return Object.assign({ how: 'first' }, r);
     const n = countOf(r.j);
     if (n === 0) return zeroFallback(r);
-    if (n < 3 && !r.j.partial && !r.j.cached && !r.j.parked_widened) {   // a partial is still filling, a cached repeat (fill-in poll) never re-widens
+    if (n < RESULT_FLOOR && !r.j.partial && !r.j.cached && !r.j.parked_widened) {   // test 148 (Rule 4): floor 5 (was 3)   // a partial is still filling, a cached repeat (fill-in poll) never re-widens
       // very thin: add widened items behind the exact ones — a short
       // wait only (the exact items are ready and must not sit silent)
       const left = Math.min(o.thinWaitMs != null ? o.thinWaitMs : 3500, Math.max(0, deadlineAt - Date.now()));
@@ -3600,13 +3611,26 @@ export function categoryRulesInto(j, query) {
       for (const p of j.products) (CR.accessWords(String((p && p.title) || '')) ? yes : no).push(p);
       if (yes.length && no.length) { j.products = yes.concat(no); out.access_first = yes.length; }
     }
-    out.say = CR.spoken(out) || null;
+    out.say = CR.spoken(Object.assign({}, out, { ask: null })) || null;   // test 148 (Rule 7): results are ON SCREEN, so the tip is a STATEMENT — the category question (out.ask) is never asked after results, never a tip turned into a question
     j.category_rules = out;
   } catch (e) {}
   return j;
 }
 // Test 142: the list-finishing chain of EVERY /api/shop/search answer (fresh, cached, partial /
 // poll, catalogue, web, widened, merged, each item of a list or recipe), in one exported place.
+// Test 148 (Rule 8): every thin search (under THIN_UNDER results) is logged with the filter that dropped what and why, for the weekly
+// human review (tools/weekly-thin-review.mjs). LOGGING ONLY: no rule, word list or threshold ever changes by itself.
+export function thinLogInto(j, rankQ) {
+  try {
+    if (!j || j.multi || j.partial || j.error || j.clarify || !Array.isArray(j.products) || j.products.length >= THIN_UNDER) return j;
+    const rec = j.thin148 || { q: String(rankQ || '').slice(0, 80), n: j.products.length, dropped: {}, relaxed: [], words: {}, saved_test: true };
+    rec.n = j.products.length; rec.source = j.source || j.how || null; rec.at = Date.now();
+    if (!rec.dropped || !Object.keys(rec.dropped).length) rec.dropped = { must: j.must_dropped || 0 };
+    j.thin148 = rec;
+    console.log(JSON.stringify({ thin_search: rec }));
+  } catch (e) {}
+  return j;
+}
 export function finalizeList(j, rankQ, b, widened) {
   b = b || {};
   const labelRanked = !!(j.products && j.products[0] && j.products[0].label);
@@ -3621,6 +3645,7 @@ export function finalizeList(j, rankQ, b, widened) {
   try { if (Array.isArray(j.products) && !j.multi) j.products = stockGuard(j.products, rankQ); } catch (e) {}   // test 140 (rule d): out of stock never first
   globalRulesInto(j, rankQ, b.department);   // test 141: the 12 global rules (dedupe, allergy, model, age, audience, priced first, luxury, seller, unit price) + test 142 final top check
   categoryRulesInto(j, (b && typeof b.said === 'string' && b.said) || rankQ);   // test 143: the category rules (safety / fit line, OTC only, access first)
+  thinLogInto(j, rankQ);   // test 148 (Rule 8): a search that ends under 3 results is logged (logging only, nothing changes)
   return j;
 }
 // Test 143 (speed, honest partial): no search keeps the person waiting past 12 seconds. A
@@ -3649,6 +3674,10 @@ async function shopSearch(req, env, ctx, url) {
   // before any leg searches ("sam edleman shoes" -> "sam edelman shoes").
   let heardFix = null;
   if (typeof b.query === 'string' && b.query.trim()) { const sf = soundFixQuery(b.query); if (sf.query) { heardFix = { from: b.query, to: sf.query, changes: sf.changes }; b.query = sf.query; } }
+  // Test 148 (Rule 5): spoken numbers read as numbers ("fifty volt" = 50); a number + unit that cannot be right for the item
+  // ("50 volt bulb", "5000 watt power bank") is read as the likely unit AND said out loud. Free, no model call.
+  let numberFix = null;
+  if (typeof b.query === 'string' && b.query.trim()) { try { const uf = fixUnits(b.query); if (uf.notes.length) { numberFix = { from: b.query, to: uf.query, notes: uf.notes.map((n) => ({ from: n.from, to: n.to })), say: uf.notes.map((n) => n.say).join(' ') }; b.query = uf.query; } else if (uf.numberized && uf.query) { b.query = uf.query; } } catch (e) {} }
   // Test 138 (Rule 2 + Nati decision 3): a symbol request ("gum with a kosher symbol", "kosher gum",
   // the live tool's symbol_report) is a REPORT, never a filter — the symbol words leave the search
   // words, and every result gets its own listing's symbol line in finalize (mustmatch.applyMusts).
@@ -3677,6 +3706,7 @@ async function shopSearch(req, env, ctx, url) {
     finalizeList(j, rankQ, b, widened);   // test 142: one exported chain (the score sheet replays rows through it)
     if (b.symbol_report === true) { j.symbol_report = true; if (b.said) j.symbol_asked = String(b.said).slice(0, 120); }
     if (heardFix) j.heard_fix = heardFix;
+    if (numberFix) { j.number_fix = numberFix; if (!j.multi) j.say = numberFix.say + (j.say ? ' ' + j.say : ''); }   // test 148 (Rule 5): the correction is said
     // Test 140 (rule h): a caller that SENDS n (1-99) gets at most n products;
     // total keeps the true count and more_available says the rest exist. The
     // apps send no n and keep the whole list (they page "next 3" through it).
@@ -3907,7 +3937,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   // matches the turn clarify ({command, clarify:{item,options}, say})
   // so the phone's pending-clarify handling can hold it as-is.
   if (!speculative && !fresh && b.broad_ok !== true) {
-    const bc = broadItemClarify(q.query) || brandOnlyClarify(q.query);   // test 136 (6D): "black Nike" alone = one type question first
+    const bc = broadItemClarify(q.query) || brandOnlyClarify(q.query) || splitQuestion(q.query);   // test 148 (Rule 7): at most ONE question, only when the answer splits the results, always BEFORE any search   // test 136 (6D): "black Nike" alone = one type question first
     if (bc) return J({ query: q, products: [], total: 0, command: 'clarify', needs_type: true, clarify: { item: bc.item, options: bc.options }, say: bc.question, cents: 0 });
   }
   if (offTopicQuery(q.query)) {
@@ -4006,7 +4036,7 @@ async function shopSearchOnce(req, env, ctx, url, meta) {
   // test 140: bumped ('sc:v140:') — one final order for every source, label
   // answers through every guard, grocery stores for food: no answer cached
   // under the old order (out of stock first, shoe buckles first) is served.
-  const ck = 'sc:v147:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast].concat(q.department ? [q.department] : []).concat(labelSearchMode(env, { search_mode: q.search_mode }) === 'labels' ? ['labels-v1'] : [])))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
+  const ck = 'sc:v148:' + (await sha256hex(JSON.stringify([q.query.toLowerCase(), q.stores, q.exclude_stores, q.min_price, q.max_price, q.near.toLowerCase(), q.country, q.zip, q.fast].concat(q.department ? [q.department] : []).concat(labelSearchMode(env, { search_mode: q.search_mode }) === 'labels' ? ['labels-v1'] : [])))).slice(0, 32);   // wide search (Dec 8): results change, so old cached thin lists must not linger
   if (meta && typeof meta === 'object') meta.ck = ck;   // Phase 2: the outer shopSearch may park a widened answer under this same key
   const debug = !!(req.headers.get('x-setup-token') && (await sha256hex(req.headers.get('x-setup-token'))) === SETUP_HASH);
   // v42 (turn-by-turn voice, cheaper): a search asked for again and again by
