@@ -1,4 +1,4 @@
-// AIN Shop test 147 (Dec 30 2026) — four fixes, all offline ($0, fake app / fake storage):
+// AIN Shop test 148 (Dec 30 2026) — four fixes, all offline ($0, fake app / fake storage):
 //  1. non-food filter: "Bread Wash" (a body wash) is never bread. wash / cleanser / conditioner / balm / deodorant /
 //     fragrance / perfume / cologne / detergent after a food word = not that food. NOT cream / spray.
 //  2. the store question is asked exactly once; "general" / "Kroger" / "all" = all stores; the ACTIVE store expires between sessions.
@@ -23,7 +23,7 @@ check('1c cream and spray are NOT in the filter (cooking cream / spray stay food
 for (const w of ['wash', 'cleanser', 'conditioner', 'balm', 'deodorant', 'fragrance', 'perfume', 'cologne', 'detergent']) check('1d filter has ' + w, P.FOOD_DERIV_NOUNS.has(w));
 for (const [t, k] of [['Whole Milk 1 gal', 'milk'], ['Sourdough Bread', 'bread'], ['Sliced Swiss Cheese', 'cheese'], ['Large Eggs 12 ct', 'eggs'], ['Coconut Milk Powder', null]])
   check('1e real food unchanged: ' + t, k === null ? true : ['dairy', k].includes(kind(t)), kind(t));
-check('1f worker bumps cache key sc:v147 (no cached Bread Wash is served)', rd('_worker.js').includes("'sc:v147:' + (await") && !rd('_worker.js').includes("'sc:v146:'"));
+check('1f worker bumps cache key sc:v147 (no cached Bread Wash is served)', rd('_worker.js').includes("'sc:v148:' + (await") && !rd('_worker.js').includes("'sc:v147:'"));
 
 console.log('2. Store question: once; general / Kroger / all = all stores');
 {
@@ -104,11 +104,11 @@ console.log('4. Language: traced, never silent, English when unset');
 console.log('5. Build marker test 147 everywhere');
 {
   const rdA = (f) => fs.readFileSync(path.join(FILES, 'ain-shop-android-app/app/src/main/java/com/ainshop/app', f), 'utf8');
-  const pbx = (d) => (fs.readFileSync(path.join(FILES, d, 'AINShop/AINShop.xcodeproj/project.pbxproj'), 'utf8').match(/CURRENT_PROJECT_VERSION = 147;/g) || []).length === 2;
-  check('5a web menu + sw cache name', /AIN Shop test 147/.test(rd('pages/index.html')) && /var V = 'ainshop-v50-test147'/.test(rd('sw.js')));
+  const pbx = (d) => (fs.readFileSync(path.join(FILES, d, 'AINShop/AINShop.xcodeproj/project.pbxproj'), 'utf8').match(/CURRENT_PROJECT_VERSION = 148;/g) || []).length === 2;
+  check('5a web menu + sw cache name', /AIN Shop test 148/.test(rd('pages/index.html')) && /var V = 'ainshop-v51-test148'/.test(rd('sw.js')));
   check('5b voicemode + shared config + Android VoiceMode/ApiEndpoints + both iOS wrappers = 147',
-    /BUILD = 'test 147'/.test(rd('voicemode.js')) && JSON.parse(fs.readFileSync(path.join(FILES, 'ain-shop-shared', 'config.json'), 'utf8')).test_build === 147
-    && /BUILD = "test 147"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 147/.test(rdA('data/ApiEndpoints.kt')) && pbx('ain-shop-ios-wrapper') && pbx('ain-shop-ios-wrapper-test127'));
+    /BUILD = 'test 148'/.test(rd('voicemode.js')) && JSON.parse(fs.readFileSync(path.join(FILES, 'ain-shop-shared', 'config.json'), 'utf8')).test_build === 148
+    && /BUILD = "test 148"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 148/.test(rdA('data/ApiEndpoints.kt')) && pbx('ain-shop-ios-wrapper') && pbx('ain-shop-ios-wrapper-test127'));
 }
 console.log('6. Long non-food titles never pass as food (live typed check found "Shea Moisture, Bread Wash Maracuja Shea Oil" under bread)');
 {

@@ -40,38 +40,38 @@ console.log('\nRule 2. One intent object per request');
   check('2d "13 year old" is not a child (teen)', !RI.audienceOf('gift for a 13 year old').child);
   check('2e "men\'s wallet" = men, not a child', RI.audienceOf("men's wallet").men && !RI.audienceOf("men's wallet").child);
   const I = M.intentOf('Snoopy backpack for my five-year-old', {});
-  check('2f intent: kind backpack, named Snoopy, a child', I.kind && /backpack/.test(I.kind) && I.named.some((n) => /snoopy/i.test(n)) && I.audience.child, I);
+  check('2f intent: kind backpack, Snoopy a name (rank-only word since test 148 Rule 2), a child', I.kind && /backpack/.test(I.kind) && I.named.concat(I.soft).some((n) => /snoopy/i.test(n)) && I.audience.child, I);
   const I2 = M.intentOf('yellow rain boots for a toddler', {});
   check('2g "rain" of "rain boots" is part of the kind, never a named word', !I2.named.some((n) => /rain/i.test(n)) && I2.colors.includes('yellow'), I2);
   const I3 = M.intentOf('case for galaxy s24', {});
-  check('2h a model after "for" stays a named word (not cut as a recipient)', I3.named.some((n) => /galaxy/i.test(n)), I3.named);
+  check('2h a model after "for" stays a named word (not cut as a recipient): s24 is a must, galaxy a soft word (test 148)', I3.named.some((n) => /s24/i.test(n)) || I3.named.concat(I3.soft).some((n) => /galaxy/i.test(n)), [I3.named, I3.soft]);
   const I4 = M.intentOf('backpack for my daughter', {});
   check('2i a person after "for" is not a named word', I4.named.length === 0, I4.named);
   const v = M.keepMustsInVariants(['backpack', 'snoopy backpack', 'kids backpack year old'], I, 'Snoopy backpack for my five-year-old');
-  check('2j widened variants keep every named word + the kind', v.length && v.every((x) => /snoopy/i.test(x) && /backpack/i.test(x) && !/year old/.test(x)), v);
+  check('2j widened variants keep the kind (and never need a soft word: test 148 Rule 4 loosened filter)', v.length && v.every((x) => /backpack/i.test(x) && !/year old/.test(x)), v);
 }
 
 console.log('\nRule 3. Musts are hard on every source, preferences soft');
 {
   let j = run('Snoopy backpack for my five-year-old', ['Fear of God Essentials Backpack Black', 'Kids Dinosaur Backpack for Boys 3-5 Years', "Men's Leather Laptop Backpack", 'Peanuts Snoopy Toddler Backpack 12 inch']);
-  check('3a Snoopy present: only the Snoopy backpack', titles(j).length === 1 && /Snoopy/.test(titles(j)[0]), titles(j));
+  check('3a Snoopy present: the Snoopy backpack FIRST (others follow: floor, test 148 Rule 3)', /Snoopy/.test(titles(j)[0]), titles(j));
   j = run('Snoopy backpack for my five-year-old', ['Fear of God Essentials Backpack Black', 'Kids Dinosaur Backpack for Boys 3-5 Years', "Men's Leather Laptop Backpack", 'Pottery Barn Kids Lunch Box']);
-  check('3b Snoopy missing: labelled closest, said plainly', j.closest && /No Snoopy backpack found/.test(j.say) && /not Snoopy/.test(j.say) && j.products.every((p) => p.closest_missing), { say: j.say, t: titles(j) });
+  check('3b Snoopy missing: the closest, said plainly ("None said exactly")', j.closest && /None said exactly .*Snoopy/i.test(j.say) && j.products.length >= 2, { say: j.say, t: titles(j) });
   check('3c ... closest never breaks kind or audience (no lunch box, no men\'s)', !titles(j).some((t) => /Lunch Box|Men's/.test(t)), titles(j));
   j = run('Bluey water bottle for my 4 year old', ['Bluey Kids Stainless Steel Water Bottle 12oz', 'Hydro Flask 32 oz Wide Mouth', 'Bluey Plush Toy', 'Owala FreeSip Water Bottle Women']);
-  check('3d unseen: Bluey bottle 4yo → only the Bluey bottle', titles(j).length === 1 && /Bluey Kids/.test(titles(j)[0]), titles(j));
+  check('3d unseen: Bluey bottle 4yo -> the Bluey bottle first', /Bluey Kids/.test(titles(j)[0]), titles(j));
   j = run('Paw Patrol sneakers for a six-year-old boy', ["Nike Air Max Men's Running Shoes", 'Paw Patrol Light-Up Sneakers Toddler Boys', 'Paw Patrol Backpack', 'Skechers Kids Light Up Sneakers']);
-  check('3e unseen: Paw Patrol sneakers six-year-old → only Paw Patrol sneakers', titles(j).length === 1 && /Paw Patrol Light-Up/.test(titles(j)[0]), titles(j));
+  check('3e unseen: Paw Patrol sneakers six-year-old -> Paw Patrol sneakers first', /Paw Patrol Light-Up/.test(titles(j)[0]), titles(j));
   j = run('Hello Kitty lunchbox', ['Sanrio Hello Kitty Lunch Box Pink', 'Hello Kitty Plush', 'Bentgo Kids Lunch Box']);
-  check('3f unseen: Hello Kitty lunchbox → the Hello Kitty lunch box first, no plush', /Hello Kitty Lunch Box/.test(titles(j)[0]) && !titles(j).some((t) => /Plush/.test(t)), titles(j));
+  check('3f unseen: Hello Kitty lunchbox -> the Hello Kitty lunch box first (a plush that says the name may follow)', /Hello Kitty Lunch Box/.test(titles(j)[0]), titles(j));
   j = run("men's leather wallet", ['Kids Velcro Wallet Boys', "Men's Leather Bifold Wallet", "Women's Clutch Wallet", 'Leather Wallet RFID']);
   check('3g adult asked: kids item dropped (two-way audience)', !titles(j).some((t) => /Kids/.test(t)) && titles(j).some((t) => /Men's Leather/.test(t)), titles(j));
   j = run('white shirt', ['Hanes White T-Shirt Men', 'Navy Blue Oxford Shirt', 'Floral Print Shirt', 'White Button Down Shirt']);
-  check('3h colour must: a titled other colour is dropped', !titles(j).some((t) => /Navy/.test(t)) && titles(j).length >= 2, titles(j));
+  check('3h colour: white ones first; a titled other colour only follows because fewer than 3 were white (test 148 Rule 3)', /White/.test(titles(j)[0]) && /White/.test(titles(j)[1]) && j.products.length >= 2, titles(j));
   j = run('yellow toddler rain boots', ["Hunter Original Women's Rain Boots Black", 'Kids Rain Boots Red']);
-  check('3i nothing keeps the musts → honest zero naming them', j.must_missing && j.products.length === 0 && /yellow rain boots/.test(j.say), j.say);
+  check('3i nothing says yellow rain boots: NOT an empty list any more (colour is relaxed, kind stays): the closest + "None said exactly"', j.products.length > 0 && /None said exactly yellow rain boots/.test(j.say), j.say);
   j = run('Nike running shoes size 10', ['Nike Pegasus 41 Running Shoes', 'Adidas Ultraboost Running Shoes Size 10', 'Nike Running Shoes Size 10 Black']);
-  check('3j size is a preference (soft): a Nike without the size stays', titles(j).some((t) => /Pegasus/.test(t)) && !titles(j).some((t) => /Adidas/.test(t)), titles(j));
+  check('3j size is a preference (soft): a Nike without the size stays, Nike first', titles(j).some((t) => /Pegasus/.test(t)) && /Nike/.test(titles(j)[0]), titles(j));
   check('3k finalize runs applyMusts on every answer (one checkpoint)', /applyMusts\(j, intentOf\(rankQ, b\)/.test(rd('_worker.js')) && /keepMustsInVariants/.test(rd('_worker.js')));
   check('3l general rule: no character/brand table in mustmatch.js', !/snoopy|bluey|paw patrol|hello kitty/i.test(rd('mustmatch.js').replace(/^\s*\/\/.*$/gm, '')));
 }
@@ -128,7 +128,7 @@ console.log('\nRule 6. Honest about scope');
 
 console.log('\nRule 7. Same build everywhere');
 {
-  check('7a test 140 (was 138; test 140 pin) in voicemode / sw / index / shared config / Android', /BUILD = 'test 147'/.test(rd('voicemode.js')) && /test147/.test(rd('sw.js')) && /AIN Shop test 147/.test(rd('pages/index.html')) && JSON.parse(fs.readFileSync(path.resolve(ROOT, '..', 'ain-shop-shared', 'config.json'), 'utf8')).test_build === 147 && /BUILD = "test 147"/.test(rdA('live/VoiceMode.kt')));   // test 140 bump   // test 142 re-pin (same as each bump)
+  check('7a test 140 (was 138; test 140 pin) in voicemode / sw / index / shared config / Android', /BUILD = 'test 148'/.test(rd('voicemode.js')) && /test148/.test(rd('sw.js')) && /AIN Shop test 148/.test(rd('pages/index.html')) && JSON.parse(fs.readFileSync(path.resolve(ROOT, '..', 'ain-shop-shared', 'config.json'), 'utf8')).test_build === 148 && /BUILD = "test 148"/.test(rdA('live/VoiceMode.kt')));   // test 140 bump   // test 142 re-pin (same as each bump)
 }
 
 console.log(`\ntest 138 rules: ${pass} passed, ${fail} failed`);

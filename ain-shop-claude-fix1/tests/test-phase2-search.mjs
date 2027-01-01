@@ -63,7 +63,7 @@ await (async () => {
   let probes = 0, fulls = 0;
   const r = await W.widenSearch({
     original: 'men wedding suit size 44', variants: ['men wedding suit', 'men suit', 'suit'], probeMs: 30, widenAfterMs: 200,
-    runFirst: async () => delay(5, ans([prod("Men's Wedding Suit Size 44"), prod("Men's Wedding Suit Navy"), prod("Men's Tuxedo Suit")])),
+    runFirst: async () => delay(5, ans([prod("Men's Wedding Suit Size 44"), prod("Men's Wedding Suit Navy"), prod("Men's Tuxedo Suit"), prod("Men's Wedding Suit Grey"), prod("Men's Wedding Suit Black")])),   // test 148 (Rule 4): the result floor is 5 (was 3), so "fast" = 5+
     runProbe: async () => { probes++; return ans([]); }, runFull: async () => { fulls++; return ans([]); },
   });
   check('1k fast exact answer is used as-is; no probes, no extra searches', r.how === 'first' && probes === 0 && fulls === 0, { how: r.how, probes, fulls });
@@ -118,10 +118,10 @@ await (async () => {
     original: 'men wedding suit size 44', variants: ['men wedding suit', 'men suit', 'suit'], probeMs: 10, widenAfterMs: 100,
     runFirst: async () => delay(2, ans([])),
     runProbe: async () => ans([]),
-    runFull: async (q) => { running++; maxRunning = Math.max(maxRunning, running); await delay(30); running--; return q === 'men suit' ? ans([prod("Men's Suit")]) : ans([]); },
+    runFull: async (q) => { running++; maxRunning = Math.max(maxRunning, running); await delay(30); running--; return q === 'men wedding suit' ? ans([prod("Men's Wedding Suit")]) : ans([]); },
   });
-  check('1t no cheap hits -> two widened live searches run side by side', maxRunning === 2, maxRunning);
-  check('1u the least-widened variant with products wins', r.how === 'widened-live' && r.j.relaxed_query === 'men suit', { how: r.how, rq: r.j.relaxed_query });
+  check('1t no cheap hits -> ONE widened live search (test 148 Rule 4: cap one paid widening per search; was two side by side)', maxRunning === 1 && r.widen_paid === 1, { maxRunning, paid: r.widen_paid });
+  check('1u the least-widened variant answers', r.how === 'widened-live' && r.j.relaxed_query === 'men wedding suit', { how: r.how, rq: r.j.relaxed_query });
 })();
 await (async () => {
   // very thin exact answer (1 item, final): widened items added after the exact one

@@ -65,12 +65,12 @@ console.log('\nA. Wiring and version 129');
   check('A3 service worker SHELL lists exactly the scripts index.html loads (same set)', JSON.stringify([...shellJs].sort()) === JSON.stringify([...s].sort()),
     { missing: s.filter((f) => !shellJs.includes(f)), extra: shellJs.filter((f) => !s.includes(f)) });
   // Build 130: version checks moved from 129 to 130 (intentional bump).
-  check('A4 service worker cache renamed for 140 (the phone drops the 129 shell)', /var V = 'ainshop-v50-test147';/.test(sw) && !/var V = '[^']*test129'/.test(sw));   // test 142 re-pin
-  check('A5 spoken + Menu version marker is "test 143"', /var BUILD = 'test 147';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 147</.test(html) && !/AIN Shop test 129/.test(html));   // test 142 re-pin
-  check('A6 wrapper CURRENT_PROJECT_VERSION 140 in Debug and Release, no 129 left (Dec 28: pin 136 → … → 140 (test 140), learn slowly)', (pbx.match(/CURRENT_PROJECT_VERSION = 147;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 129;/.test(pbx));   // test 142 re-pin
+  check('A4 service worker cache renamed for 140 (the phone drops the 129 shell)', /var V = 'ainshop-v51-test148';/.test(sw) && !/var V = '[^']*test129'/.test(sw));   // test 142 re-pin
+  check('A5 spoken + Menu version marker is "test 143"', /var BUILD = 'test 148';/.test(read('voicemode.js')) && /id="buildMark"[^>]*>AIN Shop test 148</.test(html) && !/AIN Shop test 129/.test(html));   // test 142 re-pin
+  check('A6 wrapper CURRENT_PROJECT_VERSION 140 in Debug and Release, no 129 left (Dec 28: pin 136 → … → 140 (test 140), learn slowly)', (pbx.match(/CURRENT_PROJECT_VERSION = 148;/g) || []).length === 2 && !/CURRENT_PROJECT_VERSION = 129;/.test(pbx));   // test 142 re-pin
   const app = makeApp({ inApp: true, webSpeech: true });
   check('A7 the whole app loads in the sandbox: all ' + s.length + ' scripts, no script error', app.failed.length === 0 && app.loaded.length === s.length, app.failed);
-  check('A8 the version question answers 130 by voice', /test 147/.test(app.ctx.BAIN_VOICEMODE.versionLine('en')));   // test 142 re-pin
+  check('A8 the version question answers 130 by voice', /test 148/.test(app.ctx.BAIN_VOICEMODE.versionLine('en')));   // test 142 re-pin
 }
 
 // =====================================================================

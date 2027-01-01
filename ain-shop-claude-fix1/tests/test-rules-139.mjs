@@ -122,7 +122,7 @@ console.log('\nR4. A misheard name matched by sound — only when close AND uniq
   check('4d short words (< 4 letters) never match ("lego" ok, "leg" no)', HR.nameSoundMatch('leg', ['lego']) === null);
   check('4e far words never match ("lunar" vs "lunchbox")', HR.nameSoundMatch('lunar', ['lunchbox']) === null);
   const sj = run('snoopie backpack', ['Peanuts Snoopy Kids Backpack', 'Plain Blue Backpack']);
-  check('4f "snoopie backpack": the Snoopy backpack is found (sound match), the plain one is not kept as a match', titles(sj).includes('Peanuts Snoopy Kids Backpack') && !titles(sj).includes('Plain Blue Backpack'), titles(sj));
+  check('4f "snoopie backpack": the Snoopy backpack is found (sound match), the plain one only follows (test 148)', titles(sj).includes('Peanuts Snoopy Kids Backpack') && titles(sj)[0] === 'Peanuts Snoopy Kids Backpack', titles(sj));   // test 148 (Rule 3): under 3 results the others follow, Snoopy first
   const mv = run('marvle backpack', ['Marvel Avengers Backpack', 'Plain Backpack']);
   check('4g a non-exact sound match is labelled: "I heard Marvle. The closest name I found is Marvel."', titles(mv)[0] === 'Marvel Avengers Backpack' && /I heard Marvle\. The closest name I found is Marvel\./i.test(mv.say || ''), [titles(mv), mv.say]);
   const kd = run('snoopie backpack for kids', ['Peanuts Snoopy Backpack for Men', 'Peanuts Snoopy Kids Backpack']);
@@ -212,7 +212,7 @@ let dupCount = 0, dupList = [];
 // ---------------------------------------------------------------------------------------------
 console.log('\nBuild 139 + rules kept');
 {
-  check('8a test 140 everywhere (voicemode, sw v43, index, config, Android VoiceMode)', /BUILD = 'test 147'/.test(rd('voicemode.js')) && /var V = 'ainshop-v50-test147'/.test(rd('sw.js')) && /AIN Shop test 147/.test(rd('pages/index.html')) && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 147 && /BUILD = "test 147"/.test(rdA('live/VoiceMode.kt')));   // test 142 re-pin (same as each bump)
+  check('8a test 140 everywhere (voicemode, sw v43, index, config, Android VoiceMode)', /BUILD = 'test 148'/.test(rd('voicemode.js')) && /var V = 'ainshop-v51-test148'/.test(rd('sw.js')) && /AIN Shop test 148/.test(rd('pages/index.html')) && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 148 && /BUILD = "test 148"/.test(rdA('live/VoiceMode.kt')));   // test 142 re-pin (same as each bump)
   const pm = G.BAIN_PROFILE;
   check('8b memory consent unchanged: memory ON by default, sharing phrases OFF by default', /DEFAULT_CONSENT/.test(rd('profilememory.js')) && !!pm);
   check('8c never "kosher" / "not kosher" as a verdict in the new lines', !TABLE.lines.some((l) => /kosher/i.test(l.text)));

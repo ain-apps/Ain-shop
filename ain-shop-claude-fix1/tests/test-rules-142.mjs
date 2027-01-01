@@ -118,7 +118,7 @@ console.log('\n5. Rule 5 — the final top check on EVERY path');
   check('5g one exported chain: shopSearch finalize -> finalizeList -> globalRulesInto', /const finalize = \(r\) => \{[\s\S]{0,1400}finalizeList\(j, rankQ, b, widened\)/.test(src) && /export function finalizeList\(j, rankQ, b, widened\)[\s\S]{0,1400}globalRulesInto\(j, rankQ, b\.department\)/.test(src));
   check('5h top_check rides every path: multi item parts, list searches, turn answer, live tool, web turn, Android', (src.match(/top_check: /g) || []).length >= 3 && /top_check/.test(rd('turnvoice.js')) && /top_check/.test(rd('turntalk.js')) && /top_note/.test(rd('ai.js')) && /topCheck/.test(rdA('data/Models.kt')) && /topCheck\?\.spokenLine\(\)/.test(rdA('ui/AppViewModel.kt')) && /top_note/.test(rdA('live/LiveTools.kt')));
   check('5i multi-item speech adds each part\'s top line', T.composeMultiSearchSpeech([{ asked: 'milk', products: [{ title: 'Coconut Milk Powder', price: 5, store: 'Walmart' }], top_check: { say: "I didn't find plain milk. The closest is Coconut Milk Powder." } }]).includes("I didn't find plain milk"));
-  check('5j cached answers re-pass the check: cache key bumped sc:v142', src.includes("'sc:v147:' + (await") && !src.includes("'sc:v141:' + (await"));
+  check('5j cached answers re-pass the check: cache key bumped sc:v142', src.includes("'sc:v148:' + (await") && !src.includes("'sc:v141:' + (await"));
   check('5k never invented: the top line only names the item title, no price / delivery / stock words', !/\$|deliver|in stock|return/i.test(j.top_check.say));
 }
 
@@ -178,9 +178,9 @@ console.log('\n10. Build 142 everywhere + shared lines');
 {
   const pbx = (d) => fs.readFileSync(path.join(FILES, d, 'AINShop/AINShop.xcodeproj/project.pbxproj'), 'utf8');
   check('10a voicemode / index / sw v45 / shared config / Android VoiceMode + ApiEndpoints / both iOS pbxproj = 142',
-    /BUILD = 'test 147'/.test(rd('voicemode.js')) && /AIN Shop test 147/.test(rd('pages/index.html')) && /var V = 'ainshop-v50-test147'/.test(rd('sw.js'))
-    && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 147 && /BUILD = "test 147"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 147/.test(rdA('data/ApiEndpoints.kt'))
-    && ['ain-shop-ios-wrapper', 'ain-shop-ios-wrapper-test127'].every((d) => (pbx(d).match(/CURRENT_PROJECT_VERSION = 147;/g) || []).length === 2));
+    /BUILD = 'test 148'/.test(rd('voicemode.js')) && /AIN Shop test 148/.test(rd('pages/index.html')) && /var V = 'ainshop-v51-test148'/.test(rd('sw.js'))
+    && JSON.parse(fs.readFileSync(path.join(SHARED, 'config.json'), 'utf8')).test_build === 148 && /BUILD = "test 148"/.test(rdA('live/VoiceMode.kt')) && /TEST_BUILD = 148/.test(rdA('data/ApiEndpoints.kt'))
+    && ['ain-shop-ios-wrapper', 'ain-shop-ios-wrapper-test127'].every((d) => (pbx(d).match(/CURRENT_PROJECT_VERSION = 148;/g) || []).length === 2));
   const lines = JSON.parse(fs.readFileSync(path.join(SHARED, 'lines/spoken-lines.json'), 'utf8'));
   const ids = JSON.stringify(lines);
   check('10b shared lines top_closest / top_bulk / top_luxury in json + web + Android', ['top_closest', 'top_bulk', 'top_luxury'].every((id) => ids.includes(id) && rd('spokenlines.js').includes(id) && rdA('rules/SpokenLines.kt').includes(id)));
